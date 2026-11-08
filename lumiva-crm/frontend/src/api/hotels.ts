@@ -466,7 +466,12 @@ export interface HotelReservation {
   total: string;
   status: HotelReservationStatus;
   paidStatus: HotelReservationPaidStatus;
-  source: 'manual' | 'import' | 'website' | 'demo' | 'walk_in' | 'channel';
+  source: 'manual' | 'import' | 'website' | 'demo' | 'walk_in' | 'channel' | 'tour_operator';
+  /** бронь туроператора: цена ТО для сверки, исходный ТО, примечание ТО */
+  externalAmount?: string | null;
+  externalCurrency?: string | null;
+  operatorName?: string | null;
+  operatorNote?: string | null;
   cancelReason: HotelCancelReason | null;
   cancelNote: string | null;
   cancelledAt: string | null;

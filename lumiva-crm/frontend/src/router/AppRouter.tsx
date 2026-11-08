@@ -212,6 +212,7 @@ const HotelContractPage = lazy(() => import('../pages/hotels/partners/HotelContr
 const HotelGuestRegisterPage = lazy(() => import('../pages/hotels/partners/HotelGuestRegisterPage').then((m) => ({ default: m.HotelGuestRegisterPage })));
 const HotelPosPage = lazy(() => import('../pages/hotels/pos/HotelPosPage').then((m) => ({ default: m.HotelPosPage })));
 const HotelLoyaltyPage = lazy(() => import('../pages/hotels/loyalty/HotelLoyaltyPage').then((m) => ({ default: m.HotelLoyaltyPage })));
+const HotelTourOperatorsPage = lazy(() => import('../pages/hotels/tour-operators/HotelTourOperatorsPage').then((m) => ({ default: m.HotelTourOperatorsPage })));
 const HotelLoyaltyPublicPage = lazy(() => import('../pages/hotels/HotelLoyaltyPublicPage').then((m) => ({ default: m.HotelLoyaltyPublicPage })));
 const HotelRevenuePage = lazy(() => import('../pages/hotels/revenue/HotelRevenuePage').then((m) => ({ default: m.HotelRevenuePage })));
 const HotelPrecheckinPage = lazy(() => import('../pages/hotels/precheckin/HotelPrecheckinPage').then((m) => ({ default: m.HotelPrecheckinPage })));
@@ -1510,6 +1511,7 @@ export const AppRouter: React.FC = () => {
         <Route path="/hotels/precheckin" element={<ProtectedRoute><HotelPrecheckinPage /></ProtectedRoute>} />
         <Route path="/hotels/revenue" element={<ProtectedRoute><HotelRevenuePage /></ProtectedRoute>} />
         <Route path="/hotels/loyalty" element={<ProtectedRoute><HotelLoyaltyPage /></ProtectedRoute>} />
+        <Route path="/hotels/tour-operators" element={<ProtectedRoute><HotelTourOperatorsPage /></ProtectedRoute>} />
         <Route path="/hotels/pos" element={<ProtectedRoute><HotelPosPage /></ProtectedRoute>} />
         <Route path="/hotels/groups/:id" element={<ProtectedRoute><HotelGroupPage /></ProtectedRoute>} />
         <Route path="/hotels/guests" element={<ProtectedRoute><HotelGuestsPage /></ProtectedRoute>} />

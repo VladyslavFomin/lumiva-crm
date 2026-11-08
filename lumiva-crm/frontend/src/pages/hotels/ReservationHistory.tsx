@@ -57,6 +57,13 @@ export const ReservationHistoryList: React.FC<{
     if (s.startsWith('Платёж добавлен')) return k('history.events.paymentAdded', { amount: s.split(':')[1]?.trim() || '' });
     if (s.startsWith('Возврат:')) return k('history.events.refund', { amount: s.split(':')[1]?.trim() || '' });
     if (s.startsWith('Счёт отправлен')) return k('history.events.folioSent');
+    // брони туроператоров: «Создано / Изменено / Отменено туроператором (Sejour · Агентство · ТО)»
+    const src = /\((.+)\)\s*$/.exec(s)?.[1] || '';
+    if (s.startsWith('Создано туроператором')) return k('history.events.toCreated', { src });
+    if (s.startsWith('Изменено туроператором')) return k('history.events.toModified', { src });
+    if (s.startsWith('Отменено туроператором')) return k('history.events.toCancelled', { src });
+    if (s === 'Бронь подтверждена туроператору') return k('history.events.toConfirmed');
+    if (s === 'Туроператору отправлен отказ') return k('history.events.toRefused');
     return s || k('history.events.updated');
   };
 

@@ -66,6 +66,16 @@ const FEEDBACK_TOKENS: NotificationToken[] = [
 ];
 
 /** Лояльность (hotel-loyalty.service.ts → emit): участник, уровень, баллы, карта */
+/** брони туроператоров: ваучер, ТО, источник, даты, гость */
+const TO_TOKENS: NotificationToken[] = [
+  { token: 'voucher_no', labelKey: 'tokenVoucherNo' },
+  { token: 'tour_operator', labelKey: 'tokenTourOperator' },
+  { token: 'source', labelKey: 'tokenToSource' },
+  { token: 'guest_name', labelKey: 'tokenGuestName' },
+  { token: 'check_in', labelKey: 'tokenCheckIn' },
+  { token: 'check_out', labelKey: 'tokenCheckOut' },
+];
+
 const LOYALTY_TOKENS: NotificationToken[] = [
   { token: 'guest_first_name', labelKey: 'tokenGuestFirstName' },
   { token: 'guest_name', labelKey: 'tokenGuestName' },
@@ -131,6 +141,9 @@ const TOKENS_BY_TRIGGER: Partial<Record<TriggerEvent, NotificationToken[]>> = {
   'hotel.loyalty_tier_up': LOYALTY_TOKENS,
   'hotel.loyalty_points_earned': [...LOYALTY_TOKENS, { token: 'points_earned', labelKey: 'tokenPointsEarned' }, { token: 'booking_code', labelKey: 'tokenBookingCode' }],
   'hotel.loyalty_points_expiring': [...LOYALTY_TOKENS, { token: 'expire_date', labelKey: 'tokenExpireDate' }],
+  'hotel.to_booking_received': TO_TOKENS,
+  'hotel.to_booking_cancelled': TO_TOKENS,
+  'hotel.to_connection_error': [{ token: 'connection_name', labelKey: 'tokenConnectionName' }, { token: 'error', labelKey: 'tokenError' }],
   'review.created': REVIEW_TOKENS,
   'review.negative': REVIEW_TOKENS,
   'review.no_reply': [...REVIEW_TOKENS, { token: 'hours_without_reply', labelKey: 'tokenHoursWithoutReply' }],

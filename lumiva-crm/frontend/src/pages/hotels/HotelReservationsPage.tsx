@@ -8,6 +8,7 @@ import { Ic, HTL_ICON } from './HotelIcons';
 import { CountrySelect, CountryTag } from './CountrySelect';
 import { money } from './partners/partnerUtils';
 import { HousekeepingBadge } from './HotelDetailPage';
+import { ReservationTourOperatorBlock } from './tour-operators/ReservationTourOperatorBlock';
 import {
   fetchReservations,
   createReservation,
@@ -290,6 +291,7 @@ export const HotelReservationsPage: React.FC = () => {
                     {r.guestName}
                     {r.source === 'demo' && <span className="bk-badge draft" style={{ marginLeft: 6 }}>{t('crm.hotels.demo.badge')}</span>}
                     {r.source === 'channel' && <span className="htl-ota" style={{ marginLeft: 6 }} title={r.otaCode || ''}>{r.otaName || t('crm.hotels.channels.ota')}</span>}
+                    {r.source === 'tour_operator' && <span className="htl-ota" style={{ marginLeft: 6 }} title={r.voucherNo || ''}>{r.operatorName || t('crm.hotels.to.badge')}</span>}
                   </td>
                   <td>
                     <div>{hotelById.get(r.hotelId)?.name || '—'}</div>
@@ -605,6 +607,19 @@ export const HotelReservationsPage: React.FC = () => {
                     {t('crm.hotels.reservations.drawer.cancelBooking')}
                   </button>
                 </div>
+              )}
+              {selected.source === 'tour_operator' && (
+                <ReservationTourOperatorBlock
+                  reservationId={selected.id}
+                  voucherNo={selected.voucherNo ?? null}
+                  operatorName={selected.operatorName ?? null}
+                  externalAmount={selected.externalAmount ?? null}
+                  externalCurrency={selected.externalCurrency ?? null}
+                  total={selected.total}
+                  currency={curOf(selected) || 'EUR'}
+                  operatorNote={selected.operatorNote ?? null}
+                  refreshKey={selected.updatedAt}
+                />
               )}
               <ReservationHistoryPanel
                 reservationId={selected.id}

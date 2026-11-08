@@ -133,6 +133,10 @@ import { HotelChannelAriState, HotelChannelConnection, HotelChannelLog, HotelCha
 import { HotelGuestCareController, HotelGuestCarePublicController } from './hotel-guest-care.controller';
 import { HotelGuestCareService } from './hotel-guest-care.service';
 import { HotelGuestRequest } from './hotel-guest-care.entity';
+import { HotelToConnection, HotelToInbox, HotelToLink, HotelToMapping } from './hotel-to.entities';
+import { HotelToService } from './hotel-to.service';
+import { HotelToController } from './hotel-to.controller';
+import { HotelToScheduler } from './hotel-to.scheduler';
 
 @Module({
   imports: [
@@ -166,6 +170,10 @@ import { HotelGuestRequest } from './hotel-guest-care.entity';
       HotelLoyaltyMember,
       HotelLoyaltyTx,
       HotelLoyaltyStay,
+      HotelToConnection,
+      HotelToMapping,
+      HotelToInbox,
+      HotelToLink,
       HotelGuestRequest,
       Hotel,
       HotelRoomType,
@@ -235,6 +243,7 @@ import { HotelGuestRequest } from './hotel-guest-care.entity';
     HotelGuestFeedbackPublicController,
     HotelLoyaltyController,
     HotelLoyaltyPublicController,
+    HotelToController,
     HotelGuestCareController,
     HotelGuestCarePublicController,
     HotelHousekeepingController,
@@ -269,6 +278,8 @@ import { HotelGuestRequest } from './hotel-guest-care.entity';
     HotelLoyaltyService,
     HotelGuestCareService,
     HotelChannelsScheduler,
+    HotelToService,
+    HotelToScheduler,
     HotelsService,
     HotelRoomTypesService,
     HotelsPricingService,

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTenantComponents } from '../../hooks/useTenantComponents';
 
-type SubnavKey = 'overview' | 'hotels' | 'reservations' | 'groups' | 'guests' | 'rack' | 'partners' | 'inventory' | 'guestRegister' | 'frontdesk' | 'housekeeping' | 'cashier' | 'nightAudit' | 'reports' | 'pricing' | 'calendar' | 'analytics' | 'reviews' | 'channels' | 'guestCare' | 'precheckin' | 'revenue' | 'pos' | 'loyalty';
+type SubnavKey = 'overview' | 'hotels' | 'tourOperators' | 'stock' | 'reservations' | 'groups' | 'guests' | 'rack' | 'partners' | 'inventory' | 'guestRegister' | 'frontdesk' | 'housekeeping' | 'cashier' | 'nightAudit' | 'reports' | 'pricing' | 'calendar' | 'analytics' | 'reviews' | 'channels' | 'guestCare' | 'precheckin' | 'revenue' | 'pos' | 'loyalty';
 
 const ICONS: Record<SubnavKey, React.ReactNode> = {
   overview: (
@@ -77,6 +77,16 @@ const ICONS: Record<SubnavKey, React.ReactNode> = {
       <path d="M4 18h16M6 18a6 6 0 0112 0" /><path d="M12 9V7M10 7h4" />
     </svg>
   ),
+  tourOperators: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <path d="M4 7h16v10H4z" /><path d="M4 7l8 6 8-6" /><path d="M16 3v4M8 3v4" />
+    </svg>
+  ),
+  stock: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <path d="M3 8l9-5 9 5v8l-9 5-9-5z" /><path d="M3 8l9 5 9-5M12 13v8" />
+    </svg>
+  ),
   channels: (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
       <circle cx="5" cy="12" r="2.2" /><circle cx="19" cy="5" r="2.2" /><circle cx="19" cy="19" r="2.2" /><path d="M7 11l10-5M7 13l10 5" />
@@ -144,6 +154,7 @@ export const HotelsSubnav: React.FC<{ active: SubnavKey }> = ({ active }) => {
     { key: 'loyalty', label: t('crm.hotels.nav.loyalty'), path: '/hotels/loyalty', component: 'hotels_loyalty' },
     { key: 'partners', label: t('crm.hotels.nav.partners'), path: '/hotels/partners', component: 'hotels_partners' },
     { key: 'inventory', label: t('crm.hotels.nav.inventory'), path: '/hotels/inventory', component: 'hotels_partners' },
+    { key: 'tourOperators', label: t('crm.hotels.nav.tourOperators'), path: '/hotels/tour-operators', component: 'hotels_tour_operators' },
     { key: 'rack', label: t('crm.hotels.nav.rack'), path: '/hotels/rack', component: 'hotels_rack' },
     { key: 'frontdesk', label: t('crm.hotels.nav.frontdesk'), path: '/hotels/frontdesk', component: 'hotels_frontdesk' },
     { key: 'housekeeping', label: t('crm.hotels.nav.housekeeping'), path: '/hotels/housekeeping', component: 'hotels_housekeeping' },
@@ -151,6 +162,7 @@ export const HotelsSubnav: React.FC<{ active: SubnavKey }> = ({ active }) => {
     { key: 'precheckin', label: t('crm.hotels.nav.precheckin'), path: '/hotels/precheckin', component: 'hotels_precheckin' },
     { key: 'cashier', label: t('crm.hotels.nav.cashier'), path: '/hotels/cashier', component: 'hotels_cashier' },
     { key: 'pos', label: t('crm.hotels.nav.pos'), path: '/hotels/pos', component: 'hotels_pos' },
+    { key: 'stock', label: t('crm.hotels.nav.stock'), path: '/hotels/stock', component: 'hotels_stock' },
     { key: 'nightAudit', label: t('crm.hotels.nav.nightAudit'), path: '/hotels/night-audit', component: 'hotels_cashier' },
     { key: 'guestRegister', label: t('crm.hotels.nav.guestRegister'), path: '/hotels/guest-register', component: 'hotels_guest_register' },
     { key: 'pricing', label: t('crm.hotels.nav.pricing'), path: '/hotels/pricing', component: 'hotels_pricing' },

@@ -124,6 +124,9 @@ export function buildAutomationTriggerGroups(t: TFunction): AutomationLibGroup[]
         { id: 'hotel.loyalty_tier_up', label: getTriggerLabel('hotel.loyalty_tier_up', t), icon: 'sale' },
         { id: 'hotel.loyalty_points_earned', label: getTriggerLabel('hotel.loyalty_points_earned', t), icon: 'sale' },
         { id: 'hotel.loyalty_points_expiring', label: getTriggerLabel('hotel.loyalty_points_expiring', t), icon: 'bell' },
+        { id: 'hotel.to_booking_received', label: getTriggerLabel('hotel.to_booking_received', t), icon: 'calendar' },
+        { id: 'hotel.to_booking_cancelled', label: getTriggerLabel('hotel.to_booking_cancelled', t), icon: 'bell' },
+        { id: 'hotel.to_connection_error', label: getTriggerLabel('hotel.to_connection_error', t), icon: 'bell' },
       ],
     },
     {

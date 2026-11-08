@@ -30,7 +30,7 @@ export type HotelCompReason = (typeof HOTEL_COMP_REASONS)[number];
 
 export type HotelReservationPaidStatus = 'full' | 'partial' | 'none' | 'refunded';
 
-export type HotelReservationSource = 'manual' | 'import' | 'website' | 'demo' | 'walk_in' | 'channel';
+export type HotelReservationSource = 'manual' | 'import' | 'website' | 'demo' | 'walk_in' | 'channel' | 'tour_operator';
 
 export interface HotelReservationPayment {
   id: string;
@@ -201,6 +201,21 @@ export class HotelReservation {
   /** Ваучер — номер заявки у партнёра (ТО, OTA); у броней из канала = otaCode */
   @Column({ type: 'varchar', length: 120, nullable: true })
   voucherNo: string | null;
+
+  /** Бронь от туроператора: цена ТО для сверки (бронь считается по нашему контракту / прайсу) */
+  @Column({ type: 'numeric', precision: 14, scale: 2, nullable: true })
+  externalAmount: string | null;
+
+  @Column({ type: 'varchar', length: 3, nullable: true })
+  externalCurrency: string | null;
+
+  /** исходный ТО за агентством (TUI / FTI …), если агентство и ТО разные */
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  operatorName: string | null;
+
+  /** примечание туроператора — поле ТО, внутренние заметки отеля (notes) им не затираются */
+  @Column({ type: 'text', nullable: true })
+  operatorNote: string | null;
 
   /** Кто берёт оплату по брони из канала: property — отель (гость платит на месте / картой отелю), ota — OTA (Expedia Collect, Booking Payments) */
   @Column({ type: 'varchar', length: 12, nullable: true })

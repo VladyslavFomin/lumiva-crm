@@ -1211,6 +1211,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.hotels.nav.loyalty'), path: '/hotels/loyalty' },
           { label: t('crm.hotels.nav.partners'), path: '/hotels/partners' },
           { label: t('crm.hotels.nav.inventory'), path: '/hotels/inventory' },
+          { label: t('crm.hotels.nav.tourOperators'), path: '/hotels/tour-operators' },
           { label: t('crm.nav.hotelsRack'), path: '/hotels/rack' },
           { label: t('crm.nav.hotelsFrontDesk'), path: '/hotels/frontdesk' },
           { label: t('crm.nav.hotelsHousekeeping'), path: '/hotels/housekeeping' },
@@ -1218,6 +1219,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.hotels.nav.precheckin'), path: '/hotels/precheckin' },
           { label: t('crm.nav.hotelsCashier'), path: '/hotels/cashier' },
           { label: t('crm.hotels.nav.pos'), path: '/hotels/pos' },
+          { label: t('crm.hotels.nav.stock'), path: '/hotels/stock' },
           { label: t('crm.nav.hotelsNightAudit'), path: '/hotels/night-audit' },
           { label: t('crm.hotels.nav.guestRegister'), path: '/hotels/guest-register' },
           { label: t('crm.nav.hotelsPricing'), path: '/hotels/pricing' },
@@ -1585,6 +1587,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (p.startsWith('/hotels/precheckin')) return 'hotels_precheckin';
     if (p.startsWith('/hotels/cashier') || p.startsWith('/hotels/night-audit')) return 'hotels_cashier';
     if (p.startsWith('/hotels/pos')) return 'hotels_pos';
+    if (p.startsWith('/hotels/stock')) return 'hotels_stock';
+    if (p.startsWith('/hotels/tour-operators')) return 'hotels_tour_operators';
     if (p.startsWith('/hotels/loyalty')) return 'hotels_loyalty';
     if (p.startsWith('/hotels/guest-register')) return 'hotels_guest_register';
     if (p.startsWith('/hotels/reports')) return 'hotels_analytics';

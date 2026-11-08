@@ -123,7 +123,12 @@ export interface HotelReservationInput {
   discountPct?: string;
   status?: HotelReservationStatus;
   paidStatus?: HotelReservationPaidStatus;
-  source?: 'manual' | 'import' | 'website' | 'walk_in' | 'channel';
+  source?: 'manual' | 'import' | 'website' | 'walk_in' | 'channel' | 'tour_operator';
+  /** бронь ТО: цена ТО для сверки, исходный ТО, примечание ТО */
+  externalAmount?: string | number | null;
+  externalCurrency?: string | null;
+  operatorName?: string | null;
+  operatorNote?: string | null;
   optionUntil?: string | Date | null;
   isComplimentary?: boolean;
   compReason?: string | null;
@@ -616,6 +621,10 @@ export class HotelReservationsService {
       paymentCollect: dto.paymentCollect === 'ota' || dto.paymentCollect === 'property' ? dto.paymentCollect : null,
       channelPaymentType: dto.channelPaymentType ? String(dto.channelPaymentType).slice(0, 16) : null,
       otaCode: dto.otaCode ?? null,
+      externalAmount: dto.externalAmount !== undefined && dto.externalAmount !== null && dto.externalAmount !== '' ? normalizeNumericInput(String(dto.externalAmount)) : null,
+      externalCurrency: dto.externalCurrency ? String(dto.externalCurrency).toUpperCase().slice(0, 3) : null,
+      operatorName: dto.operatorName ? String(dto.operatorName).slice(0, 120) : null,
+      operatorNote: dto.operatorNote ? String(dto.operatorNote).slice(0, 4000) : null,
       optionUntil: parseOptionUntil(dto.optionUntil),
       ...normalizeComp(dto),
       compNote: dto.isComplimentary ? dto.compNote ?? null : null,

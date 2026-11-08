@@ -105,6 +105,10 @@ export enum TriggerEvent {
   HOTEL_LOYALTY_TIER_UP = 'hotel.loyalty_tier_up',
   HOTEL_LOYALTY_POINTS_EARNED = 'hotel.loyalty_points_earned',
   HOTEL_LOYALTY_POINTS_EXPIRING = 'hotel.loyalty_points_expiring',
+  /** Туроператоры: пришла / отменена бронь от ТО ({{voucher_no}}, {{tour_operator}}); подключение к ТО в ошибке ({{connection_name}}, {{error}}) */
+  HOTEL_TO_BOOKING_RECEIVED = 'hotel.to_booking_received',
+  HOTEL_TO_BOOKING_CANCELLED = 'hotel.to_booking_cancelled',
+  HOTEL_TO_CONNECTION_ERROR = 'hotel.to_connection_error',
 
   // Товары (Products)
   PRODUCT_PRICE_CHANGED = 'product.price_changed',
