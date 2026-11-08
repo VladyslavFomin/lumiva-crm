@@ -250,10 +250,11 @@ export function PostEditorDrawer({
   useEffect(() => {
     if (!postIdForGamma || !gamma?.connected) return;
     let alive = true;
+    // у нового поста задания ещё нет (404) — не затираем только что запущенное
     contentApi
       .gammaJob(postIdForGamma)
-      .then((j) => alive && setGammaJob(j))
-      .catch(() => alive && setGammaJob(null));
+      .then((j) => alive && setGammaJob((cur) => (cur && cur.createdAt > j.createdAt ? cur : j)))
+      .catch(() => undefined);
     return () => {
       alive = false;
     };
@@ -280,12 +281,14 @@ export function PostEditorDrawer({
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postIdForGamma, gammaJob?.status]);
+  // новый пост сначала сохраняется (черновиком), дальше — как у сохранённого
   const runGamma = async () => {
-    if (!post) return;
     setBusy('gamma');
     try {
-      await contentApi.update(post.id, body());
-      const j = await contentApi.gammaGenerate(post.id, { dimensions: gammaDims, cards: gammaCards, images: gammaImages });
+      const saved = post ? await contentApi.update(post.id, body()) : await contentApi.create(body());
+      fill(saved);
+      onSaved(saved);
+      const j = await contentApi.gammaGenerate(saved.id, { dimensions: gammaDims, cards: gammaCards, images: gammaImages });
       setGammaJob(j);
       toast(k('gammaStarted'));
     } catch (e: any) {
@@ -671,9 +674,7 @@ export function PostEditorDrawer({
                 <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 14 }} title="Gamma">
                   γ
                 </span>
-                {!post ? (
-                  <span className="sa-hint">{k('canvaSaveFirst')}</span>
-                ) : gammaJob?.status === 'pending' ? (
+                {gammaJob?.status === 'pending' ? (
                   <span className="sa-hint">{k('gammaPending')}</span>
                 ) : (
                   <>
