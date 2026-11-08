@@ -43,6 +43,8 @@ export class MediaFile {
   /** Относительно uploads/ — `media/<tenantId>/<id>.<ext>`. Каталог закрыт от express.static (main.ts). */
   @Column({ type: 'varchar', length: 512 }) storagePath: string;
   @Column({ type: 'varchar', length: 512, nullable: true }) thumbPath: string | null;
+  /** где байты: local — том uploads на сервере, s3 — облако (Backblaze B2); ключ объекта = storagePath / thumbPath */
+  @Column({ type: 'varchar', length: 8, default: 'local' }) storageBackend: 'local' | 's3';
   /** PDF перепакован для браузера (media-pdf.util): null — ещё нет, false — оставлен как есть (подпись, шифр, ошибка) */
   @Column({ type: 'boolean', nullable: true }) pdfOptimized: boolean | null;
   @Column({ type: 'integer', default: 0 }) downloads: number;

@@ -448,6 +448,22 @@ export class CompanyFilesService {
         await walk(join(uploadsRoot, dir, tenantId));
       }
     }
+    // Медиа в облаке (Backblaze B2): на диске их нет — берём из таблицы файлов
+    const cloud: Array<{ id: string; name: string; storagePath: string; sizeBytes: string; createdAt: Date }> = await this.esignDocRepo
+      .query(`SELECT id, name, "storagePath", "sizeBytes", "createdAt" FROM media_files WHERE "tenantId" = $1 AND "storageBackend" = 's3'`, [tenantId])
+      .catch(() => []);
+    for (const r of cloud) {
+      push({
+        id: `module|${encodeURIComponent(r.storagePath)}`,
+        source: 'media',
+        originalName: r.name,
+        sizeBytes: Number(r.sizeBytes) || 0,
+        createdAt: new Date(r.createdAt).toISOString(),
+        relativePath: r.storagePath,
+        uploadedByEmail: null,
+        deletable: false,
+      });
+    }
     if (found.length === 0) return;
 
     // e-sign: файл `<documentId>-draft|signed.pdf` → название документа и автор.

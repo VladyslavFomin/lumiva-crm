@@ -21,6 +21,7 @@ import { joinUploadsAbsolute } from '../common/uploads-root.util';
 import { getClientIp } from '../common/client-ip.util';
 import { MediaEvent, MediaEventType, MediaFile, MediaFolder, MediaLink, MediaVisitor } from './media.entities';
 import { MediaService } from './media.service';
+import { MediaStorageService } from './media-storage.service';
 import { MEDIA_TICKET_TTL_SEC } from './media.constants';
 import { signPayload, verifyPayload, verifyPreviewSig, type AccessToken, type DownloadTicket } from './media-token.util';
 
@@ -53,6 +54,7 @@ export class MediaPublicService {
     private readonly media: MediaService,
     private readonly leadsService: LeadsService,
     private readonly leadActivity: LeadActivityService,
+    private readonly storage: MediaStorageService,
   ) {}
 
   // ───────────── доступ к ссылке ─────────────
@@ -494,6 +496,20 @@ export class MediaPublicService {
 
     if (all.length === 1 && !t.d?.length) {
       const f = all[0];
+      if (f.storageBackend === 's3') {
+        // облако: подписанная ссылка на 10 минут с «attachment» — байты идут из bucket, не через сервер
+        if (this.storage.delivery === 'redirect') {
+          res.redirect(302, await this.storage.signedUrl(f.storagePath, 600, { contentType: f.mime || 'application/octet-stream', disposition: disp(f.name) }));
+          return;
+        }
+        const o = await this.storage.getStream('s3', f.storagePath).catch(() => null);
+        if (!o) throw new NotFoundException('Файл не найден в хранилище');
+        res.setHeader('Content-Type', f.mime || 'application/octet-stream');
+        res.setHeader('Content-Length', String(o.size));
+        res.setHeader('Content-Disposition', disp(f.name));
+        o.stream.pipe(res);
+        return;
+      }
       const abs = joinUploadsAbsolute(f.storagePath);
       const st = await stat(abs).catch(() => null);
       if (!st) throw new NotFoundException('Файл не найден на диске');
@@ -532,6 +548,22 @@ export class MediaPublicService {
       let p = dir ? `${dir}/${safe(f.name)}` : safe(f.name);
       for (let i = 2; used.has(p); i++) p = p.replace(/(\.[^.]+)?$/, ` (${i})$1`);
       used.add(p);
+      if (f.storageBackend === 's3') {
+        // из облака — потоком прямо в архив, без сохранения на диск; объекты читаются по очереди
+        const o = await this.storage.getStream('s3', f.storagePath).catch((e) => {
+          this.logger.warn(`zip: ${f.storagePath}: ${(e as Error).message}`);
+          return null;
+        });
+        if (o) {
+          archive.append(o.stream, { name: p });
+          await new Promise<void>((resolve) => {
+            const done = () => resolve();
+            o.stream.once('end', done);
+            o.stream.once('error', done);
+          });
+        }
+        continue;
+      }
       const abs = joinUploadsAbsolute(f.storagePath);
       if (await stat(abs).catch(() => null)) archive.file(abs, { name: p });
     }
@@ -548,6 +580,16 @@ export class MediaPublicService {
     if (!f) throw new NotFoundException();
     const rel = variant === 'thumb' ? f.thumbPath : f.storagePath;
     if (!rel) throw new NotFoundException();
+    const contentType = variant === 'thumb' ? 'image/jpeg' : f.mime;
+    if (f.storageBackend === 's3') {
+      // SVG из облака отдаём через API (нужна CSP); остальное — redirect на подписанную ссылку, Range отдаёт bucket
+      if (this.storage.delivery === 'redirect' && !(variant === 'view' && f.ext === 'svg')) {
+        res.setHeader('Cache-Control', 'private, max-age=300');
+        res.redirect(302, await this.storage.signedUrl(rel, 3600, { contentType, disposition: `inline; filename*=UTF-8''${encodeURIComponent(f.name)}` }));
+        return;
+      }
+      return this.proxyCloud(rel, f, variant, contentType, req, res);
+    }
     const abs = joinUploadsAbsolute(rel);
     if (!(await stat(abs).catch(() => null))) throw new NotFoundException();
     res.setHeader('Cache-Control', 'private, max-age=3600');
@@ -558,7 +600,35 @@ export class MediaPublicService {
     }
     res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`);
     // sendFile сам обрабатывает Range — видео перематывается без скачивания целиком.
-    res.sendFile(abs, { headers: { 'Content-Type': variant === 'thumb' ? 'image/jpeg' : f.mime } });
+    res.sendFile(abs, { headers: { 'Content-Type': contentType } });
     void req;
+  }
+
+  /** Байты объекта из облака через API с поддержкой Range (режим proxy, SVG) */
+  private async proxyCloud(rel: string, f: MediaFile, variant: 'thumb' | 'view', contentType: string, req: Request, res: Response) {
+    const range = typeof req.headers.range === 'string' && /^bytes=\d*-\d*$/.test(req.headers.range) ? req.headers.range : undefined;
+    const o = await this.storage.getStream('s3', rel, range).catch((e) => {
+      if (e?.$metadata?.httpStatusCode === 416) return 'range' as const;
+      return null;
+    });
+    if (o === 'range') {
+      res.status(416).end();
+      return;
+    }
+    if (!o) throw new NotFoundException();
+    res.setHeader('Cache-Control', 'private, max-age=3600');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (variant === 'view' && f.ext === 'svg') {
+      res.setHeader('Content-Security-Policy', "default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'; sandbox");
+    }
+    res.setHeader('Content-Disposition', `inline; filename*=UTF-8''${encodeURIComponent(f.name)}`);
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Accept-Ranges', 'bytes');
+    res.setHeader('Content-Length', String(o.length));
+    if (o.contentRange) {
+      res.status(206);
+      res.setHeader('Content-Range', o.contentRange);
+    }
+    o.stream.pipe(res);
   }
 }

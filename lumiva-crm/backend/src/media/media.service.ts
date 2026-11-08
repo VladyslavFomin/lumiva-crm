@@ -5,7 +5,7 @@ import { Cron } from '@nestjs/schedule';
 import { In, IsNull, LessThan, MoreThan, Not, Repository } from 'typeorm';
 import { randomBytes } from 'crypto';
 import { createWriteStream } from 'fs';
-import { copyFile, mkdir, rename, stat, unlink, writeFile } from 'fs/promises';
+import { mkdir, rename, stat, unlink, writeFile } from 'fs/promises';
 import { dirname } from 'path';
 import * as bcrypt from 'bcryptjs';
 import { Hotel } from '../hotels/hotel.entity';
@@ -41,6 +41,8 @@ import {
 } from './media.constants';
 import { previewSig, signPayload, type DownloadTicket } from './media-token.util';
 import { optimizePdfForWeb } from './media-pdf.util';
+import { MediaStorageService } from './media-storage.service';
+import { cloudMediaBytes } from '../storage-quota/cloud-media-bytes.util';
 
 export interface LinkInput {
   name?: string;
@@ -102,6 +104,7 @@ export class MediaService {
     @InjectRepository(Hotel) private readonly hotels: Repository<Hotel>,
     @InjectRepository(Tenant) private readonly tenants: Repository<Tenant>,
     private readonly quota: StorageQuotaService,
+    private readonly storage: MediaStorageService,
   ) {}
 
   // ───────────── helpers ─────────────
@@ -182,10 +185,11 @@ export class MediaService {
     return rows.map((r) => r.id);
   }
 
-  private async removeFromDisk(files: Array<Pick<MediaFile, 'storagePath' | 'thumbPath'>>) {
+  /** Байты файла и превью — там, где они лежат (диск или облако) */
+  private async removeFromDisk(files: Array<Pick<MediaFile, 'storagePath' | 'thumbPath'> & { storageBackend?: MediaFile['storageBackend'] }>) {
     for (const f of files) {
       for (const p of [f.storagePath, f.thumbPath]) {
-        if (p) await unlink(joinUploadsAbsolute(p)).catch(() => undefined);
+        if (p) await this.storage.delete(f.storageBackend || 'local', p);
       }
     }
   }
@@ -208,7 +212,7 @@ export class MediaService {
         [tenantId],
       ) as Promise<Array<{ folderId: string; n: number; bytes: string; dl: number }>>,
       this.tenants.findOne({ where: { id: tenantId }, select: ['id', 'plan', 'storageExtraBytes'] }),
-      sumTenantUploadsBytesOnDisk(tenantId),
+      sumTenantUploadsBytesOnDisk(tenantId).then(async (d) => d + (await cloudMediaBytes(this.files, tenantId))),
     ]);
     const hotels = allHotels.filter((h) => this.can(acc, h.id));
     const collections = await this.collections.find({ where: { tenantId }, order: { name: 'ASC' } });
@@ -352,10 +356,12 @@ export class MediaService {
         this.files.create({ ...f, id: undefined, createdAt: undefined, folderId: map.get(f.folderId)!, downloads: 0, lastDownloadAt: null, lastDownloadBy: null, storagePath: '', thumbPath: null, createdByUserId: userId }),
       );
       nf.storagePath = `media/${tenantId}/${nf.id}${f.ext ? '.' + f.ext : ''}`;
-      await copyFile(joinUploadsAbsolute(f.storagePath), joinUploadsAbsolute(nf.storagePath));
+      // копия на той же стороне, где оригинал (в облаке — CopyObject без скачивания)
+      nf.storageBackend = f.storageBackend || 'local';
+      await this.storage.copy(nf.storageBackend, f.storagePath, nf.storagePath);
       if (f.thumbPath) {
         nf.thumbPath = `media/${tenantId}/${nf.id}.thumb.jpg`;
-        await copyFile(joinUploadsAbsolute(f.thumbPath), joinUploadsAbsolute(nf.thumbPath)).catch(() => { nf.thumbPath = null; });
+        await this.storage.copy(nf.storageBackend, f.thumbPath, nf.thumbPath).catch(() => { nf.thumbPath = null; });
       }
       await this.files.save(nf);
     }
@@ -402,7 +408,7 @@ export class MediaService {
   async deleteFolder(tenantId: string, id: string, acc: HotelAcc = null) {
     const f = await this.folderOr404(tenantId, id, acc);
     const sub = await this.subtreeIds(tenantId, [f.id]);
-    const files = await this.files.find({ where: { tenantId, folderId: In(sub) }, select: ['id', 'storagePath', 'thumbPath'] });
+    const files = await this.files.find({ where: { tenantId, folderId: In(sub) }, select: ['id', 'storagePath', 'thumbPath', 'storageBackend'] });
     await this.folders.delete({ tenantId, id: f.id }); // подпапки и файлы — ON DELETE CASCADE
     await this.removeFromDisk(files);
     await this.pruneLinkRefs(tenantId, sub, files.map((x) => x.id));
@@ -458,7 +464,7 @@ export class MediaService {
     const jpeg = !!thumb && thumb.length > 256 && thumb.length < 2 * 1024 * 1024 && thumb[0] === 0xff && thumb[1] === 0xd8 && thumb[thumb.length - 2] === 0xff && thumb[thumb.length - 1] === 0xd9;
     if (!jpeg) throw new BadRequestException('Нужна картинка JPEG до 2 МБ');
     f.thumbPath = `media/${tenantId}/${f.id}.thumb.jpg`;
-    await writeFile(joinUploadsAbsolute(f.thumbPath), thumb);
+    await this.storage.putBuffer(f.storageBackend || 'local', f.thumbPath, thumb, 'image/jpeg');
     const w = Number(meta.width), h = Number(meta.height);
     if (!f.width && w > 0 && h > 0 && w < 100000 && h < 100000) { f.width = Math.round(w); f.height = Math.round(h); }
     await this.files.save(f);
@@ -476,7 +482,7 @@ export class MediaService {
   async deleteFiles(tenantId: string, ids: string[], acc: HotelAcc = null) {
     const list = await this.visibleFileIds(tenantId, ids, acc);
     if (!list.length) return { deleted: 0 };
-    const rows = await this.files.find({ where: { tenantId, id: In(list) }, select: ['id', 'storagePath', 'thumbPath'] });
+    const rows = await this.files.find({ where: { tenantId, id: In(list) }, select: ['id', 'storagePath', 'thumbPath', 'storageBackend'] });
     if (!rows.length) return { deleted: 0 };
     await this.files.delete({ tenantId, id: In(rows.map((r) => r.id)) });
     await this.removeFromDisk(rows);
@@ -599,6 +605,8 @@ export class MediaService {
       await this.files.delete({ id: file.id });
       throw e;
     }
+    // облако включено — байты уезжают в bucket (сжатие PDF и превью уже сделаны на диске), локальная копия удаляется
+    if (this.storage.defaultBackend === 's3') await this.moveToCloud(file);
     return this.fileDto(file);
   }
 
@@ -620,6 +628,22 @@ export class MediaService {
     try {
       const rows = await this.files.find({ where: { kind: 'pdf', pdfOptimized: IsNull() }, order: { createdAt: 'DESC' }, take: 5 });
       for (const f of rows) {
+        if (f.storageBackend === 's3') {
+          // в облаке: скачать во временный файл, перепаковать, залить обратно тем же ключом
+          const tmp = joinUploadsAbsolute(`media/${f.tenantId}/.tmp/${f.id}.pdfopt`);
+          try {
+            await this.storage.downloadToFile('s3', f.storagePath, tmp);
+            const size = await optimizePdfForWeb(tmp).catch((e) => { this.logger.warn(`pdf optimize ${f.id}: ${e?.message || e}`); return null; });
+            if (size !== null) await this.storage.putFile('s3', f.storagePath, tmp, f.mime || 'application/pdf');
+            await this.files.update({ id: f.id }, { pdfOptimized: size !== null });
+          } catch (e) {
+            this.logger.warn(`pdf optimize (cloud) ${f.id}: ${(e as Error).message}`);
+            await this.files.update({ id: f.id }, { pdfOptimized: false });
+          } finally {
+            await unlink(tmp).catch(() => undefined);
+          }
+          continue;
+        }
         const abs = joinUploadsAbsolute(f.storagePath);
         const before = await stat(abs).catch(() => null);
         if (!before) { await this.files.update({ id: f.id }, { pdfOptimized: false }); continue; }
@@ -629,6 +653,33 @@ export class MediaService {
     } finally {
       this.pdfJob = false;
     }
+  }
+
+  /**
+   * Файл с диска → облако: залить файл и превью, сверить размер, отметить storageBackend='s3', удалить локальные копии.
+   * Повторный вызов безопасен (уже в облаке — ничего не делает). Сбой — файл остаётся на диске и продолжает работать.
+   */
+  async moveToCloud(file: MediaFile): Promise<boolean> {
+    if (file.storageBackend === 's3' || !this.storage.s3Configured) return false;
+    const abs = joinUploadsAbsolute(file.storagePath);
+    const st = await stat(abs).catch(() => null);
+    if (!st) return false;
+    try {
+      await this.storage.putFile('s3', file.storagePath, abs, file.mime || 'application/octet-stream');
+      if (file.thumbPath) {
+        const thumbAbs = joinUploadsAbsolute(file.thumbPath);
+        if (await stat(thumbAbs).catch(() => null)) await this.storage.putFile('s3', file.thumbPath, thumbAbs, 'image/jpeg');
+        else file.thumbPath = null;
+      }
+      await this.files.update({ id: file.id }, { storageBackend: 's3', thumbPath: file.thumbPath });
+      file.storageBackend = 's3';
+    } catch (e) {
+      this.logger.warn(`media → cloud ${file.id}: ${(e as Error).message} (файл оставлен на диске)`);
+      return false;
+    }
+    await unlink(abs).catch(() => undefined);
+    if (file.thumbPath) await unlink(joinUploadsAbsolute(file.thumbPath)).catch(() => undefined);
+    return true;
   }
 
   @Cron('17 * * * *')

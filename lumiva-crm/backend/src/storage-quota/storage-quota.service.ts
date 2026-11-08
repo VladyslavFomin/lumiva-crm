@@ -5,6 +5,7 @@ import { stat, unlink } from 'fs/promises';
 import { Tenant } from '../tenants/tenant.entity';
 import { getTotalStorageQuotaBytes } from '../tenants/storage-quota.util';
 import { sumTenantUploadsBytesOnDisk } from '../common/uploads-root.util';
+import { cloudMediaBytes } from './cloud-media-bytes.util';
 
 /**
  * Лимит хранилища по тарифу (3/5/10 ГБ + докупка). Объём считаем по диску, а не по
@@ -34,12 +35,21 @@ export class StorageQuotaService {
     });
   }
 
+  /**
+   * Занято: файлы на диске + Медиа в облаке (B2). Облачные байты на диске не лежат, поэтому их размер берём из
+   * media_files.sizeBytes — иначе после переезда Медиа квота тарифа перестала бы их видеть.
+   */
+  async usedBytes(tenantId: string): Promise<number> {
+    const [disk, cloud] = await Promise.all([sumTenantUploadsBytesOnDisk(tenantId), cloudMediaBytes(this.tenantRepo, tenantId)]);
+    return disk + cloud;
+  }
+
   /** До записи: хватит ли места ещё на `addBytes` (для буферов в памяти и генерируемых файлов). */
   async assertCanAdd(tenantId: string, addBytes: number): Promise<void> {
     if (!tenantId || addBytes <= 0) return;
     const quota = await this.quotaBytes(tenantId);
     if (quota === null) return;
-    const used = await sumTenantUploadsBytesOnDisk(tenantId);
+    const used = await this.usedBytes(tenantId);
     if (used + addBytes > quota) this.fail();
   }
 
@@ -51,7 +61,7 @@ export class StorageQuotaService {
     if (!tenantId || !absPath) return;
     const quota = await this.quotaBytes(tenantId);
     if (quota === null) return;
-    const used = await sumTenantUploadsBytesOnDisk(tenantId);
+    const used = await this.usedBytes(tenantId);
     if (used <= quota) return;
     const st = await stat(absPath).catch(() => null);
     if (!st) return;

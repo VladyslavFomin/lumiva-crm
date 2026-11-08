@@ -12,6 +12,7 @@ import { RbacModule } from '../rbac/rbac.module';
 import { LeadsModule } from '../leads/leads.module';
 import { StorageQuotaModule } from '../storage-quota/storage-quota.module';
 import { MediaService } from './media.service';
+import { MediaStorageService } from './media-storage.service';
 import { MediaPublicService } from './media-public.service';
 import { MediaController, MediaPublicController } from './media.controller';
 
@@ -22,8 +23,8 @@ import { MediaController, MediaPublicController } from './media.controller';
     forwardRef(() => LeadsModule),
     StorageQuotaModule,
   ],
-  providers: [MediaService, MediaPublicService],
+  providers: [MediaService, MediaPublicService, MediaStorageService],
   controllers: [MediaController, MediaPublicController],
-  exports: [MediaService],
+  exports: [MediaService, MediaStorageService],
 })
 export class MediaModule {}

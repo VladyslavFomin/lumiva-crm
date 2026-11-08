@@ -35,6 +35,7 @@ import {
   pickSiteModuleOverride,
 } from './plan-entitlements';
 import { getTotalStorageQuotaBytes } from './storage-quota.util';
+import { cloudMediaBytes } from '../storage-quota/cloud-media-bytes.util';
 import {
   extractRelativePathFromPublicUrl,
   sizeBytesForRelativeUploadPath,
@@ -167,7 +168,7 @@ export class TenantsService {
     const base = this.mapCompanySettings(tenant);
     let disk = 0;
     try {
-      disk = await sumTenantUploadsBytesOnDisk(tenantId);
+      disk = (await sumTenantUploadsBytesOnDisk(tenantId)) + (await cloudMediaBytes(this.repo, tenantId));
     } catch {
       disk = 0;
     }
@@ -207,7 +208,7 @@ export class TenantsService {
     const base = this.mapCompanySettings(tenant);
     let disk = 0;
     try {
-      disk = await sumTenantUploadsBytesOnDisk(tenantId);
+      disk = (await sumTenantUploadsBytesOnDisk(tenantId)) + (await cloudMediaBytes(this.repo, tenantId));
     } catch {
       disk = 0;
     }
