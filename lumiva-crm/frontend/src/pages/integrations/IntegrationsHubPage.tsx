@@ -89,6 +89,7 @@ const CATALOG_BRAND_COLORS: Record<string, string> = {
   sap: '#0FAAFF',
   sms: '#6366F1',
   canva: '#00C4CC',
+  gamma: '#5b3df5',
 };
 
 /** Фильтр каталога по модулю CRM без «marketing» — отдельная вкладка «Реклама и счётчики». */
@@ -222,8 +223,10 @@ export const IntegrationsHubPage: React.FC = () => {
   const [connections, setConnections] = useState<IntegrationConnectionDto[]>([]);
   /** Canva живёт в SMM (одно подключение на CRM) — статус берём оттуда */
   const [canvaConnected, setCanvaConnected] = useState(false);
+  const [gammaConnected, setGammaConnected] = useState(false);
   useEffect(() => {
     contentApi.canvaStatus().then((s) => setCanvaConnected(!!s.connected)).catch(() => setCanvaConnected(false));
+    contentApi.gammaStatus().then((s) => setGammaConnected(!!s.connected)).catch(() => setGammaConnected(false));
   }, []);
   const [marketingRows, setMarketingRows] = useState<MarketingIntegrationRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -592,7 +595,7 @@ export const IntegrationsHubPage: React.FC = () => {
   const renderCatalogEntry = (entry: IntegrationHubCatalogEntry) => {
     const marketingProvider = marketingProviderForCatalog(entry.id);
     const connN = countForCatalogId(entry.id);
-    const n = entry.id === 'canva' ? (canvaConnected ? 1 : 0) : marketingProvider ? marketingRowsForCatalog(entry.id, marketingRows) : connN;
+    const n = entry.id === 'canva' ? (canvaConnected ? 1 : 0) : entry.id === 'gamma' ? (gammaConnected ? 1 : 0) : marketingProvider ? marketingRowsForCatalog(entry.id, marketingRows) : connN;
     const isConnected = n > 0;
     const caps = capabilityChips(entry.capabilities);
     const name = integrationCatalogName(entry.id, t);
@@ -617,7 +620,9 @@ export const IntegrationsHubPage: React.FC = () => {
               ? { label: t('crm.integrationsHub.instagramManagedLink'), to: '/app/instagram' }
               : entry.id === 'canva'
                 ? { label: t('crm.integrationsHub.canvaManagedLink'), to: '/app/marketing/smm?tab=channels' }
-                : null;
+                : entry.id === 'gamma'
+                  ? { label: t('crm.integrationsHub.gammaManagedLink'), to: '/app/marketing/smm?tab=channels' }
+                  : null;
 
     const lcClass = entry.lifecycle === 'live'
       ? 'text-[#1f8a5e] border-[#c5e3d2] bg-[#eaf4ee]'

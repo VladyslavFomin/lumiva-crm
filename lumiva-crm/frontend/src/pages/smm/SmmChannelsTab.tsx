@@ -7,14 +7,14 @@
 import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAlertModal } from '../../contexts/AlertModalContext';
-import { contentApi, type Autonomy, type CanvaStatus, type ChannelStats, type ConnectOptions, type ContentChannel, type Network } from '../../api/content';
+import { contentApi, type Autonomy, type CanvaStatus, type ChannelStats, type ConnectOptions, type ContentChannel, type GammaDimensions, type GammaStatus, type GammaTheme, type Network } from '../../api/content';
 import { getMetaAuthUrl } from '../../api/smm';
 import { aiOfficeApi } from '../../api/aiOffice';
 import { canApproveContent } from './PostEditorDrawer';
 import { AUTONOMY_ORDER, localeOf } from './smmShared';
 import { Count, Ic, kf, Net, NET, sx, useToast } from './smmAura';
 
-type ConnKey = 'meta' | 'telegram' | 'linkedin' | 'vk' | 'threads' | 'youtube' | 'tiktok' | 'canva';
+type ConnKey = 'meta' | 'telegram' | 'linkedin' | 'vk' | 'threads' | 'youtube' | 'tiktok' | 'canva' | 'gamma';
 const CONN: Array<{ id: ConnKey; net: Network | null }> = [
   { id: 'meta', net: 'instagram' },
   { id: 'telegram', net: 'telegram' },
@@ -24,6 +24,7 @@ const CONN: Array<{ id: ConnKey; net: Network | null }> = [
   { id: 'youtube', net: 'youtube' },
   // TikTok убран 2026-11-08 (без аудита TikTok посты видны только автору; код подключения оставлен)
   { id: 'canva', net: null },
+  { id: 'gamma', net: null },
 ];
 const connOf = (n: Network): ConnKey => (n === 'instagram' || n === 'facebook' ? 'meta' : (n as ConnKey));
 
@@ -43,6 +44,9 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
   const [tgChannel, setTgChannel] = useState('');
   const [open, setOpen] = useState<ConnKey | null>(null);
   const [canva, setCanva] = useState<CanvaStatus | null>(null);
+  const [gamma, setGamma] = useState<GammaStatus | null>(null);
+  const [gammaKey, setGammaKey] = useState('');
+  const [gammaThemes, setGammaThemes] = useState<GammaTheme[] | null>(null);
 
   const loadOpts = () =>
     contentApi
@@ -56,6 +60,7 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
   useEffect(() => {
     void loadOpts();
     contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
+    contentApi.gammaStatus().then(setGamma).catch(() => setGamma(null));
     aiOfficeApi
       .departments()
       .then((d) => setDepts(d.map((x) => ({ id: x.id, name: x.name }))))
@@ -84,7 +89,7 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
       showAlert(e?.message || k('error'), { variant: 'error' });
     }
   };
-  const auth: Record<Exclude<ConnKey, 'telegram'>, () => Promise<void>> = {
+  const auth: Record<Exclude<ConnKey, 'telegram' | 'gamma'>, () => Promise<void>> = {
     meta: () => go(() => getMetaAuthUrl('/marketing/smm')),
     linkedin: () => go(contentApi.linkedinAuthUrl),
     vk: () => go(contentApi.vkAuthUrl),
@@ -100,13 +105,14 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
       setOpen('telegram');
       return;
     }
-    void auth[key as Exclude<ConnKey, 'telegram'>]();
+    void auth[key as Exclude<ConnKey, 'telegram' | 'gamma'>]();
   };
   const connState = (id: ConnKey): 'on' | 'off' | 'na' => {
     if (!opts) return 'off';
     if (id === 'meta') return opts.meta.connected ? 'on' : 'off';
     if (id === 'telegram') return opts.telegram.bots.length ? 'on' : 'na';
     if (id === 'canva') return !canva?.configured || canva.planLocked ? 'na' : canva.connected ? 'on' : 'off';
+    if (id === 'gamma') return gamma?.connected ? 'on' : 'off';
     if (id === 'threads' && opts.threads?.planLocked) return 'na';
     const o = (opts as any)[id];
     if (!o?.configured) return 'na';
@@ -165,7 +171,7 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
                   </span>
                 ) : (
                   <span className="sa-net" style={{ width: 42, height: 42, fontWeight: 700, fontSize: 18 }}>
-                    C
+                    {x.id === 'gamma' ? 'γ' : 'C'}
                   </span>
                 )}
                 <span>
@@ -310,6 +316,111 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
           )}
         </>
       );
+    if (id === 'gamma') {
+      const loadThemes = () => contentApi.gammaThemes().then(setGammaThemes).catch((e: any) => { setGammaThemes([]); showAlert(e?.message || k('error'), { variant: 'error' }); });
+      return (
+        <>
+          <p className="sa-hint">{k('gammaHint')}</p>
+          {gamma?.connected ? (
+            <>
+              <Row title={gamma.name || 'Gamma'} sub={k('gammaConnected', { tail: gamma.keyTail || '' })}>
+                <button
+                  type="button"
+                  className="sa-pill sm"
+                  disabled={!manager}
+                  onClick={async () => {
+                    try {
+                      setGamma(await contentApi.gammaDisconnect());
+                      setGammaThemes(null);
+                    } catch (e: any) {
+                      showAlert(e?.message || k('error'), { variant: 'error' });
+                    }
+                  }}
+                >
+                  {k('remove')}
+                </button>
+              </Row>
+              <div className="sa-xrow">
+                <span className="sa-hint">{k('gammaTheme')}</span>
+                {gammaThemes ? (
+                  <select
+                    className="sa-sel"
+                    disabled={!manager}
+                    value={gamma.themeId || ''}
+                    onChange={async (e) => {
+                      const th = gammaThemes.find((x) => x.id === e.target.value);
+                      try {
+                        setGamma(await contentApi.gammaSettings({ themeId: th?.id || null, themeName: th?.name || null }));
+                        toast(k('saved'));
+                      } catch (err: any) {
+                        showAlert(err?.message || k('error'), { variant: 'error' });
+                      }
+                    }}
+                  >
+                    <option value="">{k('gammaThemeDefault')}</option>
+                    {gammaThemes.map((th) => (
+                      <option key={th.id} value={th.id}>
+                        {th.name}
+                        {th.type === 'custom' ? ` · ${k('gammaThemeCustom')}` : ''}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <button type="button" className="sa-pill sm" onClick={() => void loadThemes()}>
+                    {gamma.themeName || k('gammaThemeChoose')}
+                  </button>
+                )}
+                <span className="sa-hint">{k('gammaSize')}</span>
+                <select
+                  className="sa-sel"
+                  disabled={!manager}
+                  value={gamma.dimensions}
+                  onChange={async (e) => {
+                    try {
+                      setGamma(await contentApi.gammaSettings({ dimensions: e.target.value as GammaDimensions }));
+                    } catch (err: any) {
+                      showAlert(err?.message || k('error'), { variant: 'error' });
+                    }
+                  }}
+                >
+                  {(['4x5', '1x1', '9x16'] as GammaDimensions[]).map((d) => (
+                    <option key={d} value={d}>
+                      {t(`crm.smm2.editor.gammaDim.${d}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </>
+          ) : (
+            <div className="sa-xrow">
+              <input className="sa-in" type="password" autoComplete="off" value={gammaKey} placeholder="sk-gamma-…" onChange={(e) => setGammaKey(e.target.value)} />
+              <button
+                type="button"
+                className="sa-pill sm dark"
+                disabled={!manager || !gammaKey.trim() || !!busy}
+                onClick={async () => {
+                  setBusy('gamma');
+                  try {
+                    setGamma(await contentApi.gammaConnect(gammaKey.trim()));
+                    setGammaKey('');
+                    toast(k('gammaAdded'));
+                  } catch (e: any) {
+                    showAlert(e?.message || k('error'), { variant: 'error' });
+                  } finally {
+                    setBusy(null);
+                  }
+                }}
+              >
+                {busy === 'gamma' ? k('gammaChecking') : k('gammaConnect')}
+              </button>
+              <a className="sa-lnk" href="https://developers.gamma.app/docs/getting-started" target="_blank" rel="noreferrer">
+                {k('gammaWhere')}
+              </a>
+            </div>
+          )}
+        </>
+      );
+    }
     if (id === 'linkedin')
       return (
         <>

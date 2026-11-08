@@ -450,6 +450,32 @@ export class ContentCanvaService implements OnModuleInit {
     }
   }
 
+  /** Последние дизайны компании в Canva — ИИ подбирает готовый дизайн к посту (любой тариф Canva). */
+  private designsCache = new Map<string, { at: number; line: string }>();
+  async designsLine(tenantId: string): Promise<string> {
+    const [c] = await this.q(`SELECT id FROM content_connections WHERE tenant_id = $1 AND provider = 'canva' LIMIT 1`, [tenantId]);
+    if (!c) return '';
+    const hit = this.designsCache.get(tenantId);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.line;
+    try {
+      const { items } = await this.designs(tenantId, null);
+      const list = items.slice(0, 20);
+      if (!list.length) return '';
+      const line = `Canva designs of the company (ready designs made by people; attach one that fits the post with canvaDesignId: "<id>" — every page becomes a carousel image; never attach a design that is about something else): ${list
+        .map((d) => `${d.id} = "${(d.title || 'untitled').slice(0, 80)}"${d.pages ? ` (${d.pages} p.)` : ''}`)
+        .join('; ')}.`;
+      this.designsCache.set(tenantId, { at: Date.now(), line });
+      return line;
+    } catch {
+      return '';
+    }
+  }
+
+  /** ИИ-пост с canvaDesignId: экспорт выбранного дизайна в пост от имени системы. */
+  async importDesignForAi(tenantId: string, postId: string, designId: string) {
+    return this.importDesign(tenantId, { userId: null, name: 'AI', role: 'owner' }, postId, { designId });
+  }
+
   /** ИИ-пост с canvaTemplate: автозаполнение от имени системы (ошибка — пост остаётся без картинки). */
   async autofillForAi(tenantId: string, postId: string, tpl: { id?: string; fields?: Record<string, string> }) {
     if (!tpl?.id) throw new NotFoundException('template');

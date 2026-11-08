@@ -1407,7 +1407,10 @@ ${otherLines || '- none yet'}
       ? (await this.contentSvc().channelsForDepartment(tenantId, dept.id).catch(() => [])).map((c) => ({ id: c.id, network: c.network, accountName: c.accountName, autonomy: c.autonomy }))
       : [];
     const contentBestTimes = contentChannels.length ? await this.contentSvc().bestTimesLine(tenantId, dept.timezone || 'UTC').catch(() => '') : '';
-    const contentCanva = contentChannels.length ? await this.contentSvc().canvaLine(tenantId).catch(() => '') : '';
+    // Gamma — только отделам, где включён её коннектор; Canva — по подключению в SMM
+    const contentCanva = contentChannels.length
+      ? await this.contentSvc().canvaLine(tenantId, { gamma: profileConnectors(dept.templateKey, dept.connectors).includes('gamma') }).catch(() => '')
+      : '';
     return { department: dept, allowed, approval, promptBlock, taskId: null, connectorActions: this.connectors.actionsPrompt(usable, allowed), quoteCatalog, telegramBots, contentChannels, contentBestTimes, contentCanva };
   }
 
@@ -2034,6 +2037,12 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
           variants: x?.variants && typeof x.variants === 'object' ? x.variants : undefined,
           imagePrompt: x?.imagePrompt ? String(x.imagePrompt) : undefined,
           canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
+          canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
+          // Gamma — только если отделу открыт её коннектор
+          gamma:
+            x?.gamma && typeof x.gamma === 'object' && dept && profileConnectors(dept.templateKey, dept.connectors).includes('gamma')
+              ? { dimensions: x.gamma.dimensions ? String(x.gamma.dimensions) : undefined, cards: Number(x.gamma.cards) || undefined, images: x.gamma.images ? String(x.gamma.images) : undefined }
+              : undefined,
         })),
         timezone: dept?.timezone || 'UTC',
         withImages: true,

@@ -25,6 +25,7 @@ export const OFFICE_CONNECTORS: Array<{ key: string; name: string; color: string
   { key: 'slack', name: 'Slack', color: '#7b3f8f', logo: 'slack', letter: '#', catalogId: 'slack' },
   { key: 'jira', name: 'Jira', color: '#2f6fdc', logo: 'jira', letter: 'J', catalogId: 'jira' },
   { key: 'notion', name: 'Notion', color: '#3a3a3a', logo: 'notion', letter: 'N', catalogId: 'notion', tokenGrant: true },
+  { key: 'gamma', name: 'Gamma', color: '#5b3df5', logo: null, letter: 'γ' },
   { key: 'canva', name: 'Canva', color: '#18b5c9', logo: 'canva', letter: 'C', catalogId: 'canva' },
   { key: 'github', name: 'GitHub', color: '#24292f', logo: 'github', letter: '⌥', catalogId: 'github', tokenGrant: true },
   { key: 'google_calendar', name: 'Google Calendar', color: '#3b78e7', logo: null, letter: '31', catalogId: 'google_calendar' },
@@ -163,6 +164,11 @@ export class AiOfficeConnectorsService {
         for (const i of integ) out.push({ connectionId: i.id, label: i.name, status: i.isActive ? 'ok' : 'off', detail: null, expiresAt: null });
         for (const r of tp) out.push({ connectionId: r.entity.id, label: r.cfg.label || r.entity.name, status: !r.entity.isEnabled ? 'off' : r.entity.lastError ? 'error' : 'ok', detail: r.entity.lastError, expiresAt: null });
         return out;
+      }
+      case 'gamma': {
+        // то же подключение, что в SMM → «Каналы» → Gamma (content_connections, ключ API клиента)
+        const rows = await q(`SELECT id, name FROM content_connections WHERE tenant_id = $1 AND provider = 'gamma'`, [tenantId]);
+        return rows.map((r: any) => ({ connectionId: r.id, label: r.name ? `Gamma · ${r.name}` : 'Gamma', status: 'ok', detail: null, expiresAt: null }) as ConnInstance);
       }
       case 'canva': {
         // то же подключение, что в SMM → «Каналы» → Canva (content_connections)

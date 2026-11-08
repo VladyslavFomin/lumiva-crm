@@ -32,7 +32,30 @@ export type ContentActor = Actor;
 export interface ContentCanvaHooks {
   autofillForAi(tenantId: string, postId: string, tpl: { id?: string; fields?: Record<string, string> }): Promise<unknown>;
   templatesLine(tenantId: string): Promise<string>;
+  /** Готовый дизайн из библиотеки Canva компании → картинки поста (работает на любом тарифе Canva). */
+  importDesignForAi(tenantId: string, postId: string, designId: string): Promise<unknown>;
+  designsLine(tenantId: string): Promise<string>;
 }
+
+/** Gamma (content-gamma.service.ts): дизайн карусели из текста поста. */
+export interface ContentGammaHooks {
+  generateForAi(tenantId: string, postId: string, req: { dimensions?: string; cards?: number; images?: string }): Promise<boolean>;
+  connected(tenantId: string): Promise<boolean>;
+  promptLine(tenantId: string): Promise<string>;
+}
+
+/** Поля поста от ИИ, которые просят дизайн: шаблон Canva, готовый дизайн Canva или Gamma. */
+function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; gamma?: { dimensions?: string; cards?: number; images?: string } } {
+  return {
+    canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
+    canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
+    gamma:
+      x?.gamma && typeof x.gamma === 'object'
+        ? { dimensions: x.gamma.dimensions ? String(x.gamma.dimensions) : undefined, cards: Number(x.gamma.cards) || undefined, images: x.gamma.images ? String(x.gamma.images) : undefined }
+        : undefined,
+  };
+}
+export { aiDesignFields };
 
 const pubBase = () => (process.env.PUBLIC_API_URL || 'https://crm.lumiva.agency').replace(/\/$/, '');
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -53,14 +76,27 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   private readonly log = new Logger(ContentService.name);
   private credsCache = new Map<string, { at: number; creds: Credentials }>();
   private canva: ContentCanvaHooks | null = null;
+  private gamma: ContentGammaHooks | null = null;
 
   registerCanva(h: ContentCanvaHooks) {
     this.canva = h;
   }
 
-  /** Строка шаблонов Canva для промптов ИИ ('' если Canva не подключена или шаблонов нет). */
-  async canvaLine(tenantId: string): Promise<string> {
-    return this.canva ? this.canva.templatesLine(tenantId).catch(() => '') : '';
+  registerGamma(h: ContentGammaHooks) {
+    this.gamma = h;
+  }
+
+  /**
+   * Чем ИИ может оформить пост: шаблоны Canva (Enterprise), готовые дизайны Canva (любой тариф),
+   * Gamma. '' — ничего не подключено. opts.gamma=false — отделу Gamma не открыта.
+   */
+  async canvaLine(tenantId: string, opts: { gamma?: boolean } = {}): Promise<string> {
+    const parts = await Promise.all([
+      this.canva ? this.canva.templatesLine(tenantId).catch(() => '') : '',
+      this.canva ? this.canva.designsLine(tenantId).catch(() => '') : '',
+      this.gamma && opts.gamma !== false ? this.gamma.promptLine(tenantId).catch(() => '') : '',
+    ]);
+    return parts.filter(Boolean).join('\n');
   }
 
   constructor(
@@ -160,7 +196,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
         format: x?.format ? String(x.format) : undefined,
         variants: x?.variants && typeof x.variants === 'object' ? x.variants : undefined,
         imagePrompt: x?.imagePrompt ? String(x.imagePrompt) : undefined,
-        canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
+        ...aiDesignFields(x),
       })),
       timezone: typeof p.timezone === 'string' ? p.timezone : 'UTC',
       withImages: true,
@@ -939,7 +975,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
   }
 
   /** Бренд-гайд: md-файлы людей в «Мозге» (общие и папки отделов «Контент»). */
-  private async brandGuide(tenantId: string): Promise<string> {
+  async brandGuide(tenantId: string): Promise<string> {
     const rows = await this.q(
       `SELECT f.name, f.body_md FROM ai_brain_files f LEFT JOIN ai_departments d ON d.id = f.department_id
         WHERE f.tenant_id = $1 AND f.type = 'md' AND COALESCE(f.source,'') <> 'agent' AND f.agent_id IS NULL
@@ -1416,7 +1452,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       agentId: string | null;
       source: 'ai_office' | 'ai_employee';
       planTitle: string;
-      posts: Array<{ channelIds: string[]; publishAt?: string | null; text: string; title?: string; rubric?: string; format?: string; imagePrompt?: string; variants?: Record<string, string>; canvaTemplate?: { id?: string; fields?: Record<string, string> } }>;
+      posts: Array<{ channelIds: string[]; publishAt?: string | null; text: string; title?: string; rubric?: string; format?: string; imagePrompt?: string; variants?: Record<string, string> } & ReturnType<typeof aiDesignFields>>;
       timezone?: string;
       withImages?: boolean;
     },
@@ -1433,9 +1469,11 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       if (!chans.length || !String(p.text || '').trim()) continue;
       const allSuggest = chans.every((c) => c.autonomy === 'suggest');
       const media: MediaItem[] = [];
-      // шаблон Canva в фирменном стиле важнее картинки ИИ — делается после создания поста (нужен его id)
+      // дизайн (шаблон Canva / готовый дизайн Canva / Gamma) важнее картинки ИИ — делается после создания поста (нужен его id)
       const useCanva = !!(input.withImages && this.canva && p.canvaTemplate?.id);
-      if (input.withImages && p.imagePrompt && !useCanva) {
+      const useCanvaDesign = !!(input.withImages && this.canva && p.canvaDesignId && !useCanva);
+      const useGamma = !!(input.withImages && this.gamma && p.gamma && !useCanva && !useCanvaDesign && (await this.gamma.connected(tenantId)));
+      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma) {
         try {
           media.push(await this.aiImage(tenantId, null, p.imagePrompt));
         } catch (e) {
@@ -1450,6 +1488,12 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       const at = p.publishAt ? await this.localToUtc(String(p.publishAt), input.timezone) : null;
       for (const c of chans) {
         await this.q(`INSERT INTO content_variants (tenant_id, post_id, channel_id, text, publish_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [tenantId, row.id, c.id, p.variants?.[c.network] || null, at]);
+      }
+      if (useCanvaDesign) {
+        await this.canva!.importDesignForAi(tenantId, row.id, p.canvaDesignId!).catch((e) => this.log.warn(`canva design import failed: ${(e as Error).message}`));
+      }
+      if (useGamma) {
+        await this.gamma!.generateForAi(tenantId, row.id, p.gamma!);
       }
       if (useCanva) {
         try {

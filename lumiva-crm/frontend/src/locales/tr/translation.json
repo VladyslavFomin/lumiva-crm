@@ -8186,7 +8186,8 @@
         "usedBy": "Atandığı yer",
         "priceUnknown": "Bu modelin fiyatını bilmiyoruz — token sayılır, tutar sayılmaz.",
         "footnote": "Tutarlar genel model fiyatlarına göre tahmindir; kesin faturayı sağlayıcı keser. Ana anahtarı YZ sohbet ve yardımcılar kullanır; YZ çalışanları ve departman ajanları anahtarı kendi ayarlarında seçer. Takip bu güncellemeyle başlar — önceki istekler görünmez. Kendi anahtar harcaması YZ departmanının limitine sayılır."
-      }
+      },
+      "gammaManagedLink": "SMM → Kanallar'da bağla"
     },
     "automations": {
       "approvals": {
@@ -9784,6 +9785,10 @@
           "instagram": {
             "name": "Instagram",
             "description": "DM’ler ve gönderi yorumları potansiyel müşteriye dönüşür, yanıtlar CRM’den"
+          },
+          "gamma": {
+            "name": "Gamma",
+            "description": "Metinden SMM gönderi tasarımı: marka temanızda 1:1, 4:5 ve 9:16 karuseller. YZ departmanları tasarımı kendileri ister. API anahtarı — SMM → Kanallar."
           }
         }
       },
@@ -30243,7 +30248,18 @@
         "tiktokNotConfigured": "TikTok bağlantısı geliştirme aşamasında.",
         "tiktokAccount": "TikTok hesabı",
         "connectTikTok": "TikTok’u bağla",
-        "reconnectTikTok": "TikTok’u yeniden bağla"
+        "reconnectTikTok": "TikTok’u yeniden bağla",
+        "gammaHint": "Kanal değil, tasarımcı: Gamma gönderi metninden marka temanızda karusel veya görsel yapar. Anahtar Gamma hesabınızda: Settings → API Keys (her tarifede; krediler Gamma hesabınızdan düşer).",
+        "gammaConnected": "anahtar …{{tail}}",
+        "gammaTheme": "Marka teması",
+        "gammaThemeDefault": "Gamma varsayılan teması",
+        "gammaThemeCustom": "özel",
+        "gammaThemeChoose": "Tema seç",
+        "gammaSize": "Varsayılan boyut",
+        "gammaAdded": "Gamma bağlandı",
+        "gammaChecking": "Anahtar kontrol ediliyor…",
+        "gammaConnect": "Gamma'yı bağla",
+        "gammaWhere": "Anahtar nereden alınır"
       },
       "analytics": {
         "days": "{{n}} gün",
@@ -30390,7 +30406,29 @@
         "reelSub": "tek dikey 9:16 video · MP4 veya MOV · en fazla 90 sn",
         "addVideo": "Video ekle",
         "reelNeedsVideo": "Reels için video gerekir — görselli gönderi yayınlanmaz. Video yükleyin veya formatı değiştirin.",
-        "reelAiHint": "Yapay zeka açıklamayı yazar — videoyu aşağıya yükleyin"
+        "reelAiHint": "Yapay zeka açıklamayı yazar — videoyu aşağıya yükleyin",
+        "gammaDone": "Gamma görselleri ekledi: {{n}}",
+        "gammaFailed": "Gamma tasarımı yapamadı",
+        "gammaStarted": "Gamma tasarlıyor — görseller birkaç dakika içinde gönderide olacak",
+        "gammaPending": "Gamma tasarlıyor… genelde 1–3 dakika, görseller kendiliğinden gelir",
+        "gammaSize": "Boyut",
+        "gammaCards": "Kart",
+        "gammaCardsN_one": "{{count}} kart",
+        "gammaCardsN_other": "{{count}} kart",
+        "gammaImages": "Kartlardaki görseller",
+        "gammaStarting": "Gönderiliyor…",
+        "gammaMake": "Gamma ile yap",
+        "gammaOpen": "Gamma'da aç",
+        "gammaDim": {
+          "4x5": "4:5 — akış",
+          "1x1": "1:1 — kare",
+          "9x16": "9:16 — hikâye"
+        },
+        "gammaImg": {
+          "ai": "YZ görselleri",
+          "stock": "Stok (Pexels)",
+          "none": "Görselsiz"
+        }
       },
       "canva": {
         "designsTitle": "Canva tasarımları",
@@ -30618,7 +30656,8 @@
             "threads": "Threads",
             "youtube": "YouTube",
             "tiktok": "TikTok",
-            "canva": "Canva"
+            "canva": "Canva",
+            "gamma": "Gamma"
           },
           "netD": {
             "meta": "Meta üzerinden işletme hesapları ve sayfalar",
@@ -30628,7 +30667,8 @@
             "threads": "Gönderiler ve zincirler",
             "youtube": "Shorts ve videolar",
             "tiktok": "Hesaba videolar",
-            "canva": "Marka tasarımları ve şablonları doğrudan gönderiye"
+            "canva": "Marka tasarımları ve şablonları doğrudan gönderiye",
+            "gamma": "Gönderi metninden karuseller ve görseller"
           },
           "soon": "Geliştirme aşamasında"
         },

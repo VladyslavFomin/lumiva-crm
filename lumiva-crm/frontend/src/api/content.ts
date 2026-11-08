@@ -81,6 +81,24 @@ export type ConnectOptions = {
   linkedin: { configured: boolean; orgEnabled: boolean; connections: Array<{ id: string; name: string | null; avatarUrl: string | null; expiresAt: string | null; targets: Array<{ urn: string; name: string; kind: 'person' | 'organization'; added: boolean }> }> };
 };
 
+/** Gamma: дизайн поста из текста (ключ API клиента, SMM → Каналы). */
+export type GammaDimensions = '4x5' | '1x1' | '9x16';
+export type GammaImages = 'ai' | 'stock' | 'none';
+export type GammaStatus = { connected: boolean; name: string | null; keyTail: string | null; themeId: string | null; themeName: string | null; dimensions: GammaDimensions };
+export type GammaTheme = { id: string; name: string; type: string };
+export type GammaJob = {
+  id: string;
+  postId: string;
+  status: 'pending' | 'done' | 'failed';
+  dimensions: GammaDimensions | null;
+  cards: number | null;
+  gammaUrl: string | null;
+  images: number;
+  credits: number | null;
+  error: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
 export type CanvaStatus = { configured: boolean; connected: boolean; planLocked?: boolean; name: string | null; connectionId: string | null };
 export type CanvaDesign = { id: string; title: string | null; thumbnail: string | null; pages: number | null; updatedAt: string | null };
 export type CanvaTemplate = { id: string; title: string | null; thumbnail: string | null };
@@ -207,6 +225,13 @@ export const contentApi = {
   duplicate: (id: string) => api.post<ContentPost>(`${B}/posts/${id}/duplicate`, {}),
   abVariant: (id: string) => api.post<ContentPost>(`${B}/posts/${id}/ab`, {}),
   canvaStatus: () => api.get<CanvaStatus>(`${B}/canva/status`),
+  gammaStatus: () => api.get<GammaStatus>(`${B}/gamma/status`),
+  gammaConnect: (apiKey: string, name?: string) => api.post<GammaStatus>(`${B}/gamma/connection`, { apiKey, name }),
+  gammaDisconnect: () => api.delete<GammaStatus>(`${B}/gamma/connection`),
+  gammaThemes: (query?: string) => api.get<GammaTheme[]>(`${B}/gamma/themes${query ? `?query=${encodeURIComponent(query)}` : ''}`),
+  gammaSettings: (body: { themeId?: string | null; themeName?: string | null; dimensions?: GammaDimensions }) => api.patch<GammaStatus>(`${B}/gamma/settings`, body),
+  gammaGenerate: (postId: string, body: { dimensions?: GammaDimensions; cards?: number; images?: GammaImages }) => api.post<GammaJob>(`${B}/posts/${postId}/gamma`, body),
+  gammaJob: (postId: string) => api.get<GammaJob>(`${B}/posts/${postId}/gamma`),
   canvaAuthUrl: () => api.get<{ url: string }>(`${B}/canva/auth-url`),
   canvaDisconnect: () => api.delete<{ ok: boolean }>(`${B}/canva/connection`),
   canvaDesigns: (query?: string, continuation?: string) =>

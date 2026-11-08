@@ -23,6 +23,7 @@ const CATALOG_TO_SLUG: Record<string, string> = {
   sap: 'sap',
   jira: 'jira',
   canva: 'canva',
+  gamma: 'gamma',
   openai: 'openai',
   webhooks: 'postman',
   email: 'gmail',

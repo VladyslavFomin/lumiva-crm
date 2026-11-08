@@ -17,6 +17,10 @@ import {
   type Analytics,
   type CanvaPreset,
   type CanvaStatus,
+  type GammaDimensions,
+  type GammaImages,
+  type GammaJob,
+  type GammaStatus,
   type ContentChannel,
   type ContentPlan,
   type ContentPost,
@@ -73,9 +77,21 @@ export function PostEditorDrawer({
   const [canva, setCanva] = useState<CanvaStatus | null>(null);
   const [canvaPick, setCanvaPick] = useState<'designs' | 'templates' | null>(null);
   const [canvaPreset, setCanvaPreset] = useState<CanvaPreset>('square');
+  const [gamma, setGamma] = useState<GammaStatus | null>(null);
+  const [gammaJob, setGammaJob] = useState<GammaJob | null>(null);
+  const [gammaDims, setGammaDims] = useState<GammaDimensions>('4x5');
+  const [gammaCards, setGammaCards] = useState(1);
+  const [gammaImages, setGammaImages] = useState<GammaImages>('ai');
   const [bestTimes, setBestTimes] = useState<Analytics['bestTimes']>({});
   useEffect(() => {
     contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
+    contentApi
+      .gammaStatus()
+      .then((g) => {
+        setGamma(g);
+        setGammaDims(g.dimensions || '4x5');
+      })
+      .catch(() => setGamma(null));
     contentApi
       .analytics(7)
       .then((r) => setBestTimes(r.bestTimes || {}))
@@ -229,6 +245,56 @@ export function PostEditorDrawer({
       setBusy(null);
     }
   };
+  // Gamma: последнее задание поста; пока идёт — опрашиваем, готово — подтягиваем картинки в пост
+  const postIdForGamma = post?.id ?? null;
+  useEffect(() => {
+    if (!postIdForGamma || !gamma?.connected) return;
+    let alive = true;
+    contentApi
+      .gammaJob(postIdForGamma)
+      .then((j) => alive && setGammaJob(j))
+      .catch(() => alive && setGammaJob(null));
+    return () => {
+      alive = false;
+    };
+  }, [postIdForGamma, gamma?.connected]);
+  useEffect(() => {
+    if (!postIdForGamma || gammaJob?.status !== 'pending') return;
+    const timer = window.setInterval(async () => {
+      const j = await contentApi.gammaJob(postIdForGamma).catch(() => null);
+      if (!j || j.status === 'pending') return;
+      setGammaJob(j);
+      if (j.status === 'done') {
+        const fresh = await contentApi.post(postIdForGamma).catch(() => null);
+        if (fresh) {
+          // только медиа и формат — несохранённый текст не трогаем
+          setMedia(fresh.media || []);
+          setFormat(fresh.format);
+          onSaved(fresh);
+        }
+        toast(k('gammaDone', { n: j.images }));
+      } else {
+        showAlert(j.error || k('gammaFailed'), { variant: 'error' });
+      }
+    }, 8000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [postIdForGamma, gammaJob?.status]);
+  const runGamma = async () => {
+    if (!post) return;
+    setBusy('gamma');
+    try {
+      await contentApi.update(post.id, body());
+      const j = await contentApi.gammaGenerate(post.id, { dimensions: gammaDims, cards: gammaCards, images: gammaImages });
+      setGammaJob(j);
+      toast(k('gammaStarted'));
+    } catch (e: any) {
+      showAlert(e?.message || k('gammaFailed'), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const saveThen = async (fn: (id: string) => Promise<ContentPost>, label: string, ok: string) => {
     const saved = await run('save', () => (post ? contentApi.update(post.id, body()) : contentApi.create(body())));
     if (saved) await run(label, () => fn(saved.id), ok);
@@ -598,6 +664,50 @@ export function PostEditorDrawer({
                 ) : (
                   <span className="sa-hint">{k('canvaSaveFirst')}</span>
                 )}
+              </div>
+            ) : null}
+            {!locked && !isReel && gamma?.connected ? (
+              <div className="sa-xrow">
+                <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 14 }} title="Gamma">
+                  γ
+                </span>
+                {!post ? (
+                  <span className="sa-hint">{k('canvaSaveFirst')}</span>
+                ) : gammaJob?.status === 'pending' ? (
+                  <span className="sa-hint">{k('gammaPending')}</span>
+                ) : (
+                  <>
+                    <select className="sa-sel" value={gammaDims} onChange={(e) => setGammaDims(e.target.value as GammaDimensions)} aria-label={k('gammaSize')}>
+                      {(['4x5', '1x1', '9x16'] as GammaDimensions[]).map((x) => (
+                        <option key={x} value={x}>
+                          {t(`crm.smm2.editor.gammaDim.${x}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <select className="sa-sel" value={gammaCards} onChange={(e) => setGammaCards(Number(e.target.value))} aria-label={k('gammaCards')}>
+                      {[1, 2, 3, 4, 5, 6, 7, 8, 10].map((n) => (
+                        <option key={n} value={n}>
+                          {k('gammaCardsN', { count: n })}
+                        </option>
+                      ))}
+                    </select>
+                    <select className="sa-sel" value={gammaImages} onChange={(e) => setGammaImages(e.target.value as GammaImages)} aria-label={k('gammaImages')}>
+                      {(['ai', 'stock', 'none'] as GammaImages[]).map((x) => (
+                        <option key={x} value={x}>
+                          {t(`crm.smm2.editor.gammaImg.${x}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="sa-pill sm" disabled={!!busy || !text.trim() || media.length >= 10} onClick={() => void runGamma()}>
+                      {busy === 'gamma' ? k('gammaStarting') : k('gammaMake')}
+                    </button>
+                  </>
+                )}
+                {gammaJob?.gammaUrl ? (
+                  <a className="sa-lnk" href={gammaJob.gammaUrl} target="_blank" rel="noreferrer">
+                    {k('gammaOpen')}
+                  </a>
+                ) : null}
               </div>
             ) : null}
           </div>

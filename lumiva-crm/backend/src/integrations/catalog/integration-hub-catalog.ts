@@ -468,6 +468,21 @@ export const INTEGRATION_HUB_CATALOG: IntegrationHubCatalogEntry[] = [
     },
   },
   {
+    /** Дизайн постов SMM из текста (карусели 1:1 / 4:5 / 9:16); ключ API клиента в SMM → «Каналы» (content_connections) */
+    id: 'gamma',
+    lifecycle: 'beta',
+    modules: ['marketing'],
+    capabilities: {
+      outboundAutomationActions: false,
+      inboundWebhook: false,
+      oauthPlatformSupported: false,
+      salesImport: false,
+      workspaceTableSync: false,
+      calendarSync: false,
+      leadCapture: false,
+    },
+  },
+  {
     /** Источник картинок для SMM и ИИ-офиса; подключение — одно, в SMM → «Каналы» (content_connections) */
     id: 'canva',
     lifecycle: 'live',

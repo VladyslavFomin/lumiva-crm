@@ -10658,7 +10658,8 @@
         "usedBy": "Assigned to",
         "priceUnknown": "We don't know this model's price — tokens are counted, the amount isn't.",
         "footnote": "Amounts are estimates from public model prices; the provider issues the exact bill. The default key is used by AI chat and helpers; AI employees and department agents get their key in their own settings. Tracking starts with this update — earlier requests are not shown. Own-key spend counts toward the AI department's limit."
-      }
+      },
+      "gammaManagedLink": "Connect in SMM → Channels"
     },
     "marketingBroadcasts": {
       "list": {
@@ -12539,6 +12540,10 @@
           "instagram": {
             "name": "Instagram",
             "description": "Direct messages and post comments become leads, replies from the CRM"
+          },
+          "gamma": {
+            "name": "Gamma",
+            "description": "SMM post design from text: 1:1, 4:5 and 9:16 carousels in your brand theme. AI departments order designs themselves. API key — in SMM → Channels."
           }
         }
       },
@@ -30271,7 +30276,18 @@
         "tiktokNotConfigured": "TikTok connection is in development.",
         "tiktokAccount": "TikTok account",
         "connectTikTok": "Connect TikTok",
-        "reconnectTikTok": "Reconnect TikTok"
+        "reconnectTikTok": "Reconnect TikTok",
+        "gammaHint": "Not a channel but a designer: Gamma turns the post text into a carousel or image in your brand theme. Get the key in your Gamma account: Settings → API Keys (any plan; credits come from your Gamma account).",
+        "gammaConnected": "key …{{tail}}",
+        "gammaTheme": "Brand theme",
+        "gammaThemeDefault": "Gamma default theme",
+        "gammaThemeCustom": "custom",
+        "gammaThemeChoose": "Choose theme",
+        "gammaSize": "Default size",
+        "gammaAdded": "Gamma connected",
+        "gammaChecking": "Checking the key…",
+        "gammaConnect": "Connect Gamma",
+        "gammaWhere": "Where to get the key"
       },
       "analytics": {
         "days": "{{n}} days",
@@ -30418,7 +30434,29 @@
         "reelSub": "one vertical 9:16 video · MP4 or MOV · up to 90 s",
         "addVideo": "Add video",
         "reelNeedsVideo": "Reels need a video — a post with an image will not publish. Upload a video or change the format.",
-        "reelAiHint": "AI writes the caption — upload the video below"
+        "reelAiHint": "AI writes the caption — upload the video below",
+        "gammaDone": "Gamma added images: {{n}}",
+        "gammaFailed": "Gamma couldn't make the design",
+        "gammaStarted": "Gamma is designing — images will appear in the post in a couple of minutes",
+        "gammaPending": "Gamma is designing… usually 1–3 minutes, images appear on their own",
+        "gammaSize": "Size",
+        "gammaCards": "Cards",
+        "gammaCardsN_one": "{{count}} card",
+        "gammaCardsN_other": "{{count}} cards",
+        "gammaImages": "Images on cards",
+        "gammaStarting": "Sending…",
+        "gammaMake": "Make in Gamma",
+        "gammaOpen": "Open in Gamma",
+        "gammaDim": {
+          "4x5": "4:5 — feed",
+          "1x1": "1:1 — square",
+          "9x16": "9:16 — story"
+        },
+        "gammaImg": {
+          "ai": "AI images",
+          "stock": "Stock (Pexels)",
+          "none": "No images"
+        }
       },
       "canva": {
         "designsTitle": "Canva designs",
@@ -30646,7 +30684,8 @@
             "threads": "Threads",
             "youtube": "YouTube",
             "tiktok": "TikTok",
-            "canva": "Canva"
+            "canva": "Canva",
+            "gamma": "Gamma"
           },
           "netD": {
             "meta": "Business accounts and pages via Meta",
@@ -30656,7 +30695,8 @@
             "threads": "Posts and threads",
             "youtube": "Shorts and videos",
             "tiktok": "Videos to your account",
-            "canva": "Brand designs and templates right in the post"
+            "canva": "Brand designs and templates right in the post",
+            "gamma": "Carousels and images from the post text"
           },
           "soon": "In development"
         },

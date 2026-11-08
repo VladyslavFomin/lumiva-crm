@@ -8,6 +8,7 @@ import { RbacGuard } from '../rbac/rbac.guard';
 import { RequirePermission } from '../rbac/require-permission.decorator';
 import { ContentService } from './content.service';
 import { ContentCanvaService } from './content-canva.service';
+import { ContentGammaService } from './content-gamma.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
 import { ContentPublisherService } from './content-publisher.service';
 
@@ -22,6 +23,7 @@ export class ContentController {
     private readonly svc: ContentService,
     private readonly publisher: ContentPublisherService,
     private readonly canva: ContentCanvaService,
+    private readonly gamma: ContentGammaService,
     private readonly videoAccounts: ContentVideoAccountsService,
   ) {}
 
@@ -69,6 +71,42 @@ export class ContentController {
   @Post('posts/:id/canva/autofill')
   canvaAutofill(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
     return this.canva.autofill(u.tenantId, actorOf(u), id, body || {});
+  }
+
+  // ── Gamma (дизайн поста из текста; ключ API клиента) ──
+  @Get('gamma/status')
+  gammaStatus(@CurrentUser() u: CurrentUserPayload) {
+    return this.gamma.status(u.tenantId);
+  }
+
+  @Post('gamma/connection')
+  gammaConnect(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, any>) {
+    return this.gamma.connect(u.tenantId, actorOf(u), body || {});
+  }
+
+  @Delete('gamma/connection')
+  gammaDisconnect(@CurrentUser() u: CurrentUserPayload) {
+    return this.gamma.disconnect(u.tenantId);
+  }
+
+  @Get('gamma/themes')
+  gammaThemes(@CurrentUser() u: CurrentUserPayload, @Query('query') query?: string) {
+    return this.gamma.themes(u.tenantId, query);
+  }
+
+  @Patch('gamma/settings')
+  gammaSettings(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, any>) {
+    return this.gamma.settings(u.tenantId, body || {});
+  }
+
+  @Post('posts/:id/gamma')
+  gammaGenerate(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
+    return this.gamma.generateForPost(u.tenantId, actorOf(u).userId, id, body || {});
+  }
+
+  @Get('posts/:id/gamma')
+  gammaJob(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string) {
+    return this.gamma.jobFor(u.tenantId, id);
   }
 
   @Get('overview')

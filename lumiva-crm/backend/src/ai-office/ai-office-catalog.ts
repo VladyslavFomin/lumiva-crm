@@ -286,7 +286,7 @@ const profile = (
 export const OFFICE_PROFILES: Record<string, OfficeProfile> = {
   marketing: profile(
     { crm: 'read', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'auto', content: 'auto' },
-    { client: true, rules: ['ads_no_budget_increase', 'marketing_real_numbers'], kpis: ['leads_new_7d', 'sales_won_30d', 'posts_published_7d'], connectors: ['meta_ads', 'google_ads', 'email', 'canva', 'telegram', 'google_calendar'] },
+    { client: true, rules: ['ads_no_budget_increase', 'marketing_real_numbers'], kpis: ['leads_new_7d', 'sales_won_30d', 'posts_published_7d'], connectors: ['meta_ads', 'google_ads', 'email', 'canva', 'gamma', 'telegram', 'google_calendar'] },
   ),
   sales: profile(
     { crm: 'auto', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'read', stock: 'read' },
@@ -294,7 +294,7 @@ export const OFFICE_PROFILES: Record<string, OfficeProfile> = {
   ),
   content: profile(
     { tasks: 'auto', ads: 'read', content: 'auto', stock: 'read' },
-    { rules: ['content_follow_brain', 'content_prices_need_approval'], kpis: ['posts_scheduled_7d', 'posts_published_7d'], connectors: ['canva', 'telegram', 'google_calendar'] },
+    { rules: ['content_follow_brain', 'content_prices_need_approval'], kpis: ['posts_scheduled_7d', 'posts_published_7d'], connectors: ['canva', 'gamma', 'telegram', 'google_calendar'] },
   ),
   ops: profile(
     { crm: 'read', finance: 'read', tasks: 'auto', msg: 'read', ads: 'auto', content: 'auto', stock: 'read', code: 'read' },
@@ -328,7 +328,7 @@ const CUSTOM_PROFILE: OfficeProfile = {
   rules: [...COMMON_RULES, ...CLIENT_RULES, ...EXTERNAL_RULES],
   kpis: [...OFFICE_KPIS],
   // все коннекторы, у которых в отделе есть реальные действия или чтение
-  connectors: ['crm', 'email', 'telegram', 'whatsapp', 'meta_ads', 'google_ads', 'slack', 'jira', 'notion', 'canva', 'github', 'google_calendar'],
+  connectors: ['crm', 'email', 'telegram', 'whatsapp', 'meta_ads', 'google_ads', 'slack', 'jira', 'notion', 'canva', 'gamma', 'github', 'google_calendar'],
   clientMessaging: true,
 };
 

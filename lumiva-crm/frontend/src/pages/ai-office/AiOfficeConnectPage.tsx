@@ -16,6 +16,7 @@ const CONNECT_PATH: Record<string, string> = {
   slack: '/integrations-hub',
   jira: '/integrations-hub',
   google_calendar: '/integrations-hub',
+  gamma: '/marketing/smm?tab=channels',
 };
 const OAUTH = new Set(['notion', 'github', 'canva']);
 
