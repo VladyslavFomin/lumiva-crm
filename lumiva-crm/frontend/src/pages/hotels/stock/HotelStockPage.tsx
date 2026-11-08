@@ -653,7 +653,10 @@ const DocSheet: React.FC<{ refs: Refs; doc: StockDoc | null; type: StockDoc['typ
 /* ============================== Рецептуры ============================== */
 
 const useHotel = (refs: Refs) => {
-  const [hotelId, setHotelId] = useState(refs.hotels[0]?.id || '');
+  // по умолчанию — отель, где есть точки продаж (или свой склад): у остальных рецептур и фудкоста нет
+  const [hotelId, setHotelId] = useState(
+    () => refs.hotels.find((h) => refs.outlets.some((o) => o.hotelId === h.id))?.id || refs.hotels.find((h) => refs.warehouses.some((w) => w.hotelId === h.id))?.id || refs.hotels[0]?.id || '',
+  );
   const picker = refs.hotels.length > 1 ? (
     <select className="htl-select" value={hotelId} onChange={(e) => setHotelId(e.target.value)}>{refs.hotels.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select>
   ) : null;
