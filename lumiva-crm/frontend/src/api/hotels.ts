@@ -1063,6 +1063,12 @@ export function saveAriBulk(dto: HotelAriBulkPatch) {
 
 /* ---------- прайс сезона: PP периода → + разница категории → × коэффициент → ± рынок ---------- */
 
+export interface HotelPeriodDays {
+  filled: number; total: number; hasRows: boolean;
+  pp: number; ppMin: number; ppMax: number; net: number;
+  budget: number; budgetMin: number; budgetMax: number;
+}
+
 export interface HotelSeasonPrice {
   currency: string;
   referenceGroupId: string | null;
@@ -1072,6 +1078,10 @@ export interface HotelSeasonPrice {
   periods: Array<{
     id: string; startDate: string; endDate: string; ppBase: number; budgetPP: number; minNights: number; releaseDays: number; isPeak: boolean;
     marketPP: number; marketPPManual: boolean;
+    /** введено в самом периоде (запасной вариант, если подневный лист пуст) */
+    periodPPBase: number; periodBudgetPP: number;
+    /** подневный лист базовой категории × опорной группы за даты периода (null — дней нет) */
+    days: HotelPeriodDays | null;
   }>;
   overlaps: Array<[string, string]>;
   roomTypes: Array<{

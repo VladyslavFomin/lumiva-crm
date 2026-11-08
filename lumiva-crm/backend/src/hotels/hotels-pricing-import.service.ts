@@ -25,6 +25,20 @@ function findColumn(columns: string[], groupName: string, keywordSynonyms: strin
   return hit || null;
 }
 
+/** PP (Brüt = PP): колонка «<Группа> PP» / «<Группа> PP DBL». Ищется только если нет «Brüt» —
+ * «PP Ort.» (факт) и «PP Net» сюда не попадают: после имени группы должно стоять ровно «PP». */
+function findPPColumn(columns: string[], groupName: string): string | null {
+  const normGroup = normHeaderKey(groupName);
+  const hit = columns.find((c) => {
+    const nc = normHeaderKey(c);
+    const at = nc.indexOf(normGroup);
+    if (at < 0) return false;
+    const rest = (nc.slice(0, at) + '_' + nc.slice(at + normGroup.length)).replace(/^_+|_+$/g, '').replace(/[().,]/g, '');
+    return rest === 'pp' || rest === 'pp_dbl' || rest === 'pp_€' || rest === 'pp_eur';
+  });
+  return hit || null;
+}
+
 @Injectable()
 export class HotelsPricingImportService {
   constructor(
@@ -118,7 +132,7 @@ export class HotelsPricingImportService {
     const groupColumns = groups.map((g) => ({
       group: g,
       budgetCol: findColumn(session.columns, g.name, BUDGET_SYNONYMS),
-      grossCol: findColumn(session.columns, g.name, GROSS_SYNONYMS),
+      grossCol: findColumn(session.columns, g.name, GROSS_SYNONYMS) || findPPColumn(session.columns, g.name),
       discountCol: findColumn(session.columns, g.name, DISCOUNT_SYNONYMS),
     }));
 

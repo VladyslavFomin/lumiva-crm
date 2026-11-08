@@ -83,7 +83,7 @@ export const SeasonPriceSheet: React.FC<{
   const { t, i18n } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`crm.hotels.season.${key}`, o);
   const loc = i18n.language?.startsWith('tr') ? 'tr-TR' : i18n.language?.startsWith('en') ? 'en-US' : 'ru-RU';
-  const { showAlert } = useAlertModal();
+  const { showAlert, showConfirm } = useAlertModal();
   const [groupId, setGroupId] = useState<string | null>(null);
   const [data, setData] = useState<HotelSeasonPrice | null>(null);
   const [loading, setLoading] = useState(true);
@@ -103,6 +103,23 @@ export const SeasonPriceSheet: React.FC<{
   const save = (p: Promise<unknown>) =>
     p.then(() => { load(); onChanged(); }).catch((e) => showAlert(e.message || k('saveError'), { variant: 'error' }));
   const d = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
+
+  /** значение из подневного листа: «по дням», а если дни разные — «min–max» */
+  const daysVal = (v: number, min: number, max: number) => (
+    <>
+      {min !== max ? <span className="sp-range">{fmt(min, loc)}–{fmt(max, loc)}</span> : fmt(v, loc)}
+      <span className="sp-src">{min !== max ? k('daysMixed') : k('daysLabel')}</span>
+    </>
+  );
+
+  /** PP базы / бюджет периода: пишется и в период, и во все дни периода (если подневный лист заполнен) */
+  const savePeriodValue = async (p: HotelSeasonPrice['periods'][number], field: 'ppBase' | 'budgetPP', v: string, mixed: boolean) => {
+    if (p.days?.hasRows && v.trim() !== '' && mixed) {
+      const ok = await showConfirm(k('daysOverwrite', { count: p.days.total }), { confirmLabel: k('daysOverwriteOk') });
+      if (!ok) return;
+    }
+    return save(updatePricingPeriod(p.id, { [field]: v || '0' }));
+  };
 
   if (loading && !data) return <div className="sp-empty">{k('loading')}</div>;
   if (!data) return null;
@@ -229,17 +246,38 @@ export const SeasonPriceSheet: React.FC<{
             </tr>
             <tr className="sp-meta">
               <td className="sp-c0" title={k('budgetHint')}>{k('budget')}</td><td className="sp-c1" />
-              {periods.map((p) => (
-                <EditCell key={p.id} className={peakCls(p)} value={p.budgetPP ? String(p.budgetPP) : ''} display={p.budgetPP ? fmt(p.budgetPP, loc) : <span className="sp-muted">—</span>}
-                  onSave={(v) => save(updatePricingPeriod(p.id, { budgetPP: v || '0' }))} />
-              ))}
+              {periods.map((p) => {
+                const dd = p.days && p.days.budget > 0 ? p.days : null;
+                const mixed = !!dd && dd.budgetMin !== dd.budgetMax;
+                return (
+                  <EditCell key={p.id} className={`${peakCls(p)}${dd ? ' days' : ''}`}
+                    value={dd ? (mixed ? '' : String(dd.budget)) : p.periodBudgetPP ? String(p.periodBudgetPP) : ''}
+                    title={dd ? (mixed ? k('daysMixedTip', { min: fmt(dd.budgetMin, loc), max: fmt(dd.budgetMax, loc) }) : k('daysTip')) : undefined}
+                    display={dd ? daysVal(dd.budget, dd.budgetMin, dd.budgetMax) : p.periodBudgetPP ? fmt(p.periodBudgetPP, loc) : <span className="sp-muted">—</span>}
+                    onSave={(v) => savePeriodValue(p, 'budgetPP', v, mixed)} />
+                );
+              })}
             </tr>
             <tr className="sp-base">
               <td className="sp-c0" title={k('ppBaseHint')}>{k('ppBase')}</td><td className="sp-c1" />
-              {periods.map((p) => (
-                <EditCell key={p.id} className={peakCls(p)} value={p.ppBase ? String(p.ppBase) : ''} display={p.ppBase ? fmt(p.ppBase, loc) : <span className="sp-muted">—</span>}
-                  onSave={(v) => save(updatePricingPeriod(p.id, { ppBase: v || '0' }))} />
-              ))}
+              {periods.map((p) => {
+                const dd = p.days && p.days.pp > 0 ? p.days : null;
+                const mixed = !!dd && dd.ppMin !== dd.ppMax;
+                const tip = dd
+                  ? [
+                      mixed ? k('daysMixedTip', { min: fmt(dd.ppMin, loc), max: fmt(dd.ppMax, loc) }) : k('daysTip'),
+                      dd.net > 0 && Math.abs(dd.net - dd.pp) > 0.005 ? k('daysNetTip', { net: fmt(dd.net, loc) }) : '',
+                      dd.filled < dd.total ? k('daysPartialTip', { filled: dd.filled, total: dd.total }) : '',
+                    ].filter(Boolean).join('\n')
+                  : undefined;
+                return (
+                  <EditCell key={p.id} className={`${peakCls(p)}${dd ? ' days' : ''}`}
+                    value={dd ? (mixed ? '' : String(dd.pp)) : p.periodPPBase ? String(p.periodPPBase) : ''}
+                    title={tip}
+                    display={dd ? daysVal(dd.pp, dd.ppMin, dd.ppMax) : p.periodPPBase ? fmt(p.periodPPBase, loc) : <span className="sp-muted">—</span>}
+                    onSave={(v) => savePeriodValue(p, 'ppBase', v, mixed)} />
+                );
+              })}
             </tr>
             {group && (
               <tr className="sp-base mk">
@@ -358,6 +396,7 @@ export const SeasonPriceSheet: React.FC<{
         <span><i className="sw man" />{k('legend.manual')}</span>
         <span><i className="sw low" />{k('legend.low')}</span>
         <span><i className="sp-dot" />{k('legend.daily')}</span>
+        <span><span className="sp-src">{k('daysLabel')}</span>{k('legend.days')}</span>
         <span className="sp-muted">{k('legend.edit')}</span>
       </div>
       {importModal}

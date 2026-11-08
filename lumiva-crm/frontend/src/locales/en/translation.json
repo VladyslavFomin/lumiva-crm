@@ -19597,18 +19597,18 @@
         "stopSaleAria": "Stop-sell on {{date}} (all markets)",
         "noRangesSelected": "No ranges selected — check one above or add a new one.",
         "legend": {
-          "budget": "budget — planned price per person/night; fill it in to see how actuals deviate from plan",
-          "ppAvg": "actual — average price per person from this date’s bookings, calculated automatically (green — at or above budget, red — below)",
-          "gross": "price per person/night before discount",
+          "budget": "budget — minimum PP to break even; Net below budget is highlighted red (selling is not blocked)",
+          "ppAvg": "actual — average PP from this date’s bookings, calculated automatically (green — at or above budget, red — below)",
+          "gross": "price per person/night before discount (Brüt = PP); everything is derived from it",
           "discount": "market discount",
-          "net": "Brüt minus discount: price per person; bookings on this date are priced from it (× occupancy coefficient: SGL 1.6, 2 AD 2.0 …)."
+          "net": "PP minus discount: price per person; bookings on this date are priced from it (× occupancy coefficient: SGL 1.6, 2 AD 2.0 …)."
         },
         "importModal": {
           "title": "Import prices from Excel",
           "readError": "Failed to read the file",
           "applyError": "Failed to apply the import",
           "dropHint": "Upload an .xlsx with prices by date",
-          "formatHint": "Format: one date per row (Tarih/Date), markets as column groups — \"<Group> Bütçe/Brüt/İndirim\"",
+          "formatHint": "Format: one date per row (Tarih/Date), markets as column groups — \"<Group> Bütçe / PP (or Brüt) / İndirim\"",
           "chooseFile": "Choose file",
           "foundRows": "Found {{count}} rows, date detected as \"{{date}}\". Market columns are matched automatically by group name.",
           "updatedPrefix": "Updated",
@@ -19657,7 +19657,10 @@
           "ppActTitle_one": "Average price per person from {{count}} booking on this date",
           "ppActTitle_other": "Average price per person from {{count}} bookings on this date",
           "ppLegacyTitle": "Imported value — no bookings on this date yet",
-          "ppNoneTitle": "No bookings on this date"
+          "ppNoneTitle": "No bookings on this date",
+          "factHead": "Actual",
+          "ppHeadTitle": "PP — DBL price per person/night before discount (Brüt = PP)",
+          "belowBudget": "Net is {{diff}} below budget"
         }
       },
       "photoEdit": {
@@ -23164,7 +23167,8 @@
           "manual": "manual price",
           "low": "below budget",
           "daily": "has day-level overrides",
-          "edit": "Click a cell to edit, Enter to save, Esc to cancel"
+          "edit": "Click a cell to edit, Enter to save, Esc to cancel",
+          "days": "PP and budget come from the daily prices"
         },
         "marketsExplain": "A market decides which group a guest belongs to by country. Market price = season sheet ± the group markup — set it in “Prices & markets → Season rate sheet”.",
         "openSeason": "Open the season rate sheet",
@@ -23278,7 +23282,15 @@
         "kicker": "Price list · per person",
         "subtitle": "The whole hotel price list in one table, like in Excel: periods, categories, occupancies. Prices derive from the lowest category’s period PP.",
         "viewPlans": "Rate plans",
-        "viewPromos": "Promotions"
+        "viewPromos": "Promotions",
+        "daysLabel": "from days",
+        "daysMixed": "varies",
+        "daysTip": "Value from the daily prices (Prices & markets → by day). Editing writes it to every day of the period.",
+        "daysMixedTip": "Days of this period have different values: {{min}}–{{max}}. Editing overwrites all days.",
+        "daysNetTip": "Net after discount by day: {{net}} — the price list is calculated from it",
+        "daysPartialTip": "Days filled: {{filled}} of {{total}}",
+        "daysOverwrite": "Days of this period currently have different values. Overwrite all {{count}} days with one value?",
+        "daysOverwriteOk": "Overwrite"
       },
       "ari": {
         "loading": "Loading the calendar…",

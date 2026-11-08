@@ -19577,18 +19577,18 @@
         "stopSaleAria": "{{date}} için satış durdurma (tüm pazarlar)",
         "noRangesSelected": "Seçili aralık yok — yukarıdan birini işaretleyin veya yeni ekleyin.",
         "legend": {
-          "budget": "bütçe — kişi/gece planlanan fiyat; gerçekleşenin plandan sapmasını görmek için girin",
-          "ppAvg": "gerçekleşen — bu tarihteki rezervasyonların kişi başı ortalaması, otomatik hesaplanır (yeşil — bütçe ve üstü, kırmızı — altı)",
-          "gross": "indirim öncesi kişi/gece fiyat",
+          "budget": "bütçe — başabaş için minimum PP; bütçenin altındaki Net kırmızı görünür (satış engellenmez)",
+          "ppAvg": "gerçekleşen — bu tarihteki rezervasyonların ortalama PP’si, otomatik hesaplanır (yeşil — bütçe ve üstü, kırmızı — altı)",
+          "gross": "indirim öncesi kişi/gece fiyat (Brüt = PP), her şey buradan hesaplanır",
           "discount": "pazar indirimi",
-          "net": "Brüt eksi indirim: kişi başı fiyat; bu tarihteki rezervasyon buna göre fiyatlanır (× konaklama katsayısı: SGL 1,6, 2 AD 2,0 …)."
+          "net": "PP eksi indirim: kişi başı fiyat; bu tarihteki rezervasyon buna göre fiyatlanır (× konaklama katsayısı: SGL 1,6, 2 AD 2,0 …)."
         },
         "importModal": {
           "title": "Excel'den fiyat içe aktar",
           "readError": "Dosya okunamadı",
           "applyError": "İçe aktarım uygulanamadı",
           "dropHint": "Tarihe göre fiyatlar içeren bir .xlsx yükleyin",
-          "formatHint": "Format: satır başına bir tarih (Tarih/Date), pazarlar sütun grupları olarak — \"<Grup> Bütçe/Brüt/İndirim\"",
+          "formatHint": "Format: satır başına bir tarih (Tarih/Date), pazarlar sütun grupları olarak — \"<Grup> Bütçe / PP (veya Brüt) / İndirim\"",
           "chooseFile": "Dosya seç",
           "foundRows": "{{count}} satır bulundu, tarih \"{{date}}\" olarak algılandı. Pazar sütunları grup adına göre otomatik eşleştirilir.",
           "updatedPrefix": "Güncellendi:",
@@ -19637,7 +19637,10 @@
           "ppActTitle_one": "Bu tarihteki {{count}} rezervasyonun kişi başı ortalaması",
           "ppActTitle_other": "Bu tarihteki {{count}} rezervasyonun kişi başı ortalaması",
           "ppLegacyTitle": "İçe aktarılan değer — bu tarihte henüz rezervasyon yok",
-          "ppNoneTitle": "Bu tarihte rezervasyon yok"
+          "ppNoneTitle": "Bu tarihte rezervasyon yok",
+          "factHead": "PP Ort.",
+          "ppHeadTitle": "PP — indirim öncesi DBL kişi/gece fiyatı (Brüt = PP)",
+          "belowBudget": "Net bütçenin {{diff}} altında"
         }
       },
       "photoEdit": {
@@ -23136,7 +23139,8 @@
           "manual": "elle fiyat",
           "low": "bütçenin altında",
           "daily": "günlük düzeltme var",
-          "edit": "Düzenlemek için tıklayın, Enter — kaydet, Esc — iptal"
+          "edit": "Düzenlemek için tıklayın, Enter — kaydet, Esc — iptal",
+          "days": "PP ve bütçe günlük fiyatlardan alınır"
         },
         "marketsExplain": "Pazar, misafirin ülkesine göre hangi gruba ait olduğunu belirler. Pazar fiyatı = sezon listesi ± grup farkı — “Fiyatlar ve pazarlar → Sezon fiyat listesi”nde ayarlanır.",
         "openSeason": "Sezon fiyat listesini aç",
@@ -23250,7 +23254,15 @@
         "kicker": "Fiyat listesi · kişi başı",
         "subtitle": "Otelin tüm fiyat listesi tek tabloda, Excel’deki gibi: dönemler, kategoriler, konaklamalar. Fiyatlar en düşük kategorinin dönem PP’sinden hesaplanır.",
         "viewPlans": "Tarifeler",
-        "viewPromos": "Kampanyalar"
+        "viewPromos": "Kampanyalar",
+        "daysLabel": "günlerden",
+        "daysMixed": "farklı",
+        "daysTip": "Günlük fiyatlardan gelen değer (Fiyatlar ve pazarlar → günlük). Düzenleme dönemin tüm günlerine yazılır.",
+        "daysMixedTip": "Bu dönemin günlerinde farklı değerler var: {{min}}–{{max}}. Düzenleme tüm günlerin üzerine yazar.",
+        "daysNetTip": "Günlük indirim sonrası Net: {{net}} — fiyat listesi buna göre hesaplanır",
+        "daysPartialTip": "Doldurulan gün: {{filled}} / {{total}}",
+        "daysOverwrite": "Bu dönemin günlerinde şu an farklı değerler var. {{count}} günün tümüne tek değer yazılsın mı?",
+        "daysOverwriteOk": "Üzerine yaz"
       },
       "ari": {
         "loading": "Takvim yükleniyor…",

@@ -937,6 +937,7 @@
 .ppt-table td.ref-cell input{color:var(--fg-3);border-style:dashed}
 .ppt-table td.net-cell.derived{color:var(--fg-3);font-weight:600;font-style:italic}
 .ppt-table td.net-cell.empty{color:var(--fg-4, #b5b5b5);font-weight:500}
+.ppt-table td.net-cell.below{color:#c0392b;background:#fdf0ee}
 .px-scope .pp-chips{display:flex;flex-wrap:wrap;gap:6px}
 .px-scope .bk-modal-body .pp-chips button{height:30px;padding:0 12px;border:1px solid var(--line-2);border-radius:999px;background:#fff;color:var(--fg-2);font-size:12px;cursor:pointer;font-family:inherit}
 .px-scope .bk-modal-body .pp-chips button:hover{border-color:var(--ink)}

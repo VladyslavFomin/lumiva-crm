@@ -154,12 +154,12 @@ const SmallDialog: React.FC<{ title: string; onClose: () => void; foot: React.Re
   );
 };
 
-/** «Заполнить диапазон»: одни Brüt/İndirim (и при желании Bütçe/PP Ort.) на все даты периода для выбранных групп. */
+/** «Заполнить диапазон»: одни PP/İndirim (и при желании Bütçe) на все даты периода для выбранных групп. Факт не вводится — он из броней. */
 const BulkFillDialog: React.FC<{
   groups: HotelMarketGroup[];
   defaultFrom: string;
   defaultTo: string;
-  onSave: (dto: { marketGroupIds: string[]; from: string; to: string; weekdays: number[]; grossPP?: string; discountPct?: string; budgetPP?: string; ppAvg?: string }) => Promise<void>;
+  onSave: (dto: { marketGroupIds: string[]; from: string; to: string; weekdays: number[]; grossPP?: string; discountPct?: string; budgetPP?: string }) => Promise<void>;
   onCancel: () => void;
 }> = ({ groups, defaultFrom, defaultTo, onSave, onCancel }) => {
   const { t, i18n } = useTranslation();
@@ -168,7 +168,7 @@ const BulkFillDialog: React.FC<{
   const [to, setTo] = useState(defaultTo);
   const [groupIds, setGroupIds] = useState<string[]>(groups.map((g) => g.id));
   const [weekdays, setWeekdays] = useState<number[]>([1, 2, 3, 4, 5, 6, 7]);
-  const [vals, setVals] = useState({ grossPP: '', discountPct: '', budgetPP: '', ppAvg: '' });
+  const [vals, setVals] = useState({ grossPP: '', discountPct: '', budgetPP: '' });
   const [busy, setBusy] = useState(false);
   const dayNames = useMemo(
     () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(i18n.language || 'ru', { weekday: 'short' }).replace('.', '')),
@@ -219,7 +219,7 @@ const BulkFillDialog: React.FC<{
         ))}
       </div>
       <div className="bk-row2">
-        <div><label>Brüt, €</label><input inputMode="decimal" value={vals.grossPP} onChange={(e) => setVals({ ...vals, grossPP: e.target.value })} placeholder={k('keep')} /></div>
+        <div><label>PP, €</label><input inputMode="decimal" value={vals.grossPP} onChange={(e) => setVals({ ...vals, grossPP: e.target.value })} placeholder={k('keep')} /></div>
         <div><label>İndirim, %</label><input inputMode="decimal" value={vals.discountPct} onChange={(e) => setVals({ ...vals, discountPct: e.target.value })} placeholder={k('keep')} /></div>
       </div>
       <div className="bk-row2">
@@ -710,7 +710,7 @@ export const HotelPricingPage: React.FC = () => {
               <tr className="sub">
                 {marketGroups.map((g) => (
                   <React.Fragment key={g.id}>
-                    <th className="ref" title={pp('budgetTitle')}>Bütçe</th><th className="ref" title={pp('ppActHeadTitle')}>PP Ort.</th><th className="brut">Brüt</th><th>İndirim</th><th title={pp('netTitle')}>Net</th>
+                    <th className="ref" title={pp('budgetTitle')}>Bütçe</th><th className="ref" title={pp('ppActHeadTitle')}>{pp('factHead')}</th><th className="brut" title={pp('ppHeadTitle')}>PP</th><th>İndirim</th><th title={pp('netTitle')}>Net</th>
                   </React.Fragment>
                 ))}
               </tr>
@@ -771,10 +771,14 @@ export const HotelPricingPage: React.FC = () => {
                         </td>
                         {(() => {
                           const eff = effectiveNet(row.date, g.marketGroupId, Number(g.netPP) || 0);
+                          // Net ниже бюджета — продавать нежелательно (только подсветка, не запрет)
+                          const budgetV = Number(g.budgetPP) || 0;
+                          const below = eff.value > 0 && budgetV > 0 && eff.value < budgetV;
+                          const belowTip = below ? pp('belowBudget', { diff: fmtEUR(budgetV - eff.value) }) : '';
                           return eff.derived ? (
-                            <td className="net-cell derived" title={pp('derivedCell', { base: baseType?.name || '' })}>{fmtEUR(eff.value)}</td>
+                            <td className={`net-cell derived${below ? ' below' : ''}`} title={[pp('derivedCell', { base: baseType?.name || '' }), belowTip].filter(Boolean).join('\n')}>{fmtEUR(eff.value)}</td>
                           ) : (
-                            <td className={eff.value > 0 ? 'net-cell' : 'net-cell empty'}>{fmtEUR(eff.value)}</td>
+                            <td className={`${eff.value > 0 ? 'net-cell' : 'net-cell empty'}${below ? ' below' : ''}`} title={belowTip || undefined}>{fmtEUR(eff.value)}</td>
                           );
                         })()}
                       </React.Fragment>
@@ -788,8 +792,8 @@ export const HotelPricingPage: React.FC = () => {
         </div>
 
         <div style={{ marginTop: 14, padding: '12px 16px', border: '1px solid var(--line-2)', borderRadius: 12, background: '#fff', fontSize: 11.5, color: 'var(--fg-3)', lineHeight: 1.6 }}>
-          <b style={{ color: 'var(--ink)' }}>Bütçe</b> — {t('crm.hotels.pricing.legend.budget')} · <b style={{ color: 'var(--ink)' }}>PP Ort.</b> — {t('crm.hotels.pricing.legend.ppAvg')} ·{' '}
-          <b style={{ color: 'var(--ink)' }}>Brüt</b> — {t('crm.hotels.pricing.legend.gross')} · <b style={{ color: 'var(--ink)' }}>İndirim</b> — {t('crm.hotels.pricing.legend.discount')} ·{' '}
+          <b style={{ color: 'var(--ink)' }}>Bütçe</b> — {t('crm.hotels.pricing.legend.budget')} · <b style={{ color: 'var(--ink)' }}>{pp('factHead')}</b> — {t('crm.hotels.pricing.legend.ppAvg')} ·{' '}
+          <b style={{ color: 'var(--ink)' }}>PP</b> — {t('crm.hotels.pricing.legend.gross')} · <b style={{ color: 'var(--ink)' }}>İndirim</b> — {t('crm.hotels.pricing.legend.discount')} ·{' '}
           <b style={{ color: 'var(--ink)' }}>Net</b> — {t('crm.hotels.pricing.legend.net')}
         </div>
         </>)}

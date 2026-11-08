@@ -111,3 +111,7 @@
 .px-scope .mk-row input{padding:6px 10px;border:1px solid var(--line-2);border-radius:8px;font:inherit;font-size:12.5px}
 .px-scope .mk-fx input{width:90px;padding:5px 8px;border:1px solid #f0d9a8;border-radius:7px;font:inherit;background:#fff}
 .px-scope .mk-cats>div{grid-template-columns:minmax(0,1fr) auto auto}
+/* PP базы / бюджет из подневного листа */
+.px-scope .sp-src{display:inline-block;margin-left:6px;padding:0 5px;border-radius:4px;background:var(--line-2,#ececec);color:var(--fg-3);font-family:var(--ff-mono-ui);font-size:9.5px;line-height:15px;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.px-scope .sp-legend .sp-src{margin:0 5px 0 0}
+.px-scope .sp-range{white-space:nowrap}

@@ -74,6 +74,39 @@ export function seasonCell(
   return { pp, price: round2(pp * coefficient), budget, coefficient, override: false };
 }
 
+/** Подневные цены базовой категории × опорной группы рынков за даты периода (Цены и рынки → по дням) */
+export interface PeriodDays {
+  /** дней периода с Net > 0 */
+  filled: number;
+  total: number;
+  /** есть хоть одна строка дня (PP, бюджет или скидка) — правка прайса сезона пишется в дни */
+  hasRows: boolean;
+  /** PP (Brüt) по дням: среднее, мин., макс. (0 — не задан) */
+  pp: number;
+  ppMin: number;
+  ppMax: number;
+  /** Net (PP − скидка) по дням — от него считается бронь */
+  net: number;
+  budget: number;
+  budgetMin: number;
+  budgetMax: number;
+}
+
+const isoDay = (v: string | Date) => (typeof v === 'string' ? v.slice(0, 10) : new Date(v).toISOString().slice(0, 10));
+
+function daysBetween(from: string, to: string): number {
+  return Math.max(0, Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000) + 1);
+}
+
+/** Период, у которого PP базы и бюджет взяты из подневного листа (если там есть данные) — одна цепочка цен */
+export function periodWithDays(p: HotelPricingPeriod, d: PeriodDays | undefined): HotelPricingPeriod {
+  if (!d) return p;
+  const out = { ...p } as HotelPricingPeriod;
+  if (d.net > 0) out.ppBase = String(d.net);
+  if (d.budget > 0) out.budgetPP = String(d.budget);
+  return out;
+}
+
 export interface HotelPeriodInput {
   startDate?: string;
   endDate?: string;
@@ -211,12 +244,94 @@ export class HotelsPricingService {
 
   /* ---------- pricing periods (display filter chips) ---------- */
 
+  /** Базовая категория и опорная группа рынков отеля — якорь «PP базы» прайса сезона в подневном листе */
+  private async anchor(tenantId: string, hotelId: string) {
+    const [hotel, base, groups] = await Promise.all([
+      this.hotelsRepo.findOne({ where: { id: hotelId, tenantId } }),
+      this.roomTypesRepo.findOne({ where: { tenantId, hotelId, isBaseRoomType: true } }),
+      this.marketGroupsRepo.find({ where: { tenantId, hotelId }, order: { sortOrder: 'ASC', createdAt: 'ASC' } }),
+    ]);
+    const refId = hotel?.referenceMarketGroupId && groups.some((g) => g.id === hotel.referenceMarketGroupId) ? hotel.referenceMarketGroupId : groups[0]?.id || null;
+    return { base, refId };
+  }
+
+  /**
+   * Сводка подневного листа по периодам: строки базовой категории × опорной группы за даты периода.
+   * PP базы и бюджет прайса сезона показываются отсюда, если дни заполнены (одни данные, а не два ввода).
+   */
+  async periodDaySummary(tenantId: string, hotelId: string, periods: HotelPricingPeriod[]): Promise<Map<string, PeriodDays>> {
+    const out = new Map<string, PeriodDays>();
+    if (!periods.length) return out;
+    const { base, refId } = await this.anchor(tenantId, hotelId);
+    if (!base || !refId) return out;
+    const from = periods.reduce((m, p) => (p.startDate < m ? p.startDate : m), periods[0].startDate);
+    const to = periods.reduce((m, p) => (p.endDate > m ? p.endDate : m), periods[0].endDate);
+    const rows = await this.ratesRepo
+      .createQueryBuilder('r')
+      .where('r.tenantId = :tenantId AND r.roomTypeId = :rt AND r.marketGroupId = :g', { tenantId, rt: base.id, g: refId })
+      .andWhere('r.date >= :from AND r.date <= :to', { from, to })
+      .getMany();
+    if (!rows.length) return out;
+    const stat = (vals: number[]) => {
+      const v = vals.filter((x) => x > 0);
+      if (!v.length) return { avg: 0, min: 0, max: 0 };
+      return { avg: round2(v.reduce((a, b) => a + b, 0) / v.length), min: round2(Math.min(...v)), max: round2(Math.max(...v)) };
+    };
+    for (const p of periods) {
+      const inP = rows.filter((r) => {
+        const d = isoDay(r.date as any);
+        return d >= p.startDate && d <= p.endDate;
+      });
+      if (!inP.length) continue;
+      const pp = stat(inP.map((r) => toNum(r.grossPP)));
+      const net = stat(inP.map((r) => toNum(r.netPP)));
+      const budget = stat(inP.map((r) => toNum(r.budgetPP)));
+      out.set(p.id, {
+        filled: inP.filter((r) => toNum(r.netPP) > 0).length,
+        total: daysBetween(p.startDate, p.endDate),
+        hasRows: true,
+        pp: pp.avg,
+        ppMin: pp.min,
+        ppMax: pp.max,
+        net: net.avg,
+        budget: budget.avg,
+        budgetMin: budget.min,
+        budgetMax: budget.max,
+      });
+    }
+    return out;
+  }
+
+  /** Периоды отеля с PP базы / бюджетом из подневного листа там, где он заполнен */
+  private async periodsWithDays(tenantId: string, hotelId: string, periods: HotelPricingPeriod[]) {
+    const summary = await this.periodDaySummary(tenantId, hotelId, periods);
+    return { summary, periods: periods.map((p) => periodWithDays(p, summary.get(p.id))) };
+  }
+
+  /**
+   * Правка PP базы / бюджета в прайсе сезона пишется в подневный лист (базовая категория × опорная группа, все дни
+   * периода), если у периода уже есть строки дней — иначе дни остались бы со старыми цифрами и перебивали бы прайс.
+   * Другие группы рынков и категории не трогаем: у них надбавка группы и разница категории.
+   */
+  private async syncPeriodToDays(tenantId: string, period: HotelPricingPeriod, fields: { grossPP?: string; budgetPP?: string }): Promise<number> {
+    const dto: { grossPP?: string; budgetPP?: string } = {};
+    if (fields.grossPP !== undefined) dto.grossPP = fields.grossPP || '0';
+    if (fields.budgetPP !== undefined) dto.budgetPP = fields.budgetPP || '0';
+    if (!Object.keys(dto).length) return 0;
+    const summary = await this.periodDaySummary(tenantId, period.hotelId, [period]);
+    if (!summary.get(period.id)?.hasRows) return 0;
+    const { base, refId } = await this.anchor(tenantId, period.hotelId);
+    if (!base || !refId) return 0;
+    const r = await this.bulkFillDailyRates(tenantId, base.id, { marketGroupIds: [refId], from: period.startDate, to: period.endDate, ...dto });
+    return r.updated;
+  }
+
   listPeriods(tenantId: string, hotelId: string) {
     return this.periodsRepo.find({ where: { tenantId, hotelId }, order: { startDate: 'ASC' } });
   }
 
-  createPeriod(tenantId: string, hotelId: string, dto: HotelPeriodInput & { startDate: string; endDate: string }) {
-    return this.periodsRepo.save(
+  async createPeriod(tenantId: string, hotelId: string, dto: HotelPeriodInput & { startDate: string; endDate: string }) {
+    const saved = await this.periodsRepo.save(
       this.periodsRepo.create({
         tenantId,
         hotelId,
@@ -225,6 +340,12 @@ export class HotelsPricingService {
         ...periodFields(dto),
       }),
     );
+    // новый период поверх уже заполненных дней: введённые PP / бюджет становятся ценой этих дней
+    const fields: { grossPP?: string; budgetPP?: string } = {};
+    if (toNum(saved.ppBase) > 0) fields.grossPP = saved.ppBase;
+    if (toNum(saved.budgetPP) > 0) fields.budgetPP = saved.budgetPP;
+    await this.syncPeriodToDays(tenantId, saved, fields);
+    return saved;
   }
 
   async updatePeriod(tenantId: string, id: string, dto: HotelPeriodInput) {
@@ -234,7 +355,12 @@ export class HotelsPricingService {
     if (dto.endDate) row.endDate = dto.endDate;
     if (row.endDate < row.startDate) throw new BadRequestException({ code: 'HOTEL_PERIOD_DATES', message: 'Конец периода раньше начала' });
     Object.assign(row, periodFields(dto));
-    return this.periodsRepo.save(row);
+    const saved = await this.periodsRepo.save(row);
+    const daysUpdated = await this.syncPeriodToDays(tenantId, saved, {
+      grossPP: dto.ppBase !== undefined ? saved.ppBase : undefined,
+      budgetPP: dto.budgetPP !== undefined ? saved.budgetPP : undefined,
+    });
+    return Object.assign(saved, { daysUpdated });
   }
 
   async removePeriod(tenantId: string, id: string) {
@@ -498,7 +624,8 @@ export class HotelsPricingService {
     const referenceMarketGroupId = marketGroupId && groups.some((g) => g.id === marketGroupId) ? marketGroupId : hotelReferenceGroupId;
     const isReferenceGroup = referenceMarketGroupId === hotelReferenceGroupId;
 
-    const periods = await this.periodsRepo.find({ where: { tenantId, hotelId }, order: { startDate: 'ASC' } });
+    // PP базы / бюджет периода — из подневного листа, если он заполнен (для групп без своих дневных цен)
+    const { periods } = await this.periodsWithDays(tenantId, hotelId, await this.periodsRepo.find({ where: { tenantId, hotelId }, order: { startDate: 'ASC' } }));
     const occupancyTypes = await this.occupancyTypesRepo.find({
       where: { tenantId, roomTypeId },
       order: { sortOrder: 'ASC' },
@@ -621,11 +748,13 @@ export class HotelsPricingService {
   ): Promise<Map<string, { price: number; pp: number; budget: number; groupId: string | null; fallback: boolean; own: boolean }>> {
     const out = new Map<string, { price: number; pp: number; budget: number; groupId: string | null; fallback: boolean; own: boolean }>();
     if (!occ || !dates.length) return out;
-    const [groups, baseRoomType, periods] = await Promise.all([
+    const [groups, baseRoomType, rawPeriods] = await Promise.all([
       this.marketGroupsRepo.find({ where: { tenantId, hotelId: hotel.id }, order: { sortOrder: 'ASC', createdAt: 'ASC' } }),
       this.roomTypesRepo.findOne({ where: { tenantId, hotelId: hotel.id, isBaseRoomType: true } }),
       this.periodsRepo.find({ where: { tenantId, hotelId: hotel.id }, order: { startDate: 'ASC' } }),
     ]);
+    // прайс сезона берёт PP базы и бюджет из тех же подневных цен (там, где они есть)
+    const { periods } = await this.periodsWithDays(tenantId, hotel.id, rawPeriods);
     const refId = hotel.referenceMarketGroupId && groups.some((g) => g.id === hotel.referenceMarketGroupId) ? hotel.referenceMarketGroupId : groups[0]?.id || null;
     const guestId = marketGroupId && groups.some((g) => g.id === marketGroupId) ? marketGroupId : refId;
     const order: Array<string | null> = [guestId, refId].filter((g, i, a) => a.indexOf(g) === i);
@@ -639,7 +768,17 @@ export class HotelsPricingService {
         })
       : [];
     const net = new Map(rows.map((r) => [`${r.roomTypeId}|${r.marketGroupId}|${r.date}`, toNum(r.netPP)]));
+    const dayBudget = new Map(rows.map((r) => [`${r.roomTypeId}|${r.marketGroupId}|${r.date}`, toNum(r.budgetPP)]));
     const offset = isBase ? 0 : toNum(roomType.ppNetOffset);
+    const budgetDiff = isBase || roomType.pricingMode === 'fixed_rate' ? 0 : offset;
+    /** бюджет PP на дату: свой бюджет категории в дне → бюджет базовой в дне + разница → бюджет прайса сезона */
+    const budgetFor = (g: string | null, d: string, seasonBudget: number) => {
+      if (!g) return seasonBudget;
+      const own = isBase ? 0 : dayBudget.get(`${roomType.id}|${g}|${d}`) || 0;
+      if (own > 0) return own;
+      const b = dayBudget.get(`${base.id}|${g}|${d}`) || 0;
+      return b > 0 ? round2(b + budgetDiff) : seasonBudget;
+    };
     const rt = { ...roomType, isBaseRoomType: isBase };
     for (const d of dates) {
       const period = periods.find((p) => d >= p.startDate && d <= p.endDate) || null;
@@ -649,7 +788,9 @@ export class HotelsPricingService {
         // группа, чью надбавку применяем: опорная — без надбавки
         const group = g && g !== refId ? groupById.get(g) || null : null;
         const season = period ? seasonCell(period, rt, occ, group) : null;
-        const budget = season?.budget || 0;
+        const budget = budgetFor(g, d, season?.budget || 0);
+        // у категории свой PP на период (или свой PP в этом рынке) — он важнее «Net базовой + разница» по дням
+        const ownSeasonPP = !isBase && !!period && (toNum(roomType.periodPP?.[period.id]) > 0 || (!!group && toNum(group.roomPP?.[roomType.id]?.[period.id]) > 0));
         if (g) {
           if (g === refId && period && !season) {
             const ov = occ.periodOverrides?.[period.id];
@@ -663,7 +804,7 @@ export class HotelsPricingService {
             out.set(d, { price: round2(own * coef), pp: own, budget, groupId: g, fallback, own: true });
             break;
           }
-          const baseNet = net.get(`${base.id}|${g}|${d}`) || 0;
+          const baseNet = ownSeasonPP && season ? 0 : net.get(`${base.id}|${g}|${d}`) || 0;
           if (baseNet > 0) {
             const pp = roomType.pricingMode === 'fixed_rate' ? baseNet : baseNet + offset;
             out.set(d, { price: round2(pp * coef), pp, budget, groupId: g, fallback, own: false });
@@ -686,11 +827,15 @@ export class HotelsPricingService {
   async getSeasonPrice(tenantId: string, hotelId: string, marketGroupId?: string | null) {
     const hotel = await this.hotelsRepo.findOne({ where: { id: hotelId, tenantId } });
     if (!hotel) throw new NotFoundException('Отель не найден');
-    const [groups, periods, roomTypes] = await Promise.all([
+    const [groups, rawPeriods, roomTypes] = await Promise.all([
       this.marketGroupsRepo.find({ where: { tenantId, hotelId }, order: { sortOrder: 'ASC', createdAt: 'ASC' } }),
       this.periodsRepo.find({ where: { tenantId, hotelId }, order: { startDate: 'ASC' } }),
       this.roomTypesRepo.find({ where: { tenantId, hotelId }, order: { createdAt: 'ASC' } }),
     ]);
+    // PP базы и бюджет — из подневного листа (базовая категория × опорная группа), если дни заполнены:
+    // таблица прайса совпадает с тем, по чему считается бронь
+    const { summary: daySummary, periods } = await this.periodsWithDays(tenantId, hotelId, rawPeriods);
+    const rawById = new Map(rawPeriods.map((p) => [p.id, p]));
     const refId = hotel.referenceMarketGroupId && groups.some((g) => g.id === hotel.referenceMarketGroupId) ? hotel.referenceMarketGroupId : groups[0]?.id || null;
     const selId = marketGroupId && groups.some((g) => g.id === marketGroupId) ? marketGroupId : refId;
     const group = selId && selId !== refId ? groups.find((g) => g.id === selId) || null : null;
@@ -740,8 +885,13 @@ export class HotelsPricingService {
         id: p.id,
         startDate: p.startDate,
         endDate: p.endDate,
+        /** PP базы и бюджет, по которым считается прайс (из дней, если они заполнены) */
         ppBase: toNum(p.ppBase),
         budgetPP: toNum(p.budgetPP),
+        /** то, что введено в самом периоде (запасной вариант для отелей без подневного листа) */
+        periodPPBase: toNum(rawById.get(p.id)?.ppBase),
+        periodBudgetPP: toNum(rawById.get(p.id)?.budgetPP),
+        days: daySummary.get(p.id) || null,
         minNights: p.minNights,
         releaseDays: p.releaseDays,
         isPeak: p.isPeak,
