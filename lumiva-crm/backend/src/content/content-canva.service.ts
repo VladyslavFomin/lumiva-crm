@@ -40,7 +40,7 @@ type Conn = { id: string; tenant_id: string; external_id: string; name: string |
 export class ContentCanvaService implements OnModuleInit {
   private readonly log = new Logger(ContentCanvaService.name);
   /** state → PKCE-верификатор (30 мин, одноразово) */
-  private pending = new Map<string, { tenantId: string; userId: string | null; verifier: string; at: number }>();
+  private pending = new Map<string, { tenantId: string; userId: string | null; verifier: string; at: number; from?: 'office' }>();
   private refreshing = new Map<string, Promise<string>>();
 
   constructor(
@@ -74,17 +74,23 @@ export class ContentCanvaService implements OnModuleInit {
   async status(tenantId: string, userId: string | null) {
     const app = await this.app();
     const c = await this.connectionFor(tenantId, userId).catch(() => null);
-    return { configured: !!(app.clientId && app.clientSecret), connected: !!c, name: c?.name ?? null, connectionId: c?.id ?? null };
+    const planLocked = !(await this.content.enterpriseOnlyAllowed(tenantId));
+    return { configured: !!(app.clientId && app.clientSecret), connected: !!c && !planLocked, planLocked, name: c?.name ?? null, connectionId: c?.id ?? null };
   }
 
-  async authUrl(tenantId: string, userId: string | null) {
+  /**
+   * Единственный вход в Canva для всей CRM (SMM, ИИ-офис, интеграции): одно приложение, один redirect,
+   * одно хранилище (content_connections). from='office' — после входа вернуть в «ИИ-офис → Подключения».
+   */
+  async authUrl(tenantId: string, userId: string | null, from?: 'office') {
+    await this.content.assertEnterpriseOnly(tenantId, 'canva');
     const { clientId, clientSecret } = await this.app();
-    if (!clientId || !clientSecret) throw new BadRequestException('Интеграция Canva не настроена в pl1 (OAuth-приложения → canva)');
+    if (!clientId || !clientSecret) throw new BadRequestException('Подключение Canva в разработке');
     const now = Date.now();
     for (const [k, v] of this.pending) if (now - v.at > 30 * 60_000) this.pending.delete(k);
     const state = randomBytes(24).toString('base64url');
     const verifier = randomBytes(48).toString('base64url');
-    this.pending.set(state, { tenantId, userId, verifier, at: now });
+    this.pending.set(state, { tenantId, userId, verifier, at: now, from });
     const p = new URLSearchParams({
       code_challenge: createHash('sha256').update(verifier).digest('base64url'),
       code_challenge_method: 's256',
@@ -110,10 +116,16 @@ export class ContentCanvaService implements OnModuleInit {
   }
 
   async callback(q: { code?: string; state?: string; error?: string }): Promise<string> {
-    const back = (x: string) => `${pubBase()}/marketing/smm?tab=channels&canva=${x}`;
     const st = q.state ? this.pending.get(q.state) : undefined;
+    const back = (x: string) =>
+      st?.from === 'office'
+        ? `${pubBase()}/ai-office/connect?oauth=canva&result=${x === 'connected' ? 'connected' : 'error'}`
+        : `${pubBase()}/marketing/smm?tab=channels&canva=${x}`;
     if (q.state) this.pending.delete(q.state);
-    if (q.error) return back('denied');
+    if (q.error) {
+      this.log.warn(`canva oauth error: ${q.error}`);
+      return back('denied');
+    }
     if (!st || Date.now() - st.at > 30 * 60_000 || !q.code) return back('invalid_state');
     try {
       const tok = await this.token({ grant_type: 'authorization_code', code: q.code, code_verifier: st.verifier, redirect_uri: this.redirect() });
@@ -157,8 +169,27 @@ export class ContentCanvaService implements OnModuleInit {
     return { ok: true };
   }
 
+  // ───────────────────────── для ИИ-офиса / интеграций ─────────────────────────
+
+  /** Все подключения Canva компании (ИИ-офис показывает их как коннектор «Canva»). */
+  async listConnections(tenantId: string) {
+    if (!(await this.content.enterpriseOnlyAllowed(tenantId))) return [];
+    return this.q<{ id: string; name: string | null; expires_at: Date | null; has_refresh: boolean }>(
+      `SELECT id, name, expires_at, refresh_token IS NOT NULL AS has_refresh FROM content_connections WHERE tenant_id = $1 AND provider = 'canva' ORDER BY updated_at DESC`,
+      [tenantId],
+    );
+  }
+
+  /** Действующий токен конкретного подключения (с автообновлением). */
+  async tokenForConnection(tenantId: string, connectionId: string): Promise<string> {
+    const [c] = await this.q<Conn>(`SELECT * FROM content_connections WHERE tenant_id = $1 AND id = $2 AND provider = 'canva'`, [tenantId, connectionId]);
+    if (!c) throw new BadRequestException('Canva: подключение не найдено');
+    return this.accessToken(c);
+  }
+
   /** Своё подключение пользователя, иначе — любое подключение компании (дизайны общие для команды). */
   private async connectionFor(tenantId: string, userId: string | null): Promise<Conn> {
+    await this.content.assertEnterpriseOnly(tenantId, 'canva');
     const rows = await this.q<Conn>(
       `SELECT * FROM content_connections WHERE tenant_id = $1 AND provider = 'canva' ORDER BY (created_by = $2) DESC NULLS LAST, updated_at DESC LIMIT 1`,
       [tenantId, uuidRe.test(String(userId || '')) ? userId : null],

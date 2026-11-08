@@ -32,7 +32,7 @@ export class AiOpenAiService {
       throw new BadRequestException({
         code: 'AI_NOT_CONFIGURED',
         message:
-          'AI не настроен: добавьте API-ключ ассистента в панели PL1 (настройки платформы).',
+          'ИИ-ассистент в разработке — функция скоро станет доступна.',
       });
     }
     const base =

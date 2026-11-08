@@ -1,26 +1,44 @@
 /**
- * Редактор поста: общий текст + свой текст под каждый канал (со счётчиком по лимиту сети), время,
- * картинки (загрузка / ИИ, согласование каждой картинки), ИИ-подготовка, превью, комментарии и
- * действия по статусу (черновик → согласование → одобрен/в расписании → опубликован).
+ * Редактор поста (Claude Design marketing-smm-aura.html → Editor): каналы, ИИ-подготовка, общий текст + свой
+ * под каждую сеть со счётчиком по лимиту сети, медиа с согласованием каждой картинки (загрузка, видео, ИИ, Canva),
+ * время по каналам, превью «как в ленте», история и действия по статусу
+ * (черновик → согласование → одобрен/в расписании → опубликован).
  */
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { getSession } from '../../auth/session';
 import { CanvaPicker } from './CanvaPicker';
-import { contentApi, type CanvaPreset, type CanvaStatus, type ContentChannel, type ContentPlan, type ContentPost, type MediaItem, type PostFormat, type SavePostBody } from '../../api/content';
-import { fmtDateTime, fromLocalInput, IC, Ico, localeOf, NET_NAME, NetIcon, Pill, POST_STATUS_TONE, toLocalInput, VARIANT_STATUS_TONE } from './smmShared';
+import { DateInput } from '../../components/ui/DateInput';
+import { TimeInput } from '../../components/ui/TimeInput';
+import {
+  contentApi,
+  type Analytics,
+  type CanvaPreset,
+  type CanvaStatus,
+  type ContentChannel,
+  type ContentPlan,
+  type ContentPost,
+  type MediaItem,
+  type PostFormat,
+  type SavePostBody,
+} from '../../api/content';
+import { fmtDateTime, fromLocalInput, localeOf, toLocalInput } from './smmShared';
+import { Ic, Net, NET, Phone, Status, sx, Thumb, TONE, useToast } from './smmAura';
 
 type VariantDraft = { channelId: string; text: string; publishAt: string };
 
 export const canApproveContent = () => ['owner', 'admin', 'manager'].includes(String(getSession()?.user?.role || '').toLowerCase());
+
+const VTONE: Record<string, string> = { pending: '', scheduled: 'info', publishing: 'warn', published: 'ok', failed: 'err', skipped: '' };
 
 export function PostEditorDrawer({
   postId,
   initial,
   channels,
   plans,
+  posts,
   onClose,
   onSaved,
   onOpenPost,
@@ -29,19 +47,24 @@ export function PostEditorDrawer({
   initial?: { publishAt?: string; channelIds?: string[]; planId?: string | null };
   channels: ContentChannel[];
   plans: ContentPlan[];
+  /** все посты — для подсказок рубрик в блоке ИИ */
+  posts?: ContentPost[];
   onClose: () => void;
   onSaved: (p: ContentPost | null) => void;
-  /** открыть другой пост в этом же редакторе (после «Повторить») */
+  /** открыть другой пост в этом же редакторе (после «Копия» / A/B) */
   onOpenPost?: (id: string) => void;
 }) {
   const { t, i18n } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.editor.${key}`, o) as string;
+  const a = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.aura.${key}`, o) as string;
   const locale = localeOf(i18n.language);
+  const toast = useToast();
   const { showAlert, showConfirm, showPrompt } = useAlertModal();
   const approver = canApproveContent();
   const [post, setPost] = useState<ContentPost | null>(null);
   const [loading, setLoading] = useState(!!postId);
   const [busy, setBusy] = useState<string | null>(null);
+  const [closing, setClosing] = useState(false);
   const [title, setTitle] = useState('');
   const [rubric, setRubric] = useState('');
   const [format, setFormat] = useState<PostFormat>('post');
@@ -50,21 +73,37 @@ export function PostEditorDrawer({
   const [canva, setCanva] = useState<CanvaStatus | null>(null);
   const [canvaPick, setCanvaPick] = useState<'designs' | 'templates' | null>(null);
   const [canvaPreset, setCanvaPreset] = useState<CanvaPreset>('square');
+  const [bestTimes, setBestTimes] = useState<Analytics['bestTimes']>({});
   useEffect(() => {
     contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
+    contentApi
+      .analytics(7)
+      .then((r) => setBestTimes(r.bestTimes || {}))
+      .catch(() => setBestTimes({}));
   }, []);
   const [planId, setPlanId] = useState<string | null>(initial?.planId ?? null);
   const [variants, setVariants] = useState<VariantDraft[]>(() =>
     (initial?.channelIds || []).map((id) => ({ channelId: id, text: '', publishAt: initial?.publishAt ? toLocalInput(initial.publishAt) : '' })),
   );
   const [active, setActive] = useState<string>('main');
+  const [pv, setPv] = useState<string | null>(null);
   const [brief, setBrief] = useState('');
   const [withImage, setWithImage] = useState(true);
+  // Reels = одно видео: картинки ИИ не нужны, блок медиа принимает только видео
+  const isReel = format === 'reel';
   const [imgPrompt, setImgPrompt] = useState('');
+  const [step, setStep] = useState(-1);
+  const [typing, setTyping] = useState(false);
   const [note, setNote] = useState('');
   const [comment, setComment] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
   const chById = useMemo(() => new Map(channels.map((c) => [c.id, c])), [channels]);
+
+  const close = () => {
+    if (busy) return;
+    setClosing(true);
+    setTimeout(onClose, 330);
+  };
 
   const fill = (p: ContentPost) => {
     setPost(p);
@@ -88,13 +127,39 @@ export function PostEditorDrawer({
   }, [postId]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && !busy && onClose();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !canvaPick && close();
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [busy, onClose]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [busy, canvaPick]);
+
+  // пока пост в очереди, обновляем статус сами: иначе после выхода остаются кнопки «Опубликовать»/«Сохранить»
+  const queued = !!post && (post.status === 'scheduled' || post.variants.some((v) => v.status === 'publishing'));
+  useEffect(() => {
+    if (!queued || !post) return;
+    const soon = post.variants.some((v) => v.status === 'publishing' || (v.status === 'scheduled' && v.publishAt && new Date(v.publishAt).getTime() - Date.now() < 120_000));
+    if (!soon) return;
+    const tm = window.setInterval(() => {
+      if (busy) return;
+      contentApi
+        .post(post.id)
+        .then((fresh) => {
+          // статусы и ошибки каналов (в т.ч. «повторим через 5 минут») — сразу; форму не трогаем, пока пост не вышел
+          setPost(fresh);
+          if (['published', 'partial', 'failed'].includes(fresh.status)) {
+            fill(fresh);
+            onSaved(fresh);
+            toast(fresh.status === 'published' ? k('justPublished') : fresh.status === 'partial' ? k('partlyPublished') : k('publishFailed'));
+          }
+        })
+        .catch(() => undefined);
+    }, 8000);
+    return () => window.clearInterval(tm);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queued, post?.id, post?.status, busy]);
 
   const published = post?.status === 'published';
-  const locked = published || post?.variants.some((v) => v.status === 'publishing');
+  const locked = published || !!post?.variants.some((v) => v.status === 'publishing');
   const status = post?.status ?? 'draft';
 
   const toggleChannel = (id: string) =>
@@ -119,10 +184,20 @@ export function PostEditorDrawer({
     try {
       const r = await fn();
       if (r) fill(r);
-      if (okMsg) showAlert(okMsg, { variant: 'success' });
+      if (okMsg) toast(okMsg);
       onSaved(r || null);
       return r;
     } catch (e: any) {
+      if ((e?.code === 'POST_PUBLISHED' || e?.code === 'POST_PUBLISHING') && post) {
+        // пост уже вышел (или выходит) — это не ошибка: подтягиваем свежий пост и говорим как есть
+        const fresh = await contentApi.post(post.id).catch(() => null);
+        if (fresh) {
+          fill(fresh);
+          onSaved(fresh);
+        }
+        toast(e.code === 'POST_PUBLISHED' ? k('alreadyPublished') : k('nowPublishing'));
+        return null;
+      }
       showAlert(e?.message || k('saveError'), { variant: 'error' });
       return null;
     } finally {
@@ -133,11 +208,15 @@ export function PostEditorDrawer({
   const save = () => run('save', () => (post ? contentApi.update(post.id, body()) : contentApi.create(body())), k('saved'));
   // Canva работает с сохранённым постом: сначала сохраняем правки, потом экспорт/автозаполнение
   const canvaRun = (label: string, fn: (id: string) => Promise<ContentPost>, okMsg?: string) =>
-    run(label, async () => {
-      if (!post) return null;
-      await contentApi.update(post.id, body());
-      return fn(post.id);
-    }, okMsg);
+    run(
+      label,
+      async () => {
+        if (!post) return null;
+        await contentApi.update(post.id, body());
+        return fn(post.id);
+      },
+      okMsg,
+    );
   const openInCanva = async () => {
     if (!post) return;
     setBusy('canva');
@@ -199,18 +278,46 @@ export function PostEditorDrawer({
     }
   };
 
+  /** Текст от ИИ появляется постепенно — как в макете; шаги показывают, что делает ИИ, пока ждём ответ. */
+  const reveal = (full: string) =>
+    new Promise<void>((done) => {
+      setTyping(true);
+      let i = 0;
+      const step3 = Math.max(3, Math.ceil(full.length / 90));
+      const iv = setInterval(() => {
+        i += step3;
+        setText(full.slice(0, i));
+        if (i >= full.length) {
+          clearInterval(iv);
+          setTyping(false);
+          done();
+        }
+      }, 18);
+    });
   const compose = async () => {
+    if (busy) return;
     if (!brief.trim()) return showAlert(k('needBrief'), { variant: 'error' });
+    if (!variants.length) return showAlert(k('pickChannels'), { variant: 'error' });
     setBusy('compose');
+    setStep(0);
+    const t1 = setTimeout(() => setStep(1), 900);
+    const t2 = setTimeout(() => setStep(2), 1800);
     try {
-      const r = await contentApi.compose({ brief, channelIds: variants.map((v) => v.channelId), format, withImage, imagePrompt: imgPrompt || undefined, lang: i18n.language });
+      const r = await contentApi.compose({ brief, channelIds: variants.map((v) => v.channelId), format, withImage: withImage && !isReel, imagePrompt: imgPrompt || undefined, lang: i18n.language });
+      clearTimeout(t1);
+      clearTimeout(t2);
+      setStep(2);
       if (r.title && !title) setTitle(r.title);
-      if (r.text) setText(r.text);
       setVariants((cur) => cur.map((v) => ({ ...v, text: r.variants[v.channelId] ?? v.text })));
       if (r.media?.length) setMedia((m) => [...m, ...r.media]);
       if (r.imagePrompt) setImgPrompt(r.imagePrompt);
+      if (r.text) await reveal(r.text);
+      setStep(3);
       if (r.imageError) showAlert(`${k('imageFailed')}: ${r.imageError}`, { variant: 'error' });
     } catch (e: any) {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      setStep(-1);
       showAlert(e?.message || k('aiError'), { variant: 'error' });
     } finally {
       setBusy(null);
@@ -218,8 +325,9 @@ export function PostEditorDrawer({
   };
 
   const reviewImage = async (i: number, ok: boolean) => {
+    const cur = media[i]?.approved;
     if (!post) {
-      setMedia((m) => m.map((x, j) => (j === i ? { ...x, approved: ok } : x)));
+      setMedia((m) => m.map((x, j) => (j === i ? { ...x, approved: cur === ok ? null : ok } : x)));
       return;
     }
     let why = '';
@@ -233,243 +341,377 @@ export function PostEditorDrawer({
   const activeVar = variants.find((v) => v.channelId === active);
   const activeCh = activeVar ? chById.get(activeVar.channelId) : null;
   const curText = activeVar ? activeVar.text || text : text;
-  const limit = activeCh?.caps?.maxText ?? null;
+  // лимит: у вкладки сети — её лимит, у общего текста — самый строгий из выбранных
+  const limits = variants.map((v) => chById.get(v.channelId)?.caps?.maxText).filter((x): x is number => !!x);
+  const limit = activeCh?.caps?.maxText ?? (limits.length ? Math.min(...limits) : null);
+  const over = !!limit && curText.length > limit;
   const hashCount = (curText.match(/#[^\s#]+/g) || []).length;
+  const pvId = pv && variants.some((v) => v.channelId === pv) ? pv : variants[0]?.channelId;
+  const pvCh = pvId ? chById.get(pvId) : null;
+  const pvText = (pvId && variants.find((v) => v.channelId === pvId)?.text) || text;
+  const sug = useMemo(() => [...new Set((posts || []).map((p) => p.rubric).filter(Boolean) as string[])].slice(0, 3), [posts]);
+  const DOW = ['', ...[1, 2, 3, 4, 5, 6, 7].map((d) => t(`crm.smm2.analytics.dow.${d}`) as string)];
+  const best = pvCh ? bestTimes[pvCh.network]?.[0] : null;
+  const steps = [a('ed.step1'), a('ed.step2'), a('ed.step3')];
 
-  if (loading) return createPortal(<div className="sc-back lv-backdrop"><aside className="sc-drawer lv-sheet-right"><div className="sc-pad">…</div></aside></div>, document.body);
+  const wrap = (inner: ReactNode) =>
+    createPortal(
+      <div className="sa-shell sa-portal">
+        <div className={sx('sa-back', closing && 'closing')} onMouseDown={(e) => e.target === e.currentTarget && close()}>
+          {inner}
+        </div>
+      </div>,
+      document.body,
+    );
 
-  return createPortal(
-    <div className="sc-back lv-backdrop" onMouseDown={(e) => e.target === e.currentTarget && !busy && onClose()}>
-      <aside className="sc-drawer lv-sheet-right" role="dialog" aria-label={k('title')}>
-        <header className="sc-dr-hd">
-          <div className="sc-dr-hd-main">
-            <div className="sc-kicker">
-              {post ? k('kickerEdit') : k('kickerNew')}
-              {post ? <Pill tone={POST_STATUS_TONE[status]}>{t(`crm.smm2.status.${status}`)}</Pill> : null}
-              {post?.source && post.source !== 'manual' ? <span className="sc-src">{t(`crm.smm2.source.${post.source}`)}</span> : null}
-              {post?.abLabel ? <span className="sc-src">{k('abBadge', { label: post.abLabel })}</span> : null}
+  if (loading)
+    return wrap(
+      <div className="sa-drawer" role="dialog" aria-label={k('title')}>
+        <div className="sa-empty">{a('loading')}</div>
+      </div>,
+    );
+
+  return wrap(
+    <div className="sa-drawer" role="dialog" aria-label={k('title')}>
+      <div className="sa-dhd">
+        <div style={{ flex: 1 }}>
+          <div className="k">
+            {post ? (
+              <>
+                <Status tone={TONE[status]} label={t(`crm.smm2.status.${status}`)} />
+                {post.source !== 'manual' ? (
+                  <span className="sa-src">
+                    <Ic n="spark" s={11} />
+                    {a(`src.${post.source}`)}
+                  </span>
+                ) : null}
+                {post.abLabel ? <span className="sa-src">{k('abBadge', { label: post.abLabel })}</span> : null}
+              </>
+            ) : (
+              k('kickerNew')
+            )}
+          </div>
+          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={k('titlePlaceholder')} autoFocus={!post} disabled={locked} />
+        </div>
+        <button type="button" className="sa-rb" onClick={close} aria-label={k('close')}>
+          <Ic n="x" />
+        </button>
+      </div>
+
+      {post?.reviewNote && ['changes', 'rejected'].includes(status) ? (
+        <div className="sa-note sa-dnote">
+          <b>{k('reviewNote')}</b> {post.reviewNote}
+        </div>
+      ) : null}
+
+      <div className="sa-dbody">
+        <div className="sa-dmain">
+          {/* каналы */}
+          <div className="sa-sec" style={{ ['--i' as any]: 0 }}>
+            <div className="sa-sec-h">
+              {k('channels')} <span>{a('ed.selected', { n: variants.length })}</span>
             </div>
-            <input className="sc-title-in" value={title} placeholder={k('titlePlaceholder')} onChange={(e) => setTitle(e.target.value)} disabled={!!locked} />
-          </div>
-          <button type="button" className="btn-icon" aria-label={k('close')} onClick={onClose}>
-            <Ico d={IC.x} size={16} />
-          </button>
-        </header>
-
-        {post?.reviewNote && ['changes', 'rejected'].includes(status) ? (
-          <div className="sc-note warn">
-            <b>{k('reviewNote')}</b> {post.reviewNote}
-          </div>
-        ) : null}
-
-        <div className="sc-dr-body">
-          <div className="sc-dr-main">
-            {/* каналы */}
-            <section className="sc-sec">
-              <div className="sc-sec-hd">{k('channels')}</div>
-              {channels.length ? (
-                <div className="sc-chips">
-                  {channels.map((c) => {
-                    const on = variants.some((v) => v.channelId === c.id);
-                    return (
-                      <button key={c.id} type="button" className={`sc-chip${on ? ' on' : ''}`} disabled={!!locked || !c.enabled} onClick={() => toggleChannel(c.id)}>
-                        <NetIcon network={c.network} size={13} />
-                        {c.accountName}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="sc-hint">{k('noChannels')}</p>
-              )}
-            </section>
-
-            {/* ИИ */}
-            {!locked ? (
-              <section className="sc-sec sc-ai">
-                <div className="sc-sec-hd">
-                  <Ico d={IC.spark} size={13} /> {k('aiTitle')}
-                </div>
-                <textarea className="sc-in sc-area-sm" rows={2} value={brief} placeholder={k('briefPlaceholder')} onChange={(e) => setBrief(e.target.value)} />
-                <div className="sc-ai-row">
-                  <label className="sc-check">
-                    <input type="checkbox" checked={withImage} onChange={(e) => setWithImage(e.target.checked)} /> {k('withImage')}
-                  </label>
-                  <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => void compose()}>
-                    <Ico d={IC.spark} size={13} /> {busy === 'compose' ? k('composing') : k('compose')}
-                  </button>
-                </div>
-                <p className="sc-hint">{k('aiHint')}</p>
-              </section>
-            ) : null}
-
-            {/* тексты */}
-            <section className="sc-sec">
-              <div className="sc-tabs">
-                <button type="button" className={active === 'main' ? 'on' : ''} onClick={() => setActive('main')}>
-                  {k('mainText')}
-                </button>
-                {variants.map((v) => {
-                  const c = chById.get(v.channelId);
-                  if (!c) return null;
+            {channels.length ? (
+              <div className="sa-pick">
+                {channels.map((c) => {
+                  const on = variants.some((v) => v.channelId === c.id);
                   return (
-                    <button key={v.channelId} type="button" className={active === v.channelId ? 'on' : ''} onClick={() => setActive(v.channelId)}>
-                      <NetIcon network={c.network} size={12} /> {NET_NAME[c.network]}
-                      {v.text.trim() ? <i className="dot" /> : null}
+                    <button key={c.id} type="button" className={on ? 'on' : ''} disabled={locked || !c.enabled} onClick={() => toggleChannel(c.id)} title={NET[c.network].n}>
+                      <Net k={c.network} s={28} st={c.status !== 'ok' ? 'err' : null} />
+                      {c.accountName}
+                      <span className="ck">{on ? <Ic n="check" s={10} w={3} /> : null}</span>
                     </button>
                   );
                 })}
               </div>
-              {active === 'main' || !activeVar ? (
-                <textarea className="sc-in sc-area" value={text} placeholder={k('textPlaceholder')} onChange={(e) => setText(e.target.value)} disabled={!!locked} />
-              ) : (
-                <>
-                  <textarea
-                    className="sc-in sc-area"
-                    value={activeVar.text}
-                    placeholder={k('variantPlaceholder', { network: activeCh ? NET_NAME[activeCh.network] : '' })}
-                    onChange={(e) => setVar(activeVar.channelId, { text: e.target.value })}
-                    disabled={!!locked}
-                  />
-                  {!activeVar.text.trim() ? <p className="sc-hint">{k('usesMain')}</p> : null}
-                </>
-              )}
-              <div className="sc-count">
-                <span className={limit && curText.length > limit ? 'over' : ''}>
-                  {curText.length}
-                  {limit ? ` / ${limit}` : ''}
-                </span>
-                {activeCh?.network === 'instagram' ? <span className={hashCount > 30 ? 'over' : ''}>#{hashCount} / 30</span> : null}
-              </div>
-            </section>
+            ) : (
+              <p className="sa-hint">{k('noChannels')}</p>
+            )}
+          </div>
 
-            {/* картинки */}
-            <section className="sc-sec">
-              <div className="sc-sec-hd">
-                {k('media')} <span className="sc-mut">{media.length} / 10</span>
+          {/* ИИ */}
+          {!locked ? (
+            <div className={sx('sa-ai sa-sec', busy === 'compose' && 'busy')} style={{ ['--i' as any]: 1, background: 'var(--inv)', borderColor: 'var(--inv)' }}>
+              <div className="sa-ai-h">
+                <Ic n="spark" s={18} />
+                {a('ed.aiTitle')}
+                <span>{a('ed.aiSub')}</span>
               </div>
-              <div className="sc-media">
-                {media.map((m, i) => (
-                  <figure key={m.url} className={`sc-thumb${m.approved === false ? ' rej' : m.approved ? ' ok' : ''}`}>
-                    {m.kind === 'video' ? <video src={m.url} muted playsInline preload="metadata" /> : <img src={m.url} alt="" />}
-                    {m.kind === 'video' ? <span className="sc-thumb-kind">{k('video')}{m.size ? ` · ${Math.round(m.size / 1048576)} ${k('mb')}` : ''}</span> : null}
-                    <figcaption>
-                      {approver && !locked ? (
+              <div className="sa-ai-row">
+                <input value={brief} onChange={(e) => setBrief(e.target.value)} placeholder={k('briefPlaceholder')} onKeyDown={(e) => e.key === 'Enter' && void compose()} />
+                <button type="button" className="sa-ai-go" onClick={() => void compose()} disabled={!!busy}>
+                  <Ic n="bolt" s={14} />
+                  {busy === 'compose' ? k('composing') : step === 3 ? a('ed.again') : a('ed.generate')}
+                </button>
+              </div>
+              {step < 0 ? (
+                <div className="sa-ai-sug">
+                  {sug.map((s) => (
+                    <button key={s} type="button" onClick={() => setBrief(s)}>
+                      {s}
+                    </button>
+                  ))}
+                  {isReel ? (
+                    <span className="sa-ai-img">{k('reelAiHint')}</span>
+                  ) : (
+                    <label className="sa-ai-img">
+                      <input type="checkbox" className="lv-native" checked={withImage} onChange={(e) => setWithImage(e.target.checked)} /> {k('withImage')}
+                    </label>
+                  )}
+                </div>
+              ) : (
+                <div className="sa-steps">
+                  {steps.map((s, i) => (
+                    <div key={i} className={step > i || step === 3 ? 'done' : step === i ? 'cur' : ''}>
+                      <i>{step > i || step === 3 ? <Ic n="check" s={9} w={3.4} /> : null}</i>
+                      {s}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* текст */}
+          <div className="sa-sec" style={{ ['--i' as any]: 2 }}>
+            <div className="sa-sec-h">
+              {a('ed.text')} <span>{a('ed.textSub')}</span>
+            </div>
+            <div className="sa-vt">
+              <button type="button" className={active === 'main' || !activeVar ? 'on' : ''} onClick={() => setActive('main')}>
+                {k('mainText')}
+              </button>
+              {variants.map((v) => {
+                const c = chById.get(v.channelId);
+                if (!c) return null;
+                return (
+                  <button key={v.channelId} type="button" className={active === v.channelId ? 'on' : ''} onClick={() => setActive(v.channelId)}>
+                    <Net k={c.network} s={18} lt />
+                    {NET[c.network].n}
+                    {v.text.trim() ? <i /> : null}
+                  </button>
+                );
+              })}
+            </div>
+            {active === 'main' || !activeVar ? (
+              <textarea className={sx('sa-ta', typing && 'typing')} value={text} placeholder={k('textPlaceholder')} onChange={(e) => setText(e.target.value)} disabled={locked} />
+            ) : (
+              <>
+                <textarea
+                  className="sa-ta"
+                  value={activeVar.text}
+                  placeholder={k('variantPlaceholder', { network: activeCh ? NET[activeCh.network].n : '' })}
+                  onChange={(e) => setVar(activeVar.channelId, { text: e.target.value })}
+                  disabled={locked}
+                />
+                {!activeVar.text.trim() ? <p className="sa-hint" style={{ margin: '8px 0 0' }}>{k('usesMain')}</p> : null}
+              </>
+            )}
+            <div className="sa-cnt">
+              <span className={over ? 'over' : ''}>
+                {curText.length}
+                {limit ? ` / ${limit.toLocaleString(locale)}` : ''}
+              </span>
+              <span className={activeCh?.network === 'instagram' && hashCount > 30 ? 'over' : ''}>{a('ed.hashtags', { count: hashCount })}</span>
+            </div>
+          </div>
+
+          {/* медиа */}
+          <div className="sa-sec" style={{ ['--i' as any]: 3 }}>
+            <div className="sa-sec-h">
+              {isReel ? k('mediaVideo') : k('media')} <span>{isReel ? k('reelSub') : approver ? a('ed.mediaSub') : `${media.length} / 10`}</span>
+            </div>
+            <div className="sa-media">
+              {media.map((m, i) => (
+                <div key={m.url} className={sx('sa-th', m.approved === true && 'ok', m.approved === false && 'rej')} style={{ ['--i' as any]: i }} title={m.note || undefined}>
+                  <Thumb media={m} />
+                  {m.kind === 'video' ? <span className="sa-th-kind">{k('video')}{m.size ? ` · ${Math.round(m.size / 1048576)} ${k('mb')}` : ''}</span> : null}
+                  {!locked ? (
+                    <span className="bt">
+                      {approver || !post ? (
                         <>
-                          <button type="button" title={k('approveImage')} className={m.approved ? 'on' : ''} onClick={() => void reviewImage(i, true)}>
-                            <Ico d={IC.check} size={12} />
+                          <button type="button" title={k('approveImage')} className={m.approved === true ? 'on' : ''} onClick={() => void reviewImage(i, true)}>
+                            <Ic n="check" s={13} w={2.4} />
                           </button>
                           <button type="button" title={k('rejectImage')} className={m.approved === false ? 'on' : ''} onClick={() => void reviewImage(i, false)}>
-                            <Ico d={IC.x} size={12} />
+                            <Ic n="x" s={13} w={2.4} />
                           </button>
                         </>
                       ) : null}
-                      {!locked ? (
-                        <button type="button" title={k('removeImage')} onClick={() => setMedia((x) => x.filter((_, j) => j !== i))}>
-                          <Ico d={IC.trash} size={12} />
-                        </button>
-                      ) : null}
-                    </figcaption>
-                    {m.note ? <span className="sc-thumb-note">{m.note}</span> : null}
-                  </figure>
-                ))}
-                {!locked && media.length < 10 ? (
-                  <button type="button" className="sc-thumb add" disabled={!!busy} onClick={() => fileRef.current?.click()}>
-                    <Ico d={IC.upload} size={18} />
-                    <span>{busy === 'upload' ? (uploadPct !== null ? `${uploadPct}%` : k('uploading')) : k('upload')}</span>
-                  </button>
-                ) : null}
+                      <button type="button" title={k('removeImage')} onClick={() => setMedia((x) => x.filter((_, j) => j !== i))}>
+                        <Ic n="trash" s={13} w={2} />
+                      </button>
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+              {busy === 'image' ? <div className="sa-th gen"><Thumb seed="gen" /></div> : null}
+              {!locked && (isReel ? !media.some((m) => m.kind === 'video') : media.length < 10) ? (
+                <button type="button" className="sa-th add" disabled={!!busy} onClick={() => fileRef.current?.click()}>
+                  <Ic n={isReel ? 'video' : 'img'} s={22} />
+                  {busy === 'upload' ? (uploadPct !== null ? `${uploadPct}%` : k('uploading')) : isReel ? k('addVideo') : a('ed.add')}
+                </button>
+              ) : null}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              hidden
+              multiple={!isReel}
+              accept={isReel ? 'video/mp4,video/quicktime' : 'image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm'}
+              onChange={(e) => void upload(e.target.files)}
+            />
+            {isReel && media.length && !media.some((m) => m.kind === 'video') ? <p className="sa-hint sa-warn-t">{k('reelNeedsVideo')}</p> : null}
+            {!locked && !isReel ? (
+              <div className="sa-xrow">
+                <input className="sa-in" value={imgPrompt} placeholder={k('imagePromptPlaceholder')} onChange={(e) => setImgPrompt(e.target.value)} />
+                <button type="button" className="sa-pill sm" disabled={!!busy} onClick={() => void genImage()}>
+                  <Ic n="spark" s={14} />
+                  {busy === 'image' ? k('generating') : k('generateImage')}
+                </button>
               </div>
-              <input ref={fileRef} type="file" hidden multiple accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime,video/webm" onChange={(e) => void upload(e.target.files)} />
-              {!locked ? (
-                <div className="sc-img-ai">
-                  <input className="sc-in" value={imgPrompt} placeholder={k('imagePromptPlaceholder')} onChange={(e) => setImgPrompt(e.target.value)} />
-                  <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => void genImage()}>
-                    <Ico d={IC.image} size={13} /> {busy === 'image' ? k('generating') : k('generateImage')}
-                  </button>
-                </div>
-              ) : null}
-              {!locked && canva?.connected ? (
-                <div className="sc-canva">
-                  <span className="sc-canva-lb">Canva</span>
-                  {post ? (
-                    <>
-                      <button type="button" className="btn-secondary" disabled={!!busy || media.length >= 10} onClick={() => setCanvaPick('designs')}>
-                        {k('canvaFrom')}
-                      </button>
-                      <select className="sc-in sc-canva-size" value={canvaPreset} onChange={(e) => setCanvaPreset(e.target.value as CanvaPreset)} aria-label={k('canvaSize')}>
-                        {(['square', 'portrait', 'story', 'landscape'] as CanvaPreset[]).map((x) => (
-                          <option key={x} value={x}>
-                            {t(`crm.smm2.canva.preset.${x}`)}
-                          </option>
-                        ))}
-                      </select>
-                      <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => void openInCanva()}>
-                        {busy === 'canva' ? k('canvaOpening') : k('canvaOpen')}
-                      </button>
-                      <button type="button" className="btn-ghost" disabled={!!busy || media.length >= 10} onClick={() => setCanvaPick('templates')}>
-                        {k('canvaTemplate')}
-                      </button>
-                    </>
-                  ) : (
-                    <span className="sc-mut">{k('canvaSaveFirst')}</span>
-                  )}
-                </div>
-              ) : null}
-            </section>
-
-            {canvaPick && post ? (
-              <CanvaPicker
-                mode={canvaPick}
-                defaults={{ title, text }}
-                busy={busy === 'canvaImport'}
-                onClose={() => setCanvaPick(null)}
-                onPickDesign={(id) =>
-                  void canvaRun('canvaImport', (pid) => contentApi.canvaImport(pid, id), k('canvaImported')).then((r) => r && setCanvaPick(null))
-                }
-                onAutofill={(tid, fields) =>
-                  void canvaRun('canvaImport', (pid) => contentApi.canvaAutofill(pid, tid, fields), k('canvaImported')).then((r) => r && setCanvaPick(null))
-                }
-              />
             ) : null}
-
-            {/* комментарии */}
-            {post ? (
-              <section className="sc-sec">
-                <div className="sc-sec-hd">{k('history')}</div>
-                <div className="sc-comments">
-                  {post.comments.length ? (
-                    post.comments
-                      .slice()
-                      .reverse()
-                      .map((c) => (
-                        <div key={c.id} className="sc-cmt">
-                          <b>{c.by || '—'}</b> <span className="sc-mut">{fmtDateTime(c.at, locale)}</span>
-                          <div>
-                            {c.kind !== 'comment' ? <em>{t(`crm.smm2.commentKind.${c.kind}`, c.kind)}</em> : null} {c.text}
-                          </div>
-                        </div>
-                      ))
-                  ) : (
-                    <p className="sc-hint">{k('noComments')}</p>
-                  )}
-                </div>
-                <div className="sc-img-ai">
-                  <input className="sc-in" value={comment} placeholder={k('commentPlaceholder')} onChange={(e) => setComment(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && comment.trim() && void run('comment', () => contentApi.comment(post.id, comment)).then(() => setComment(''))} />
-                  <button type="button" className="btn-secondary" disabled={!comment.trim() || !!busy} onClick={() => void run('comment', () => contentApi.comment(post.id, comment)).then(() => setComment(''))}>
-                    {k('send')}
-                  </button>
-                </div>
-              </section>
+            {!locked && canva?.connected ? (
+              <div className="sa-xrow">
+                <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 13 }}>
+                  C
+                </span>
+                {post ? (
+                  <>
+                    <button type="button" className="sa-pill sm" disabled={!!busy || media.length >= 10} onClick={() => setCanvaPick('designs')}>
+                      {k('canvaFrom')}
+                    </button>
+                    <select className="sa-sel" value={canvaPreset} onChange={(e) => setCanvaPreset(e.target.value as CanvaPreset)} aria-label={k('canvaSize')}>
+                      {(['square', 'portrait', 'story', 'landscape'] as CanvaPreset[]).map((x) => (
+                        <option key={x} value={x}>
+                          {t(`crm.smm2.canva.preset.${x}`)}
+                        </option>
+                      ))}
+                    </select>
+                    <button type="button" className="sa-pill sm" disabled={!!busy} onClick={() => void openInCanva()}>
+                      {busy === 'canva' ? k('canvaOpening') : k('canvaOpen')}
+                    </button>
+                    <button type="button" className="sa-lnk" disabled={!!busy || media.length >= 10} onClick={() => setCanvaPick('templates')}>
+                      {k('canvaTemplate')}
+                    </button>
+                  </>
+                ) : (
+                  <span className="sa-hint">{k('canvaSaveFirst')}</span>
+                )}
+              </div>
             ) : null}
           </div>
 
-          <aside className="sc-dr-side">
-            <section className="sc-sec">
-              <div className="sc-sec-hd">{k('settings')}</div>
-              <label className="sc-f">
+          {canvaPick && post ? (
+            <CanvaPicker
+              mode={canvaPick}
+              defaults={{ title, text }}
+              busy={busy === 'canvaImport'}
+              onClose={() => setCanvaPick(null)}
+              onPickDesign={(id) => void canvaRun('canvaImport', (pid) => contentApi.canvaImport(pid, id), k('canvaImported')).then((r) => r && setCanvaPick(null))}
+              onAutofill={(tid, fields) => void canvaRun('canvaImport', (pid) => contentApi.canvaAutofill(pid, tid, fields), k('canvaImported')).then((r) => r && setCanvaPick(null))}
+            />
+          ) : null}
+
+          {/* история и комментарии */}
+          {post ? (
+            <div className="sa-sec" style={{ ['--i' as any]: 4 }}>
+              <div className="sa-sec-h">{k('history')}</div>
+              <div className="sa-cmts">
+                {post.comments.length ? (
+                  post.comments
+                    .slice()
+                    .reverse()
+                    .map((c) => (
+                      <div key={c.id} className="sa-cmt">
+                        <div className="h">
+                          <b>{c.by || '—'}</b>
+                          <span>{fmtDateTime(c.at, locale)}</span>
+                        </div>
+                        <div>
+                          {c.kind !== 'comment' ? <em>{t(`crm.smm2.commentKind.${c.kind}`, c.kind)}</em> : null} {c.text}
+                        </div>
+                      </div>
+                    ))
+                ) : (
+                  <p className="sa-hint">{k('noComments')}</p>
+                )}
+              </div>
+              <div className="sa-xrow">
+                <input
+                  className="sa-in"
+                  value={comment}
+                  placeholder={k('commentPlaceholder')}
+                  onChange={(e) => setComment(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && comment.trim() && void run('comment', () => contentApi.comment(post.id, comment)).then(() => setComment(''))}
+                />
+                <button type="button" className="sa-pill sm" disabled={!comment.trim() || !!busy} onClick={() => void run('comment', () => contentApi.comment(post.id, comment)).then(() => setComment(''))}>
+                  {k('send')}
+                </button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+
+        <div className="sa-dside">
+          {/* когда */}
+          <div className="sa-sec" style={{ ['--i' as any]: 1 }}>
+            <div className="sa-sec-h">{k('when')}</div>
+            {variants.length > 1 && !locked ? (
+              <div className="sa-when-i all">
+                <span className="sa-net lt" style={{ width: 26, height: 26 }}>
+                  <Ic n="clock" s={14} />
+                </span>
+                <b>{k('allChannels')}</b>
+                <WhenInput value={variants[0]?.publishAt || ''} onChange={setAllTimes} />
+              </div>
+            ) : null}
+            <div className="sa-when">
+              {variants.map((v) => {
+                const c = chById.get(v.channelId);
+                const pvv = post?.variants.find((x) => x.channelId === v.channelId);
+                if (!c) return null;
+                return (
+                  <div key={v.channelId} className="sa-when-w">
+                    <div className="sa-when-i">
+                      <Net k={c.network} s={26} />
+                      <b>{c.accountName}</b>
+                      <WhenInput value={v.publishAt} disabled={locked || pvv?.status === 'published'} onChange={(x) => setVar(v.channelId, { publishAt: x })} />
+                    </div>
+                    <div className="sa-when-m">
+                      {pvv ? <Status tone={VTONE[pvv.status] || ''} label={t(`crm.smm2.vstatus.${pvv.status}`)} /> : null}
+                      <span>{t(`crm.smm2.autonomy.${c.autonomy}`)}</span>
+                      {pvv?.url ? (
+                        <a className="sa-lnk" href={pvv.url} target="_blank" rel="noreferrer">
+                          <Ic n="ext" s={12} /> {k('openPost')}
+                        </a>
+                      ) : null}
+                    </div>
+                    {pvv?.error ? (
+                      <div className="sa-err-t">
+                        {pvv.error}
+                        {pvv.status === 'scheduled' ? <span className="sa-hint"> · {k('willRetry')}</span> : null}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
+            </div>
+            {!variants.length ? <p className="sa-hint">{k('pickChannels')}</p> : null}
+            {best && pvCh ? (
+              <p className="sa-hint" style={{ margin: '10px 0 0' }}>
+                <Ic n="spark" s={12} /> {a('ed.bestTime', { net: NET[pvCh.network].n, when: `${DOW[best.dow]}, ${String(best.hour).padStart(2, '0')}:00` })}
+              </p>
+            ) : null}
+          </div>
+
+          {/* параметры */}
+          <div className="sa-sec" style={{ ['--i' as any]: 2 }}>
+            <div className="sa-sec-h">{k('settings')}</div>
+            <div className="sa-fields">
+              <label>
                 <span>{k('format')}</span>
-                <select className="sc-in" value={format} disabled={!!locked} onChange={(e) => setFormat(e.target.value as PostFormat)}>
+                <select className="sa-sel" value={format} disabled={locked} onChange={(e) => setFormat(e.target.value as PostFormat)}>
                   {(['post', 'carousel', 'reel', 'story'] as PostFormat[]).map((f) => (
                     <option key={f} value={f}>
                       {t(`crm.smm2.format.${f}`)}
@@ -477,13 +719,13 @@ export function PostEditorDrawer({
                   ))}
                 </select>
               </label>
-              <label className="sc-f">
+              <label>
                 <span>{k('rubric')}</span>
-                <input className="sc-in" value={rubric} disabled={!!locked} placeholder={k('rubricPlaceholder')} onChange={(e) => setRubric(e.target.value)} />
+                <input className="sa-in" value={rubric} disabled={locked} placeholder={k('rubricPlaceholder')} onChange={(e) => setRubric(e.target.value)} />
               </label>
-              <label className="sc-f">
+              <label>
                 <span>{k('plan')}</span>
-                <select className="sc-in" value={planId || ''} disabled={!!locked} onChange={(e) => setPlanId(e.target.value || null)}>
+                <select className="sa-sel" value={planId || ''} disabled={locked} onChange={(e) => setPlanId(e.target.value || null)}>
                   <option value="">{k('noPlan')}</option>
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -492,166 +734,135 @@ export function PostEditorDrawer({
                   ))}
                 </select>
               </label>
-            </section>
-
-            <section className="sc-sec">
-              <div className="sc-sec-hd">{k('when')}</div>
-              {variants.length > 1 && !locked ? (
-                <label className="sc-f">
-                  <span>{k('allChannels')}</span>
-                  <input type="datetime-local" className="sc-in" onChange={(e) => setAllTimes(e.target.value)} />
-                </label>
-              ) : null}
-              {variants.map((v) => {
-                const c = chById.get(v.channelId);
-                const pv = post?.variants.find((x) => x.channelId === v.channelId);
-                if (!c) return null;
-                return (
-                  <div key={v.channelId} className="sc-when">
-                    <div className="sc-when-hd">
-                      <NetIcon network={c.network} size={13} />
-                      <b>{c.accountName}</b>
-                      {pv ? <Pill tone={VARIANT_STATUS_TONE[pv.status]}>{t(`crm.smm2.vstatus.${pv.status}`)}</Pill> : null}
-                    </div>
-                    <input type="datetime-local" className="sc-in" value={v.publishAt} disabled={!!locked || pv?.status === 'published'} onChange={(e) => setVar(v.channelId, { publishAt: e.target.value })} />
-                    <div className="sc-mut sc-mode">{t(`crm.smm2.autonomy.${c.autonomy}`)}</div>
-                    {pv?.error ? <div className="sc-err">{pv.error}</div> : null}
-                    {pv?.url ? (
-                      <a className="sc-link" href={pv.url} target="_blank" rel="noreferrer">
-                        <Ico d={IC.link} size={12} /> {k('openPost')}
-                      </a>
-                    ) : null}
-                  </div>
-                );
-              })}
-              {!variants.length ? <p className="sc-hint">{k('pickChannels')}</p> : null}
-            </section>
-
-            <section className="sc-sec">
-              <div className="sc-sec-hd">{k('preview')}</div>
-              <PostPreview
-                network={activeCh?.network ?? chById.get(variants[0]?.channelId || '')?.network ?? 'instagram'}
-                name={activeCh?.accountName ?? chById.get(variants[0]?.channelId || '')?.accountName ?? ''}
-                text={activeVar ? curText : variants[0]?.text || text}
-                media={media}
-              />
-            </section>
-          </aside>
-        </div>
-
-        <footer className="sc-dr-ft">
-          {post && !locked ? (
-            <button
-              type="button"
-              className="btn-danger"
-              disabled={!!busy}
-              onClick={async () => {
-                if (!(await showConfirm(k('deleteConfirm'), { title: k('delete'), confirmLabel: k('delete'), cancelLabel: k('cancel'), danger: true }))) return;
-                await run('delete', async () => {
-                  await contentApi.remove(post.id);
-                  return null;
-                });
-                onClose();
-              }}
-            >
-              {k('delete')}
-            </button>
-          ) : null}
-          {post && onOpenPost && post.abLabel !== 'B' ? (
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={!!busy}
-              title={k('abHint')}
-              onClick={async () => {
-                const b = await run('ab', () => contentApi.abVariant(post.id), k('abCreated'));
-                if (b) onOpenPost(b.id);
-              }}
-            >
-              {post.abGroup ? k('abOpenB') : k('abCreate')}
-            </button>
-          ) : null}
-          {post && onOpenPost ? (
-            <button
-              type="button"
-              className="btn-ghost"
-              disabled={!!busy}
-              title={k('duplicateHint')}
-              onClick={async () => {
-                const copy = await run('duplicate', () => contentApi.duplicate(post.id), k('duplicated'));
-                if (copy) onOpenPost(copy.id);
-              }}
-            >
-              {k('duplicate')}
-            </button>
-          ) : null}
-          {approver && post && ['review', 'changes'].includes(status) ? (
-            <div className="sc-ft-note">
-              <input className="sc-in" value={note} placeholder={k('notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
-              <button type="button" className="btn-secondary" disabled={!note.trim() || !!busy} onClick={() => void run('changes', () => contentApi.changes(post.id, note), k('sentBack')).then(() => setNote(''))}>
-                {k('requestChanges')}
-              </button>
             </div>
-          ) : (
-            <span className="sc-ft-spacer" />
-          )}
-          {!locked ? (
-            <button type="button" className="btn-ghost" disabled={!!busy} onClick={() => void save()}>
-              {busy === 'save' ? k('saving') : k('saveDraft')}
+          </div>
+
+          {/* превью */}
+          <div className="sa-sec" style={{ ['--i' as any]: 3 }}>
+            <div className="sa-sec-h">{k('preview')}</div>
+            {variants.length > 1 ? (
+              <div className="sa-pvnet">
+                {variants.map((v) => {
+                  const c = chById.get(v.channelId);
+                  return c ? (
+                    <button key={v.channelId} type="button" className={pvId === v.channelId ? 'on' : ''} onClick={() => setPv(v.channelId)} title={c.accountName}>
+                      <Net k={c.network} s={30} />
+                    </button>
+                  ) : null;
+                })}
+              </div>
+            ) : null}
+            <Phone net={pvCh?.network || 'instagram'} name={pvCh?.accountName || ''} text={pvText} media={media} placeholder={a('textPh')} seed={post?.id} />
+          </div>
+        </div>
+      </div>
+
+      <div className="sa-dft">
+        {post && !locked ? (
+          <button
+            type="button"
+            className="sa-pill sm danger"
+            disabled={!!busy}
+            onClick={async () => {
+              if (!(await showConfirm(k('deleteConfirm'), { title: k('delete'), confirmLabel: k('delete'), cancelLabel: k('cancel'), danger: true }))) return;
+              await run('delete', async () => {
+                await contentApi.remove(post.id);
+                return null;
+              });
+              onClose();
+            }}
+          >
+            <Ic n="trash" s={14} />
+            {k('delete')}
+          </button>
+        ) : null}
+        {post && onOpenPost ? (
+          <button
+            type="button"
+            className="sa-lnk"
+            disabled={!!busy}
+            title={k('duplicateHint')}
+            onClick={async () => {
+              const copy = await run('duplicate', () => contentApi.duplicate(post.id), k('duplicated'));
+              if (copy) onOpenPost(copy.id);
+            }}
+          >
+            <Ic n="copy" s={14} />
+            {k('duplicate')}
+          </button>
+        ) : null}
+        {post && onOpenPost && post.abLabel !== 'B' ? (
+          <button
+            type="button"
+            className="sa-lnk"
+            disabled={!!busy}
+            title={k('abHint')}
+            onClick={async () => {
+              const b = await run('ab', () => contentApi.abVariant(post.id), k('abCreated'));
+              if (b) onOpenPost(b.id);
+            }}
+          >
+            {post.abGroup ? k('abOpenB') : k('abCreate')}
+          </button>
+        ) : null}
+        <span className="sp" />
+        {approver && post && ['review', 'changes'].includes(status) ? (
+          <div className="sa-ftnote">
+            <input className="sa-in" value={note} placeholder={k('notePlaceholder')} onChange={(e) => setNote(e.target.value)} />
+            <button type="button" className="sa-pill sm" disabled={!note.trim() || !!busy} onClick={() => void run('changes', () => contentApi.changes(post.id, note), k('sentBack')).then(() => setNote(''))}>
+              {k('requestChanges')}
             </button>
-          ) : null}
-          {!locked && (!post || ['draft', 'changes', 'rejected'].includes(status)) && !approver ? (
-            <button type="button" className="btn-primary" disabled={!!busy || !variants.length} onClick={() => void saveThen((id) => contentApi.submit(id), 'submit', k('submitted'))}>
-              {k('submit')}
-            </button>
-          ) : null}
-          {!locked && approver && !['approved', 'scheduled', 'published'].includes(status) ? (
-            <button type="button" className="btn-primary" disabled={!!busy || !variants.length} onClick={() => void saveThen((id) => contentApi.approve(id), 'approve', k('approved'))}>
-              {variants.some((v) => v.publishAt) ? k('approveSchedule') : k('approve')}
-            </button>
-          ) : null}
-          {approver && post && ['approved', 'scheduled', 'partial', 'failed'].includes(status) ? (
-            <>
-              {!locked ? (
-                <button type="button" className="btn-secondary" disabled={!!busy} onClick={() => void save()}>
-                  {k('saveSchedule')}
-                </button>
-              ) : null}
-              <button type="button" className="btn-primary" disabled={!!busy} onClick={() => void run('publish', () => contentApi.publishNow(post.id), k('publishing'))}>
-                <Ico d={IC.send} size={13} /> {k('publishNow')}
+          </div>
+        ) : null}
+        {!locked && !(approver && post && ['approved', 'scheduled', 'partial', 'failed'].includes(status)) ? (
+          <button type="button" className="sa-pill sm" disabled={!!busy} onClick={() => void save()}>
+            {busy === 'save' ? k('saving') : k('saveDraft')}
+          </button>
+        ) : null}
+        {!locked && (!post || ['draft', 'changes', 'rejected'].includes(status)) && !approver ? (
+          <button type="button" className="sa-pill sm dark" disabled={!!busy || !variants.length || over} onClick={() => void saveThen((id) => contentApi.submit(id), 'submit', k('submitted'))}>
+            {k('submit')}
+          </button>
+        ) : null}
+        {!locked && approver && !['approved', 'scheduled', 'published', 'partial', 'failed'].includes(status) ? (
+          <button type="button" className="sa-pill sm dark" disabled={!!busy || !variants.length || over} onClick={() => void saveThen((id) => contentApi.approve(id), 'approve', k('approved'))}>
+            <Ic n="clock" s={14} />
+            {variants.some((v) => v.publishAt) ? a('ed.schedule') : k('approve')}
+          </button>
+        ) : null}
+        {approver && post && ['approved', 'scheduled', 'partial', 'failed'].includes(status) ? (
+          <>
+            {!locked ? (
+              <button type="button" className="sa-pill sm" disabled={!!busy || over} onClick={() => void save()}>
+                {k('saveSchedule')}
               </button>
-            </>
-          ) : null}
-        </footer>
-      </aside>
+            ) : null}
+            <button type="button" className="sa-pill sm dark" disabled={!!busy} onClick={() => void run('publish', () => contentApi.publishNow(post.id)).then((r) => r && toast(r.status === 'published' ? k('alreadyPublished') : k('publishing')))}>
+              {status === 'failed' || status === 'partial' ? <Ic n="refresh" s={14} /> : <Ic n="send" s={14} />}
+              {status === 'failed' || status === 'partial' ? a('ed.retry') : k('publishNow')}
+            </button>
+          </>
+        ) : null}
+      </div>
     </div>,
-    document.body,
   );
 }
 
-/** Превью «как увидят в ленте» — упрощённая раскладка каждой сети. */
-export function PostPreview({ network, name, text, media }: { network: string; name: string; text: string; media: MediaItem[] }) {
-  const img = media.find((m) => m.approved !== false);
-  const short = text.length > 260 ? `${text.slice(0, 260)}…` : text;
+/**
+ * «Когда»: общий DateInput + TimeInput (как везде в CRM) вместо нативного datetime-local.
+ * Значение — локальное «YYYY-MM-DDTHH:MM» ('' = без даты); без времени ставим 10:00.
+ */
+function WhenInput({ value, onChange, disabled }: { value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const [d, tm] = value ? value.split('T') : ['', ''];
   return (
-    <div className={`sc-pv n-${network}`}>
-      <div className="sc-pv-hd">
-        <span className="sc-pv-av" />
-        <b>{name || '—'}</b>
-      </div>
-      {network === 'instagram' ? (
-        <>
-          <div className="sc-pv-img sq">{img ? img.kind === 'video' ? <video src={img.url} muted playsInline preload="metadata" /> : <img src={img.url} alt="" /> : null}{media.length > 1 ? <span className="sc-pv-n">1/{media.length}</span> : null}</div>
-          <p className="sc-pv-tx">
-            <b>{name}</b> {short}
-          </p>
-        </>
-      ) : (
-        <>
-          <p className="sc-pv-tx">{short}</p>
-          {img ? <div className="sc-pv-img">{img.kind === 'video' ? <video src={img.url} muted playsInline preload="metadata" /> : <img src={img.url} alt="" />}{media.length > 1 ? <span className="sc-pv-n">+{media.length - 1}</span> : null}</div> : null}
-        </>
-      )}
-    </div>
+    <span className="sa-dt">
+      <DateInput value={d} disabled={disabled} className="sa-in" onChange={(nd) => onChange(nd ? `${nd}T${tm || '10:00'}` : '')} />
+      <TimeInput value={tm} disabled={disabled || !d} className="sa-in" onChange={(nt) => d && onChange(nt ? `${d}T${nt}` : `${d}T10:00`)} />
+    </span>
   );
+}
+
+/** Превью для внешних мест (старый API): как в ленте. */
+export function PostPreview({ network, name, text, media }: { network: string; name: string; text: string; media: MediaItem[] }) {
+  return <Phone net={(network as any) || 'instagram'} name={name} text={text} media={media} placeholder="" />;
 }

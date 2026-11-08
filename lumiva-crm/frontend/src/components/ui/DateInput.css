@@ -22,6 +22,13 @@
 .lv-di-grid3 button.today{font-weight:700}
 .lv-di-grid3 button.on{background:var(--dr-ink);border-color:var(--dr-ink);color:#fff}
 
+/* Поле времени (TimeInput): две колонки — часы и минуты */
+.lv-ti-pop .lv-ti-cols{display:grid;grid-template-columns:64px 64px;justify-content:center;gap:6px;padding:8px}
+.lv-ti-col{max-height:232px;overflow-y:auto;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin}
+.lv-ti-col button{flex:none;height:32px;border:0;border-radius:8px;background:none;font:inherit;font-size:13px;color:var(--dr-ink);cursor:pointer;font-variant-numeric:tabular-nums}
+.lv-ti-col button:hover{background:var(--dr-soft)}
+.lv-ti-col button.on{background:var(--dr-ink);color:#fff;font-weight:600}
+
 @media(max-width:767px){
   .lv-di-pop .lv-dr-cal{width:auto}
   .lv-di-pop .lv-dr-month:first-child{display:block}

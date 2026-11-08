@@ -58,10 +58,44 @@ export interface NetworkAdapter {
 export const GRAPH = 'https://graph.facebook.com/v23.0';
 /** Base URL Bot API; override only for local test stands (mock server). */
 export const TG_API = process.env.CONTENT_TG_API || 'https://api.telegram.org';
-const LINKEDIN_VERSION = () => process.env.LINKEDIN_API_VERSION || '202509';
+/**
+ * Версия LinkedIn API (заголовок LinkedIn-Version). LinkedIn отключает версии примерно через год и выпускает
+ * их не каждый месяц (202510 и 202512 не существовало) — жёстко прошитая версия однажды ломает публикацию
+ * («Requested version … is not active», HTTP 426). Поэтому подбираем действующую сами: от прошлого месяца назад,
+ * результат держим сутки. LINKEDIN_API_VERSION в env — ручное закрепление.
+ */
+const LINKEDIN_FALLBACK_VERSION = '202610'; // проверено живьём 2026-11-08: активны 202601–202610
+let liVersionCache: { v: string; at: number } | null = null;
+const LINKEDIN_VERSION = () => process.env.LINKEDIN_API_VERSION || liVersionCache?.v || LINKEDIN_FALLBACK_VERSION;
+
+export async function ensureLinkedinVersion(token: string): Promise<string> {
+  if (process.env.LINKEDIN_API_VERSION) return process.env.LINKEDIN_API_VERSION;
+  if (liVersionCache && Date.now() - liVersionCache.at < 24 * 3600_000) return liVersionCache.v;
+  const now = new Date();
+  for (let back = 1; back <= 12; back++) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - back, 1));
+    const v = `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+    // проба: чтение несуществующего поста — неактивная версия отвечает 426 раньше любых проверок прав
+    const r = await axios
+      .get(`https://api.linkedin.com/rest/posts/${encodeURIComponent('urn:li:share:7000000000000000000')}`, {
+        headers: { Authorization: `Bearer ${token}`, 'LinkedIn-Version': v, 'X-Restli-Protocol-Version': '2.0.0' },
+        timeout: 10_000,
+        validateStatus: () => true,
+      })
+      .catch(() => null);
+    if (!r || r.status === 401) break; // сеть или протухший токен — не кэшируем догадку
+    if (r.status !== 426) {
+      liVersionCache = { v, at: Date.now() };
+      return v;
+    }
+  }
+  return LINKEDIN_VERSION();
+}
 
 const errText = (e: any): string => {
   const d = e?.response?.data;
+  // некоторые сети (LinkedIn upload) отвечают HTML-страницей — показываем код, а не разметку
+  if (typeof d === 'string' && /^\s*<(!doctype|html)/i.test(d)) return `HTTP ${e?.response?.status ?? '?'} (${e?.config?.url ? new URL(e.config.url).host : 'request'})`;
   return String(
     d?.error?.error_user_msg || d?.error?.message || d?.description || d?.message || (typeof d === 'string' ? d : '') || e?.message || 'request failed',
   ).slice(0, 500);
@@ -330,7 +364,12 @@ async function liUploadImage(url: string, creds: Extract<Credentials, { network:
   const imageUrn: string = init.data?.value?.image;
   if (!uploadUrl || !imageUrn) throw new Error('LinkedIn did not return an upload URL');
   const img = await axios.get(url, { responseType: 'arraybuffer', timeout: 60_000 });
-  await axios.put(uploadUrl, img.data, { headers: { Authorization: `Bearer ${creds.accessToken}` }, timeout: 120_000, maxBodyLength: Infinity });
+  // без явного Content-Type axios шлёт x-www-form-urlencoded → LinkedIn отвечает HTML-страницей 400 (проверено живьём 2026-11-08)
+  await axios.put(uploadUrl, Buffer.from(img.data), {
+    headers: { Authorization: `Bearer ${creds.accessToken}`, 'Content-Type': 'application/octet-stream' },
+    timeout: 120_000,
+    maxBodyLength: Infinity,
+  });
   return imageUrn;
 }
 
@@ -371,6 +410,7 @@ export const linkedinAdapter: NetworkAdapter = {
   },
   async publish(input, creds) {
     if (creds.network !== 'linkedin') throw new Error('wrong credentials');
+    await ensureLinkedinVersion(creds.accessToken);
     const headers = {
       Authorization: `Bearer ${creds.accessToken}`,
       'LinkedIn-Version': LINKEDIN_VERSION(),
@@ -403,6 +443,7 @@ export const linkedinAdapter: NetworkAdapter = {
   async metrics(externalId, creds) {
     // статистика есть только у постов страниц компании (Community Management API)
     if (creds.network !== 'linkedin' || !creds.authorUrn.startsWith('urn:li:organization:')) return null;
+    await ensureLinkedinVersion(creds.accessToken);
     try {
       const key = externalId.startsWith('urn:li:ugcPost:') ? 'ugcPosts' : 'shares';
       const r = await axios.get('https://api.linkedin.com/rest/organizationalEntityShareStatistics', {
@@ -716,3 +757,60 @@ export const ADAPTERS: Record<Network, NetworkAdapter> = {
   youtube: youtubeAdapter,
   tiktok: tiktokAdapter,
 };
+
+/**
+ * Подписчики аккаунта канала — для карточек «Каналы» и графика «Подписчики» в аналитике.
+ * null = сеть не отдаёт число этому токену (личный LinkedIn, TikTok без user.info.stats) — это «нет данных», не 0.
+ */
+export async function accountFollowers(creds: Credentials): Promise<number | null> {
+  const num = (v: unknown) => (v === undefined || v === null || v === '' || Number.isNaN(Number(v)) ? null : Number(v));
+  try {
+    switch (creds.network) {
+      case 'instagram': {
+        const r = await axios.get(`${GRAPH}/${creds.igUserId}`, { params: { fields: 'followers_count', access_token: creds.pageToken }, timeout: 20_000 });
+        return num(r.data?.followers_count);
+      }
+      case 'facebook': {
+        const r = await axios.get(`${GRAPH}/${creds.pageId}`, { params: { fields: 'followers_count,fan_count', access_token: creds.pageToken }, timeout: 20_000 });
+        return num(r.data?.followers_count ?? r.data?.fan_count);
+      }
+      case 'telegram': {
+        const r = await axios.get(`${TG_API}/bot${creds.botToken}/getChatMemberCount`, { params: { chat_id: creds.chatId }, timeout: 20_000 });
+        return r.data?.ok ? num(r.data.result) : null;
+      }
+      case 'vk': {
+        const r = await vkCall('groups.getById', { group_id: creds.groupId.replace(/^-/, ''), fields: 'members_count' }, creds.accessToken);
+        const g = Array.isArray(r) ? r[0] : r?.groups?.[0];
+        return num(g?.members_count);
+      }
+      case 'threads': {
+        const r = await axios.get(`${THREADS_API}/v1.0/${creds.userId}/threads_insights`, { params: { metric: 'followers_count', access_token: creds.accessToken }, timeout: 20_000 });
+        const m = ((r.data?.data as any[]) || []).find((x) => x.name === 'followers_count');
+        return num(m?.total_value?.value ?? m?.values?.[0]?.value);
+      }
+      case 'youtube': {
+        const r = await axios.get(`${YT_API}/youtube/v3/channels`, { params: { part: 'statistics', id: creds.channelId }, headers: { Authorization: `Bearer ${creds.accessToken}` }, timeout: 20_000 });
+        const st = r.data?.items?.[0]?.statistics;
+        return st?.hiddenSubscriberCount ? null : num(st?.subscriberCount);
+      }
+      case 'tiktok': {
+        const r = await axios.get(`${TIKTOK_API}/v2/user/info/`, { params: { fields: 'follower_count' }, headers: { Authorization: `Bearer ${creds.accessToken}` }, timeout: 20_000, validateStatus: () => true });
+        return num(r.data?.data?.user?.follower_count);
+      }
+      case 'linkedin': {
+        // число подписчиков есть только у страницы компании
+        if (!creds.authorUrn.startsWith('urn:li:organization:')) return null;
+        await ensureLinkedinVersion(creds.accessToken);
+        const r = await axios.get(`https://api.linkedin.com/rest/networkSizes/${encodeURIComponent(creds.authorUrn)}`, {
+          params: { edgeType: 'COMPANY_FOLLOWED_BY_MEMBER' },
+          headers: { Authorization: `Bearer ${creds.accessToken}`, 'LinkedIn-Version': LINKEDIN_VERSION(), 'X-Restli-Protocol-Version': '2.0.0' },
+          timeout: 20_000,
+        });
+        return num(r.data?.firstDegreeSize);
+      }
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}

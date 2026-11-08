@@ -10607,7 +10607,8 @@
           "create": "Failed to create Jira connection"
         }
       },
-      "instagramManagedLink": "Open “Instagram”"
+      "instagramManagedLink": "Open “Instagram”",
+      "canvaManagedLink": "Open “SMM → Channels”"
     },
     "marketingBroadcasts": {
       "list": {
@@ -12480,6 +12481,10 @@
             "description": "Import sheet rows into leads and workspace objects: column mapping and row selection or range.",
             "linkLabel": "",
             "nextStep": "Create a connection: spreadsheet ID, tab, access token; for workspace pick the object and column map (sheet preview)."
+          },
+          "canva": {
+            "name": "Canva",
+            "description": "Designs and brand templates straight into SMM posts; AI departments create layouts. One connection for the whole CRM."
           },
           "instagram": {
             "name": "Instagram",
@@ -29850,7 +29855,9 @@
       "prev": "Previous",
       "next": "Next",
       "clear": "Clear",
-      "today": "Today"
+      "today": "Today",
+      "timePlaceholder": "hh:mm",
+      "openTime": "Pick a time"
     },
     "columnAccess": {
       "title": "Who can view this column",
@@ -30113,7 +30120,13 @@
         "planApproved": "Plan approved",
         "noPlans": "No plans yet — people or the AI office content department create them.",
         "unscheduled": "No date",
-        "noUnscheduled": "Every post has a time."
+        "noUnscheduled": "Every post has a time.",
+        "period": "Period",
+        "periodFrom": "From",
+        "periodTo": "To",
+        "periodHint": "Optional. The dates this plan covers.",
+        "periodInvalid": "“To” date is before “From” date",
+        "noPeriod": "no period"
       },
       "review": {
         "emptyTitle": "Nothing to approve",
@@ -30160,7 +30173,7 @@
         "openTelegram": "Open Telegram",
         "linkedinHint": "Posts from your profile. Company pages appear after LinkedIn approval.",
         "linkedinHintOrg": "Your profile and the company pages you administer.",
-        "linkedinNotConfigured": "The LinkedIn app is not set up by the platform admin (pl1 → OAuth apps → linkedin).",
+        "linkedinNotConfigured": "LinkedIn connection is in development.",
         "connectLinkedin": "Connect LinkedIn",
         "reconnectLinkedin": "Reconnect LinkedIn",
         "linkedinPerson": "Personal profile",
@@ -30183,28 +30196,29 @@
         "removeConfirm": "Disconnect “{{name}}”? Its scheduled posts will be removed.",
         "cancel": "Cancel",
         "vkHint": "Posts on behalf of a community where you are an admin or editor.",
-        "vkNotConfigured": "The VK ID app is not set up by the platform admin (pl1 → OAuth apps → vkid).",
+        "vkNotConfigured": "VK connection is in development.",
         "vkGroup": "Community",
         "vkNoGroups": "This account has no communities where you are an admin or editor.",
         "connectVk": "Connect VK",
         "reconnectVk": "Reconnect VK",
         "canvaHint": "Not a channel but an image source: designs and brand templates right into the post.",
-        "canvaNotConfigured": "The Canva integration is not set up by the platform admin (pl1 → OAuth apps → canva).",
+        "canvaNotConfigured": "Canva connection is in development.",
         "canvaConnected": "Connected — Canva buttons are in the post editor",
         "connectCanva": "Connect Canva",
         "reconnectCanva": "Reconnect Canva",
         "threadsHint": "Posts from a Threads profile (up to 500 characters, photos and carousels).",
-        "threadsNotConfigured": "The Threads app is not set up by the platform admin (pl1 → OAuth apps → threads).",
+        "enterpriseOnly": "Available on the Enterprise plan",
+        "threadsNotConfigured": "Threads connection is in development.",
         "threadsProfile": "Threads profile",
         "connectThreads": "Connect Threads",
         "reconnectThreads": "Reconnect Threads",
         "youtubeHint": "Shorts and videos on a YouTube channel (the “Reel” format = Shorts).",
-        "youtubeNotConfigured": "Google OAuth is not set up by the platform admin (pl1 → Google).",
+        "youtubeNotConfigured": "YouTube connection is in development.",
         "youtubeAccount": "YouTube channel",
         "connectYouTube": "Connect YouTube",
         "reconnectYouTube": "Reconnect YouTube",
         "tiktokHint": "Videos to TikTok. Until TikTok audits the app, posts are visible only to the author.",
-        "tiktokNotConfigured": "The TikTok app is not set up by the platform admin (pl1 → OAuth apps → tiktok).",
+        "tiktokNotConfigured": "TikTok connection is in development.",
         "tiktokAccount": "TikTok account",
         "connectTikTok": "Connect TikTok",
         "reconnectTikTok": "Reconnect TikTok"
@@ -30326,6 +30340,12 @@
         "approved": "Post approved",
         "saveSchedule": "Save schedule",
         "publishNow": "Publish now",
+        "alreadyPublished": "This post is already published and can’t be changed. To post something similar, click “Repeat”",
+        "willRetry": "The CRM will retry automatically in a few minutes",
+        "nowPublishing": "The post is being published right now — give it a minute",
+        "justPublished": "Post published",
+        "partlyPublished": "Post published only on some networks — check the statuses",
+        "publishFailed": "Publishing failed — see the reason on the channel and click “Retry”",
         "publishing": "Publishing…",
         "duplicate": "Repeat",
         "duplicateHint": "Draft copy: same channels, texts and images, no date",
@@ -30343,7 +30363,12 @@
         "abOpenB": "Variant B",
         "abCreated": "Variant B created — change its text",
         "video": "Video",
-        "mb": "MB"
+        "mb": "MB",
+        "mediaVideo": "Video",
+        "reelSub": "one vertical 9:16 video · MP4 or MOV · up to 90 s",
+        "addVideo": "Add video",
+        "reelNeedsVideo": "Reels need a video — a post with an image will not publish. Upload a video or change the format.",
+        "reelAiHint": "AI writes the caption — upload the video below"
       },
       "canva": {
         "designsTitle": "Canva designs",
@@ -30372,7 +30397,247 @@
           "landscape": "LinkedIn 1200×627"
         }
       },
-      "canvaImported": "Images from Canva added"
+      "canvaImported": "Images from Canva added",
+      "aura": {
+        "kicker": "Marketing · SMM",
+        "engine": {
+          "ok": "Publisher is running",
+          "issues": "Some channels need attention",
+          "none": "No channels connected"
+        },
+        "connectedChannels": "Connected channels",
+        "connectChannel": "Connect a channel",
+        "exportPlan": "Export plan",
+        "newPost": "New post",
+        "searchPh": "Find a post or rubric",
+        "loading": "Loading…",
+        "error": "Something went wrong — please try again",
+        "today": "Today",
+        "tomorrow": "Tomorrow",
+        "yesterday": "Yesterday",
+        "connect": "Connect",
+        "cancel": "Cancel",
+        "openPost": "Open post",
+        "publishNow": "Publish now",
+        "textPh": "Post text will appear here",
+        "followers": "followers",
+        "followersCap": "Followers",
+        "noFollowers": "no follower data",
+        "u": {
+          "h": "h",
+          "min": "min",
+          "sec": "sec"
+        },
+        "src": {
+          "manual": "Manual",
+          "ai_office": "AI content department",
+          "ai_employee": "AI SMM employee"
+        },
+        "pipe": {
+          "title": "Content pipeline",
+          "hint": "from idea to publication · click a stage to open it",
+          "drafts": "Drafts",
+          "draftsD": "Prepared by people and AI",
+          "review": "Review",
+          "reviewD": "Waiting for a decision",
+          "approved": "Approved",
+          "approvedD": "Needs a date",
+          "queue": "Queued",
+          "queueD": "Publisher will post them",
+          "published": "Published",
+          "publishedD": "last 7 days"
+        },
+        "next": {
+          "title": "Up next",
+          "emptyTitle": "The queue is empty",
+          "emptyText": "Schedule a post and it will show up here",
+          "queued": "The post is queued for publishing"
+        },
+        "ig": {
+          "title": "Profile grid",
+          "hint": "Dashed — posts that are still to come. Helps spot similar shots in a row.",
+          "noTitle": "Instagram is not connected",
+          "noText": "Connect a business account to see how the profile grid will look",
+          "emptyTitle": "No posts yet",
+          "emptyText": "Scheduled and published Instagram posts will appear here"
+        },
+        "week": {
+          "title": "Next 7 days",
+          "all": "Full content plan",
+          "empty": "Empty — add a post"
+        },
+        "health": {
+          "title": "Channels",
+          "setup": "Set up",
+          "mode": "“{{mode}}” mode",
+          "paused": "Paused",
+          "broken": "Channel is not responding",
+          "noneTitle": "No channels yet",
+          "noneText": "Connect Instagram, Facebook, Telegram and other networks — the publisher will post for you"
+        },
+        "att": {
+          "title": "Needs attention",
+          "reconnect": "{{error}} — reconnect the channel",
+          "failed": "Publishing failed",
+          "canRetry": "you can retry",
+          "changes": "Changes requested: {{note}}",
+          "ok": "All good — channels connected, no errors"
+        },
+        "log": {
+          "title": "Activity",
+          "empty": "No events in the last 14 days",
+          "publisher": "Publisher",
+          "someone": "Team member",
+          "published": "published to {{net}}",
+          "failed": "failed to publish to {{net}}",
+          "planCreated_one": "plan for {{count}} post",
+          "planCreated_other": "plan for {{count}} posts",
+          "planApproved": "plan approved",
+          "created": "post prepared",
+          "approved": "post approved",
+          "changes": "changes requested",
+          "rejected": "post rejected",
+          "image_rejected": "image rejected",
+          "comment": "comment",
+          "duplicated": "post copied",
+          "ab_created": "variant B created",
+          "updated": "post updated"
+        },
+        "ago": {
+          "now": "just now",
+          "min": "{{n}} min",
+          "h": "{{n}} h"
+        },
+        "plan": {
+          "new": "New",
+          "created": "Plan created",
+          "autoHint": "A channel in “Auto” mode only publishes from an approved plan.",
+          "dragHint": "Drag a post to another day to reschedule it",
+          "moved": "“{{title}}” → {{when}}"
+        },
+        "rv": {
+          "changes": "Request changes",
+          "notePh": "What should be changed?",
+          "send": "Send back",
+          "approved": "Approved: “{{title}}”",
+          "sentBack": "Sent back for changes: “{{title}}”"
+        },
+        "posts": {
+          "searchPh": "Search posts, rubrics…",
+          "post": "Post",
+          "channels": "Channels",
+          "status": "Status",
+          "when": "Publishing",
+          "reach": "Reach"
+        },
+        "export": {
+          "title": "Content plan",
+          "sub": "Next 30 days from {{from}} · publications: {{n}}",
+          "date": "Date",
+          "time": "Time",
+          "channel": "Channel",
+          "post": "Post",
+          "status": "Status",
+          "empty": "No publications in the next 30 days"
+        },
+        "ed": {
+          "selected": "selected: {{n}}",
+          "aiTitle": "AI will prepare the post",
+          "aiSub": "uses your brand, rubrics and best times",
+          "generate": "Generate",
+          "again": "Another version",
+          "step1": "Studying the brand and past posts",
+          "step2": "Choosing tone and format for each network",
+          "step3": "Writing text and hashtags",
+          "text": "Text",
+          "textSub": "shared + own version per network",
+          "hashtags_one": "{{count}} hashtag",
+          "hashtags_other": "{{count}} hashtags",
+          "mediaSub": "approve or reject each photo",
+          "add": "Add",
+          "bestTime": "Best time for {{net}} — {{when}}",
+          "schedule": "Schedule",
+          "retry": "Retry"
+        },
+        "ch": {
+          "addTitle": "Connect more",
+          "addHint": "One publisher — an adapter for each network",
+          "manage": "Accounts",
+          "howTo": "How to connect",
+          "reconnect": "Reconnect",
+          "rules": "Rules & departments",
+          "noRules": "No signature, hashtags or daily limit set",
+          "reach30": "Reach · 30 d",
+          "paused": "{{name}}: publishing paused",
+          "enabled": "{{name}}: channel enabled",
+          "modeSet": "{{name}}: “{{mode}}” mode",
+          "r": {
+            "signature": "signature",
+            "hashtags": "hashtags",
+            "limit": "up to {{n}} posts a day"
+          },
+          "kind": {
+            "instagram": "Business account",
+            "facebook": "Page",
+            "telegram": "Channel",
+            "linkedin": "Profile",
+            "vk": "Community",
+            "threads": "Profile",
+            "youtube": "Channel",
+            "tiktok": "Account",
+            "org": "Company page",
+            "person": "Personal profile"
+          },
+          "net": {
+            "meta": "Instagram · Facebook",
+            "telegram": "Telegram",
+            "linkedin": "LinkedIn",
+            "vk": "VK",
+            "threads": "Threads",
+            "youtube": "YouTube",
+            "tiktok": "TikTok",
+            "canva": "Canva"
+          },
+          "netD": {
+            "meta": "Business accounts and pages via Meta",
+            "telegram": "Channel via your company bot",
+            "linkedin": "Profile and company page",
+            "vk": "Community or page",
+            "threads": "Posts and threads",
+            "youtube": "Shorts and videos",
+            "tiktok": "Videos to your account",
+            "canva": "Brand designs and templates right in the post"
+          },
+          "soon": "In development"
+        },
+        "an": {
+          "kReach": "Reach · {{n}} d",
+          "kEng": "Engagement",
+          "kSaves": "Saves & shares",
+          "noPrev": "no data for the previous period",
+          "toPrev": "vs previous period",
+          "pp": "pp",
+          "forPeriod": "this period",
+          "folSoon": "Followers appear after the first channel snapshot (every 6 hours)",
+          "dyn": "Trends",
+          "mReach": "Reach",
+          "mEng": "Engagement",
+          "byMetrics": "from your metrics",
+          "noPosts": "no posts",
+          "topHint": "by engagement, last {{n}} d",
+          "reachN": "reach {{n}}",
+          "engN": "reactions: {{n}}",
+          "lastN": "Last {{n}} days",
+          "prevPeriod": "Previous period",
+          "was": "Was",
+          "noSeries": "No data yet",
+          "noSeriesText": "The chart appears once published posts have metrics from the networks",
+          "profiles": "Social profiles",
+          "profilesHint": "Followers and reach of profiles synced from Meta and VK or added manually.",
+          "show": "Show",
+          "hide": "Hide"
+        }
+      }
     }
   },
   "landing": {

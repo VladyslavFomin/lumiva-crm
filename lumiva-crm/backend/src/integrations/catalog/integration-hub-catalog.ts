@@ -468,6 +468,21 @@ export const INTEGRATION_HUB_CATALOG: IntegrationHubCatalogEntry[] = [
     },
   },
   {
+    /** Источник картинок для SMM и ИИ-офиса; подключение — одно, в SMM → «Каналы» (content_connections) */
+    id: 'canva',
+    lifecycle: 'live',
+    modules: ['marketing'],
+    capabilities: {
+      outboundAutomationActions: false,
+      inboundWebhook: false,
+      oauthPlatformSupported: true,
+      salesImport: false,
+      workspaceTableSync: false,
+      calendarSync: false,
+      leadCapture: false,
+    },
+  },
+  {
     id: 'telegram',
     lifecycle: 'live',
     modules: ['leads', 'automations'],

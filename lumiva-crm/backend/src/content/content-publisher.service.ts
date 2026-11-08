@@ -119,6 +119,16 @@ export class ContentPublisherService {
     await this.content.refreshPostStatus(post.id);
   }
 
+  /** Подписчики каналов — снимок раз в 6 часов (последнее значение дня перезаписывает предыдущее). */
+  @Cron('41 */6 * * *')
+  async syncFollowers(): Promise<number> {
+    if (process.env.CONTENT_PUBLISHER_OFF === '1') return 0;
+    const rows: any[] = await this.q(`SELECT * FROM content_channels WHERE enabled AND status = 'ok' ORDER BY created_at LIMIT 500`);
+    let n = 0;
+    for (const r of rows) if ((await this.content.snapshotFollowers(r).catch(() => null)) !== null) n++;
+    return n;
+  }
+
   @Cron('17 * * * *')
   async syncMetrics(): Promise<number> {
     if (process.env.CONTENT_PUBLISHER_OFF === '1') return 0;

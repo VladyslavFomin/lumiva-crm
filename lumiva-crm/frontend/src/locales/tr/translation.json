@@ -8135,7 +8135,8 @@
           "create": "Jira bağlantısı oluşturulamadı"
         }
       },
-      "instagramManagedLink": "“Instagram”ı aç"
+      "instagramManagedLink": "“Instagram”ı aç",
+      "canvaManagedLink": "“SMM → Kanallar”ı aç"
     },
     "automations": {
       "approvals": {
@@ -9725,6 +9726,10 @@
             "description": "Tablo satırlarını lead’lere ve çalışma alanı nesnelerine aktarma: sütun eşlemesi, satır veya aralık seçimi.",
             "linkLabel": "",
             "nextStep": "Bağlantı: e-tablo kimliği, sekme, erişim jetonu; çalışma alanı için nesne ve sütun haritası (önizleme)."
+          },
+          "canva": {
+            "name": "Canva",
+            "description": "Tasarımlar ve marka şablonları doğrudan SMM gönderilerine; AI departmanları tasarım oluşturur. Tüm CRM için tek bağlantı."
           },
           "instagram": {
             "name": "Instagram",
@@ -29822,7 +29827,9 @@
       "prev": "Geri",
       "next": "İleri",
       "clear": "Temizle",
-      "today": "Bugün"
+      "today": "Bugün",
+      "timePlaceholder": "ss:dd",
+      "openTime": "Saat seç"
     },
     "columnAccess": {
       "title": "Bu sütunu kimler görebilir",
@@ -30085,7 +30092,13 @@
         "planApproved": "Plan onaylandı",
         "noPlans": "Henüz plan yok — ekip veya YZ ofisinin içerik departmanı oluşturur.",
         "unscheduled": "Tarihsiz",
-        "noUnscheduled": "Her gönderinin bir zamanı var."
+        "noUnscheduled": "Her gönderinin bir zamanı var.",
+        "period": "Dönem",
+        "periodFrom": "Başlangıç",
+        "periodTo": "Bitiş",
+        "periodHint": "İsteğe bağlı. Planın kapsadığı tarihler.",
+        "periodInvalid": "Bitiş tarihi başlangıçtan önce",
+        "noPeriod": "dönem yok"
       },
       "review": {
         "emptyTitle": "Onaylanacak bir şey yok",
@@ -30132,7 +30145,7 @@
         "openTelegram": "Telegram’ı aç",
         "linkedinHint": "Profilinizden yayınlar. Şirket sayfaları LinkedIn onayından sonra gelir.",
         "linkedinHintOrg": "Profiliniz ve yöneticisi olduğunuz şirket sayfaları.",
-        "linkedinNotConfigured": "LinkedIn uygulaması platform yöneticisi tarafından ayarlanmamış (pl1 → OAuth uygulamaları → linkedin).",
+        "linkedinNotConfigured": "LinkedIn bağlantısı geliştirme aşamasında.",
         "connectLinkedin": "LinkedIn’i bağla",
         "reconnectLinkedin": "LinkedIn’i yeniden bağla",
         "linkedinPerson": "Kişisel profil",
@@ -30155,28 +30168,29 @@
         "removeConfirm": "“{{name}}” kanalının bağlantısı kesilsin mi? Planlanan yayınları silinir.",
         "cancel": "İptal",
         "vkHint": "Yönetici veya editör olduğunuz topluluk adına yayınlar.",
-        "vkNotConfigured": "VK ID uygulaması platform yöneticisi tarafından ayarlanmamış (pl1 → OAuth uygulamaları → vkid).",
+        "vkNotConfigured": "VK bağlantısı geliştirme aşamasında.",
         "vkGroup": "Topluluk",
         "vkNoGroups": "Bu hesapta yönetici veya editör olduğunuz topluluk yok.",
         "connectVk": "VK’yı bağla",
         "reconnectVk": "VK’yı yeniden bağla",
         "canvaHint": "Kanal değil, görsel kaynağı: tasarımlar ve marka şablonları doğrudan gönderiye.",
-        "canvaNotConfigured": "Canva entegrasyonu platform yöneticisi tarafından ayarlanmamış (pl1 → OAuth uygulamaları → canva).",
+        "canvaNotConfigured": "Canva bağlantısı geliştirme aşamasında.",
         "canvaConnected": "Bağlı — Canva düğmeleri gönderi düzenleyicisinde",
         "connectCanva": "Canva’yı bağla",
         "reconnectCanva": "Canva’yı yeniden bağla",
         "threadsHint": "Threads profilinden gönderiler (500 karaktere kadar, fotoğraf ve karuseller).",
-        "threadsNotConfigured": "Threads uygulaması platform yöneticisi tarafından ayarlanmamış (pl1 → OAuth uygulamaları → threads).",
+        "enterpriseOnly": "Enterprise paketinde kullanılabilir",
+        "threadsNotConfigured": "Threads bağlantısı geliştirme aşamasında.",
         "threadsProfile": "Threads profili",
         "connectThreads": "Threads’i bağla",
         "reconnectThreads": "Threads’i yeniden bağla",
         "youtubeHint": "YouTube kanalına Shorts ve videolar (“Reels” biçimi = Shorts).",
-        "youtubeNotConfigured": "Google OAuth platform yöneticisi tarafından ayarlanmamış (pl1 → Google).",
+        "youtubeNotConfigured": "YouTube bağlantısı geliştirme aşamasında.",
         "youtubeAccount": "YouTube kanalı",
         "connectYouTube": "YouTube’u bağla",
         "reconnectYouTube": "YouTube’u yeniden bağla",
         "tiktokHint": "TikTok’a videolar. TikTok uygulamayı denetleyene kadar gönderileri yalnızca yazar görür.",
-        "tiktokNotConfigured": "TikTok uygulaması platform yöneticisi tarafından ayarlanmamış (pl1 → OAuth uygulamaları → tiktok).",
+        "tiktokNotConfigured": "TikTok bağlantısı geliştirme aşamasında.",
         "tiktokAccount": "TikTok hesabı",
         "connectTikTok": "TikTok’u bağla",
         "reconnectTikTok": "TikTok’u yeniden bağla"
@@ -30298,6 +30312,12 @@
         "approved": "Gönderi onaylandı",
         "saveSchedule": "Planı kaydet",
         "publishNow": "Şimdi yayınla",
+        "alreadyPublished": "Bu gönderi zaten yayınlandı ve değiştirilemez. Benzerini paylaşmak için «Tekrarla»ya tıklayın",
+        "willRetry": "CRM birkaç dakika içinde otomatik olarak yeniden deneyecek",
+        "nowPublishing": "Gönderi şu anda yayınlanıyor — bir dakika bekleyin",
+        "justPublished": "Gönderi yayınlandı",
+        "partlyPublished": "Gönderi yalnızca bazı ağlarda yayınlandı — durumları kontrol edin",
+        "publishFailed": "Yayınlanamadı — kanaldaki nedene bakın ve «Tekrar dene»ye tıklayın",
         "publishing": "Yayınlanıyor…",
         "duplicate": "Tekrarla",
         "duplicateHint": "Taslak kopya: aynı kanallar, metinler ve görseller, tarihsiz",
@@ -30315,7 +30335,12 @@
         "abOpenB": "B varyantı",
         "abCreated": "B varyantı oluşturuldu — metnini değiştirin",
         "video": "Video",
-        "mb": "MB"
+        "mb": "MB",
+        "mediaVideo": "Video",
+        "reelSub": "tek dikey 9:16 video · MP4 veya MOV · en fazla 90 sn",
+        "addVideo": "Video ekle",
+        "reelNeedsVideo": "Reels için video gerekir — görselli gönderi yayınlanmaz. Video yükleyin veya formatı değiştirin.",
+        "reelAiHint": "Yapay zeka açıklamayı yazar — videoyu aşağıya yükleyin"
       },
       "canva": {
         "designsTitle": "Canva tasarımları",
@@ -30344,7 +30369,247 @@
           "landscape": "LinkedIn 1200×627"
         }
       },
-      "canvaImported": "Canva görselleri eklendi"
+      "canvaImported": "Canva görselleri eklendi",
+      "aura": {
+        "kicker": "Pazarlama · SMM",
+        "engine": {
+          "ok": "Yayıncı çalışıyor",
+          "issues": "Bazı kanallarda sorun var",
+          "none": "Bağlı kanal yok"
+        },
+        "connectedChannels": "Bağlı kanallar",
+        "connectChannel": "Kanal bağla",
+        "exportPlan": "Planı dışa aktar",
+        "newPost": "Yeni gönderi",
+        "searchPh": "Gönderi veya başlık bul",
+        "loading": "Yükleniyor…",
+        "error": "Bir sorun oluştu — tekrar deneyin",
+        "today": "Bugün",
+        "tomorrow": "Yarın",
+        "yesterday": "Dün",
+        "connect": "Bağla",
+        "cancel": "İptal",
+        "openPost": "Gönderiyi aç",
+        "publishNow": "Şimdi yayınla",
+        "textPh": "Gönderi metni burada görünecek",
+        "followers": "takipçi",
+        "followersCap": "Takipçiler",
+        "noFollowers": "takipçi verisi yok",
+        "u": {
+          "h": "sa",
+          "min": "dk",
+          "sec": "sn"
+        },
+        "src": {
+          "manual": "Manuel",
+          "ai_office": "YZ içerik departmanı",
+          "ai_employee": "YZ SMM çalışanı"
+        },
+        "pipe": {
+          "title": "İçerik akışı",
+          "hint": "fikirden yayına · açmak için bir aşamaya tıklayın",
+          "drafts": "Taslaklar",
+          "draftsD": "İnsanlar ve YZ hazırlıyor",
+          "review": "Onay",
+          "reviewD": "Karar bekliyor",
+          "approved": "Onaylandı",
+          "approvedD": "Tarih gerekli",
+          "queue": "Sırada",
+          "queueD": "Yayıncı kendisi paylaşacak",
+          "published": "Yayınlandı",
+          "publishedD": "son 7 gün"
+        },
+        "next": {
+          "title": "Sıradaki",
+          "emptyTitle": "Sıra boş",
+          "emptyText": "Bir gönderi planlayın, burada görünecek",
+          "queued": "Gönderi yayın sırasına alındı"
+        },
+        "ig": {
+          "title": "Profil ızgarası",
+          "hint": "Kesikli — henüz yayınlanacak gönderiler. Benzer karelerin art arda gelip gelmediğini görürsünüz.",
+          "noTitle": "Instagram bağlı değil",
+          "noText": "Profil ızgarasının nasıl görüneceğini görmek için bir işletme hesabı bağlayın",
+          "emptyTitle": "Henüz gönderi yok",
+          "emptyText": "Planlanan ve yayınlanan Instagram gönderileri burada görünecek"
+        },
+        "week": {
+          "title": "Önümüzdeki 7 gün",
+          "all": "Tüm içerik planı",
+          "empty": "Boş — gönderi ekle"
+        },
+        "health": {
+          "title": "Kanallar",
+          "setup": "Ayarla",
+          "mode": "«{{mode}}» modu",
+          "paused": "Duraklatıldı",
+          "broken": "Kanal yanıt vermiyor",
+          "noneTitle": "Henüz kanal yok",
+          "noneText": "Instagram, Facebook, Telegram ve diğer ağları bağlayın — yayıncı gönderileri kendisi paylaşır"
+        },
+        "att": {
+          "title": "Dikkat gerektiren",
+          "reconnect": "{{error}} — kanalı yeniden bağlayın",
+          "failed": "Yayın başarısız",
+          "canRetry": "tekrar denenebilir",
+          "changes": "Düzeltme gerekli: {{note}}",
+          "ok": "Her şey yolunda — kanallar bağlı, hata yok"
+        },
+        "log": {
+          "title": "Günlük",
+          "empty": "Son 14 günde olay yok",
+          "publisher": "Yayıncı",
+          "someone": "Çalışan",
+          "published": "{{net}} yayını",
+          "failed": "{{net}} yayın hatası",
+          "planCreated_one": "{{count}} gönderilik plan",
+          "planCreated_other": "{{count}} gönderilik plan",
+          "planApproved": "plan onaylandı",
+          "created": "gönderi hazırlandı",
+          "approved": "gönderi onaylandı",
+          "changes": "düzeltme istendi",
+          "rejected": "gönderi reddedildi",
+          "image_rejected": "görsel reddedildi",
+          "comment": "yorum",
+          "duplicated": "gönderi kopyalandı",
+          "ab_created": "B varyantı oluşturuldu",
+          "updated": "gönderi değiştirildi"
+        },
+        "ago": {
+          "now": "az önce",
+          "min": "{{n}} dk",
+          "h": "{{n}} sa"
+        },
+        "plan": {
+          "new": "Yeni",
+          "created": "Plan oluşturuldu",
+          "autoHint": "«Otomatik» moddaki kanal yalnızca onaylanmış plandan yayınlar.",
+          "dragHint": "Taşımak için gönderiyi başka bir güne sürükleyin",
+          "moved": "«{{title}}» → {{when}}"
+        },
+        "rv": {
+          "changes": "Düzeltmeye gönder",
+          "notePh": "Neyin düzeltilmesi gerekiyor?",
+          "send": "Geri gönder",
+          "approved": "Onaylandı: «{{title}}»",
+          "sentBack": "Düzeltmeye gönderildi: «{{title}}»"
+        },
+        "posts": {
+          "searchPh": "Gönderilerde, başlıklarda ara…",
+          "post": "Gönderi",
+          "channels": "Kanallar",
+          "status": "Durum",
+          "when": "Yayın",
+          "reach": "Erişim"
+        },
+        "export": {
+          "title": "İçerik planı",
+          "sub": "{{from}} tarihinden itibaren 30 gün · yayın: {{n}}",
+          "date": "Tarih",
+          "time": "Saat",
+          "channel": "Kanal",
+          "post": "Gönderi",
+          "status": "Durum",
+          "empty": "Önümüzdeki 30 günde yayın yok"
+        },
+        "ed": {
+          "selected": "seçili: {{n}}",
+          "aiTitle": "YZ gönderiyi hazırlasın",
+          "aiSub": "marka, başlıklar ve en iyi saat dikkate alınır",
+          "generate": "Oluştur",
+          "again": "Başka bir sürüm",
+          "step1": "Markayı ve geçmiş gönderileri inceliyorum",
+          "step2": "Ağlara göre ton ve format seçiyorum",
+          "step3": "Metni ve etiketleri yazıyorum",
+          "text": "Metin",
+          "textSub": "ortak + her ağ için kendi sürümü",
+          "hashtags_one": "{{count}} etiket",
+          "hashtags_other": "{{count}} etiket",
+          "mediaSub": "her fotoğrafı onaylayın veya reddedin",
+          "add": "Ekle",
+          "bestTime": "{{net}} için en iyi saat — {{when}}",
+          "schedule": "Planla",
+          "retry": "Tekrar dene"
+        },
+        "ch": {
+          "addTitle": "Daha fazla bağla",
+          "addHint": "Tek yayıncı — her ağ için bir adaptör",
+          "manage": "Hesaplar",
+          "howTo": "Nasıl bağlanır",
+          "reconnect": "Yeniden bağla",
+          "rules": "Kurallar ve departmanlar",
+          "noRules": "İmza, etiketler ve günlük limit ayarlanmadı",
+          "reach30": "Erişim · 30 g",
+          "paused": "{{name}}: yayın duraklatıldı",
+          "enabled": "{{name}}: kanal açıldı",
+          "modeSet": "{{name}}: «{{mode}}» modu",
+          "r": {
+            "signature": "imza",
+            "hashtags": "etiketler",
+            "limit": "günde en fazla {{n}} gönderi"
+          },
+          "kind": {
+            "instagram": "İşletme hesabı",
+            "facebook": "Sayfa",
+            "telegram": "Kanal",
+            "linkedin": "Profil",
+            "vk": "Topluluk",
+            "threads": "Profil",
+            "youtube": "Kanal",
+            "tiktok": "Hesap",
+            "org": "Şirket sayfası",
+            "person": "Kişisel profil"
+          },
+          "net": {
+            "meta": "Instagram · Facebook",
+            "telegram": "Telegram",
+            "linkedin": "LinkedIn",
+            "vk": "VK",
+            "threads": "Threads",
+            "youtube": "YouTube",
+            "tiktok": "TikTok",
+            "canva": "Canva"
+          },
+          "netD": {
+            "meta": "Meta üzerinden işletme hesapları ve sayfalar",
+            "telegram": "Şirket botu üzerinden kanal",
+            "linkedin": "Profil ve şirket sayfası",
+            "vk": "Topluluk veya sayfa",
+            "threads": "Gönderiler ve zincirler",
+            "youtube": "Shorts ve videolar",
+            "tiktok": "Hesaba videolar",
+            "canva": "Marka tasarımları ve şablonları doğrudan gönderiye"
+          },
+          "soon": "Geliştirme aşamasında"
+        },
+        "an": {
+          "kReach": "Erişim · {{n}} g",
+          "kEng": "Etkileşim",
+          "kSaves": "Kaydetme ve paylaşım",
+          "noPrev": "önceki dönem verisi yok",
+          "toPrev": "önceki döneme göre",
+          "pp": "puan",
+          "forPeriod": "dönem içinde",
+          "folSoon": "Takipçiler ilk kanal ölçümünden sonra görünür (6 saatte bir)",
+          "dyn": "Dinamik",
+          "mReach": "Erişim",
+          "mEng": "Etkileşim",
+          "byMetrics": "metriklerinize göre",
+          "noPosts": "gönderi yok",
+          "topHint": "etkileşime göre, son {{n}} g",
+          "reachN": "erişim {{n}}",
+          "engN": "tepki: {{n}}",
+          "lastN": "Son {{n}} gün",
+          "prevPeriod": "Önceki dönem",
+          "was": "Önceki",
+          "noSeries": "Henüz veri yok",
+          "noSeriesText": "Yayınlanan gönderilerin ağlardan metrikleri gelince grafik görünür",
+          "profiles": "Sosyal profiller",
+          "profilesHint": "Meta ve VK'den senkronize edilen veya elle eklenen profillerin takipçi ve erişimi.",
+          "show": "Göster",
+          "hide": "Gizle"
+        }
+      }
     }
   },
   "landing": {

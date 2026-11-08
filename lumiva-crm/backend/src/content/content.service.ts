@@ -9,13 +9,14 @@ import { appendFile, mkdir, rename, stat, unlink, writeFile } from 'fs/promises'
 import { dirname, extname } from 'path';
 import { joinUploadsAbsolute } from '../common/uploads-root.util';
 import { SmmService } from '../smm/smm.service';
+import { isPlanAtLeast, SMM_ENTERPRISE_ONLY } from '../tenants/plan-entitlements';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 import { AiOpenAiService } from '../ai/ai-openai.service';
 import { AiAssistantService } from '../ai/ai-assistant.service';
 import { AiQuotaService } from '../ai/ai-quota.service';
 import { StorageQuotaService } from '../storage-quota/storage-quota.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
-import { ADAPTERS, NETWORKS, TG_API, THREADS_API, vkCall, type Credentials, type MediaItem, type Network, type PostFormat } from './content-adapters';
+import { accountFollowers, ADAPTERS, ensureLinkedinVersion, NETWORKS, TG_API, THREADS_API, vkCall, type Credentials, type MediaItem, type Network, type PostFormat } from './content-adapters';
 
 export type Autonomy = 'suggest' | 'assisted' | 'auto';
 const AUTONOMY: Autonomy[] = ['suggest', 'assisted', 'auto'];
@@ -250,6 +251,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
       tiktok: { configured: ttConf, connections: await vconn('tiktok') },
       threads: {
         configured: !!(th.clientId && th.clientSecret),
+        planLocked: !(await this.enterpriseOnlyAllowed(tenantId)),
         connections: thConns.map((c) => ({ id: c.id, userId: c.external_id, name: c.name, avatarUrl: c.avatar_url, expiresAt: c.expires_at, added: existing.has(`threads:${c.external_id}`) })),
       },
       vk: {
@@ -315,14 +317,17 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
         row = { accountId: urn, name: org.name, handle: null, avatar: org.logo || null, connectionId: c.id, botId: null, rules: { kind: 'organization' } };
       }
     } else if (network === 'youtube' || network === 'tiktok') {
+      if (network === 'tiktok' && process.env.CONTENT_TIKTOK_ENABLED !== '1') throw new BadRequestException('TikTok не поддерживается');
       const [c] = await this.q(`SELECT * FROM content_connections WHERE tenant_id = $1 AND id = $2 AND provider = $3`, [tenantId, String(body.connectionId || ''), network]);
       if (!c) throw new BadRequestException(`Connect ${network === 'youtube' ? 'YouTube' : 'TikTok'} first`);
       row = { accountId: c.external_id, name: c.name || network, handle: c.meta?.username || c.meta?.customUrl || null, avatar: c.avatar_url, connectionId: c.id, botId: null, rules: {} };
     } else if (network === 'threads') {
+      await this.assertEnterpriseOnly(tenantId, 'threads');
       const [c] = await this.q(`SELECT * FROM content_connections WHERE tenant_id = $1 AND id = $2 AND provider = 'threads'`, [tenantId, String(body.connectionId || '')]);
       if (!c) throw new BadRequestException('Connect Threads first');
       row = { accountId: c.external_id, name: c.name || 'Threads', handle: c.meta?.username || null, avatar: c.avatar_url, connectionId: c.id, botId: null, rules: {} };
     } else if (network === 'vk') {
+      if (process.env.CONTENT_VK_ENABLED !== '1') throw new BadRequestException('VK не поддерживается');
       const [c] = await this.q(`SELECT * FROM content_connections WHERE tenant_id = $1 AND id = $2 AND provider = 'vk'`, [tenantId, String(body.connectionId || '')]);
       if (!c) throw new BadRequestException('Connect VK first');
       const g = ((c.meta?.groups as any[]) || []).find((x) => String(x.id) === String(body.groupId || ''));
@@ -339,6 +344,8 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
        RETURNING *`,
       [tenantId, network, row.accountId, row.name.slice(0, 255), row.handle, row.avatar, row.connectionId, row.botId, autonomy, JSON.stringify(row.rules), actor.userId],
     );
+    // первый снимок подписчиков сразу, чтобы карточка канала не ждала крона
+    void this.snapshotFollowers(saved).catch(() => undefined);
     return this.channelDto(saved);
   }
 
@@ -419,8 +426,10 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   }
 
   async vkAuthUrl(tenantId: string, userId: string | null) {
+    // VK отключён владельцем 2026-11-08 (приложение VK ID требует подтверждённого юрлица РФ) — код оставлен на будущее
+    if (process.env.CONTENT_VK_ENABLED !== '1') throw new BadRequestException('VK не поддерживается');
     const { clientId } = await this.vkIdApp();
-    if (!clientId) throw new BadRequestException('Приложение VK ID не настроено в pl1 (OAuth-приложения → vkid)');
+    if (!clientId) throw new BadRequestException('Подключение VK в разработке');
     const now = Date.now();
     for (const [k, v] of this.vkPending) if (now - v.at > 30 * 60_000) this.vkPending.delete(k);
     const state = randomBytes(24).toString('base64url');
@@ -558,9 +567,22 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     return `${pubBase()}/v1/content/threads/callback`;
   }
 
+  /** Threads/Canva — только Enterprise+ (см. SMM_ENTERPRISE_ONLY). */
+  async enterpriseOnlyAllowed(tenantId: string): Promise<boolean> {
+    const [t] = await this.q<{ plan: string | null }>(`SELECT plan FROM tenants WHERE id = $1`, [tenantId]);
+    return isPlanAtLeast(t?.plan, 'enterprise');
+  }
+
+  async assertEnterpriseOnly(tenantId: string, network: string) {
+    if (SMM_ENTERPRISE_ONLY.has(network) && !(await this.enterpriseOnlyAllowed(tenantId))) {
+      throw new BadRequestException({ code: 'PLAN_ENTERPRISE_REQUIRED', message: 'Доступно на тарифе Enterprise' });
+    }
+  }
+
   async threadsAuthUrl(tenantId: string, userId: string | null) {
+    await this.assertEnterpriseOnly(tenantId, 'threads');
     const { clientId } = await this.platform.getGenericIntegrationOAuthConfig('threads');
-    if (!clientId) throw new BadRequestException('Приложение Threads не настроено в pl1 (OAuth-приложения → threads)');
+    if (!clientId) throw new BadRequestException('Подключение Threads в разработке');
     const p = new URLSearchParams({
       client_id: clientId,
       redirect_uri: this.threadsRedirect(),
@@ -661,7 +683,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
 
   async linkedinAuthUrl(tenantId: string, userId: string | null) {
     const { clientId } = await this.platform.getGenericIntegrationOAuthConfig('linkedin');
-    if (!clientId) throw new BadRequestException('LinkedIn приложение не настроено в pl1 (OAuth-приложения → linkedin)');
+    if (!clientId) throw new BadRequestException('Подключение LinkedIn в разработке');
     const scopes = ['openid', 'profile', 'w_member_social', ...(this.linkedinOrgEnabled() ? ['w_organization_social', 'r_organization_social', 'rw_organization_admin'] : [])];
     const params = new URLSearchParams({
       response_type: 'code',
@@ -694,7 +716,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
         try {
           const acl = await axios.get('https://api.linkedin.com/rest/organizationAcls', {
             params: { q: 'roleAssignee', role: 'ADMINISTRATOR', state: 'APPROVED' },
-            headers: { Authorization: `Bearer ${accessToken}`, 'LinkedIn-Version': process.env.LINKEDIN_API_VERSION || '202509', 'X-Restli-Protocol-Version': '2.0.0' },
+            headers: { Authorization: `Bearer ${accessToken}`, 'LinkedIn-Version': await ensureLinkedinVersion(accessToken), 'X-Restli-Protocol-Version': '2.0.0' },
             timeout: 20_000,
           });
           for (const el of acl.data?.elements || []) {
@@ -703,7 +725,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
             let name = orgUrn;
             try {
               const o = await axios.get(`https://api.linkedin.com/rest/organizations/${orgUrn.split(':').pop()}`, {
-                headers: { Authorization: `Bearer ${accessToken}`, 'LinkedIn-Version': process.env.LINKEDIN_API_VERSION || '202509', 'X-Restli-Protocol-Version': '2.0.0' },
+                headers: { Authorization: `Bearer ${accessToken}`, 'LinkedIn-Version': await ensureLinkedinVersion(accessToken), 'X-Restli-Protocol-Version': '2.0.0' },
                 timeout: 20_000,
               });
               name = o.data?.localizedName || name;
@@ -888,7 +910,8 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     const brand = await this.brandGuide(tenantId);
     const system = `You are a senior SMM copywriter. Write social media posts for a company. Language: ${lang}. Return strict JSON: {"title": "<short internal title>", "text": "<main post text>", "variants": {"<network>": "<text adapted to that network>"}, "imagePrompt": "<English prompt for an illustration without any text on it>"}.
 Rules: no invented facts, prices or promises that are not in the brief; natural tone, short paragraphs, a clear call to action; emojis only where they help.
-Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant ones at the end); facebook — conversational; telegram ≤ 1000 chars if there is an image; linkedin — professional, no hashtag spam (≤ 3), first line is a hook; vk — conversational, Russian-speaking audience, ≤ 5 hashtags; threads ≤ 500 chars, conversational, 0–1 hashtag.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 6000)}\n>>>` : ''}`;
+Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant ones at the end); facebook — conversational; telegram ≤ 1000 chars if there is an image; linkedin — professional, no hashtag spam (≤ 3), first line is a hook; vk — conversational, Russian-speaking audience, ≤ 5 hashtags; threads ≤ 500 chars, conversational, 0–1 hashtag.
+If Format is reel: the text is a caption under a short vertical video — the first line is a hook, keep it short (≤ 600 chars before hashtags), do not describe pictures; imagePrompt may be empty.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 6000)}\n>>>` : ''}`;
     const user = `Brief: ${brief}\nFormat: ${FORMATS.includes(body.format as PostFormat) ? body.format : 'post'}\nNetworks: ${nets.join(', ') || 'instagram'}`;
     let parsed: any = {};
     try {
@@ -1034,7 +1057,7 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
     if (id) {
       const [r] = await this.q(`SELECT * FROM content_posts WHERE tenant_id = $1 AND id = $2`, [tenantId, id]);
       if (!r) throw new NotFoundException('Post not found');
-      if (!POST_EDITABLE.has(r.status)) throw new BadRequestException('Опубликованный пост нельзя менять');
+      if (!POST_EDITABLE.has(r.status)) throw this.notEditable(r.status);
       cur = r;
     }
     const format = FORMATS.includes(body.format as PostFormat) ? body.format : cur?.format || 'post';
@@ -1223,6 +1246,13 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
     return out.slice(0, 30);
   }
 
+  /** Пост уже вышел / выходит: не «ошибка», а понятное состояние — фронт по коду показывает сообщение и обновляет пост. */
+  private notEditable(status: string) {
+    return status === 'publishing'
+      ? new BadRequestException({ code: 'POST_PUBLISHING', message: 'Пост публикуется прямо сейчас — подождите минуту' })
+      : new BadRequestException({ code: 'POST_PUBLISHED', message: 'Пост уже опубликован. Чтобы выпустить похожий, нажмите «Повторить»' });
+  }
+
   async removePost(tenantId: string, id: string) {
     const post = await this.getPost(tenantId, id);
     if (post.variants.some((v) => v.status === 'publishing')) throw new BadRequestException('Пост сейчас публикуется');
@@ -1232,6 +1262,7 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
 
   async submitPost(tenantId: string, id: string) {
     const post = await this.getPost(tenantId, id);
+    if (!POST_EDITABLE.has(post.status)) throw this.notEditable(post.status);
     if (!['draft', 'changes', 'rejected'].includes(post.status)) throw new BadRequestException('Пост уже на согласовании или одобрен');
     await this.q(`UPDATE content_posts SET status = 'review', review_note = NULL, updated_at = now() WHERE id = $1`, [id]);
     await this.rescheduleIfApproved(tenantId, id); // пост в утверждённом плане на «Авто»-каналах выходит без отдельного согласования
@@ -1307,6 +1338,8 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
   async publishNow(tenantId: string, actor: Actor, id: string) {
     if (!this.canApprove(actor)) throw new ForbiddenException('Публиковать может владелец или менеджер');
     const post = await this.getPost(tenantId, id);
+    // повторное нажатие после выхода поста — не ошибка: отдаём пост, фронт скажет «уже опубликован»
+    if (post.status === 'published' || post.status === 'publishing') return post;
     if (!['approved', 'scheduled', 'partial', 'failed'].includes(post.status)) throw new BadRequestException('Сначала одобрите пост');
     await this.q(`UPDATE content_variants SET status = 'scheduled', publish_at = now(), attempts = 0, next_attempt_at = NULL, error = NULL WHERE post_id = $1 AND status IN ('pending','scheduled','failed')`, [id]);
     await this.refreshPostStatus(id);
@@ -1317,7 +1350,7 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
 
   async listPlans(tenantId: string) {
     return this.q(
-      `SELECT p.id, p.title, p.period_from "periodFrom", p.period_to "periodTo", p.status, p.source, p.department_id "departmentId", p.approved_at "approvedAt", p.created_at "createdAt",
+      `SELECT p.id, p.title, to_char(p.period_from, 'YYYY-MM-DD') "periodFrom", to_char(p.period_to, 'YYYY-MM-DD') "periodTo", p.status, p.source, p.department_id "departmentId", p.approved_at "approvedAt", p.created_at "createdAt",
               (SELECT count(*)::int FROM content_posts x WHERE x.plan_id = p.id) "posts"
          FROM content_plans p WHERE p.tenant_id = $1 ORDER BY p.created_at DESC LIMIT 100`,
       [tenantId],
@@ -1326,9 +1359,19 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
 
   async createPlan(tenantId: string, actor: Actor, body: { title?: string; periodFrom?: string; periodTo?: string }) {
     const title = String(body.title || '').trim().slice(0, 255) || 'Контент-план';
+    const day = (v: unknown) => {
+      if (!v) return null;
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v));
+      const d = m ? new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])) : null;
+      if (!d || d.getUTCDate() !== +m![3]) throw new BadRequestException('Invalid period date');
+      return String(v);
+    };
+    const periodFrom = day(body.periodFrom);
+    const periodTo = day(body.periodTo);
+    if (periodFrom && periodTo && periodTo < periodFrom) throw new BadRequestException('Period end is before its start');
     const [r] = await this.q(
       `INSERT INTO content_plans (tenant_id, title, period_from, period_to, created_by) VALUES ($1,$2,$3,$4,$5) RETURNING id`,
-      [tenantId, title, body.periodFrom || null, body.periodTo || null, actor.userId],
+      [tenantId, title, periodFrom, periodTo, actor.userId],
     );
     return (await this.listPlans(tenantId)).find((p: any) => p.id === r.id);
   }
@@ -1485,14 +1528,213 @@ Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant o
       b.reach += Number(r.metrics?.reach || 0);
       b.engagement += engagement(r);
     }
+    // тот же срок до начала периода — для «к прошлому периоду»
+    const prevRows = await this.q(
+      `SELECT metrics FROM content_variants WHERE tenant_id = $1 AND status = 'published'
+          AND published_at > now() - ($2 || ' days')::interval AND published_at <= now() - ($3 || ' days')::interval`,
+      [tenantId, String(d * 2), String(d)],
+    );
+    const psum = (k: string) => prevRows.reduce((s, r) => s + Number(r.metrics?.[k] || 0), 0);
+    const daily = await this.dailySeries(tenantId, d, tz);
+    const lastF = [...daily.followers].reverse().find((x) => x !== null) ?? null;
+    const firstF = daily.followers.find((x) => x !== null) ?? null;
+    const prevFirst = daily.prev.followers.find((x) => x !== null) ?? null;
     return {
       days: d,
       totals: { posts: rows.length, measured: rows.filter((r) => r.metrics).length, reach: sum('reach'), likes: sum('likes'), comments: sum('comments'), shares: sum('shares'), saved: sum('saved') },
+      prevTotals: { posts: prevRows.length, measured: prevRows.filter((r) => r.metrics).length, reach: psum('reach'), likes: psum('likes'), comments: psum('comments'), shares: psum('shares'), saved: psum('saved') },
+      followers: { now: lastF, delta: lastF !== null && firstF !== null ? lastF - firstF : null, prevDelta: firstF !== null && prevFirst !== null ? firstF - prevFirst : null },
+      daily,
+      heat: await this.heatmap(tenantId, tz),
       byNetwork,
       bestTimes: await this.bestTimes(tenantId, tz),
       abTests: await this.abResults(tenantId),
       top: [...rows].sort((a, b) => engagement(b) - engagement(a)).slice(0, 10).map((r) => ({ ...r, engagement: engagement(r) })),
       posts: rows,
     };
+  }
+
+  // ───────────────────────── подписчики, статистика каналов, журнал ─────────────────────────
+
+  /** Снимок подписчиков канала на сегодня (UTC). null — сеть число не отдаёт. */
+  async snapshotFollowers(channel: any): Promise<number | null> {
+    const creds = await this.credentialsFor(channel);
+    const n = await accountFollowers(creds);
+    if (n === null) return null;
+    await this.q(
+      `INSERT INTO content_channel_stats (tenant_id, channel_id, day, followers) VALUES ($1,$2,(now() AT TIME ZONE 'UTC')::date,$3)
+       ON CONFLICT (channel_id, day) DO UPDATE SET followers = EXCLUDED.followers, updated_at = now()`,
+      [channel.tenant_id, channel.id, Math.round(n)],
+    );
+    return n;
+  }
+
+  private static eng(m: any) {
+    return ['likes', 'comments', 'shares', 'saved'].reduce((a, k) => a + Number(m?.[k] || 0), 0);
+  }
+
+  /**
+   * Карточки каналов: подписчики (последний снимок), прирост за 30 дней, ряд за 14 дней,
+   * охват / вовлечённость / ER опубликованного за 30 дней. measured = 0 → у сети нет метрик постов («—», не ноль).
+   */
+  async channelStats(tenantId: string) {
+    const chans = await this.q(`SELECT id FROM content_channels WHERE tenant_id = $1`, [tenantId]);
+    const snaps = await this.q(
+      `SELECT channel_id, day::text AS day, followers FROM content_channel_stats WHERE tenant_id = $1 AND day > (now() AT TIME ZONE 'UTC')::date - 45 ORDER BY day`,
+      [tenantId],
+    );
+    const posts = await this.q(
+      `SELECT channel_id, metrics FROM content_variants WHERE tenant_id = $1 AND status = 'published' AND published_at > now() - interval '30 days'`,
+      [tenantId],
+    );
+    const today = new Date();
+    const dayIso = (back: number) => new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate() - back)).toISOString().slice(0, 10);
+    const out: Record<string, { followers: number | null; delta30: number | null; series: Array<number | null>; posts30: number; measured30: number; reach30: number; engagement30: number; er30: number | null }> = {};
+    for (const c of chans) {
+      const list = snaps.filter((x) => x.channel_id === c.id);
+      const at = (iso: string) => {
+        let v: number | null = null;
+        for (const x of list) if (x.day <= iso) v = Number(x.followers);
+        return v;
+      };
+      const last = list.length ? Number(list[list.length - 1].followers) : null;
+      const base = at(dayIso(30)) ?? (list.length ? Number(list[0].followers) : null);
+      const mine = posts.filter((p) => p.channel_id === c.id);
+      const measured = mine.filter((p) => p.metrics);
+      const reach = measured.reduce((a, p) => a + Number(p.metrics?.reach || 0), 0);
+      const engagement = measured.reduce((a, p) => a + ContentService.eng(p.metrics), 0);
+      out[c.id] = {
+        followers: last,
+        delta30: last !== null && base !== null && list.length > 1 ? last - base : null,
+        series: Array.from({ length: 14 }, (_, i) => at(dayIso(13 - i))),
+        posts30: mine.length,
+        measured30: measured.length,
+        reach30: reach,
+        engagement30: engagement,
+        er30: reach > 0 ? Math.round((engagement / reach) * 1000) / 10 : null,
+      };
+    }
+    return out;
+  }
+
+  /** Журнал: что происходило с контентом — подготовка ИИ, согласование, публикации, ошибки, планы. */
+  async activity(tenantId: string, limit = 30) {
+    const n = Math.max(1, Math.min(100, Number(limit) || 30));
+    const rows = await this.q(
+      `SELECT * FROM (
+         SELECT 'post_' || (c->>'kind') AS kind, (c->>'at')::timestamptz AS at, c->>'by' AS who, c->>'text' AS note, p.id AS "postId", p.title, left(p.text, 80) excerpt, p.media->0->>'url' thumb, NULL::text network, NULL::text "channelName", NULL::text source
+           FROM content_posts p, jsonb_array_elements(COALESCE(p.comments, '[]'::jsonb)) c
+          WHERE p.tenant_id = $1 AND (c->>'at')::timestamptz > now() - interval '14 days'
+         UNION ALL
+         SELECT 'created', p.created_at, NULLIF(trim(u.name), ''), NULL, p.id, p.title, left(p.text, 80), p.media->0->>'url', NULL, NULL, p.source
+           FROM content_posts p LEFT JOIN users u ON u.id = p.created_by
+          WHERE p.tenant_id = $1 AND p.created_at > now() - interval '14 days'
+         UNION ALL
+         SELECT 'published', v.published_at, NULL, v.url, p.id, p.title, left(COALESCE(v.text, p.text), 80), p.media->0->>'url', c.network, c.account_name, NULL
+           FROM content_variants v JOIN content_posts p ON p.id = v.post_id JOIN content_channels c ON c.id = v.channel_id
+          WHERE v.tenant_id = $1 AND v.status = 'published' AND v.published_at > now() - interval '14 days'
+         UNION ALL
+         SELECT 'failed', v.updated_at, NULL, left(v.error, 200), p.id, p.title, left(COALESCE(v.text, p.text), 80), p.media->0->>'url', c.network, c.account_name, NULL
+           FROM content_variants v JOIN content_posts p ON p.id = v.post_id JOIN content_channels c ON c.id = v.channel_id
+          WHERE v.tenant_id = $1 AND v.status = 'failed' AND v.updated_at > now() - interval '14 days'
+         UNION ALL
+         SELECT 'plan_created', pl.created_at, NULL, (SELECT count(*)::text FROM content_posts x WHERE x.plan_id = pl.id), NULL, pl.title, NULL, NULL, NULL, NULL, pl.source
+           FROM content_plans pl WHERE pl.tenant_id = $1 AND pl.created_at > now() - interval '14 days'
+         UNION ALL
+         SELECT 'plan_approved', pl.approved_at, NULLIF(trim(u.name), ''), NULL, NULL, pl.title, NULL, NULL, NULL, NULL, pl.source
+           FROM content_plans pl LEFT JOIN users u ON u.id = pl.approved_by
+          WHERE pl.tenant_id = $1 AND pl.approved_at > now() - interval '14 days'
+       ) e WHERE e.at IS NOT NULL ORDER BY e.at DESC LIMIT ${n}`,
+      [tenantId],
+    );
+    return rows;
+  }
+
+  /**
+   * Дневные ряды для графика «Динамика»: охват и ER по дню публикации, подписчики — сумма последних снимков
+   * каналов на день. Текущий период и такой же предыдущий (пунктир). Дни — в часовом поясе пользователя.
+   */
+  private async dailySeries(tenantId: string, d: number, tz: string) {
+    let fmt: Intl.DateTimeFormat;
+    try {
+      fmt = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    } catch {
+      fmt = new Intl.DateTimeFormat('en-CA', { timeZone: 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+    const key = (t: Date | string) => fmt.format(new Date(t));
+    const now = Date.now();
+    const days = (offset: number) => Array.from({ length: d }, (_, i) => key(new Date(now - (offset + d - 1 - i) * 86_400_000)));
+    const cur = days(0);
+    const prev = days(d);
+    const rows = await this.q(
+      `SELECT published_at, metrics FROM content_variants WHERE tenant_id = $1 AND status = 'published' AND metrics IS NOT NULL AND published_at > now() - ($2 || ' days')::interval`,
+      [tenantId, String(d * 2 + 1)],
+    );
+    const by = new Map<string, { reach: number; eng: number }>();
+    for (const r of rows) {
+      const k = key(r.published_at);
+      const b = by.get(k) || { reach: 0, eng: 0 };
+      b.reach += Number(r.metrics?.reach || 0);
+      b.eng += ContentService.eng(r.metrics);
+      by.set(k, b);
+    }
+    const snaps = await this.q(
+      `SELECT s.channel_id, s.day::text AS day, s.followers FROM content_channel_stats s JOIN content_channels c ON c.id = s.channel_id
+        WHERE s.tenant_id = $1 AND s.day > (now() AT TIME ZONE 'UTC')::date - $2::int ORDER BY s.day`,
+      [tenantId, d * 2 + 2],
+    );
+    const chIds = [...new Set(snaps.map((x) => x.channel_id))];
+    // подписчики на день: у каждого канала последний снимок не позже дня; нет ни одного снимка — день пустой
+    const followersAt = (iso: string): number | null => {
+      let total = 0;
+      let any = false;
+      for (const id of chIds) {
+        let v: number | null = null;
+        for (const x of snaps) if (x.channel_id === id && x.day <= iso) v = Number(x.followers);
+        if (v !== null) {
+          total += v;
+          any = true;
+        }
+      }
+      return any ? total : null;
+    };
+    const build = (list: string[]) => ({
+      reach: list.map((k) => by.get(k)?.reach ?? 0),
+      er: list.map((k) => {
+        const b = by.get(k);
+        return b && b.reach > 0 ? Math.round((b.eng / b.reach) * 1000) / 10 : null;
+      }),
+      followers: list.map(followersAt),
+    });
+    return { dates: cur, ...build(cur), prev: { dates: prev, ...build(prev) }, hasFollowers: chIds.length > 0 };
+  }
+
+  /** Тепловая карта «день недели × 2 часа»: средний ER опубликованного за 90 дней (все сети). null — постов в слоте не было. */
+  private async heatmap(tenantId: string, tz: string) {
+    const rows = await this.q(
+      `SELECT published_at, metrics FROM content_variants WHERE tenant_id = $1 AND status = 'published' AND metrics IS NOT NULL AND published_at > now() - interval '90 days'`,
+      [tenantId],
+    );
+    let fmt: Intl.DateTimeFormat;
+    try {
+      fmt = new Intl.DateTimeFormat('en-US', { timeZone: tz, weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
+    } catch {
+      fmt = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', weekday: 'short', hour: 'numeric', hourCycle: 'h23' });
+    }
+    const DOW: Record<string, number> = { Mon: 0, Tue: 1, Wed: 2, Thu: 3, Fri: 4, Sat: 5, Sun: 6 };
+    const acc = Array.from({ length: 7 }, () => Array.from({ length: 12 }, () => ({ er: 0, n: 0 })));
+    let measured = 0;
+    for (const r of rows) {
+      const reach = Number(r.metrics?.reach || 0);
+      if (reach <= 0) continue;
+      const parts = Object.fromEntries(fmt.formatToParts(new Date(r.published_at)).map((x) => [x.type, x.value]));
+      const row = DOW[parts.weekday];
+      if (row === undefined) continue;
+      const cell = acc[row][Math.floor(Number(parts.hour) / 2) % 12];
+      cell.er += ContentService.eng(r.metrics) / reach;
+      cell.n++;
+      measured++;
+    }
+    return { measured, cells: acc.map((r) => r.map((c) => (c.n ? Math.round((c.er / c.n) * 1000) / 10 : null))) };
   }
 }

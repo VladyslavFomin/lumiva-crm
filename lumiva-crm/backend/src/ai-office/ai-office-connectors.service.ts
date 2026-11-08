@@ -169,6 +169,20 @@ export class AiOfficeConnectorsService {
         for (const r of tp) out.push({ connectionId: r.entity.id, label: r.cfg.label || r.entity.name, status: !r.entity.isEnabled ? 'off' : r.entity.lastError ? 'error' : 'ok', detail: r.entity.lastError, expiresAt: null });
         return out;
       }
+      case 'canva': {
+        // то же подключение, что в SMM → «Каналы» → Canva (content_connections)
+        const rows = await (await this.canvaSvc()).listConnections(tenantId).catch(() => []);
+        return rows.map((r) => {
+          const exp = r.expires_at ? new Date(r.expires_at) : null;
+          return {
+            connectionId: r.id,
+            label: r.name ? `Canva · ${r.name}` : 'Canva',
+            status: exp && exp.getTime() < now && !r.has_refresh ? 'expired' : 'ok',
+            detail: null,
+            expiresAt: exp,
+          } as ConnInstance;
+        });
+      }
       default: {
         const def = OFFICE_CONNECTORS.find((c) => c.key === key);
         if (!def?.catalogId) return [];
@@ -326,10 +340,28 @@ export class AiOfficeConnectorsService {
   /** Подключение коннектора, доступное отделу (с учётом области доступа). */
   private async connectionFor(tenantId: string, deptId: string, key: string) {
     const def = OFFICE_CONNECTORS.find((c) => c.key === key);
+  /** Canva — общее подключение из SMM (ContentCanvaService), лениво: модули офиса и контента ссылаются друг на друга. */
+  private async canvaSvc() {
+    const { ContentCanvaService } = await import('../content/content-canva.service.js');
+    return this.moduleRef.get(ContentCanvaService, { strict: false });
+  }
+
     if (!def?.catalogId) return null;
     const rows = await this.thirdParty(tenantId, def.catalogId);
     const scopes = await this.access.find({ where: { tenantId, connector: key } });
     for (const r of rows) {
+    if (key === 'canva') {
+      const scopes = await this.access.find({ where: { tenantId, connector: key } });
+      const svc = await this.canvaSvc();
+      for (const r of await svc.listConnections(tenantId)) {
+        const sc = scopes.find((s) => s.connectionId === r.id);
+        if (sc && sc.departmentIds.length && !sc.departmentIds.includes(deptId)) continue;
+        const token = await svc.tokenForConnection(tenantId, r.id).catch(() => null);
+        // entity.id — id подключения Canva; markConnError по нему в integration_connections ничего не находит (безвредно)
+        if (token) return { entity: { id: r.id } as IntegrationConnection, cfg: { catalogId: 'canva' } as Record<string, any>, token };
+      }
+      return null;
+    }
       if (!r.entity.isEnabled) continue;
       const sc = scopes.find((s) => s.connectionId === r.entity.id);
       if (sc && sc.departmentIds.length && !sc.departmentIds.includes(deptId)) continue;

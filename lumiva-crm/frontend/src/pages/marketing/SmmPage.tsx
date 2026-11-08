@@ -1236,58 +1236,6 @@ const IntegrationsDrawer: React.FC<{
               {metaUsable && <div className="sm-int-foot">{t('crm.marketingSmm.ui.drawer.pagesFoot')}</div>}
             </div>
 
-            {/* ВКонтакте */}
-            <div className="sm-int">
-              <div className="sm-int-head">
-                <span className="sm-ava" style={{ background: PL.vk.c }}>
-                  VK
-                </span>
-                <div className="nm">
-                  <b>{t('crm.marketingSmm.ui.drawer.vkTitle')}</b>
-                  <span>{v?.connected ? t('crm.marketingSmm.ui.drawer.connectedSince', { date: fmtStamp(v.connectedAt) }) : t('crm.marketingSmm.ui.drawer.vkNotConnectedSub')}</span>
-                </div>
-                <span className={cl('sm-conn', stateOf(v))}>
-                  <span className="dot" />
-                  {stateLabel(stateOf(v))}
-                </span>
-              </div>
-              <div className="sm-int-acts">
-                <button type="button" className="btn btn-sm" onClick={() => void goAuth(() => getVkAuthUrl('/app/marketing/smm'))}>
-                  {v?.connected ? t('crm.marketingSmm.ui.drawer.reconnect') : t('crm.marketingSmm.ui.drawer.connect')}
-                </button>
-                {vkUsable && (
-                  <button type="button" className="btn btn-sm" onClick={onSync} disabled={syncing}>
-                    <Ic d={M.refresh} size={13} />
-                    {syncing ? t('crm.marketingSmm.ui.syncing') : t('crm.marketingSmm.ui.drawer.syncNow')}
-                  </button>
-                )}
-              </div>
-              {lastSyncLine(v) && <div className="sm-int-foot" style={{ borderBottom: '1px solid var(--line-3)' }}>{lastSyncLine(v)}</div>}
-              {vkUsable && loadingVk && <div className="sm-int-empty">{t('crm.marketingSmm.ui.drawer.loading')}</div>}
-              {vkUsable && !loadingVk && vk && vk.groups.length === 0 && <div className="sm-int-empty">{t('crm.marketingSmm.ui.drawer.noGroups')}</div>}
-              {vkUsable &&
-                vk?.groups.map((g) => {
-                  const prof = findProfile('vk', 'vk', 'groupId', g.id);
-                  return (
-                    <div className="sm-acc" key={g.id}>
-                      <div className="nm">
-                        <b>{g.name}</b>
-                        <span>
-                          vk.com/{g.screenName || `club${g.id}`}
-                          {g.membersCount != null ? ` · ${t('crm.marketingSmm.ui.drawer.members', { n: nf(g.membersCount) })}` : ''}
-                        </span>
-                      </div>
-                      {prof && prof.isActive ? <span className="sm-tagd">{t('crm.marketingSmm.ui.drawer.inProfiles')}</span> : null}
-                      <div className="btns">
-                        <button type="button" className="btn btn-sm" disabled={busy === `vk${g.id}`} onClick={() => void toggle(`vk${g.id}`, prof, () => connectVkGroup({ groupId: g.id }))}>
-                          {label(prof)}
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-
             {/* Telegram */}
             <div className="sm-int">
               <div className="sm-int-head">

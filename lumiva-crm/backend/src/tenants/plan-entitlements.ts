@@ -243,6 +243,17 @@ function isPlanAllowed(current: NormalizedTenantPlan, minPlan: NormalizedTenantP
   return PLAN_RANK[current] >= PLAN_RANK[minPlan];
 }
 
+/** Тариф не ниже заданного (для точечных ограничений вне таблиц модулей/компонентов). */
+export function isPlanAtLeast(plan: string | null | undefined, minPlan: NormalizedTenantPlan): boolean {
+  return isPlanAllowed(normalizeTenantPlan(plan), minPlan);
+}
+
+/**
+ * SMM-сети, приложения которых ещё не прошли проверку платформ (Threads — Meta App Review, Canva — ревью Canva):
+ * открыты только Enterprise и выше. Решение владельца 2026-11-08.
+ */
+export const SMM_ENTERPRISE_ONLY = new Set(['threads', 'canva']);
+
 /** Telephony is a paid add-on on top of any plan (see Tenant.telephonyAddonEnabled) — except
  * Ultimate, where it's included for free. Not part of COMPONENT_KEYS/COMPONENT_MIN_PLAN on
  * purpose (that mechanism can't express "off by default for everyone except one specific tier"). */

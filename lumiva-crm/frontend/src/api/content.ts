@@ -75,13 +75,13 @@ export type ConnectOptions = {
   meta: { connected: boolean; error: string | null; pages: Array<{ pageId: string; name: string; picture: string | null; instagram: { id: string; username: string | null; added: boolean } | null; facebookAdded: boolean }> };
   youtube: { configured: boolean; connections: VideoAccount[] };
   tiktok: { configured: boolean; connections: VideoAccount[] };
-  threads: { configured: boolean; connections: Array<{ id: string; userId: string; name: string | null; avatarUrl: string | null; expiresAt: string | null; added: boolean }> };
+  threads: { configured: boolean; planLocked?: boolean; connections: Array<{ id: string; userId: string; name: string | null; avatarUrl: string | null; expiresAt: string | null; added: boolean }> };
   vk: { configured: boolean; connections: Array<{ id: string; name: string | null; avatarUrl: string | null; groups: Array<{ id: string; name: string; screenName: string | null; photo: string | null; added: boolean }> }> };
   telegram: { bots: Array<{ id: string; username: string | null }> };
   linkedin: { configured: boolean; orgEnabled: boolean; connections: Array<{ id: string; name: string | null; avatarUrl: string | null; expiresAt: string | null; targets: Array<{ urn: string; name: string; kind: 'person' | 'organization'; added: boolean }> }> };
 };
 
-export type CanvaStatus = { configured: boolean; connected: boolean; name: string | null; connectionId: string | null };
+export type CanvaStatus = { configured: boolean; connected: boolean; planLocked?: boolean; name: string | null; connectionId: string | null };
 export type CanvaDesign = { id: string; title: string | null; thumbnail: string | null; pages: number | null; updatedAt: string | null };
 export type CanvaTemplate = { id: string; title: string | null; thumbnail: string | null };
 export type CanvaPreset = 'square' | 'portrait' | 'story' | 'landscape';
@@ -99,9 +99,17 @@ export type Overview = {
   failedList: Array<{ id: string; error: string | null; network: Network; channelName: string; postId: string; title: string }>;
 };
 
+export type Totals = { posts: number; measured: number; reach: number; likes: number; comments: number; shares: number; saved: number };
+export type DailySeries = { dates: string[]; reach: number[]; er: Array<number | null>; followers: Array<number | null> };
 export type Analytics = {
   days: number;
-  totals: { posts: number; measured: number; reach: number; likes: number; comments: number; shares: number; saved: number };
+  totals: Totals;
+  /** тот же срок до начала периода */
+  prevTotals?: Totals;
+  followers?: { now: number | null; delta: number | null; prevDelta: number | null };
+  daily?: DailySeries & { prev: DailySeries; hasFollowers: boolean };
+  /** ER (%) по слотам «пн..вс × 2 часа», null — постов не было */
+  heat?: { measured: number; cells: Array<Array<number | null>> };
   byNetwork: Record<string, { posts: number; measured: number; reach: number; engagement: number }>;
   /** Лучшие слоты «день недели (1=пн) × час» по ER; только сети с ≥ 8 измеренными постами. */
   bestTimes: Record<string, Array<{ dow: number; hour: number; er: number; n: number }>>;
@@ -112,6 +120,21 @@ export type Analytics = {
 export type AbSide = { postId: string; title: string; excerpt: string; published: number; measured: number; reach: number; engagement: number; er: number | null };
 export type AbTest = { group: string; A: AbSide; B: AbSide; winner: 'A' | 'B' | null };
 export type AnalyticsRow = { id: string; postId: string; url: string | null; publishedAt: string; metrics: Record<string, number> | null; network: Network; channelName: string; title: string; rubric: string | null; excerpt: string; thumb: string | null };
+
+export type ChannelStats = { followers: number | null; delta30: number | null; series: Array<number | null>; posts30: number; measured30: number; reach30: number; engagement30: number; er30: number | null };
+export type ActivityEvent = {
+  kind: string;
+  at: string;
+  who: string | null;
+  note: string | null;
+  postId: string | null;
+  title: string | null;
+  excerpt: string | null;
+  thumb: string | null;
+  network: Network | null;
+  channelName: string | null;
+  source: string | null;
+};
 
 export type SavePostBody = {
   title?: string;
@@ -137,6 +160,8 @@ export const contentApi = {
   },
   channels: () => api.get<ContentChannel[]>(`${B}/channels`),
   options: () => api.get<ConnectOptions>(`${B}/channels/options`),
+  channelStats: () => api.get<Record<string, ChannelStats>>(`${B}/channels/stats`),
+  activity: (limit = 30) => api.get<ActivityEvent[]>(`${B}/activity?limit=${limit}`),
   addChannel: (body: Record<string, unknown>) => api.post<ContentChannel>(`${B}/channels`, body),
   updateChannel: (id: string, body: Partial<Pick<ContentChannel, 'autonomy' | 'enabled' | 'rules' | 'departmentIds'>>) => api.patch<ContentChannel>(`${B}/channels/${id}`, body),
   removeChannel: (id: string) => api.delete<{ ok: boolean }>(`${B}/channels/${id}`),

@@ -5308,7 +5308,7 @@ export class MarketingService {
       await this.platformSettings.getGoogleOAuthConfig();
     if (!clientId || !clientSecret) {
       throw new BadRequestException(
-        'Google OAuth не настроен на платформе (client id / secret). Укажите в pl1 или в GOOGLE_OAUTH_CLIENT_*.',
+        'Подключение Google в разработке',
       );
     }
     const apiBase = (process.env.PUBLIC_API_URL || '').replace(/\/$/, '');
@@ -5557,7 +5557,7 @@ export class MarketingService {
       await this.platformSettings.getGoogleOAuthConfig();
     if (!clientId || !clientSecret) {
       throw new BadRequestException(
-        'Google OAuth не настроен на платформе (client id / secret). Укажите в pl1 или в GOOGLE_OAUTH_CLIENT_*.',
+        'Подключение Google в разработке',
       );
     }
     const apiBase = (process.env.PUBLIC_API_URL || '').replace(/\/$/, '');

@@ -45,6 +45,7 @@ import { PaytrConnectModal } from '../../components/integrations/PaytrConnectMod
 import { IntegrationHealthBanner } from '../../components/integrations/IntegrationHealthBanner';
 import { YookassaConnectModal } from '../../components/integrations/YookassaConnectModal';
 import {
+import { contentApi } from '../../api/content';
   MarketingIntegrationsPanel,
   type MarketingIntegrationProviderKey,
 } from '../marketing/MarketingIntegrationsPanel';
@@ -87,6 +88,7 @@ const CATALOG_BRAND_COLORS: Record<string, string> = {
   sap: '#0FAAFF',
   sms: '#6366F1',
 };
+  canva: '#00C4CC',
 
 /** Фильтр каталога по модулю CRM без «marketing» — отдельная вкладка «Реклама и счётчики». */
 const CATALOG_MODULE_FILTER_ORDER = CATALOG_CATEGORY_ORDER.filter((m) => m !== 'marketing');
@@ -218,6 +220,11 @@ export const IntegrationsHubPage: React.FC = () => {
   const [catalog, setCatalog] = useState<IntegrationHubCatalogEntry[]>([]);
   const [connections, setConnections] = useState<IntegrationConnectionDto[]>([]);
   const [marketingRows, setMarketingRows] = useState<MarketingIntegrationRow[]>([]);
+  /** Canva живёт в SMM (одно подключение на CRM) — статус берём оттуда */
+  const [canvaConnected, setCanvaConnected] = useState(false);
+  useEffect(() => {
+    contentApi.canvaStatus().then((s) => setCanvaConnected(!!s.connected)).catch(() => setCanvaConnected(false));
+  }, []);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -583,7 +590,7 @@ export const IntegrationsHubPage: React.FC = () => {
   const renderCatalogEntry = (entry: IntegrationHubCatalogEntry) => {
     const marketingProvider = marketingProviderForCatalog(entry.id);
     const connN = countForCatalogId(entry.id);
-    const n = marketingProvider ? marketingRowsForCatalog(entry.id, marketingRows) : connN;
+    const n = entry.id === 'canva' ? (canvaConnected ? 1 : 0) : marketingProvider ? marketingRowsForCatalog(entry.id, marketingRows) : connN;
     const isConnected = n > 0;
     const caps = capabilityChips(entry.capabilities);
     const name = integrationCatalogName(entry.id, t);
@@ -606,7 +613,9 @@ export const IntegrationsHubPage: React.FC = () => {
             ? { label: t('crm.integrationsHub.telegramManagedLink'), to: '/app/telegram' }
             : entry.id === 'instagram'
               ? { label: t('crm.integrationsHub.instagramManagedLink'), to: '/app/instagram' }
-              : null;
+              : entry.id === 'canva'
+                ? { label: t('crm.integrationsHub.canvaManagedLink'), to: '/app/marketing/smm?tab=channels' }
+                : null;
 
     const lcClass = entry.lifecycle === 'live'
       ? 'text-[#1f8a5e] border-[#c5e3d2] bg-[#eaf4ee]'

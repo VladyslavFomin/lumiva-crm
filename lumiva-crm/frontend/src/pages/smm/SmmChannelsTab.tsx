@@ -1,21 +1,39 @@
 /**
- * Каналы публикаций: подключённые аккаунты (режим «Предложения / Помощник / Авто», правила, отделы
- * ИИ-офиса) и подключение новых — Instagram и Facebook через Meta, Telegram-канал через бота компании,
- * LinkedIn (профиль и страница компании) через OAuth.
+ * Каналы (Claude Design marketing-smm-aura.html → Channels): карточки подключённых аккаунтов — подписчики,
+ * охват и ER за 30 дней (content_channel_stats + метрики постов), режим «Предложения / Помощник / Авто»,
+ * вкл/выкл, правила и отделы ИИ-офиса. «Подключить ещё» — плитки сетей, по клику открывается сценарий
+ * подключения этой сети (Meta, Telegram-бот, LinkedIn, VK, Threads, YouTube, TikTok, Canva).
  */
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAlertModal } from '../../contexts/AlertModalContext';
-import { contentApi, type Autonomy, type CanvaStatus, type ConnectOptions, type ContentChannel } from '../../api/content';
+import { contentApi, type Autonomy, type CanvaStatus, type ChannelStats, type ConnectOptions, type ContentChannel, type Network } from '../../api/content';
 import { getMetaAuthUrl } from '../../api/smm';
 import { aiOfficeApi } from '../../api/aiOffice';
 import { canApproveContent } from './PostEditorDrawer';
-import { AUTONOMY_ORDER, IC, Ico, NET_NAME, NetIcon, Pill } from './smmShared';
+import { AUTONOMY_ORDER, localeOf } from './smmShared';
+import { Count, Ic, kf, Net, NET, sx, useToast } from './smmAura';
 
-export function SmmChannelsTab({ channels, onChanged }: { channels: ContentChannel[]; onChanged: () => void }) {
-  const { t } = useTranslation();
+type ConnKey = 'meta' | 'telegram' | 'linkedin' | 'vk' | 'threads' | 'youtube' | 'tiktok' | 'canva';
+const CONN: Array<{ id: ConnKey; net: Network | null }> = [
+  { id: 'meta', net: 'instagram' },
+  { id: 'telegram', net: 'telegram' },
+  { id: 'linkedin', net: 'linkedin' },
+  // VK скрыт 2026-11-08: приложение VK ID заблокировано без подтверждённого юрлица РФ (код подключения оставлен)
+  { id: 'threads', net: 'threads' },
+  { id: 'youtube', net: 'youtube' },
+  // TikTok убран 2026-11-08 (без аудита TikTok посты видны только автору; код подключения оставлен)
+  { id: 'canva', net: null },
+];
+const connOf = (n: Network): ConnKey => (n === 'instagram' || n === 'facebook' ? 'meta' : (n as ConnKey));
+
+export function SmmChannelsTab({ channels, stats, onChanged }: { channels: ContentChannel[]; stats: Record<string, ChannelStats>; onChanged: () => void }) {
+  const { t, i18n } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.channels.${key}`, o) as string;
+  const a = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.aura.${key}`, o) as string;
+  const locale = localeOf(i18n.language);
   const { showAlert, showConfirm } = useAlertModal();
+  const toast = useToast();
   const manager = canApproveContent();
   const [opts, setOpts] = useState<ConnectOptions | null>(null);
   const [optsErr, setOptsErr] = useState<string | null>(null);
@@ -23,6 +41,8 @@ export function SmmChannelsTab({ channels, onChanged }: { channels: ContentChann
   const [busy, setBusy] = useState<string | null>(null);
   const [tgBot, setTgBot] = useState('');
   const [tgChannel, setTgChannel] = useState('');
+  const [open, setOpen] = useState<ConnKey | null>(null);
+  const [canva, setCanva] = useState<CanvaStatus | null>(null);
 
   const loadOpts = () =>
     contentApi
@@ -35,6 +55,7 @@ export function SmmChannelsTab({ channels, onChanged }: { channels: ContentChann
       .catch((e) => setOptsErr(e?.message || k('loadError')));
   useEffect(() => {
     void loadOpts();
+    contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
     aiOfficeApi
       .departments()
       .then((d) => setDepts(d.map((x) => ({ id: x.id, name: x.name }))))
@@ -46,7 +67,7 @@ export function SmmChannelsTab({ channels, onChanged }: { channels: ContentChann
     setBusy(label);
     try {
       await fn();
-      if (ok) showAlert(ok, { variant: 'success' });
+      if (ok) toast(ok);
       onChanged();
       await loadOpts();
     } catch (e: any) {
@@ -55,502 +76,480 @@ export function SmmChannelsTab({ channels, onChanged }: { channels: ContentChann
       setBusy(null);
     }
   };
-
-  const connectMeta = async () => {
+  const go = async (fn: () => Promise<{ url: string }>) => {
     try {
-      const r = await getMetaAuthUrl('/marketing/smm');
+      const r = await fn();
       window.location.href = r.url;
     } catch (e: any) {
       showAlert(e?.message || k('error'), { variant: 'error' });
     }
   };
-  const [canva, setCanva] = useState<CanvaStatus | null>(null);
-  useEffect(() => {
-    contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
-  }, []);
-  const connectCanva = async () => {
-    try {
-      const r = await contentApi.canvaAuthUrl();
-      window.location.href = r.url;
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
-    }
+  const auth: Record<Exclude<ConnKey, 'telegram'>, () => Promise<void>> = {
+    meta: () => go(() => getMetaAuthUrl('/marketing/smm')),
+    linkedin: () => go(contentApi.linkedinAuthUrl),
+    vk: () => go(contentApi.vkAuthUrl),
+    threads: () => go(contentApi.threadsAuthUrl),
+    youtube: () => go(contentApi.youtubeAuthUrl),
+    tiktok: () => go(contentApi.tiktokAuthUrl),
+    canva: () => go(contentApi.canvaAuthUrl),
   };
-  const disconnectCanva = async () => {
-    try {
-      await contentApi.canvaDisconnect();
-      setCanva((c) => (c ? { ...c, connected: false, name: null } : c));
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
+  /** «Переподключить» у сломанного канала: OAuth-сети — снова авторизация, Telegram — раскрыть форму бота. */
+  const reconnect = (c: ContentChannel) => {
+    const key = connOf(c.network);
+    if (key === 'telegram') {
+      setOpen('telegram');
+      return;
     }
+    void auth[key as Exclude<ConnKey, 'telegram'>]();
   };
-  const connectVideo = async (net: 'youtube' | 'tiktok') => {
-    try {
-      const r = net === 'youtube' ? await contentApi.youtubeAuthUrl() : await contentApi.tiktokAuthUrl();
-      window.location.href = r.url;
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
-    }
-  };
-  const connectThreads = async () => {
-    try {
-      const r = await contentApi.threadsAuthUrl();
-      window.location.href = r.url;
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
-    }
-  };
-  const connectVk = async () => {
-    try {
-      const r = await contentApi.vkAuthUrl();
-      window.location.href = r.url;
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
-    }
-  };
-  const connectLinkedin = async () => {
-    try {
-      const r = await contentApi.linkedinAuthUrl();
-      window.location.href = r.url;
-    } catch (e: any) {
-      showAlert(e?.message || k('error'), { variant: 'error' });
-    }
+  const connState = (id: ConnKey): 'on' | 'off' | 'na' => {
+    if (!opts) return 'off';
+    if (id === 'meta') return opts.meta.connected ? 'on' : 'off';
+    if (id === 'telegram') return opts.telegram.bots.length ? 'on' : 'na';
+    if (id === 'canva') return !canva?.configured || canva.planLocked ? 'na' : canva.connected ? 'on' : 'off';
+    if (id === 'threads' && opts.threads?.planLocked) return 'na';
+    const o = (opts as any)[id];
+    if (!o?.configured) return 'na';
+    return o.connections?.length ? 'on' : 'off';
   };
 
   return (
-    <div className="sc-stack">
-      {/* подключённые */}
-      <section className="sc-card">
-        <div className="sc-card-hd">
-          <h3>{k('connectedTitle')}</h3>
-          <span className="sc-mut">{channels.length}</span>
+    <div className="sa-view" style={{ display: 'flex', flexDirection: 'column', gap: 28 }}>
+      {channels.length ? (
+        <div className="sa-chlist">
+          {channels.map((c, i) => (
+            <ChannelCard
+              key={c.id}
+              i={i}
+              c={c}
+              st={stats[c.id]}
+              depts={depts}
+              manager={manager}
+              locale={locale}
+              onReconnect={() => reconnect(c)}
+              onPatch={(body, msg) => run(`ch:${c.id}`, () => contentApi.updateChannel(c.id, body), msg)}
+              onRemove={async () => {
+                if (!(await showConfirm(k('removeConfirm', { name: c.accountName }), { title: k('remove'), confirmLabel: k('remove'), cancelLabel: k('cancel'), danger: true }))) return;
+                await run(`rm:${c.id}`, () => contentApi.removeChannel(c.id));
+              }}
+            />
+          ))}
         </div>
-        <p className="sc-hint">{k('modesHint')}</p>
-        {channels.length ? (
-          <div className="sc-chlist">
-            {channels.map((c) => (
-              <ChannelCard
-                key={c.id}
-                c={c}
-                depts={depts}
-                manager={manager}
-                onPatch={(body) => run(`ch:${c.id}`, () => contentApi.updateChannel(c.id, body))}
-                onRemove={async () => {
-                  if (!(await showConfirm(k('removeConfirm', { name: c.accountName }), { title: k('remove'), confirmLabel: k('remove'), cancelLabel: k('cancel'), danger: true }))) return;
-                  await run(`rm:${c.id}`, () => contentApi.removeChannel(c.id));
-                }}
-              />
-            ))}
+      ) : (
+        <section className="sa-panel">
+          <div className="sa-empty">
+            <span className="art">
+              <Ic n="plug" s={36} />
+            </span>
+            <b>{t('crm.smm2.overview.noChannelsTitle')}</b>
+            {t('crm.smm2.overview.noChannelsText')}
           </div>
-        ) : (
-          <p className="sc-hint">{k('noneYet')}</p>
-        )}
-      </section>
+        </section>
+      )}
 
-      {/* подключить */}
-      <section className="sc-card">
-        <div className="sc-card-hd">
-          <h3>{k('addTitle')}</h3>
+      <section className="sa-panel" style={{ ['--i' as any]: 6 }}>
+        <div className="sa-ph">
+          <h3>{a('ch.addTitle')}</h3>
+          <span className="sa-hint">{a('ch.addHint')}</span>
         </div>
-        {optsErr ? <div className="sc-note err">{optsErr}</div> : null}
-        {!opts ? (
-          <p className="sc-hint">…</p>
-        ) : (
-          <div className="sc-connect">
-            {/* Instagram + Facebook */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="instagram" size={17} />
+        {optsErr ? <div className="sa-note err">{optsErr}</div> : null}
+        <div className="sa-conn">
+          {CONN.map((x, i) => {
+            const s = connState(x.id);
+            return (
+              <button key={x.id} type="button" className={sx('sa-cn', open === x.id && 'on')} style={{ ['--i' as any]: i }} onClick={() => setOpen((o) => (o === x.id ? null : x.id))} aria-expanded={open === x.id}>
+                {x.net ? (
+                  <span style={{ display: 'flex', gap: 4 }}>
+                    <Net k={x.net} s={42} />
+                    {x.id === 'meta' ? <Net k="facebook" s={42} /> : null}
+                  </span>
+                ) : (
+                  <span className="sa-net" style={{ width: 42, height: 42, fontWeight: 700, fontSize: 18 }}>
+                    C
+                  </span>
+                )}
+                <span>
+                  <b>{a(`ch.net.${x.id}`)}</b>
+                  <br />
+                  <small>{a(`ch.netD.${x.id}`)}</small>
                 </span>
-                <span className="sc-conn-ic">
-                  <NetIcon network="facebook" size={17} />
+                <span className="go">
+                  {s === 'on' ? a('ch.manage') : s === 'na' ? (x.id === 'telegram' ? a('ch.howTo') : a('ch.soon')) : a('connect')}
+                  <Ic n="arrow" s={14} />
                 </span>
-                <div>
-                  <b>Instagram · Facebook</b>
-                  <small>{k('metaHint')}</small>
-                </div>
-                {opts.meta.connected ? <Pill tone="ok">{k('connected')}</Pill> : null}
-              </div>
-              {!opts.meta.connected ? (
-                <button type="button" className="btn-secondary" disabled={!manager} onClick={() => void connectMeta()}>
-                  <Ico d={IC.plug} size={13} /> {k('connectMeta')}
-                </button>
-              ) : opts.meta.pages.length ? (
-                <div className="sc-targets">
-                  {opts.meta.pages.map((p) => (
-                    <div key={p.pageId} className="sc-target">
-                      {p.picture ? <img src={p.picture} alt="" /> : <span className="ph" />}
-                      <span className="sc-target-tx">
-                        <b>{p.name}</b>
-                        <small>{p.instagram ? `Instagram @${p.instagram.username ?? p.instagram.id}` : k('noInstagram')}</small>
-                      </span>
-                      {p.instagram ? (
-                        <button type="button" className="btn-secondary" disabled={!manager || p.instagram.added || !!busy} onClick={() => void run('ig', () => contentApi.addChannel({ network: 'instagram', pageId: p.pageId, igUserId: p.instagram!.id }), k('added'))}>
-                          <NetIcon network="instagram" size={12} /> {p.instagram.added ? k('isAdded') : k('addInstagram')}
-                        </button>
-                      ) : null}
-                      <button type="button" className="btn-secondary" disabled={!manager || p.facebookAdded || !!busy} onClick={() => void run('fb', () => contentApi.addChannel({ network: 'facebook', pageId: p.pageId }), k('added'))}>
-                        <NetIcon network="facebook" size={12} /> {p.facebookAdded ? k('isAdded') : k('addFacebook')}
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className="btn-ghost" disabled={!manager} onClick={() => void connectMeta()}>
-                    {k('reconnectMeta')}
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <p className="sc-hint">{opts.meta.error || k('noPages')}</p>
-                  <button type="button" className="btn-ghost" disabled={!manager} onClick={() => void connectMeta()}>
-                    {k('reconnectMeta')}
-                  </button>
-                </>
-              )}
-            </div>
-
-            {/* Telegram */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="telegram" size={17} />
-                </span>
-                <div>
-                  <b>{k('telegramTitle')}</b>
-                  <small>{k('telegramHint')}</small>
-                </div>
-              </div>
-              {opts.telegram.bots.length ? (
-                <div className="sc-tg-form">
-                  <select className="sc-in" value={tgBot} onChange={(e) => setTgBot(e.target.value)}>
-                    {opts.telegram.bots.map((b) => (
-                      <option key={b.id} value={b.id}>
-                        @{b.username || b.id.slice(0, 8)}
-                      </option>
-                    ))}
-                  </select>
-                  <input className="sc-in" value={tgChannel} placeholder="@my_channel" onChange={(e) => setTgChannel(e.target.value)} />
-                  <button
-                    type="button"
-                    className="btn-secondary"
-                    disabled={!manager || !tgChannel.trim() || !!busy}
-                    onClick={() => void run('tg', () => contentApi.addChannel({ network: 'telegram', botId: tgBot, channel: tgChannel.trim() }), k('added')).then(() => setTgChannel(''))}
-                  >
-                    {k('add')}
-                  </button>
-                </div>
-              ) : (
-                <p className="sc-hint">
-                  {k('noBots')} <a href="/telegram">{k('openTelegram')}</a>
-                </p>
-              )}
-            </div>
-
-            {/* LinkedIn */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="linkedin" size={17} />
-                </span>
-                <div>
-                  <b>LinkedIn</b>
-                  <small>{opts.linkedin.orgEnabled ? k('linkedinHintOrg') : k('linkedinHint')}</small>
-                </div>
-              </div>
-              {!opts.linkedin.configured ? (
-                <p className="sc-hint">{k('linkedinNotConfigured')}</p>
-              ) : (
-                <div className="sc-targets">
-                  {opts.linkedin.connections.flatMap((c) =>
-                    c.targets.map((tg) => (
-                      <div key={tg.urn} className="sc-target">
-                        {tg.kind === 'person' && c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="ph" />}
-                        <span className="sc-target-tx">
-                          <b>{tg.name}</b>
-                          <small>
-                            {tg.kind === 'person' ? k('linkedinPerson') : k('linkedinOrg')}
-                            {c.expiresAt ? ` · ${k('until', { date: new Date(c.expiresAt).toLocaleDateString() })}` : ''}
-                          </small>
-                        </span>
-                        <button type="button" className="btn-secondary" disabled={!manager || tg.added || !!busy} onClick={() => void run('li', () => contentApi.addChannel({ network: 'linkedin', connectionId: c.id, urn: tg.urn }), k('added'))}>
-                          {tg.added ? k('isAdded') : k('add')}
-                        </button>
-                      </div>
-                    )),
-                  )}
-                  <button type="button" className={opts.linkedin.connections.length ? 'btn-ghost' : 'btn-secondary'} disabled={!manager} onClick={() => void connectLinkedin()}>
-                    <Ico d={IC.plug} size={13} /> {opts.linkedin.connections.length ? k('reconnectLinkedin') : k('connectLinkedin')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* YouTube */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="youtube" size={17} />
-                </span>
-                <div>
-                  <b>YouTube</b>
-                  <small>{k('youtubeHint')}</small>
-                </div>
-              </div>
-              {!opts.youtube?.configured ? (
-                <p className="sc-hint">{k('youtubeNotConfigured')}</p>
-              ) : (
-                <div className="sc-targets">
-                  {opts.youtube.connections.map((c) => (
-                    <div key={c.id} className="sc-target">
-                      {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="ph" />}
-                      <span className="sc-target-tx">
-                        <b>{c.name || 'YouTube'}</b>
-                        <small>{c.username || k('youtubeAccount')}</small>
-                      </span>
-                      <button type="button" className="btn-secondary" disabled={!manager || c.added || !!busy} onClick={() => void run('youtube', () => contentApi.addChannel({ network: 'youtube', connectionId: c.id }), k('added'))}>
-                        {c.added ? k('isAdded') : k('add')}
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className={opts.youtube.connections.length ? 'btn-ghost' : 'btn-secondary'} disabled={!manager} onClick={() => void connectVideo('youtube')}>
-                    <Ico d={IC.plug} size={13} /> {opts.youtube.connections.length ? k('reconnectYouTube') : k('connectYouTube')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* TikTok */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="tiktok" size={17} />
-                </span>
-                <div>
-                  <b>TikTok</b>
-                  <small>{k('tiktokHint')}</small>
-                </div>
-              </div>
-              {!opts.tiktok?.configured ? (
-                <p className="sc-hint">{k('tiktokNotConfigured')}</p>
-              ) : (
-                <div className="sc-targets">
-                  {opts.tiktok.connections.map((c) => (
-                    <div key={c.id} className="sc-target">
-                      {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="ph" />}
-                      <span className="sc-target-tx">
-                        <b>{c.name || 'TikTok'}</b>
-                        <small>{c.username || k('tiktokAccount')}</small>
-                      </span>
-                      <button type="button" className="btn-secondary" disabled={!manager || c.added || !!busy} onClick={() => void run('tiktok', () => contentApi.addChannel({ network: 'tiktok', connectionId: c.id }), k('added'))}>
-                        {c.added ? k('isAdded') : k('add')}
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className={opts.tiktok.connections.length ? 'btn-ghost' : 'btn-secondary'} disabled={!manager} onClick={() => void connectVideo('tiktok')}>
-                    <Ico d={IC.plug} size={13} /> {opts.tiktok.connections.length ? k('reconnectTikTok') : k('connectTikTok')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Threads */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="threads" size={17} />
-                </span>
-                <div>
-                  <b>Threads</b>
-                  <small>{k('threadsHint')}</small>
-                </div>
-              </div>
-              {!opts.threads?.configured ? (
-                <p className="sc-hint">{k('threadsNotConfigured')}</p>
-              ) : (
-                <div className="sc-targets">
-                  {opts.threads.connections.map((c) => (
-                    <div key={c.id} className="sc-target">
-                      {c.avatarUrl ? <img src={c.avatarUrl} alt="" /> : <span className="ph" />}
-                      <span className="sc-target-tx">
-                        <b>{c.name || 'Threads'}</b>
-                        <small>{c.expiresAt ? k('until', { date: new Date(c.expiresAt).toLocaleDateString() }) : k('threadsProfile')}</small>
-                      </span>
-                      <button type="button" className="btn-secondary" disabled={!manager || c.added || !!busy} onClick={() => void run('th', () => contentApi.addChannel({ network: 'threads', connectionId: c.id }), k('added'))}>
-                        {c.added ? k('isAdded') : k('add')}
-                      </button>
-                    </div>
-                  ))}
-                  <button type="button" className={opts.threads.connections.length ? 'btn-ghost' : 'btn-secondary'} disabled={!manager} onClick={() => void connectThreads()}>
-                    <Ico d={IC.plug} size={13} /> {opts.threads.connections.length ? k('reconnectThreads') : k('connectThreads')}
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Canva — источник картинок, не канал */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic sc-canva-ic">C</span>
-                <div>
-                  <b>Canva</b>
-                  <small>{k('canvaHint')}</small>
-                </div>
-              </div>
-              {!canva?.configured ? (
-                <p className="sc-hint">{k('canvaNotConfigured')}</p>
-              ) : canva.connected ? (
-                <div className="sc-targets">
-                  <div className="sc-target">
-                    <span className="ph" />
-                    <span className="sc-target-tx">
-                      <b>{canva.name || 'Canva'}</b>
-                      <small>{k('canvaConnected')}</small>
-                    </span>
-                    <button type="button" className="btn-ghost" disabled={!manager} onClick={() => void disconnectCanva()}>
-                      {k('remove')}
-                    </button>
-                  </div>
-                  <button type="button" className="btn-ghost" disabled={!manager} onClick={() => void connectCanva()}>
-                    <Ico d={IC.plug} size={13} /> {k('reconnectCanva')}
-                  </button>
-                </div>
-              ) : (
-                <button type="button" className="btn-secondary" disabled={!manager} onClick={() => void connectCanva()}>
-                  <Ico d={IC.plug} size={13} /> {k('connectCanva')}
-                </button>
-              )}
-            </div>
-
-            {/* VK */}
-            <div className="sc-conn">
-              <div className="sc-conn-hd">
-                <span className="sc-conn-ic">
-                  <NetIcon network="vk" size={17} />
-                </span>
-                <div>
-                  <b>VK</b>
-                  <small>{k('vkHint')}</small>
-                </div>
-              </div>
-              {!opts.vk?.configured ? (
-                <p className="sc-hint">{k('vkNotConfigured')}</p>
-              ) : (
-                <div className="sc-targets">
-                  {opts.vk.connections.flatMap((c) =>
-                    c.groups.map((g) => (
-                      <div key={`${c.id}-${g.id}`} className="sc-target">
-                        {g.photo ? <img src={g.photo} alt="" /> : <span className="ph" />}
-                        <span className="sc-target-tx">
-                          <b>{g.name}</b>
-                          <small>{g.screenName ? `vk.com/${g.screenName}` : k('vkGroup')}{c.name ? ` · ${c.name}` : ''}</small>
-                        </span>
-                        <button type="button" className="btn-secondary" disabled={!manager || g.added || !!busy} onClick={() => void run('vk', () => contentApi.addChannel({ network: 'vk', connectionId: c.id, groupId: g.id }), k('added'))}>
-                          {g.added ? k('isAdded') : k('add')}
-                        </button>
-                      </div>
-                    )),
-                  )}
-                  {opts.vk.connections.length && !opts.vk.connections.some((c) => c.groups.length) ? <p className="sc-hint">{k('vkNoGroups')}</p> : null}
-                  <button type="button" className={opts.vk.connections.length ? 'btn-ghost' : 'btn-secondary'} disabled={!manager} onClick={() => void connectVk()}>
-                    <Ico d={IC.plug} size={13} /> {opts.vk.connections.length ? k('reconnectVk') : k('connectVk')}
-                  </button>
-                </div>
-              )}
-            </div>
+              </button>
+            );
+          })}
+        </div>
+        {open ? (
+          <div className="sa-cpanel" key={open}>
+            {!opts ? <p className="sa-hint">{a('loading')}</p> : renderConnect(open)}
           </div>
-        )}
+        ) : null}
       </section>
     </div>
   );
+
+  // сценарии подключения — те же, что и раньше, в разметке макета
+  function renderConnect(id: ConnKey) {
+    const o = opts!;
+    const Row = ({ img, ph, title, sub, children }: { img?: string | null; ph?: Network; title: string; sub: string; children?: ReactNode }) => (
+      <div className="sa-acc">
+        {img ? <img src={img} alt="" /> : <Net k={ph} s={36} lt />}
+        <span className="nm">
+          <b>{title}</b>
+          <small>{sub}</small>
+        </span>
+        {children}
+      </div>
+    );
+    const AddBtn = ({ added, onClick, label }: { added: boolean; onClick: () => void; label?: string }) => (
+      <button type="button" className={sx('sa-pill sm', !added && 'dark')} disabled={!manager || added || !!busy} onClick={onClick}>
+        {added ? (
+          <>
+            <Ic n="check" s={13} w={2.2} />
+            {k('isAdded')}
+          </>
+        ) : (
+          label || k('add')
+        )}
+      </button>
+    );
+    const AuthBtn = ({ again, label, againLabel, onClick }: { again: boolean; label: string; againLabel: string; onClick: () => void }) => (
+      <button type="button" className={sx('sa-pill sm', !again && 'dark')} disabled={!manager} onClick={onClick}>
+        <Ic n="plug" s={14} />
+        {again ? againLabel : label}
+      </button>
+    );
+    if (id === 'meta')
+      return (
+        <>
+          <p className="sa-hint">{k('metaHint')}</p>
+          {!o.meta.connected ? (
+            <AuthBtn again={false} label={k('connectMeta')} againLabel="" onClick={() => void auth.meta()} />
+          ) : (
+            <>
+              {o.meta.pages.length ? (
+                o.meta.pages.map((p) => (
+                  <Row key={p.pageId} img={p.picture} ph="facebook" title={p.name} sub={p.instagram ? `Instagram @${p.instagram.username ?? p.instagram.id}` : k('noInstagram')}>
+                    {p.instagram ? (
+                      <AddBtn added={p.instagram.added} label={k('addInstagram')} onClick={() => void run('ig', () => contentApi.addChannel({ network: 'instagram', pageId: p.pageId, igUserId: p.instagram!.id }), k('added'))} />
+                    ) : null}
+                    <AddBtn added={p.facebookAdded} label={k('addFacebook')} onClick={() => void run('fb', () => contentApi.addChannel({ network: 'facebook', pageId: p.pageId }), k('added'))} />
+                  </Row>
+                ))
+              ) : (
+                <p className="sa-hint">{o.meta.error || k('noPages')}</p>
+              )}
+              <AuthBtn again label="" againLabel={k('reconnectMeta')} onClick={() => void auth.meta()} />
+            </>
+          )}
+        </>
+      );
+    if (id === 'telegram')
+      return (
+        <>
+          <p className="sa-hint">{k('telegramHint')}</p>
+          {o.telegram.bots.length ? (
+            <div className="sa-xrow">
+              <select className="sa-sel" value={tgBot} onChange={(e) => setTgBot(e.target.value)}>
+                {o.telegram.bots.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    @{b.username || b.id.slice(0, 8)}
+                  </option>
+                ))}
+              </select>
+              <input className="sa-in" value={tgChannel} placeholder="@my_channel" onChange={(e) => setTgChannel(e.target.value)} />
+              <button
+                type="button"
+                className="sa-pill sm dark"
+                disabled={!manager || !tgChannel.trim() || !!busy}
+                onClick={() => void run('tg', () => contentApi.addChannel({ network: 'telegram', botId: tgBot, channel: tgChannel.trim() }), k('added')).then(() => setTgChannel(''))}
+              >
+                {k('add')}
+              </button>
+            </div>
+          ) : (
+            <p className="sa-hint">
+              {k('noBots')} <a className="sa-lnk" href="/telegram">{k('openTelegram')}</a>
+            </p>
+          )}
+        </>
+      );
+    if (id === 'canva')
+      return (
+        <>
+          <p className="sa-hint">{k('canvaHint')}</p>
+          {canva?.planLocked ? (
+            <p className="sa-hint">{k('enterpriseOnly')}</p>
+          ) : !canva?.configured ? (
+            <p className="sa-hint">{k('canvaNotConfigured')}</p>
+          ) : canva.connected ? (
+            <>
+              <Row title={canva.name || 'Canva'} sub={k('canvaConnected')}>
+                <button
+                  type="button"
+                  className="sa-pill sm"
+                  disabled={!manager}
+                  onClick={async () => {
+                    try {
+                      await contentApi.canvaDisconnect();
+                      setCanva((c) => (c ? { ...c, connected: false, name: null } : c));
+                    } catch (e: any) {
+                      showAlert(e?.message || k('error'), { variant: 'error' });
+                    }
+                  }}
+                >
+                  {k('remove')}
+                </button>
+              </Row>
+              <AuthBtn again label="" againLabel={k('reconnectCanva')} onClick={() => void auth.canva()} />
+            </>
+          ) : (
+            <AuthBtn again={false} label={k('connectCanva')} againLabel="" onClick={() => void auth.canva()} />
+          )}
+        </>
+      );
+    if (id === 'linkedin')
+      return (
+        <>
+          <p className="sa-hint">{o.linkedin.orgEnabled ? k('linkedinHintOrg') : k('linkedinHint')}</p>
+          {!o.linkedin.configured ? (
+            <p className="sa-hint">{k('linkedinNotConfigured')}</p>
+          ) : (
+            <>
+              {o.linkedin.connections.flatMap((c) =>
+                c.targets.map((tg) => (
+                  <Row
+                    key={tg.urn}
+                    img={tg.kind === 'person' ? c.avatarUrl : null}
+                    ph="linkedin"
+                    title={tg.name}
+                    sub={`${tg.kind === 'person' ? k('linkedinPerson') : k('linkedinOrg')}${c.expiresAt ? ` · ${k('until', { date: new Date(c.expiresAt).toLocaleDateString(locale) })}` : ''}`}
+                  >
+                    <AddBtn added={tg.added} onClick={() => void run('li', () => contentApi.addChannel({ network: 'linkedin', connectionId: c.id, urn: tg.urn }), k('added'))} />
+                  </Row>
+                )),
+              )}
+              <AuthBtn again={!!o.linkedin.connections.length} label={k('connectLinkedin')} againLabel={k('reconnectLinkedin')} onClick={() => void auth.linkedin()} />
+            </>
+          )}
+        </>
+      );
+    if (id === 'vk')
+      return (
+        <>
+          <p className="sa-hint">{k('vkHint')}</p>
+          {!o.vk?.configured ? (
+            <p className="sa-hint">{k('vkNotConfigured')}</p>
+          ) : (
+            <>
+              {o.vk.connections.flatMap((c) =>
+                c.groups.map((g) => (
+                  <Row key={`${c.id}-${g.id}`} img={g.photo} ph="vk" title={g.name} sub={`${g.screenName ? `vk.com/${g.screenName}` : k('vkGroup')}${c.name ? ` · ${c.name}` : ''}`}>
+                    <AddBtn added={g.added} onClick={() => void run('vk', () => contentApi.addChannel({ network: 'vk', connectionId: c.id, groupId: g.id }), k('added'))} />
+                  </Row>
+                )),
+              )}
+              {o.vk.connections.length && !o.vk.connections.some((c) => c.groups.length) ? <p className="sa-hint">{k('vkNoGroups')}</p> : null}
+              <AuthBtn again={!!o.vk.connections.length} label={k('connectVk')} againLabel={k('reconnectVk')} onClick={() => void auth.vk()} />
+            </>
+          )}
+        </>
+      );
+    if (id === 'threads')
+      return (
+        <>
+          <p className="sa-hint">{k('threadsHint')}</p>
+          {o.threads?.planLocked ? (
+            <p className="sa-hint">{k('enterpriseOnly')}</p>
+          ) : !o.threads?.configured ? (
+            <p className="sa-hint">{k('threadsNotConfigured')}</p>
+          ) : (
+            <>
+              {o.threads.connections.map((c) => (
+                <Row key={c.id} img={c.avatarUrl} ph="threads" title={c.name || 'Threads'} sub={c.expiresAt ? k('until', { date: new Date(c.expiresAt).toLocaleDateString(locale) }) : k('threadsProfile')}>
+                  <AddBtn added={c.added} onClick={() => void run('th', () => contentApi.addChannel({ network: 'threads', connectionId: c.id }), k('added'))} />
+                </Row>
+              ))}
+              <AuthBtn again={!!o.threads.connections.length} label={k('connectThreads')} againLabel={k('reconnectThreads')} onClick={() => void auth.threads()} />
+            </>
+          )}
+        </>
+      );
+    // youtube / tiktok
+    const net = id as 'youtube' | 'tiktok';
+    const vo = o[net];
+    const cap = net === 'youtube' ? 'YouTube' : 'TikTok';
+    return (
+      <>
+        <p className="sa-hint">{k(`${net}Hint`)}</p>
+        {!vo?.configured ? (
+          <p className="sa-hint">{k(`${net}NotConfigured`)}</p>
+        ) : (
+          <>
+            {vo.connections.map((c) => (
+              <Row key={c.id} img={c.avatarUrl} ph={net} title={c.name || cap} sub={c.username || k(`${net}Account`)}>
+                <AddBtn added={c.added} onClick={() => void run(net, () => contentApi.addChannel({ network: net, connectionId: c.id }), k('added'))} />
+              </Row>
+            ))}
+            <AuthBtn again={!!vo.connections.length} label={k(`connect${cap}`)} againLabel={k(`reconnect${cap}`)} onClick={() => void auth[net]()} />
+          </>
+        )}
+      </>
+    );
+  }
 }
 
 function ChannelCard({
+  i,
   c,
+  st,
   depts,
   manager,
+  locale,
   onPatch,
   onRemove,
+  onReconnect,
 }: {
+  i: number;
   c: ContentChannel;
+  st: ChannelStats | undefined;
   depts: Array<{ id: string; name: string }>;
   manager: boolean;
-  onPatch: (body: Partial<Pick<ContentChannel, 'autonomy' | 'enabled' | 'rules' | 'departmentIds'>>) => void;
+  locale: string;
+  onPatch: (body: Partial<Pick<ContentChannel, 'autonomy' | 'enabled' | 'rules' | 'departmentIds'>>, okMsg?: string) => void;
   onRemove: () => void;
+  onReconnect: () => void;
 }) {
   const { t } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.channels.${key}`, o) as string;
+  const a = (key: string, o?: Record<string, unknown>) => t(`crm.smm2.aura.${key}`, o) as string;
   const [open, setOpen] = useState(false);
   const [limit, setLimit] = useState(String(c.rules.dailyLimit ?? ''));
   const [hashtags, setHashtags] = useState(c.rules.hashtags ?? '');
   const [signature, setSignature] = useState(c.rules.signature ?? '');
+  const broken = c.enabled && c.status !== 'ok';
+  const mi = Math.max(0, AUTONOMY_ORDER.indexOf(c.autonomy));
+  const kind = c.rules.kind === 'organization' ? a('ch.kind.org') : c.rules.kind === 'person' ? a('ch.kind.person') : a(`ch.kind.${c.network}`);
+  const rulesLine = [c.rules.signature ? a('ch.r.signature') : null, c.rules.hashtags ? a('ch.r.hashtags') : null, c.rules.dailyLimit ? a('ch.r.limit', { n: c.rules.dailyLimit }) : null].filter(Boolean).join(', ');
   return (
-    <div className={`sc-ch${c.enabled ? '' : ' off'}${c.status !== 'ok' ? ' broken' : ''}`}>
-      <div className="sc-ch-hd">
-        {c.avatarUrl ? <img src={c.avatarUrl} alt="" className="sc-ch-av" /> : <span className="sc-ch-av ph"><NetIcon network={c.network} size={16} /></span>}
-        <div className="sc-ch-tx">
-          <b>
-            <NetIcon network={c.network} size={12} /> {c.accountName}
-          </b>
+    <section className={sx('sa-panel sa-ch sa-spot', !c.enabled && 'off', broken && 'broken')} style={{ ['--i' as any]: i }}>
+      <div className="sa-ch-hd">
+        <Net k={c.network} s={48} st={broken ? 'err' : c.enabled ? 'ok' : 'off'} />
+        <div className="tx">
+          <b>{c.accountName}</b>
           <small>
-            {NET_NAME[c.network]}
-            {c.rules.kind === 'organization' ? ` · ${k('linkedinOrg')}` : c.rules.kind === 'person' ? ` · ${k('linkedinPerson')}` : ''}
+            {NET[c.network].n} · {kind}
           </small>
         </div>
-        {c.status !== 'ok' ? <Pill tone="err">{k('broken')}</Pill> : null}
-        <label className="sc-switch" title={c.enabled ? k('enabled') : k('disabled')}>
-          <input type="checkbox" className="lv-native" checked={c.enabled} disabled={!manager} onChange={(e) => onPatch({ enabled: e.target.checked })} />
-          <i />
-        </label>
+        <button
+          type="button"
+          className={sx('sa-sw', c.enabled && 'on')}
+          disabled={!manager}
+          onClick={() => onPatch({ enabled: !c.enabled }, c.enabled ? a('ch.paused', { name: c.accountName }) : a('ch.enabled', { name: c.accountName }))}
+          aria-label={c.enabled ? k('enabled') : k('disabled')}
+          aria-pressed={c.enabled}
+        />
       </div>
-      {c.lastError && c.status !== 'ok' ? <div className="sc-err">{c.lastError}</div> : null}
-      <div className="sc-modes" role="radiogroup" aria-label={k('mode')}>
+      <div className="sa-ch-st">
+        <div>
+          <span>{a('followersCap')}</span>
+          <b>{st?.followers != null ? <Count v={st.followers} locale={locale} /> : '—'}</b>
+        </div>
+        <div>
+          <span>{a('ch.reach30')}</span>
+          <b>{st?.measured30 ? kf(st.reach30, locale) : '—'}</b>
+        </div>
+        <div>
+          <span>ER</span>
+          <b>{st?.er30 != null ? `${st.er30.toLocaleString(locale)}%` : '—'}</b>
+        </div>
+      </div>
+      <div className="sa-modes" role="radiogroup" aria-label={k('mode')}>
+        <span className="ind" style={{ transform: `translateX(${mi * 100}%)` }} />
         {AUTONOMY_ORDER.map((m: Autonomy) => (
-          <button key={m} type="button" role="radio" aria-checked={c.autonomy === m} disabled={!manager} className={c.autonomy === m ? 'on' : ''} onClick={() => onPatch({ autonomy: m })}>
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={c.autonomy === m}
+            className={c.autonomy === m ? 'on' : ''}
+            disabled={!manager || !c.enabled}
+            onClick={() => onPatch({ autonomy: m }, a('ch.modeSet', { name: c.accountName, mode: t(`crm.smm2.autonomy.${m}`) }))}
+          >
             <b>{t(`crm.smm2.autonomy.${m}`)}</b>
             <small>{t(`crm.smm2.autonomyHint.${m}`)}</small>
           </button>
         ))}
       </div>
-      <button type="button" className="sc-more" onClick={() => setOpen((x) => !x)}>
-        {open ? k('less') : k('more')}
-      </button>
+      <div className="sa-ch-ft">
+        {broken ? (
+          <>
+            <span className="sa-st err" title={c.lastError || undefined}>
+              {c.lastError ? c.lastError.slice(0, 60) : k('broken')}
+            </span>
+            <button type="button" className="sa-pill sm dark" disabled={!manager} onClick={onReconnect}>
+              <Ic n="refresh" s={14} />
+              {a('ch.reconnect')}
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="sa-hint">{rulesLine || a('ch.noRules')}</span>
+            <button type="button" className="sa-lnk" onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+              {a('ch.rules')} <Ic n={open ? 'up' : 'arrow'} s={14} />
+            </button>
+          </>
+        )}
+      </div>
+      {broken ? (
+        <button type="button" className="sa-lnk" style={{ alignSelf: 'flex-start' }} onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+          {a('ch.rules')} <Ic n={open ? 'up' : 'arrow'} s={14} />
+        </button>
+      ) : null}
       {open ? (
-        <div className="sc-ch-more">
-          <label className="sc-f">
-            <span>{k('dailyLimit')}</span>
-            <input className="sc-in" type="number" min={0} max={50} value={limit} disabled={!manager} onChange={(e) => setLimit(e.target.value)} onBlur={() => onPatch({ rules: { dailyLimit: Number(limit) || 0 } })} />
-          </label>
-          <label className="sc-f">
-            <span>{k('hashtags')}</span>
-            <input className="sc-in" value={hashtags} disabled={!manager} placeholder="#brand #city" onChange={(e) => setHashtags(e.target.value)} onBlur={() => onPatch({ rules: { hashtags } })} />
-          </label>
-          <label className="sc-f">
-            <span>{k('signature')}</span>
-            <input className="sc-in" value={signature} disabled={!manager} onChange={(e) => setSignature(e.target.value)} onBlur={() => onPatch({ rules: { signature } })} />
-          </label>
+        <div className="sa-rules">
+          <div className="sa-fields">
+            <label>
+              <span>{k('dailyLimit')}</span>
+              <input className="sa-in" type="number" min={0} max={50} value={limit} disabled={!manager} onChange={(e) => setLimit(e.target.value)} onBlur={() => onPatch({ rules: { dailyLimit: Number(limit) || 0 } })} />
+            </label>
+            <label>
+              <span>{k('hashtags')}</span>
+              <input className="sa-in" value={hashtags} disabled={!manager} placeholder="#brand #city" onChange={(e) => setHashtags(e.target.value)} onBlur={() => onPatch({ rules: { hashtags } })} />
+            </label>
+            <label>
+              <span>{k('signature')}</span>
+              <input className="sa-in" value={signature} disabled={!manager} onChange={(e) => setSignature(e.target.value)} onBlur={() => onPatch({ rules: { signature } })} />
+            </label>
+          </div>
           {depts.length ? (
-            <div className="sc-f">
-              <span>{k('departments')}</span>
-              <div className="sc-chips">
+            <div>
+              <div className="sa-fl-l">{k('departments')}</div>
+              <div className="sa-chips">
                 {depts.map((d) => {
                   const on = c.departmentIds.includes(d.id);
                   return (
-                    <button key={d.id} type="button" className={`sc-chip${on ? ' on' : ''}`} disabled={!manager} onClick={() => onPatch({ departmentIds: on ? c.departmentIds.filter((x) => x !== d.id) : [...c.departmentIds, d.id] })}>
+                    <button key={d.id} type="button" className={on ? 'on' : ''} disabled={!manager} onClick={() => onPatch({ departmentIds: on ? c.departmentIds.filter((x) => x !== d.id) : [...c.departmentIds, d.id] })}>
                       {d.name}
                     </button>
                   );
                 })}
               </div>
-              <small className="sc-mut">{c.departmentIds.length ? k('departmentsSome') : k('departmentsAll')}</small>
+              <p className="sa-hint" style={{ margin: '8px 0 0' }}>
+                {c.departmentIds.length ? k('departmentsSome') : k('departmentsAll')}
+              </p>
             </div>
           ) : null}
           {manager ? (
-            <button type="button" className="btn-danger" onClick={onRemove}>
+            <button type="button" className="sa-pill sm danger" style={{ alignSelf: 'flex-start' }} onClick={onRemove}>
+              <Ic n="trash" s={14} />
               {k('remove')}
             </button>
           ) : null}
         </div>
       ) : null}
-    </div>
+    </section>
   );
 }

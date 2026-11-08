@@ -36,7 +36,7 @@ export class GoogleBusinessService {
 
   async authUrl(tenantId: string): Promise<string> {
     const { clientId, clientSecret } = await this.platformSettings.getGoogleOAuthConfig();
-    if (!clientId || !clientSecret) throw new BadRequestException('Google OAuth client is not configured on the platform (pl1 → settings)');
+    if (!clientId || !clientSecret) throw new BadRequestException('Подключение Google Business Profile в разработке');
     const payload = Buffer.from(JSON.stringify({ t: tenantId, exp: Math.floor(Date.now() / 1000) + STATE_TTL_SEC })).toString('base64url');
     const state = `${payload}.${this.sign(payload)}`;
     const p = new URLSearchParams({

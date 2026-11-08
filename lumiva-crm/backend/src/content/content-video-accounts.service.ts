@@ -65,8 +65,10 @@ export class ContentVideoAccountsService {
   }
 
   async authUrl(tenantId: string, userId: string | null, p: Provider) {
+    // TikTok убран владельцем 2026-11-08 (без аудита TikTok посты видны только автору) — код оставлен на будущее
+    if (p === 'tiktok' && process.env.CONTENT_TIKTOK_ENABLED !== '1') throw new BadRequestException('TikTok не поддерживается');
     const { clientId } = await this.app(p);
-    if (!clientId) throw new BadRequestException(p === 'youtube' ? 'Google OAuth не настроен в pl1' : 'Приложение TikTok не настроено в pl1 (OAuth-приложения → tiktok)');
+    if (!clientId) throw new BadRequestException(p === 'youtube' ? 'Подключение YouTube в разработке' : 'Подключение TikTok в разработке');
     const state = this.sign({ tenantId, userId, ts: Date.now(), n: p, r: randomBytes(6).toString('hex') });
     if (p === 'youtube') {
       const q = new URLSearchParams({

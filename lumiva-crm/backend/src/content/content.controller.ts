@@ -87,6 +87,18 @@ export class ContentController {
     return this.svc.listChannels(u.tenantId);
   }
 
+  /** Подписчики / охват / ER по каналам (карточки «Каналы», «Каналы» на обзоре). */
+  @Get('channels/stats')
+  channelStats(@CurrentUser() u: CurrentUserPayload) {
+    return this.svc.channelStats(u.tenantId);
+  }
+
+  /** Журнал событий контента за 14 дней. */
+  @Get('activity')
+  activity(@CurrentUser() u: CurrentUserPayload, @Query('limit') limit?: string) {
+    return this.svc.activity(u.tenantId, Number(limit) || 30);
+  }
+
   @Get('channels/options')
   options(@CurrentUser() u: CurrentUserPayload) {
     return this.svc.connectOptions(u.tenantId);

@@ -3,6 +3,8 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import axios from 'axios';
 import * as crypto from 'crypto';
+import { ModuleRef } from '@nestjs/core';
+import { ContentCanvaService } from '../content/content-canva.service';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 import { IntegrationConnection } from '../integrations/integration-connection.entity';
 import {
@@ -29,6 +31,7 @@ export class AiOfficeOAuthService {
   constructor(
     private readonly platformSettings: PlatformSettingsService,
     @InjectRepository(IntegrationConnection) private readonly conns: Repository<IntegrationConnection>,
+    private readonly moduleRef: ModuleRef,
   ) {}
 
   private redirectUri(p: OfficeOAuthProvider) {
@@ -46,6 +49,11 @@ export class AiOfficeOAuthService {
   }
 
   async start(p: OfficeOAuthProvider, tenantId: string, userId: string): Promise<string> {
+    if (p === 'canva') {
+      // Canva — одно подключение на всю CRM (SMM «Каналы» = ИИ-офис = интеграции), redirect зарегистрирован один
+      const { url } = await this.moduleRef.get(ContentCanvaService, { strict: false }).authUrl(tenantId, userId || null, 'office');
+      return url;
+    }
     const { clientId, clientSecret } = await this.platformSettings.getGenericIntegrationOAuthConfig(p);
     if (!clientId || !clientSecret || !process.env.PUBLIC_API_URL) {
       throw new BadRequestException({ code: 'OAUTH_NOT_CONFIGURED', message: `${p} sign-in is not configured on the platform yet` });
