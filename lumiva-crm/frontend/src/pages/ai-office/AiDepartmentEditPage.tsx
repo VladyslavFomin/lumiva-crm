@@ -494,7 +494,7 @@ export function AiDepartmentEditPage() {
                     <input className="ofp-in" value={a.title} maxLength={120} onChange={(e) => setAg(i, { title: e.target.value })} />
                     <button className={edx('ed-star', a.isLead && 'on')} title={t('aiOffice.edit.lead')} onClick={() => set('agents', form.agents.map((x, j) => ({ ...x, isLead: j === i })))}>★</button>
                     <button className={edx('ofp-btn', 'ed-eng-btn', a.engine.mode !== 'inherit' && 'own')} title={t('aiOffice.agentEngine.title')} onClick={() => setAg(i, { engOpen: !a.engOpen })}>
-                      {engineLabel(a.engine)}
+                      <span>{engineLabel(a.engine)}</span>
                     </button>
                     <button className="ofp-btn" onClick={() => setAg(i, { open: !a.open })}>{t('aiOffice.edit.prompt')}</button>
                     <button className="ed-x" title={t('aiOffice.edit.removeAgent')} disabled={form.agents.length <= 1} onClick={() => set('agents', form.agents.filter((_, j) => j !== i))}>✕</button>
