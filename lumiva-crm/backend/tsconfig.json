@@ -14,6 +14,8 @@
     "outDir": "./dist",
     "incremental": true,
     "skipLibCheck": true,
+    // TypeScript 6 включает strict по умолчанию (VS Code со встроенным TS 6 подсвечивал сущности TypeORM) — фиксируем текущее поведение явно
+    "strict": false,
     "strictNullChecks": true,
     "forceConsistentCasingInFileNames": true,
     "noImplicitAny": false,
