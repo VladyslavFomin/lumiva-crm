@@ -2051,6 +2051,14 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
       const ch = String(p.channel ?? '');
       action.payload = { ...p, result: { ok: true, messageId: msgId, url: ch.startsWith('@') && msgId ? `https://t.me/${ch.slice(1)}/${msgId}` : null } };
       await this.addEvent({ tenantId, departmentId: agent.departmentId, taskId: current?.id ?? null, agentId: agent.id, kind: 'tool', tool: 'publish_telegram_post', text: ot(lang, 'tg_posted', { channel: chk.title }) });
+      // опубликованное — в Google Календарь отдела (если коннектор включён)
+      void this.connectors.pushPublishedToCalendar(tenantId, {
+        title: action.title || String(p.text ?? '').split('\n')[0].slice(0, 120),
+        text: String(p.text ?? ''),
+        url: (action.payload as any)?.result?.url ?? null,
+        channel: `Telegram · ${chk.title}`,
+        departmentId: agent.departmentId,
+      });
       return;
     }
 

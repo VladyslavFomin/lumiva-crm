@@ -15,11 +15,6 @@ const CONNECT_PATH: Record<string, string> = {
   google_ads: '/integrations-hub?tab=marketing',
   slack: '/integrations-hub',
   jira: '/integrations-hub',
-  hubspot: '/integrations-hub',
-  amocrm: '/integrations-hub',
-  bitrix: '/integrations-hub',
-  mailchimp: '/integrations-hub',
-  google_sheets: '/integrations-hub',
   google_calendar: '/integrations-hub',
 };
 const OAUTH = new Set(['notion', 'github', 'canva']);

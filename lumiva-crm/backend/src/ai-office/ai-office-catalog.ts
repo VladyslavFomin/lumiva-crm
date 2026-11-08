@@ -268,7 +268,9 @@ const COMMON_RULES: OfficeRule[] = ['write_brain_notes', 'respect_daily_budget',
 const CLIENT_RULES: OfficeRule[] = ['no_client_send_without_approval', 'approve_sensitive', 'quiet_hours_clients'];
 const EXTERNAL_RULES: OfficeRule[] = ['no_pii_outside_crm', 'no_secrets_outside'];
 const COMMON_KPIS: OfficeKpi[] = ['tasks_done_today', 'tasks_waiting', 'tasks_overdue', 'brain_files', 'spend_month'];
-const BASE_CONNECTORS = ['crm', 'slack', 'notion', 'google_sheets', 'google_calendar'];
+// Только коннекторы, которые реально что-то делают в отделе. Google Таблицы, HubSpot, amoCRM,
+// Bitrix24, Mailchimp убраны: у отдела нет через них ни действий, ни чтения (Lumiva сама — CRM).
+const BASE_CONNECTORS = ['crm', 'slack', 'notion'];
 
 const profile = (
   categories: OfficeProfile['categories'],
@@ -284,15 +286,15 @@ const profile = (
 export const OFFICE_PROFILES: Record<string, OfficeProfile> = {
   marketing: profile(
     { crm: 'read', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'auto', content: 'auto' },
-    { client: true, rules: ['ads_no_budget_increase', 'marketing_real_numbers'], kpis: ['leads_new_7d', 'sales_won_30d', 'posts_published_7d'], connectors: ['meta_ads', 'google_ads', 'email', 'mailchimp', 'canva', 'telegram', 'hubspot'] },
+    { client: true, rules: ['ads_no_budget_increase', 'marketing_real_numbers'], kpis: ['leads_new_7d', 'sales_won_30d', 'posts_published_7d'], connectors: ['meta_ads', 'google_ads', 'email', 'canva', 'telegram', 'google_calendar'] },
   ),
   sales: profile(
     { crm: 'auto', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'read', stock: 'read' },
-    { client: true, rules: ['sales_hot_lead_to_human'], kpis: ['leads_new_7d', 'leads_open', 'meetings_upcoming', 'sales_won_30d'], connectors: ['email', 'telegram', 'whatsapp', 'hubspot', 'amocrm', 'bitrix'] },
+    { client: true, rules: ['sales_hot_lead_to_human'], kpis: ['leads_new_7d', 'leads_open', 'meetings_upcoming', 'sales_won_30d'], connectors: ['email', 'telegram', 'whatsapp'] },
   ),
   content: profile(
     { tasks: 'auto', ads: 'read', content: 'auto', stock: 'read' },
-    { rules: ['content_follow_brain', 'content_prices_need_approval'], kpis: ['posts_scheduled_7d', 'posts_published_7d'], connectors: ['canva', 'telegram'] },
+    { rules: ['content_follow_brain', 'content_prices_need_approval'], kpis: ['posts_scheduled_7d', 'posts_published_7d'], connectors: ['canva', 'telegram', 'google_calendar'] },
   ),
   ops: profile(
     { crm: 'read', finance: 'read', tasks: 'auto', msg: 'read', ads: 'auto', content: 'auto', stock: 'read', code: 'read' },
@@ -325,7 +327,8 @@ const CUSTOM_PROFILE: OfficeProfile = {
   categories: { crm: 'auto', finance: 'auto', tasks: 'auto', msg: 'auto', ads: 'auto', content: 'auto', stock: 'auto', code: 'auto' },
   rules: [...COMMON_RULES, ...CLIENT_RULES, ...EXTERNAL_RULES],
   kpis: [...OFFICE_KPIS],
-  connectors: [],
+  // все коннекторы, у которых в отделе есть реальные действия или чтение
+  connectors: ['crm', 'email', 'telegram', 'whatsapp', 'meta_ads', 'google_ads', 'slack', 'jira', 'notion', 'canva', 'github', 'google_calendar'],
   clientMessaging: true,
 };
 

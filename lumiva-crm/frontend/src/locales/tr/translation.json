@@ -33086,6 +33086,11 @@
       "modelHint": "Daha güçlü model daha iyi sonuç verir ama daha pahalı ve yavaştır. Ücret anahtarınız üzerinden sağlayıcıya.",
       "keyMissing": "Anahtar silindi",
       "keyAdded": "Anahtar bağlandı — bir çalışan için seçin"
+    },
+    "connHint": {
+      "always": "her zaman bağlı",
+      "crm": "Lead, anlaşma ve görev erişimi «İzinler»den ayarlanır",
+      "google_calendar": "Yayınlanan gönderiler takvime eklenir"
     }
   },
   "pdfViewer": {

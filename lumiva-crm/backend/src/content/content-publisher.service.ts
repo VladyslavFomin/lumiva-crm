@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
@@ -20,7 +21,25 @@ export class ContentPublisherService {
   constructor(
     @InjectDataSource() private readonly db: DataSource,
     private readonly content: ContentService,
+    private readonly moduleRef: ModuleRef,
   ) {}
+
+  /** Опубликованный пост — в Google Календарь ИИ-отдела с включённым коннектором (лениво: модули ссылаются друг на друга). */
+  private async toCalendar(post: any, channel: any, url: string | null) {
+    try {
+      const { AiOfficeConnectorsService } = await import('../ai-office/ai-office-connectors.service.js');
+      const svc = this.moduleRef.get(AiOfficeConnectorsService, { strict: false });
+      const net = String(channel.network || '');
+      await svc.pushPublishedToCalendar(post.tenant_id, {
+        title: post.title || String(post.text || '').split('\n')[0].slice(0, 120),
+        text: post.text,
+        url,
+        channel: `${net.charAt(0).toUpperCase()}${net.slice(1)}${channel.account_name ? ` · ${channel.account_name}` : ''}`,
+      });
+    } catch (e) {
+      this.log.warn(`calendar hook: ${(e as Error).message}`);
+    }
+  }
 
   private async q(sql: string, params: unknown[] = []): Promise<any[]> {
     return pgRows(await this.db.query(sql, params));
@@ -100,6 +119,7 @@ export class ContentPublisherService {
         [v.id, r.externalId || null, r.url],
       );
       if (channel.status !== 'ok') await this.q(`UPDATE content_channels SET status = 'ok', last_error = NULL WHERE id = $1`, [channel.id]);
+      void this.toCalendar(post, channel, r.url || null);
     } catch (e) {
       const err = String((e as Error).message || e).slice(0, 1000);
       const attempts = Number(v.attempts || 0) + 1;

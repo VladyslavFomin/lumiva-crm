@@ -563,13 +563,17 @@ export function AiDepartmentEditPage() {
             </div>
             <div className="ed-conns">
               {profileConns.map((c) => {
-                const on = form.connectors.includes(c.key);
+                // CRM — данные самой Lumiva: доступ к ним задают «Права», выключать тут нечего
+                const always = c.key === 'crm';
+                const on = always || form.connectors.includes(c.key);
+                const hint = c.key === 'crm' || c.key === 'google_calendar' ? t(`aiOffice.connHint.${c.key}`) : '';
                 return (
-                  <button key={c.key} className={edx('ed-c', on && 'on')} onClick={() => set('connectors', on ? form.connectors.filter((x) => x !== c.key) : [...form.connectors, c.key])}>
+                  <button key={c.key} className={edx('ed-c', on && 'on', always && 'always')} disabled={always} onClick={() => set('connectors', on ? form.connectors.filter((x) => x !== c.key) : [...form.connectors, c.key])}>
                     <OfficeLogo c={c} size={28} off={!on} />
                     <b>
                       {c.name}
-                      <small>{t(`aiOffice.connStatus.${c.status}`)}</small>
+                      <small>{always ? t('aiOffice.connHint.always') : t(`aiOffice.connStatus.${c.status}`)}</small>
+                      {hint ? <small>{hint}</small> : null}
                     </b>
                     <span className={edx('ofp-sw', on && 'on')} />
                   </button>

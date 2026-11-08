@@ -27,11 +27,6 @@ export const OFFICE_CONNECTORS: Array<{ key: string; name: string; color: string
   { key: 'notion', name: 'Notion', color: '#3a3a3a', logo: 'notion', letter: 'N', catalogId: 'notion', tokenGrant: true },
   { key: 'canva', name: 'Canva', color: '#18b5c9', logo: 'canva', letter: 'C', catalogId: 'canva' },
   { key: 'github', name: 'GitHub', color: '#24292f', logo: 'github', letter: '⌥', catalogId: 'github', tokenGrant: true },
-  { key: 'hubspot', name: 'HubSpot', color: '#ff7a59', logo: null, letter: 'H', catalogId: 'hubspot' },
-  { key: 'amocrm', name: 'amoCRM', color: '#339dc7', logo: null, letter: 'a', catalogId: 'amocrm' },
-  { key: 'bitrix', name: 'Bitrix24', color: '#2fc6f6', logo: null, letter: 'B', catalogId: 'bitrix' },
-  { key: 'mailchimp', name: 'Mailchimp', color: '#c9a400', logo: null, letter: 'M', catalogId: 'mailchimp' },
-  { key: 'google_sheets', name: 'Google Sheets', color: '#1f9d55', logo: null, letter: 'S', catalogId: 'google_sheets' },
   { key: 'google_calendar', name: 'Google Calendar', color: '#3b78e7', logo: null, letter: '31', catalogId: 'google_calendar' },
 ];
 
@@ -189,7 +184,7 @@ export class AiOfficeConnectorsService {
         const rows = await this.thirdParty(tenantId, def.catalogId);
         return rows.map((r) => {
           const exp = r.cfg.expiresAt ? new Date(r.cfg.expiresAt) : null;
-          const hasToken = !!(r.cfg.apiToken || r.cfg.accessToken || r.cfg.webhookUrl);
+          const hasToken = !!(r.cfg.apiToken || r.cfg.accessToken || r.cfg.webhookUrl || r.cfg.oauthRefreshToken);
           return {
             connectionId: r.entity.id,
             label: r.cfg.label || r.entity.name || def.name,
@@ -338,6 +333,52 @@ export class AiOfficeConnectorsService {
       return 'passwords, API keys and tokens must not leave the CRM — remove them from the content';
     }
     return null;
+  }
+
+  /**
+   * Google Календарь отдела: всё, что опубликовано (посты SMM-движка, посты отдела в Telegram-канал),
+   * ложится событием в календарь. Только у отделов, где коннектор включён, и только в подключение,
+   * открытое отделу («Мозг → Доступы»). Ошибка календаря никогда не ломает саму публикацию.
+   * departmentId не задан — пост SMM-движка: берётся первый активный отдел с календарём (контент — первым).
+   */
+  async pushPublishedToCalendar(
+    tenantId: string,
+    item: { title: string; text?: string | null; url?: string | null; channel: string; at?: Date; departmentId?: string | null },
+  ): Promise<boolean> {
+    try {
+      const all = await this.depts.find({ where: { tenantId, status: 'active' } });
+      const withCal = all
+        .filter((d) => profileConnectors(d.templateKey, d.connectors).includes('google_calendar'))
+        .filter((d) => !item.departmentId || d.id === item.departmentId)
+        .sort((a, b) => Number(b.templateKey === 'content') - Number(a.templateKey === 'content'));
+      const dept = withCal[0];
+      if (!dept) return false;
+      const rows = (await this.thirdParty(tenantId, 'google_calendar')).filter((r) => r.entity.isEnabled);
+      const scopes = await this.access.find({ where: { tenantId, connector: 'google_calendar' } });
+      const conn = rows.find((r) => {
+        const sc = scopes.find((x) => x.connectionId === r.entity.id);
+        return !sc || !sc.departmentIds.length || sc.departmentIds.includes(dept.id);
+      });
+      if (!conn) return false;
+      const { IntegrationsService } = await import('../integrations/integrations.service.js');
+      const integrations = this.moduleRef.get(IntegrationsService, { strict: false });
+      const creds = await integrations.getGoogleCalendarCredentialsForConnection(tenantId, conn.entity.id);
+      if (!creds) return false;
+      const start = item.at ?? new Date();
+      const end = new Date(start.getTime() + 15 * 60_000);
+      const lines = [item.text ? String(item.text).slice(0, 1500) : '', item.url ? `\n${item.url}` : ''].filter(Boolean);
+      await integrations.createGoogleCalendarEventRaw(creds.accessToken, creds.calendarId, {
+        summary: `✓ ${item.channel}: ${String(item.title || '').slice(0, 180) || '—'}`,
+        description: lines.join('\n'),
+        startIso: start.toISOString(),
+        endIso: end.toISOString(),
+        timeZone: dept.timezone || 'UTC',
+      });
+      return true;
+    } catch (e) {
+      this.log.warn(`calendar push failed (${tenantId}): ${(e as Error).message}`);
+      return false;
+    }
   }
 
   /** Canva — общее подключение из SMM (ContentCanvaService), лениво: модули офиса и контента ссылаются друг на друга. */

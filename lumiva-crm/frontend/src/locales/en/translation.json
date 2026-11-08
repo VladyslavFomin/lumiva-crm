@@ -33122,6 +33122,11 @@
       "modelHint": "A stronger model gives better results but costs more and is slower. Billed to your key by the provider.",
       "keyMissing": "Key removed",
       "keyAdded": "Key connected — pick it for an employee"
+    },
+    "connHint": {
+      "always": "always connected",
+      "crm": "Access to leads, deals and tasks is set in Permissions",
+      "google_calendar": "Published posts are added to the calendar"
     }
   },
   "pdfViewer": {
