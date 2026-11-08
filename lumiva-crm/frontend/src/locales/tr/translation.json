@@ -30428,7 +30428,10 @@
           "ai": "YZ görselleri",
           "stock": "Stok (Pexels)",
           "none": "Görselsiz"
-        }
+        },
+        "canvaGenerate": "Canva'da",
+        "canvaGenerating": "Canva çiziyor…",
+        "canvaGenHint": "Bu açıklamadan Canva'da görsel oluştur (Canva hesabınızın YZ kredileri)"
       },
       "canva": {
         "designsTitle": "Canva tasarımları",

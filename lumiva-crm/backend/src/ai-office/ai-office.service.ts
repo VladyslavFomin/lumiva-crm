@@ -2038,6 +2038,7 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
           imagePrompt: x?.imagePrompt ? String(x.imagePrompt) : undefined,
           canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
           canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
+          canvaImagePrompt: x?.canvaImagePrompt ? String(x.canvaImagePrompt).slice(0, 3000) : undefined,
           // Gamma — только если отделу открыт её коннектор
           gamma:
             x?.gamma && typeof x.gamma === 'object' && dept && profileConnectors(dept.templateKey, dept.connectors).includes('gamma')

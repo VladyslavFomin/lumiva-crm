@@ -30456,7 +30456,10 @@
           "ai": "AI images",
           "stock": "Stock (Pexels)",
           "none": "No images"
-        }
+        },
+        "canvaGenerate": "In Canva",
+        "canvaGenerating": "Canva is drawing…",
+        "canvaGenHint": "Generate an image from this description in Canva (your Canva account's AI credits)"
       },
       "canva": {
         "designsTitle": "Canva designs",

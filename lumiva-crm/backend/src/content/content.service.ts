@@ -35,6 +35,9 @@ export interface ContentCanvaHooks {
   /** Готовый дизайн из библиотеки Canva компании → картинки поста (работает на любом тарифе Canva). */
   importDesignForAi(tenantId: string, postId: string, designId: string): Promise<unknown>;
   designsLine(tenantId: string): Promise<string>;
+  /** Картинка по описанию в Canva (preview-API, только при capability image_generation). */
+  generateImageForAi(tenantId: string, postId: string, prompt: string): Promise<unknown>;
+  imageGenLine(tenantId: string): Promise<string>;
 }
 
 /** Gamma (content-gamma.service.ts): дизайн карусели из текста поста. */
@@ -45,8 +48,9 @@ export interface ContentGammaHooks {
 }
 
 /** Поля поста от ИИ, которые просят дизайн: шаблон Canva, готовый дизайн Canva или Gamma. */
-function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; gamma?: { dimensions?: string; cards?: number; images?: string } } {
+function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; canvaImagePrompt?: string; gamma?: { dimensions?: string; cards?: number; images?: string } } {
   return {
+    canvaImagePrompt: x?.canvaImagePrompt ? String(x.canvaImagePrompt).slice(0, 3000) : undefined,
     canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
     canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
     gamma:
@@ -94,6 +98,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     const parts = await Promise.all([
       this.canva ? this.canva.templatesLine(tenantId).catch(() => '') : '',
       this.canva ? this.canva.designsLine(tenantId).catch(() => '') : '',
+      this.canva ? this.canva.imageGenLine(tenantId).catch(() => '') : '',
       this.gamma && opts.gamma !== false ? this.gamma.promptLine(tenantId).catch(() => '') : '',
     ]);
     return parts.filter(Boolean).join('\n');
@@ -1473,7 +1478,8 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       const useCanva = !!(input.withImages && this.canva && p.canvaTemplate?.id);
       const useCanvaDesign = !!(input.withImages && this.canva && p.canvaDesignId && !useCanva);
       const useGamma = !!(input.withImages && this.gamma && p.gamma && !useCanva && !useCanvaDesign && (await this.gamma.connected(tenantId)));
-      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma) {
+      const useCanvaImage = !!(input.withImages && this.canva && p.canvaImagePrompt && !useCanva && !useCanvaDesign && !useGamma);
+      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma && !useCanvaImage) {
         try {
           media.push(await this.aiImage(tenantId, null, p.imagePrompt));
         } catch (e) {
@@ -1494,6 +1500,22 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       }
       if (useGamma) {
         await this.gamma!.generateForAi(tenantId, row.id, p.gamma!);
+      }
+      if (useCanvaImage) {
+        // генерация в Canva — до пары минут на картинку: в фоне, чтобы не держать создание плана
+        const postId = row.id;
+        void (async () => {
+          try {
+            await this.canva!.generateImageForAi(tenantId, postId, p.canvaImagePrompt!);
+          } catch (e) {
+            this.log.warn(`canva image failed: ${(e as Error).message}`);
+            // запасной путь — обычная картинка ИИ, если она тоже описана
+            if (p.imagePrompt) {
+              const img = await this.aiImage(tenantId, null, p.imagePrompt).catch(() => null);
+              if (img) await this.q(`UPDATE content_posts SET media = $2::jsonb WHERE id = $1`, [postId, JSON.stringify([img])]).catch(() => undefined);
+            }
+          }
+        })();
       }
       if (useCanva) {
         try {

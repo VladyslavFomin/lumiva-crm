@@ -68,6 +68,11 @@ export class ContentController {
     return this.canva.openInCanva(u.tenantId, actorOf(u), id, body || {});
   }
 
+  @Post('posts/:id/canva/generate-image')
+  canvaGenerateImage(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
+    return this.canva.generateImage(u.tenantId, actorOf(u), id, body || {});
+  }
+
   @Post('posts/:id/canva/autofill')
   canvaAutofill(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
     return this.canva.autofill(u.tenantId, actorOf(u), id, body || {});

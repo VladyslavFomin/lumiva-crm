@@ -99,7 +99,7 @@ export type GammaJob = {
   createdAt: string;
   updatedAt: string;
 };
-export type CanvaStatus = { configured: boolean; connected: boolean; planLocked?: boolean; name: string | null; connectionId: string | null };
+export type CanvaStatus = { configured: boolean; connected: boolean; planLocked?: boolean; name: string | null; connectionId: string | null; /** генерация картинок Canva (preview-API, только если Canva разрешила этому аккаунту) */ imageGeneration?: boolean };
 export type CanvaDesign = { id: string; title: string | null; thumbnail: string | null; pages: number | null; updatedAt: string | null };
 export type CanvaTemplate = { id: string; title: string | null; thumbnail: string | null };
 export type CanvaPreset = 'square' | 'portrait' | 'story' | 'landscape';
@@ -240,6 +240,7 @@ export const contentApi = {
   canvaTemplateFields: (id: string) => api.get<Array<{ name: string; type: string }>>(`${B}/canva/templates/${encodeURIComponent(id)}/fields`),
   canvaImport: (postId: string, designId: string) => api.post<ContentPost>(`${B}/posts/${postId}/canva/import`, { designId }),
   canvaOpen: (postId: string, preset: CanvaPreset) => api.post<{ designId: string; editUrl: string }>(`${B}/posts/${postId}/canva/open`, { preset }),
+  canvaGenerateImage: (postId: string, prompt: string, aspect: string) => api.post<ContentPost>(`${B}/posts/${postId}/canva/generate-image`, { prompt, aspect }),
   canvaAutofill: (postId: string, templateId: string, fields: Record<string, string>) => api.post<ContentPost>(`${B}/posts/${postId}/canva/autofill`, { templateId, fields }),
   plans: () => api.get<ContentPlan[]>(`${B}/plans`),
   createPlan: (body: { title: string; periodFrom?: string; periodTo?: string }) => api.post<ContentPlan>(`${B}/plans`, body),

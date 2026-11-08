@@ -32011,7 +32011,10 @@
           "ai": "ИИ-картинки",
           "stock": "Стоки (Pexels)",
           "none": "Без картинок"
-        }
+        },
+        "canvaGenerate": "В Canva",
+        "canvaGenerating": "Canva рисует…",
+        "canvaGenHint": "Сгенерировать картинку по этому описанию в Canva (ИИ-кредиты вашего аккаунта Canva)"
       },
       "canva": {
         "designsTitle": "Дизайны Canva",

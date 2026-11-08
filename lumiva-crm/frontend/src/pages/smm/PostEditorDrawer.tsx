@@ -281,6 +281,23 @@ export function PostEditorDrawer({
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postIdForGamma, gammaJob?.status]);
+  // картинка по описанию в Canva (ИИ-кредиты Canva клиента); новый пост сначала сохраняется
+  const CANVA_ASPECT: Record<CanvaPreset, string> = { square: 'square', portrait: 'portrait_4_5', story: 'portrait', landscape: 'landscape' };
+  const genCanvaImage = async () => {
+    setBusy('canvaGen');
+    try {
+      const saved = post ? await contentApi.update(post.id, body()) : await contentApi.create(body());
+      const r = await contentApi.canvaGenerateImage(saved.id, imgPrompt.trim(), CANVA_ASPECT[canvaPreset] || 'portrait_4_5');
+      fill(r);
+      onSaved(r);
+      toast(k('canvaImported'));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
   // новый пост сначала сохраняется (черновиком), дальше — как у сохранённого
   const runGamma = async () => {
     setBusy('gamma');
@@ -638,6 +655,11 @@ export function PostEditorDrawer({
                   <Ic n="spark" s={14} />
                   {busy === 'image' ? k('generating') : k('generateImage')}
                 </button>
+                {canva?.connected && canva.imageGeneration ? (
+                  <button type="button" className="sa-pill sm" disabled={!!busy || !imgPrompt.trim() || media.length >= 10} title={k('canvaGenHint')} onClick={() => void genCanvaImage()}>
+                    {busy === 'canvaGen' ? k('canvaGenerating') : k('canvaGenerate')}
+                  </button>
+                ) : null}
               </div>
             ) : null}
             {!locked && canva?.connected ? (

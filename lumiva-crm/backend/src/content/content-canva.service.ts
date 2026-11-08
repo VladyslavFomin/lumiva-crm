@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleIni
 import { InjectDataSource } from '@nestjs/typeorm';
 import { DataSource } from 'typeorm';
 import axios from 'axios';
-import { createHash, randomBytes } from 'crypto';
+import { createHash, randomBytes, randomUUID } from 'crypto';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 import { ContentService, pgRows, type ContentActor } from './content.service';
 import type { MediaItem } from './content-adapters';
@@ -20,6 +20,8 @@ const SCOPES = [
   'brandtemplate:meta:read',
   'brandtemplate:content:read',
 ];
+/** aspect_ratio генерации картинок Canva (preview API). */
+export const CANVA_ASPECTS = ['portrait_4_5', 'square', 'portrait', 'landscape', 'landscape_3_2', 'portrait_2_3', 'landscape_4_3', 'portrait_3_4'];
 const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Размеры «Открыть в Canva» — под форматы сетей. */
@@ -75,7 +77,61 @@ export class ContentCanvaService implements OnModuleInit {
     const app = await this.app();
     const c = await this.connectionFor(tenantId, userId).catch(() => null);
     const planLocked = !(await this.content.enterpriseOnlyAllowed(tenantId));
-    return { configured: !!(app.clientId && app.clientSecret), connected: !!c && !planLocked, planLocked, name: c?.name ?? null, connectionId: c?.id ?? null };
+    const imageGeneration = c && !planLocked ? (await this.capabilities(c).catch(() => [] as string[])).includes('image_generation') : false;
+    return { configured: !!(app.clientId && app.clientSecret), connected: !!c && !planLocked, planLocked, name: c?.name ?? null, connectionId: c?.id ?? null, imageGeneration };
+  }
+
+  /**
+   * Возможности аккаунта Canva (GET /users/me/capabilities). Генерация картинок — preview-API Canva:
+   * доступна, только если Canva отдаёт 'image_generation' этому пользователю. Кэш 10 мин (лимит Canva 10/мин).
+   */
+  private capCache = new Map<string, { at: number; caps: string[] }>();
+  private async capabilities(c: Conn): Promise<string[]> {
+    const hit = this.capCache.get(c.id);
+    if (hit && Date.now() - hit.at < 10 * 60_000) return hit.caps;
+    const r = await this.api<{ capabilities?: string[] }>(c, 'GET', '/users/me/capabilities');
+    const caps = Array.isArray(r.capabilities) ? r.capabilities.map(String) : [];
+    this.capCache.set(c.id, { at: Date.now(), caps });
+    return caps;
+  }
+
+  /** Картинка по описанию в Canva (ИИ-кредиты аккаунта Canva клиента) → в пост. */
+  async generateImage(tenantId: string, actor: ContentActor, postId: string, body: { prompt?: string; aspect?: string }) {
+    const prompt = String(body.prompt || '').trim();
+    if (!prompt) throw new BadRequestException('Опишите картинку');
+    await this.content.getPost(tenantId, postId);
+    const c = await this.connectionFor(tenantId, actor.userId);
+    const item = await this.generateImageItem(tenantId, c, prompt, body.aspect);
+    return this.appendToPost(tenantId, actor, postId, [item]);
+  }
+
+  private async generateImageItem(tenantId: string, c: Conn, prompt: string, aspect?: string): Promise<MediaItem> {
+    if (!(await this.capabilities(c).catch(() => [] as string[])).includes('image_generation')) {
+      throw new BadRequestException('Генерация картинок в Canva недоступна этому аккаунту (функция Canva в предварительном доступе)');
+    }
+    const aspect_ratio = CANVA_ASPECTS.includes(String(aspect)) ? String(aspect) : 'portrait_4_5';
+    const created = await this.api<any>(c, 'POST', '/image-generations', { prompt: prompt.slice(0, 10_000), idempotency_key: randomUUID(), aspect_ratio });
+    const id = created.job?.id;
+    if (!id) throw new BadRequestException('Canva: задание генерации не создано');
+    const job = await this.waitJob<any>(c, `/image-generations/${encodeURIComponent(id)}`, 150_000);
+    const url = job.result?.image?.url;
+    if (!url) throw new BadRequestException('Canva не вернула картинку');
+    const f = await axios.get(url, { responseType: 'arraybuffer', timeout: 60_000 });
+    const type = String(f.headers['content-type'] || '');
+    const saved = await this.content.saveImage(tenantId, Buffer.from(f.data), type.includes('jpeg') || type.includes('jpg') ? '.jpg' : type.includes('webp') ? '.webp' : '.png');
+    return { url: saved.url, kind: 'image', approved: null, note: 'Canva AI' };
+  }
+
+  /** ИИ-пост с canvaImagePrompt: картинка генерируется в Canva от имени системы. */
+  async generateImageForAi(tenantId: string, postId: string, prompt: string) {
+    return this.generateImage(tenantId, { userId: null, name: 'AI', role: 'owner' }, postId, { prompt });
+  }
+
+  /** Строка для промптов ИИ: доступна ли генерация картинок в Canva. */
+  async imageGenLine(tenantId: string): Promise<string> {
+    const c = await this.connectionFor(tenantId, null).catch(() => null);
+    if (!c || !(await this.capabilities(c).catch(() => [] as string[])).includes('image_generation')) return '';
+    return 'Canva AI image generation is available: set canvaImagePrompt: "<English description of the image, no text on it>" on a post to have the image generated in Canva (instead of imagePrompt).';
   }
 
   /**
@@ -241,6 +297,7 @@ export class ContentCanvaService implements OnModuleInit {
       maxBodyLength: 60 * 1024 * 1024,
     });
     if (r.status === 401) throw new BadRequestException('Canva: доступ отозван — переподключите Canva');
+    if (r.status === 402) throw new BadRequestException('Canva: закончились ИИ-кредиты аккаунта Canva');
     if (r.status === 403) throw new BadRequestException(`Canva: нет доступа (${r.data?.message || 'scope'}) — возможно, нужен тариф Canva с этой функцией`);
     if (r.status === 429) throw new BadRequestException('Canva: слишком много запросов — попробуйте через минуту');
     if (r.status >= 400) throw new BadRequestException(`Canva: ${r.data?.message || r.data?.error || `HTTP ${r.status}`}`);
