@@ -35,7 +35,8 @@ d('ContentGammaService (stand)', () => {
   let postMedia: any[] = [];
 
   beforeAll(async () => {
-    const zip = await zipOf({ 'card-2.png': Buffer.from('PNG2'), 'card-10.png': Buffer.from('PNG10'), 'card-1.png': Buffer.from('PNG1'), 'readme.txt': Buffer.from('x') });
+    const png = (t: string) => Buffer.concat([Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), Buffer.from(t)]);
+    const zip = await zipOf({ 'card-2.png': png('PNG2'), 'card-10.png': png('PNG10'), 'card-1.png': png('PNG1'), 'readme.txt': Buffer.from('x') });
     server = http.createServer((req, res) => {
       let body = '';
       req.on('data', (c) => (body += c));
@@ -99,7 +100,7 @@ d('ContentGammaService (stand)', () => {
     expect(await svc.poll()).toBe(0); // pending
     const n2 = await svc.poll();
     if (n2 !== 1) throw new Error('job: ' + JSON.stringify(await svc.jobFor(T, P)) + ' calls: ' + JSON.stringify(seen.map((x) => x.u)));
-    expect(saved.map((b) => b.toString())).toEqual(['PNG1', 'PNG2', 'PNG10']);
+    expect(saved.map((b) => b.subarray(8).toString())).toEqual(['PNG1', 'PNG2', 'PNG10']);
     expect(postMedia.map((m: any) => m.url)).toHaveLength(3);
     const done = await svc.jobFor(T, P);
     expect(done).toMatchObject({ status: 'done', images: 3, credits: 12, gammaUrl: 'https://gamma.app/docs/x' });

@@ -17,6 +17,23 @@ const SYSTEM_ACTOR: ContentActor = { userId: null, name: 'Gamma', role: 'owner' 
 /** Генерация дольше — считаем зависшей (Gamma: обычно 1–3 мин, агентные — до 20). */
 const JOB_TIMEOUT_MIN = 45;
 
+/**
+ * Экспорт PNG у Gamma: несколько карточек — zip (по PNG на карточку), одна карточка — сам PNG
+ * (по документации всегда zip, но на деле одиночная картинка приходит файлом). Поддерживаем оба.
+ */
+export function exportImages(buf: Buffer): Array<{ name: string; data: Buffer; ext: '.png' | '.jpg' }> {
+  const kind = (b: Buffer): '.png' | '.jpg' | null =>
+    b.length > 8 && b.readUInt32BE(0) === 0x89504e47 ? '.png' : b.length > 3 && b[0] === 0xff && b[1] === 0xd8 ? '.jpg' : null;
+  const single = kind(buf);
+  if (single) return [{ name: `card-1${single}`, data: buf, ext: single }];
+  if (buf.length < 4 || buf.readUInt32LE(0) !== 0x04034b50) throw new Error('Gamma: неизвестный формат экспорта');
+  return extractZip(buf, { maxFiles: 20 })
+    .map((f) => ({ ...f, ext: kind(f.data) }))
+    .filter((f): f is { name: string; data: Buffer; ext: '.png' | '.jpg' } => !!f.ext)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+    .slice(0, 10);
+}
+
 /** Язык карточек по тексту поста (Gamma по умолчанию пишет по-английски). */
 function langOf(text: string): string {
   if (/[ğüşıöçĞÜŞİÖÇ]/.test(text)) return 'tr';
@@ -269,15 +286,14 @@ export class ContentGammaService implements OnModuleInit {
       await this.q(`UPDATE content_gamma_jobs SET status = 'failed', gamma_url = $2, credits = $3, error = $4, updated_at = now() WHERE id = $1`, [j.id, s.gammaUrl ?? null, credits, 'Gamma не отдала картинки (export) — откройте дизайн по ссылке и выгрузите вручную']);
       return false;
     }
-    const zip = await axios.get(s.exportUrl, { responseType: 'arraybuffer', timeout: 120_000, maxContentLength: 150 * 1024 * 1024 });
-    const pngs = extractZip(Buffer.from(zip.data), { maxFiles: 20 })
-      .filter((f) => /\.png$/i.test(f.name))
-      .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
-      .slice(0, 10);
-    if (!pngs.length) throw new Error('Gamma: в архиве нет PNG');
+    // ссылку на дизайн и кредиты сохраняем сразу — даже если с картинками что-то пойдёт не так
+    await this.q(`UPDATE content_gamma_jobs SET gamma_url = $2, credits = $3, updated_at = now() WHERE id = $1`, [j.id, s.gammaUrl ?? null, credits]);
+    const dl = await axios.get(s.exportUrl, { responseType: 'arraybuffer', timeout: 120_000, maxContentLength: 150 * 1024 * 1024 });
+    const pngs = exportImages(Buffer.from(dl.data));
+    if (!pngs.length) throw new Error('Gamma: в экспорте нет картинок');
     const items: MediaItem[] = [];
     for (const f of pngs) {
-      const saved = await this.content.saveImage(j.tenant_id, f.data, '.png');
+      const saved = await this.content.saveImage(j.tenant_id, f.data, f.ext);
       items.push({ url: saved.url, kind: 'image', approved: null, note: 'Gamma' });
     }
     try {
