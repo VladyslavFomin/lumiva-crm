@@ -3548,18 +3548,27 @@ export class MarketingService {
    */
   async adsCampaignControl(
     tenantId: string,
-    input: { platform: string; account?: string | null; campaign: string; action: 'pause' | 'enable' | 'set_daily_budget'; dailyBudget?: number | null },
+    input: { platform: string; account?: string | null; campaign: string; action: 'pause' | 'enable' | 'set_daily_budget'; dailyBudget?: number | null; noIncrease?: boolean },
   ): Promise<{ ok: true; platform: string; account: string; campaignId: string; campaign: string; before: { status: string; dailyBudget: number | null }; after: { status: string; dailyBudget: number | null } }> {
     const name = String(input.campaign || '').trim();
     if (!name) throw new BadRequestException('Не указано название кампании');
     if (input.action === 'set_daily_budget' && !(Number(input.dailyBudget) > 0)) throw new BadRequestException('Не указан новый дневной бюджет');
+    // правило ИИ-отдела «не повышать бюджеты»: только пауза и снижение
+    if (input.noIncrease && input.action === 'enable') throw new BadRequestException('Правило отдела: включать остановленные кампании нельзя — только пауза или снижение бюджета');
     const platform = String(input.platform || '').toLowerCase().startsWith('meta') ? 'meta_ads' : 'google_ads';
     const rows = await this.integrationRepo.find({ where: { tenantId, provider: platform, isActive: true } as any });
     if (!rows.length) throw new BadRequestException(platform === 'meta_ads' ? 'Meta Ads не подключён' : 'Google Ads не подключён');
     return platform === 'google_ads' ? this.googleCampaignControl(rows, name, input) : this.metaCampaignControl(rows, name, input);
   }
 
-  private async googleCampaignControl(rows: MarketingIntegration[], name: string, input: { account?: string | null; action: string; dailyBudget?: number | null }) {
+  private assertNoIncrease(input: { action: string; dailyBudget?: number | null; noIncrease?: boolean }, before: { dailyBudget: number | null }) {
+    if (!input.noIncrease || input.action !== 'set_daily_budget') return;
+    if (before.dailyBudget == null || Number(input.dailyBudget) > before.dailyBudget) {
+      throw new BadRequestException(`Правило отдела: повышать бюджет нельзя (сейчас ${before.dailyBudget ?? '—'}, предложено ${input.dailyBudget})`);
+    }
+  }
+
+  private async googleCampaignControl(rows: MarketingIntegration[], name: string, input: { account?: string | null; action: string; dailyBudget?: number | null; noIncrease?: boolean }) {
     const wantCid = String(input.account || '').replace(/\D/g, '');
     const esc = name.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     for (const row of rows) {
@@ -3587,6 +3596,7 @@ export class MarketingService {
         if (!found.length) continue;
         const c = found[0];
         const before = { status: String(c.campaign?.status ?? ''), dailyBudget: c.campaignBudget?.amountMicros ? Number(c.campaignBudget.amountMicros) / 1e6 : null };
+        this.assertNoIncrease(input, before);
         const base = `https://googleads.googleapis.com/${GOOGLE_ADS_API_VERSION}/customers/${cid}`;
         const post = async (path: string, body: unknown) => {
           const r = await axios.post(`${base}/${path}`, body, { headers, timeout: 60_000, validateStatus: (st) => st < 500 });
@@ -3609,7 +3619,7 @@ export class MarketingService {
     throw new BadRequestException(`Кампания «${name}» не найдена в Google Ads`);
   }
 
-  private async metaCampaignControl(rows: MarketingIntegration[], name: string, input: { action: string; dailyBudget?: number | null }) {
+  private async metaCampaignControl(rows: MarketingIntegration[], name: string, input: { action: string; dailyBudget?: number | null; noIncrease?: boolean }) {
     const graph = 'https://graph.facebook.com/v19.0';
     for (const row of rows) {
       let creds: { accessToken: string; actPath: string };
@@ -3628,6 +3638,7 @@ export class MarketingService {
       const c = list?.data?.data?.[0];
       if (!c) continue;
       const before = { status: String(c.status ?? ''), dailyBudget: c.daily_budget ? Number(c.daily_budget) / 100 : null };
+      this.assertNoIncrease(input, before);
       const after = { ...before };
       const params: Record<string, string> = { access_token: creds.accessToken };
       if (input.action === 'pause' || input.action === 'enable') {

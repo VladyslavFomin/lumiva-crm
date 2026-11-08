@@ -1,7 +1,21 @@
 import { Injectable, BadRequestException, Logger } from '@nestjs/common';
 import axios, { AxiosError } from 'axios';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
-import { AiAnthropicService } from './ai-anthropic.service';
+import { AiAnthropicService, ANTHROPIC_DEFAULT_MODEL } from './ai-anthropic.service';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { AiUsageLog } from './ai-usage-log.entity';
+import { estimateMicros, type AiUsageMeta } from './ai-keys.util';
+
+/** Свой ключ тенанта. connectionId/tenantId — чтобы записать расход по ключу (Интеграции → «Ключи и расход»). */
+export type AiOverrideConfig = {
+  apiKey: string;
+  baseUrl?: string;
+  model?: string;
+  provider?: 'openai' | 'anthropic';
+  connectionId?: string;
+  tenantId?: string;
+};
 
 export type ChatMessage = {
   role: 'system' | 'user' | 'assistant' | 'tool';
@@ -22,7 +36,47 @@ export class AiOpenAiService {
   constructor(
     private readonly platformSettings: PlatformSettingsService,
     private readonly anthropic: AiAnthropicService,
+    @InjectRepository(AiUsageLog) private readonly usageRepo: Repository<AiUsageLog>,
   ) {}
+
+  /**
+   * Расход по своему ключу: квоту Lumiva не трогает (costCents = 0), оценка — в byok_micros.
+   * Ошибка записи никогда не ломает сам ответ модели.
+   */
+  private async logKeyUsage(
+    override: AiOverrideConfig,
+    model: string,
+    usage: { prompt_tokens?: number; completion_tokens?: number },
+    meta: AiUsageMeta | undefined,
+  ): Promise<number> {
+    const promptTokens = usage.prompt_tokens || 0;
+    const completionTokens = usage.completion_tokens || 0;
+    const micros = estimateMicros(model, promptTokens, completionTokens);
+    if (!override.connectionId || !override.tenantId) return micros;
+    try {
+      await this.usageRepo.save(
+        this.usageRepo.create({
+          tenantId: override.tenantId,
+          userId: meta?.userId ?? null,
+          kind: 'chat',
+          model,
+          promptTokens,
+          completionTokens,
+          costCents: 0,
+          sessionId: null,
+          departmentId: meta?.departmentId ?? null,
+          officeTaskId: meta?.officeTaskId ?? null,
+          connectionId: override.connectionId,
+          provider: override.provider === 'anthropic' ? 'anthropic' : 'openai',
+          source: meta?.source ?? 'other',
+          byokMicros: micros,
+        } as Partial<AiUsageLog>),
+      );
+    } catch (e) {
+      this.log.warn(`key usage log failed: ${(e as Error).message}`);
+    }
+    return micros;
+  }
 
   private async resolveConfig() {
     const cfg = await this.platformSettings.getSettings();
@@ -64,6 +118,25 @@ export class AiOpenAiService {
   }
 
   async chatCompletionWithConfig(
+    input: Parameters<AiOpenAiService['chatCompletionRaw']>[0] & { usageMeta?: AiUsageMeta },
+    overrideConfig?: AiOverrideConfig,
+  ): Promise<{
+    message: ChatMessage;
+    usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
+    /** Оценка расхода по своему ключу (USD × 1e6); 0 на ключе платформы. */
+    byokMicros: number;
+  }> {
+    const r = await this.chatCompletionRaw(input, overrideConfig);
+    if (!overrideConfig) return { ...r, byokMicros: 0 };
+    const model =
+      overrideConfig.provider === 'anthropic'
+        ? overrideConfig.model || ANTHROPIC_DEFAULT_MODEL
+        : input.modelOverride?.trim() || overrideConfig.model || 'gpt-4o-mini';
+    const byokMicros = await this.logKeyUsage(overrideConfig, model, r.usage, input.usageMeta);
+    return { ...r, byokMicros };
+  }
+
+  private async chatCompletionRaw(
     input: {
       messages: ChatMessage[];
       tools?: unknown[];
@@ -79,7 +152,7 @@ export class AiOpenAiService {
       /** Строгий JSON-ответ (response_format json_object) — промпт обязан упоминать JSON. */
       jsonMode?: boolean;
     },
-    overrideConfig?: { apiKey: string; baseUrl?: string; model?: string; provider?: 'openai' | 'anthropic' },
+    overrideConfig?: AiOverrideConfig,
   ): Promise<{
     message: ChatMessage;
     usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };

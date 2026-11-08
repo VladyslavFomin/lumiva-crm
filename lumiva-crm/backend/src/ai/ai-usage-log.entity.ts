@@ -30,7 +30,7 @@ export class AiUsageLog {
   @Column({ type: 'int', default: 0 })
   completionTokens: number;
 
-  /** Списано с квоты (центы) */
+  /** Списано с квоты Lumiva (центы). У расхода по своему ключу — 0 (см. byokMicros). */
   @Column({ type: 'int', default: 0 })
   costCents: number;
 
@@ -43,6 +43,21 @@ export class AiUsageLog {
 
   @Column({ name: 'office_task_id', type: 'uuid', nullable: true })
   officeTaskId: string | null;
+
+  /** Свой ключ (integration_connections.id), если запрос шёл не на ключе платформы. */
+  @Column({ name: 'connection_id', type: 'uuid', nullable: true })
+  connectionId: string | null;
+
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  provider: string | null;
+
+  /** chat | employee | office | helper | other — откуда пришёл расход. */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  source: string | null;
+
+  /** Оценка стоимости по своему ключу, USD × 1e6 (провайдер списывает с клиента напрямую). */
+  @Column({ name: 'byok_micros', type: 'bigint', default: 0, transformer: { to: (v: number) => v, from: (v: string | null) => Number(v ?? 0) } })
+  byokMicros: number;
 
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;

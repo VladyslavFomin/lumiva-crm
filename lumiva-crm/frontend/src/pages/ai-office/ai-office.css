@@ -333,6 +333,15 @@
 .ed-eng button:disabled{opacity:.5;cursor:default}
 .ed-eng b{font-size:13.5px}
 .ed-eng em{font-style:normal;font-size:11.5px;color:var(--of-fg2)}
+.ed-eng button.ed-eng-add{border-style:dashed}
+/* свой движок агента отдела */
+.ed-eng-btn{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--of-fg2)}
+.ed-eng-btn.own{color:var(--of-ink);border-color:var(--of-ink)}
+.ed-ageng{display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--of-line2);border-radius:10px}
+.ed-ageng-h{display:flex;flex-direction:column;gap:2px}
+.ed-ageng-h b{font-size:13px}
+.ed-ageng-h em,.ed-ageng-note{font-style:normal;font-size:11.5px;color:var(--of-fg2)}
+@media (max-width:640px){.ed-eng{grid-template-columns:minmax(0,1fr)}.ed-eng-btn{max-width:120px}}
 .ed-two{display:grid;grid-template-columns:160px 1fr;gap:16px}
 .ed-prev{position:sticky;top:112px;display:flex;flex-direction:column;gap:14px}
 .ed-room{padding:18px 26px 6px}

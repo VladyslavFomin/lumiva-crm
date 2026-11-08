@@ -8152,7 +8152,41 @@
         }
       },
       "instagramManagedLink": "“Instagram”ı aç",
-      "canvaManagedLink": "“SMM → Kanallar”ı aç"
+      "canvaManagedLink": "“SMM → Kanallar”ı aç",
+      "aiKeys": {
+        "open": "Anahtarlar ve harcama",
+        "addAnother": "Başka anahtar ekle",
+        "title": "Kendi YZ anahtarlarınız",
+        "subtitle": "Claude ve ChatGPT: her anahtarla ne kadar harcandı ve nerede kullanılıyor",
+        "add": "Anahtar ekle",
+        "close": "Kapat",
+        "loading": "Anahtarlar yükleniyor…",
+        "empty": "Henüz kendi anahtarınız yok. Claude veya ChatGPT anahtarı ekleyin — YZ çalışanlarına ve departman ajanlarına ayrı ayrı verebilirsiniz.",
+        "monthTotal": "Bu ay {{n}} anahtarla: {{v}}",
+        "default": "Ana",
+        "disabled": "Kapalı",
+        "lastUsed": "son istek {{date}}",
+        "neverUsed": "henüz kullanılmadı",
+        "makeDefault": "Ana yap",
+        "month": "Bu ay",
+        "prevMonth": "Geçen ay",
+        "allTime": "Tüm zamanlar",
+        "tokens": "{{inp}} giriş / {{out}} çıkış",
+        "calls_one": "{{count}} istek",
+        "calls_other": "{{count}} istek",
+        "whereMonth": "Bu ay nereye gitti",
+        "source": {
+          "chat": "YZ sohbet",
+          "employee": "YZ çalışanları",
+          "office": "YZ departmanları",
+          "helper": "Yardımcılar",
+          "other": "Diğer işlevler"
+        },
+        "byDepartment": "Departmanlara göre",
+        "usedBy": "Atandığı yer",
+        "priceUnknown": "Bu modelin fiyatını bilmiyoruz — token sayılır, tutar sayılmaz.",
+        "footnote": "Tutarlar genel model fiyatlarına göre tahmindir; kesin faturayı sağlayıcı keser. Ana anahtarı YZ sohbet ve yardımcılar kullanır; YZ çalışanları ve departman ajanları anahtarı kendi ayarlarında seçer. Takip bu güncellemeyle başlar — önceki istekler görünmez. Kendi anahtar harcaması YZ departmanının limitine sayılır."
+      }
     },
     "automations": {
       "approvals": {
@@ -32485,7 +32519,10 @@
       "tickets_open": "Açık talep",
       "bookings_upcoming": "Yaklaşan rezervasyon",
       "brain_files": "Beyin dosyası",
-      "spend_month": "Bu ay harcama"
+      "spend_month": "Bu ay harcama",
+      "posts_scheduled_7d": "Planlı gönderi, 7 gün",
+      "posts_published_7d": "Yayınlanan, 7 gün",
+      "stock_low": "Azalan ürün"
     },
     "brain": {
       "title": "Beyin",
@@ -32646,7 +32683,8 @@
         "brain": "Bilgi",
         "perms": "Yetkiler",
         "auto": "Otomasyonlar",
-        "engine": "Motor ve bütçe"
+        "engine": "Motor ve bütçe",
+        "safetyPlain": "Koruma"
       },
       "template": "Şablondan başla",
       "emptyDept": "Boş departman",
@@ -32677,7 +32715,7 @@
       "permsHint": "ajanların kendi başına yapabilecekleri",
       "levelUnavailable": "Bu kategori için henüz böyle işlem yok",
       "budget": "Aylık harcama limiti · {{v}}",
-      "budgetHint": "Limit dolunca departman duraklar ve size yazar.",
+      "budgetHint": "Limit dolunca departman duraklar ve size yazar. Kendi Claude/ChatGPT anahtar harcaması da sayılır (model fiyatına göre tahmin).",
       "parallel": "Paralel görev",
       "hours": "Çalışma saatleri",
       "planEvery": "Hedeften her N saatte görev planla",
@@ -32710,7 +32748,33 @@
       "notify_slack_on_done": "Teslim edilen her görevi Slack’e yaz",
       "notify_slack_on_done_hint": "Bağlı Slack gerekir.",
       "no_pii_outside_crm": "Kişisel verileri CRM dışına çıkarma",
-      "no_pii_outside_crm_hint": "E-posta ve telefonlar Notion, Canva ve GitHub’a gitmez."
+      "no_pii_outside_crm_hint": "E-posta ve telefonlar Notion, Canva ve GitHub’a gitmez.",
+      "quiet_hours_clients": "Müşterilere gece yazma",
+      "quiet_hours_clients_hint": "Departman saat dilimine göre 21:00–09:00 arası müşteri mesajları onayınızı bekler.",
+      "no_secrets_outside": "Şifre ve anahtarları dışarı çıkarma",
+      "no_secrets_outside_hint": "Şifreler, API anahtarları ve token'lar Notion, Canva, GitHub, Jira ve Slack'e gitmez — bu tür eylemler engellenir.",
+      "content_follow_brain": "Metin ve tasarımlar yalnızca Beyin dosyalarından",
+      "content_follow_brain_hint": "Marka kılavuzu, içerik yapısı, renkler ve bilgiler Beyin'den alınır. Dosya yoksa departman uydurmaz, ister.",
+      "content_prices_need_approval": "Gönderilerde fiyat ve kampanya — yalnızca benim onayımla",
+      "content_prices_need_approval_hint": "Fiyat, indirim veya ödeme koşulu içeren gönderiler ve içerik planları otomatik yayında bile onayınızı bekler.",
+      "ads_no_budget_increase": "Reklam bütçelerini artırma",
+      "ads_no_budget_increase_hint": "Departman yalnızca kampanyaları duraklatabilir ve bütçeyi düşürebilir. Artırma ve yeniden açma — raporda öneri olarak.",
+      "marketing_real_numbers": "Yalnızca gerçek rakamlar",
+      "marketing_real_numbers_hint": "Rakamlar yalnızca CRM ve reklam hesaplarından — tahmin veya piyasa ortalaması yok.",
+      "sales_hot_lead_to_human": "Satın almaya hazır müşteri — hemen yöneticiye",
+      "sales_hot_lead_to_human_hint": "Sözleşme, fatura, toplantı veya kesin koşul istiyorsa departman lead'i bir insana aktarır.",
+      "support_complaints_to_human": "Şikâyet ve iadeler — yalnızca insan üzerinden",
+      "support_complaints_to_human_hint": "Şikâyete, iade talebine veya hukuki ifadelere yanıt “Kendisi” seviyesinde bile onayınızı bekler.",
+      "finance_remind_only_overdue": "Yalnızca geciken ödemeleri hatırlat",
+      "finance_remind_only_overdue_hint": "Hatırlatmalar yalnızca CRM'deki ödeme tarihi geçmiş anlaşmalar için.",
+      "stock_reorder_by_facts": "Yeniden sipariş yalnızca gerçek stoğa göre",
+      "stock_reorder_by_facts_hint": "Sipariş önerileri CRM stok, eşik ve satışlarına göre — gerekçede rakamlarla.",
+      "reception_brain_details_only": "Adres ve kurallar yalnızca Beyin'den",
+      "reception_brain_details_only_hint": "Misafir e-postalarındaki adres, yol tarifi, giriş kuralları ve bağlantılar yalnızca Beyin'den.",
+      "dev_issue_repro_steps": "Issue yalnızca yeniden üretme adımlarıyla",
+      "dev_issue_repro_steps_hint": "Her GitHub/Jira issue'su: adımlar, beklenen ve gerçek davranış, nerede oluştuğu.",
+      "ops_overdue_to_owner": "Gecikmeleri bana bildir",
+      "ops_overdue_to_owner_hint": "Bulunan geciken görevler sorumlu kişi ve tarihle sahibin raporuna gider — sessizce yeniden atanmaz."
     },
     "perm": {
       "crm": "Lead ve kişiler",
@@ -33007,6 +33071,21 @@
         "cancelled": "iptal",
         "expired": "süresi geçti"
       }
+    },
+    "agentEngine": {
+      "title": "Çalışan motoru",
+      "leadHint": "Lider, departman görevlerini bu motorla planlar ve yönlendirir.",
+      "workerHint": "Çalışan görevlerini bu motorla yapar. Lider işi verir, daha güçlü model yapar.",
+      "inherit": "Departmanla aynı",
+      "platformLimits": "Lumiva CRM yerleşik yapay zekâ",
+      "platformNote": "Yerleşik Lumiva yapay zekâsı: kullanım tarifenizin YZ kotasından düşer, hacim ve hız ortak platform limitleriyle sınırlıdır. Kendi Claude veya ChatGPT anahtarınız bu sınırları kaldırır — sağlayıcıya doğrudan ödersiniz.",
+      "addKey": "Kendi anahtarını bağla",
+      "addKeyHint": "Claude (Anthropic) veya ChatGPT (OpenAI) — Entegrasyonlar'a kaydedilir",
+      "model": "Model",
+      "modelDefault": "Bağlantı modeli ({{model}})",
+      "modelHint": "Daha güçlü model daha iyi sonuç verir ama daha pahalı ve yavaştır. Ücret anahtarınız üzerinden sağlayıcıya.",
+      "keyMissing": "Anahtar silindi",
+      "keyAdded": "Anahtar bağlandı — bir çalışan için seçin"
     }
   },
   "pdfViewer": {

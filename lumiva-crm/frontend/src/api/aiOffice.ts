@@ -15,13 +15,24 @@ export type OfficeKpiKey =
   | 'tickets_open'
   | 'bookings_upcoming'
   | 'brain_files'
-  | 'spend_month';
+  | 'spend_month'
+  | 'posts_scheduled_7d'
+  | 'posts_published_7d'
+  | 'stock_low';
+
+/** Движок агента: inherit — как у отдела, platform — ключ Lumiva, byok — свой ключ (+ модель). */
+export interface OfficeAgentEngine {
+  mode: 'inherit' | 'platform' | 'byok';
+  connectionId: string | null;
+  model: string | null;
+}
 
 export interface OfficeAgent {
   id: string;
   title: string;
   isLead: boolean;
   prompt: string;
+  engine?: OfficeAgentEngine;
   status: string;
   sort: number;
   state?: string;
@@ -211,6 +222,16 @@ export interface OfficeCatalog {
   kpis: OfficeKpiKey[];
   maxAgents: number;
   slots: Array<[number, number]>;
+  /** По ключу шаблона отдела (+ 'custom'): что у этого типа отдела вообще есть. */
+  profiles: Record<string, OfficeProfile>;
+}
+
+export interface OfficeProfile {
+  categories: Array<{ key: OfficePermCategory; levels: OfficeLevel[] }>;
+  rules: string[];
+  kpis: OfficeKpiKey[];
+  connectors: string[];
+  clientMessaging: boolean;
 }
 
 export type ConnStatus = 'ok' | 'expired' | 'error' | 'off';
@@ -280,7 +301,7 @@ export type DepartmentInput = Partial<
     OfficeDepartment,
     'name' | 'color' | 'mission' | 'systemPrompt' | 'rules' | 'permissions' | 'connectors' | 'engine' | 'monthlyBudgetCents' | 'parallelLimit' | 'safety' | 'curatorAgentId' | 'programs' | 'workHours' | 'timezone' | 'kpis' | 'proactiveEveryHours' | 'language'
   >
-> & { templateKey?: string | null; agents?: Array<{ id?: string; title: string; isLead: boolean; prompt: string }> };
+> & { templateKey?: string | null; agents?: Array<{ id?: string; title: string; isLead: boolean; prompt: string; engine?: OfficeAgentEngine }> };
 
 export interface OfficeImpact {
   days: number;

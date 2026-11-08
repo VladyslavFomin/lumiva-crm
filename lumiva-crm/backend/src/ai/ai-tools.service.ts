@@ -1,4 +1,6 @@
 import { hiddenValueKeys, stripValues } from '../custom-objects/workspace-column-access';
+import { pickDefaultKey } from './ai-keys.util';
+import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
 import { MarketingRoiService } from '../marketing/marketing-roi.service';
 import { derivedMetrics, type AdsMetrics } from '../marketing/ads-report';
 import { Inject, Injectable, Logger, forwardRef, NotFoundException } from '@nestjs/common';
@@ -1049,9 +1051,9 @@ export const AI_TOOL_DEFINITIONS: unknown[] = [
             description: 'Обязательно true только если пользователь прямо сейчас подтвердил рассылку',
           },
           accountId: { type: 'string', description: 'UUID почтового аккаунта из crm_list_email_accounts' },
+          fromEmail: { type: 'string', description: 'Опционально: адрес-алиас «Отправлять как» этого Gmail-ящика; пусто — адрес по умолчанию' },
           subject: { type: 'string', description: 'Тема письма (поддерживает {{name}}, {{email}})' },
           bodyText: { type: 'string', description: 'Текст письма (поддерживает {{name}}, {{email}})' },
-          fromEmail: { type: 'string', description: 'Опционально: адрес-алиас «Отправлять как» этого Gmail-ящика; пусто — адрес по умолчанию' },
           bodyHtml: { type: 'string', description: 'HTML-тело письма (опционально)' },
           headline: { type: 'string', description: 'Заголовок в шапке фирменного письма' },
           templateId: { type: 'string', description: 'ID шаблона письма (вместо bodyText/bodyHtml)' },
@@ -5204,20 +5206,14 @@ export class AiToolsService {
     tenantId: string,
   ): Promise<{ apiKey: string; baseUrl?: string; model?: string; provider?: 'openai' | 'anthropic' } | undefined> {
     try {
+      // ключей может быть несколько — берём основной (config.isDefault), иначе первый, как раньше
       const list = await this.integrationsService.findAllForTenant(tenantId);
-      const conn = list.find(
-        (c) => c.kind === 'third_party_link' && c.linkCatalogId === 'openai' && c.isEnabled,
+      const conns = list.filter((c) => c.kind === 'third_party_link' && c.linkCatalogId === 'openai' && c.isEnabled);
+      const full = await Promise.all(
+        conns.map(async (c) => ({ id: c.id, cfg: ((await this.integrationsService.findOneForTenant(tenantId, c.id)).config ?? {}) as Record<string, any> })),
       );
-      if (!conn) return undefined;
-      const full = await this.integrationsService.findOneForTenant(tenantId, conn.id);
-      const cfg = full.config as Record<string, any> | null | undefined;
-      if (!cfg?.apiToken) return undefined;
-      return {
-        apiKey: String(cfg.apiToken),
-        baseUrl: cfg.webhookUrl ? String(cfg.webhookUrl) : undefined,
-        model: cfg.model ? String(cfg.model) : undefined,
-        provider: cfg.provider === 'anthropic' ? 'anthropic' : undefined,
-      };
+      const hit = pickDefaultKey(full);
+      return hit ? tenantAiOverrideFromConfig(tenantId, hit.id, hit.cfg) : undefined;
     } catch {
       return undefined;
     }
@@ -7032,12 +7028,12 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
         ok: false,
         error: 'userConfirmedSend_must_be_true',
         hint: 'Вызывай только после явного подтверждения рассылки пользователем.',
-    // алиас «Отправлять как» подключённого Gmail; пусто — адрес ящика по умолчанию
-    const fromEmail = String(args.fromEmail || '').trim() || undefined;
       };
     }
 
     const accountId = String(args.accountId || '').trim();
+    // алиас «Отправлять как» подключённого Gmail; пусто — адрес ящика по умолчанию
+    const fromEmail = String(args.fromEmail || '').trim() || undefined;
     const subject = String(args.subject || '').trim();
     const targetType = String(args.targetType || 'leads');
     const bodyText = args.bodyText ? String(args.bodyText) : '';
@@ -7108,11 +7104,11 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
             : { contactId: r.id, variables: vars };
 
         if (templateId) {
-            fromEmail,
           // сам шаблон (его тема/текст/HTML и своя настройка обёртки) с данными получателя —
           // раньше templateId терялся и уходила пустая обёртка
           await this.emailService.sendEmail(ctx.tenantId, {
             accountId,
+            fromEmail,
             to: [r.email],
             subject: subject || undefined,
             templateId,
@@ -7123,11 +7119,11 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
             ? bodyText.replace(/\{\{name\}\}/g, r.name).replace(/\{\{email\}\}/g, r.email)
             : '';
           const personalizedHtml = bodyHtml
-            fromEmail,
             ? bodyHtml.replace(/\{\{name\}\}/g, r.name).replace(/\{\{email\}\}/g, r.email)
             : '';
           await this.emailService.sendStyledTransactionalMail(ctx.tenantId, {
             accountId,
+            fromEmail,
             to: [r.email],
             subject: subject.replace(/\{\{name\}\}/g, r.name).replace(/\{\{email\}\}/g, r.email),
             bodyText: personalizedText || undefined,

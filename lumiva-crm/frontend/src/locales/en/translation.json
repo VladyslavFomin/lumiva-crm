@@ -10624,7 +10624,41 @@
         }
       },
       "instagramManagedLink": "Open “Instagram”",
-      "canvaManagedLink": "Open “SMM → Channels”"
+      "canvaManagedLink": "Open “SMM → Channels”",
+      "aiKeys": {
+        "open": "Keys & spend",
+        "addAnother": "Add another key",
+        "title": "Your AI keys",
+        "subtitle": "Claude and ChatGPT: how much each key spent and where it is used",
+        "add": "Add key",
+        "close": "Close",
+        "loading": "Loading keys…",
+        "empty": "No own keys yet. Add a Claude or ChatGPT key — you can give it to specific AI employees and AI-department agents.",
+        "monthTotal": "This month across {{n}} keys: {{v}}",
+        "default": "Default",
+        "disabled": "Disabled",
+        "lastUsed": "last request {{date}}",
+        "neverUsed": "not used yet",
+        "makeDefault": "Make default",
+        "month": "This month",
+        "prevMonth": "Last month",
+        "allTime": "All time",
+        "tokens": "{{inp}} in / {{out}} out",
+        "calls_one": "{{count}} request",
+        "calls_other": "{{count}} requests",
+        "whereMonth": "Where it went this month",
+        "source": {
+          "chat": "AI chat",
+          "employee": "AI employees",
+          "office": "AI departments",
+          "helper": "Helpers",
+          "other": "Other features"
+        },
+        "byDepartment": "By department",
+        "usedBy": "Assigned to",
+        "priceUnknown": "We don't know this model's price — tokens are counted, the amount isn't.",
+        "footnote": "Amounts are estimates from public model prices; the provider issues the exact bill. The default key is used by AI chat and helpers; AI employees and department agents get their key in their own settings. Tracking starts with this update — earlier requests are not shown. Own-key spend counts toward the AI department's limit."
+      }
     },
     "marketingBroadcasts": {
       "list": {
@@ -32519,7 +32553,10 @@
       "tickets_open": "Open tickets",
       "bookings_upcoming": "Upcoming bookings",
       "brain_files": "Brain files",
-      "spend_month": "Spend this month"
+      "spend_month": "Spend this month",
+      "posts_scheduled_7d": "Posts scheduled, 7d",
+      "posts_published_7d": "Published, 7d",
+      "stock_low": "Items running low"
     },
     "brain": {
       "title": "Brain",
@@ -32682,7 +32719,8 @@
         "brain": "Knowledge",
         "perms": "Permissions",
         "auto": "Automations",
-        "engine": "Engine & budget"
+        "engine": "Engine & budget",
+        "safetyPlain": "Safeguards"
       },
       "template": "Start from a template",
       "emptyDept": "Empty department",
@@ -32713,7 +32751,7 @@
       "permsHint": "what agents may do on their own",
       "levelUnavailable": "No such actions for this category yet",
       "budget": "Monthly spend limit · {{v}}",
-      "budgetHint": "When the limit is reached the department pauses and notifies you.",
+      "budgetHint": "When the limit is reached the department pauses and notifies you. Own Claude/ChatGPT key spend counts too (estimated from model prices).",
       "parallel": "Parallel tasks",
       "hours": "Working hours",
       "planEvery": "Plan tasks from the goal every N hours",
@@ -32746,7 +32784,33 @@
       "notify_slack_on_done": "Post every delivered task to Slack",
       "notify_slack_on_done_hint": "Requires a connected Slack.",
       "no_pii_outside_crm": "Keep personal data inside the CRM",
-      "no_pii_outside_crm_hint": "Emails and phones won't reach Notion, Canva or GitHub."
+      "no_pii_outside_crm_hint": "Emails and phones won't reach Notion, Canva or GitHub.",
+      "quiet_hours_clients": "Don't message clients at night",
+      "quiet_hours_clients_hint": "From 21:00 to 09:00 in the department's time zone, client messages wait for your approval.",
+      "no_secrets_outside": "Keep passwords and keys inside",
+      "no_secrets_outside_hint": "Passwords, API keys and tokens never reach Notion, Canva, GitHub, Jira or Slack — such actions are blocked.",
+      "content_follow_brain": "Copy and layouts only from the Brain files",
+      "content_follow_brain_hint": "Brand book, content structure, colours and facts come from the Brain. A file is missing — the department asks for it instead of inventing.",
+      "content_prices_need_approval": "Prices and promotions in posts — only through me",
+      "content_prices_need_approval_hint": "Posts and content plans mentioning prices, discounts or payment terms wait for your approval, even with auto-posting.",
+      "ads_no_budget_increase": "Never raise ad budgets",
+      "ads_no_budget_increase_hint": "The department may only pause campaigns and lower budgets. Increases and re-enabling — as a proposal in a report.",
+      "marketing_real_numbers": "Only real numbers",
+      "marketing_real_numbers_hint": "Numbers only from the CRM and ad accounts — no estimates or market averages.",
+      "sales_hot_lead_to_human": "Ready-to-buy client — straight to a manager",
+      "sales_hot_lead_to_human_hint": "Asks for a contract, invoice, meeting or exact terms — the department hands the lead to a person instead of closing alone.",
+      "support_complaints_to_human": "Complaints and refunds — only through a person",
+      "support_complaints_to_human_hint": "Replies to complaints, refund demands or legal mentions wait for your approval, even at the “Auto” level.",
+      "finance_remind_only_overdue": "Remind only about overdue payments",
+      "finance_remind_only_overdue_hint": "Reminders only for deals whose payment date in the CRM has passed.",
+      "stock_reorder_by_facts": "Reorder only from actual stock",
+      "stock_reorder_by_facts_hint": "Order proposals from CRM stock, thresholds and sales — with the numbers in the reason.",
+      "reception_brain_details_only": "Address and rules only from the Brain",
+      "reception_brain_details_only_hint": "Address, directions, check-in rules and links in guest emails come only from the Brain, never guessed.",
+      "dev_issue_repro_steps": "Issues only with reproduction steps",
+      "dev_issue_repro_steps_hint": "Every GitHub/Jira issue: steps, expected vs actual behaviour, where it happens.",
+      "ops_overdue_to_owner": "Report overdue work to me",
+      "ops_overdue_to_owner_hint": "Overdue tasks found go to the owner's report with the person responsible and since when — no silent reassignment."
     },
     "perm": {
       "crm": "Leads & contacts",
@@ -33043,6 +33107,21 @@
         "cancelled": "cancelled",
         "expired": "expired"
       }
+    },
+    "agentEngine": {
+      "title": "Employee engine",
+      "leadHint": "The lead plans the department's tasks and routes them on this engine.",
+      "workerHint": "The employee does its tasks on this engine. The lead assigns the work, a stronger model does it.",
+      "inherit": "Same as department",
+      "platformLimits": "Built-in Lumiva CRM AI",
+      "platformNote": "Built-in Lumiva AI: usage comes out of your plan's AI quota, volume and speed are limited by shared platform limits. Your own Claude or ChatGPT key removes these limits — you pay the provider directly.",
+      "addKey": "Connect your own key",
+      "addKeyHint": "Claude (Anthropic) or ChatGPT (OpenAI) — saved in Integrations",
+      "model": "Model",
+      "modelDefault": "Connection model ({{model}})",
+      "modelHint": "A stronger model gives better results but costs more and is slower. Billed to your key by the provider.",
+      "keyMissing": "Key removed",
+      "keyAdded": "Key connected — pick it for an employee"
     }
   },
   "pdfViewer": {

@@ -3,7 +3,14 @@ import axios, { AxiosError } from 'axios';
 import type { ChatMessage } from './ai-openai.service';
 
 const ANTHROPIC_VERSION = '2023-06-01';
-const DEFAULT_MODEL = 'claude-sonnet-5';
+export const ANTHROPIC_DEFAULT_MODEL = 'claude-opus-5-5';
+const DEFAULT_MODEL = ANTHROPIC_DEFAULT_MODEL;
+/**
+ * Модели, у которых на Claude API есть серверный запасной маршрут при отказе (refusal): с
+ * `fallbacks: "default"` API само перезапускает запрос на подходящей модели в том же вызове.
+ */
+const FALLBACK_MODELS = new Set(['claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5']);
+const FALLBACK_BETA = 'server-side-fallback-2026-07-01';
 
 type AnthropicTextBlock = { type: 'text'; text: string };
 type AnthropicToolUseBlock = { type: 'tool_use'; id: string; name: string; input: unknown };
@@ -112,11 +119,16 @@ export class AiAnthropicService {
     const { system, rest } = this.extractSystem(input.messages);
     const anthropicMessages = this.toAnthropicMessages(rest);
 
+    // У актуальных моделей размышление включено всегда и тратит токены из max_tokens — при 4096
+    // длинный JSON-ответ ИИ-отдела обрезался. 16000 — потолок без стриминга (таймауты SDK/HTTP).
     const body: Record<string, unknown> = {
       model,
-      max_tokens: 4096,
+      max_tokens: 16000,
       messages: anthropicMessages,
     };
+    const officialApi = /^https:\/\/api\.anthropic\.com$/.test(base);
+    const withFallback = officialApi && FALLBACK_MODELS.has(model);
+    if (withFallback) body.fallbacks = 'default';
     if (system) body.system = system;
     if (input.tools?.length && input.toolChoice !== 'none') {
       body.tools = this.toAnthropicTools(input.tools);
@@ -128,9 +140,19 @@ export class AiAnthropicService {
           'x-api-key': config.apiKey,
           'anthropic-version': ANTHROPIC_VERSION,
           'content-type': 'application/json',
+          ...(withFallback ? { 'anthropic-beta': FALLBACK_BETA } : {}),
         },
-        timeout: 120_000,
+        // сильные модели с размышлением на сложной задаче отвечают минутами
+        timeout: 300_000,
       });
+      // отказ всей цепочки моделей — не «пустой ответ», а понятная ошибка в задаче
+      if (res.data?.stop_reason === 'refusal') {
+        const cat = res.data?.stop_details?.category;
+        throw new BadRequestException({
+          code: 'AI_PROVIDER_REFUSAL',
+          message: `Модель Anthropic отказалась выполнять запрос${cat ? ` (${cat})` : ''} — переформулируйте задачу или выберите другую модель.`,
+        });
+      }
       const blocks = (res.data?.content || []) as Array<
         { type: 'text'; text: string } | { type: 'tool_use'; id: string; name: string; input: unknown }
       >;
@@ -160,6 +182,7 @@ export class AiAnthropicService {
         },
       };
     } catch (e) {
+      if (e instanceof BadRequestException) throw e;
       const ax = e as AxiosError;
       const data = ax.response?.data as any;
       this.log.error(`Anthropic error: ${ax.response?.status} ${JSON.stringify(data || ax.message)}`);

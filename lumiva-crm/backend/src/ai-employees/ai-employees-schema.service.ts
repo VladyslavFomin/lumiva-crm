@@ -57,6 +57,12 @@ export class AiEmployeesSchemaService implements OnModuleInit {
     // ИИ-офис: расход по отделам (ai_usage_logs создаётся миграцией; AiUsageLog уже знает эти колонки)
     await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "department_id" uuid`);
     await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "office_task_id" uuid`);
+    // свои ключи ИИ: расход по ключу (оценка) — Интеграции → «Ключи и расход», бюджет ИИ-отдела
+    await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "connection_id" uuid`);
+    await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "provider" varchar(16)`);
+    await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "source" varchar(16)`);
+    await this.dataSource.query(`ALTER TABLE "ai_usage_logs" ADD COLUMN IF NOT EXISTS "byok_micros" bigint NOT NULL DEFAULT 0`);
+    await this.dataSource.query(`CREATE INDEX IF NOT EXISTS "IDX_ai_usage_logs_connection" ON "ai_usage_logs" ("connection_id", "createdAt") WHERE "connection_id" IS NOT NULL`);
 
     await this.dataSource.query(`
       CREATE TABLE IF NOT EXISTS "ai_agent_permissions" (

@@ -368,7 +368,9 @@ export class AiOfficeEngineService implements OnApplicationBootstrap {
       // 2. чья это задача — отдельный короткий вопрос модели (в общем запуске она путает зоны)
       const myArea = this.data.areaOf(dept);
       if (myArea && ['manual', 'proactive', 'handoff'].includes(task.source)) {
-        const verdict = await this.classifyArea(dept, agent, task, myArea, agents.map((a) => a.jobTitle || a.name));
+        // маршрутизация — работа руководителя: на его движке, а не на (возможно дорогом) ключе исполнителя
+        const router = agents.find((a) => a.isLead) ?? agent;
+        const verdict = await this.classifyArea(dept, router, task, myArea, agents.map((a) => a.jobTitle || a.name));
         task.costCents += verdict.costCents;
         task.tokens += verdict.tokens;
         await this.tasks.update({ id: task.id }, { costCents: task.costCents, tokens: task.tokens });

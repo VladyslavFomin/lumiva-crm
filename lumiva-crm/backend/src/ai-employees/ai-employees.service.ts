@@ -21,7 +21,9 @@ import {
 } from '../ai-office/ai-office-bridge';
 import { BRAIN_WRITE_ACTION, type EmployeeBrainHooks } from './ai-employee-brain';
 import { CONTENT_POST_ACTION, type EmployeeContentHooks } from './ai-employee-content';
-import { SENSITIVE_SEND_RE, officeModel } from '../ai-office/ai-office-catalog';
+import type { AiDepartment } from '../ai-office/ai-department.entity';
+import { microsToCents } from '../ai/ai-keys.util';
+import { COMPLAINT_RE, OFFICE_CLIENT_SEND_ACTIONS, SENSITIVE_SEND_RE, isQuietHour, officeModel, profileRules } from '../ai-office/ai-office-catalog';
 import { Tenant } from '../tenants/tenant.entity';
 import { normalizeTenantPlan } from '../tenants/plan-entitlements';
 import { Lead } from '../leads/lead.entity';
@@ -55,18 +57,18 @@ import {
   readAiAgentConfig,
   sanitizeDailyPlan,
   sanitizeEmailInboxAccess,
-  sanitizeTimezone,
-  sanitizeSla,
   emailAllowedByReadAliases,
   extractEmailAddresses,
+  sanitizeTimezone,
+  sanitizeSla,
   sanitizeTableAccess,
   sanitizeTriggers,
   tableAccessLevel,
   type AiAgentConfig,
 } from './ai-employee-triggers';
+import { allowedSendersFor, resolveAiFromEmail } from './ai-employee-email-senders';
 import { currentAiActor, runAsAiActor } from './ai-employee-context';
 import { clipText, compactRecord } from './ai-employee-focus';
-import { allowedSendersFor, resolveAiFromEmail } from './ai-employee-email-senders';
 import { AiOpenAiService, ChatMessage } from '../ai/ai-openai.service';
 import { adsReportFacts, derivedMetrics } from '../marketing/ads-report';
 import { MarketingRoiService } from '../marketing/marketing-roi.service';
@@ -1948,7 +1950,11 @@ export class AiEmployeesService {
     // владелец включил самостоятельность для этого вида действий, и система (preflight офиса, не модель)
     // проверила условия: автозаказ, ответ по базе знаний, письмо гостю по шаблону, пост из одобренного плана
     const systemAuto = !!officeRun && (draft.payload as any)?.systemAutoApproved === true;
-    const requiresApproval = systemAuto
+    // правила отдела, которые держат действие у человека даже поверх «Сам» и системного автоодобрения
+    const ruleHold = officeRun ? await this.officeRuleHold(tenantId, officeRun.department, actionType, draft) : false;
+    const requiresApproval = ruleHold
+      ? true
+      : systemAuto
       ? false
       : officeRun
       ? // агент отдела: «С согласованием» в матрице, правило «ничего клиенту без согласования», рассылки — всегда
@@ -2229,6 +2235,37 @@ export class AiEmployeesService {
     await this.ensureRoleDefaultPermissions(tenantId, agent);
     const action = await this.createAiAction(tenantId, agent, draft, { hasTask: true });
     return action ? { id: action.id, status: action.status } : { skipped: 'blocked' };
+  }
+
+  /**
+   * Правила ИИ-отдела, которые требуют человека для конкретного действия:
+   * тихие часы (сообщение клиенту ночью по поясу отдела), цены/акции в контенте, жалобы в поддержке.
+   */
+  private async officeRuleHold(tenantId: string, dept: AiDepartment, actionType: string, draft: ActionDraft): Promise<boolean> {
+    const rules = profileRules(dept.templateKey, dept.rules);
+    const text = `${draft.title ?? ''} ${JSON.stringify(draft.payload ?? {})}`;
+    const isClientSend = OFFICE_CLIENT_SEND_ACTIONS.includes(actionType) || actionType === 'create_quote' || actionType === 'send_payment_link';
+    if (rules.includes('quiet_hours_clients') && isClientSend && isQuietHour(dept.timezone)) return true;
+    if (rules.includes('content_prices_need_approval') && ['content_plan', CONTENT_POST_ACTION, 'publish_telegram_post'].includes(actionType) && SENSITIVE_SEND_RE.test(text)) {
+      return true;
+    }
+    if (rules.includes('support_complaints_to_human') && (actionType === 'helpdesk_reply' || /^send_/.test(actionType))) {
+      if (COMPLAINT_RE.test(text)) return true;
+      const ticketId = String((draft.payload as any)?.ticketId ?? '');
+      if (/^[0-9a-f-]{36}$/i.test(ticketId)) {
+        // жалоба обычно во входящем сообщении клиента, а не в нашем ответе
+        const rows: Array<{ t: string }> = await this.actions
+          .query(
+            `SELECT coalesce(t.subject,'') || ' ' || coalesce(string_agg(m.text, ' '), '') t FROM helpdesk_tickets t
+               LEFT JOIN helpdesk_ticket_messages m ON m."ticketId" = t.id AND m.direction = 'incoming'
+              WHERE t.id = $1 AND t."tenantId" = $2 GROUP BY t.id`,
+            [ticketId, tenantId],
+          )
+          .catch(() => []);
+        if (rows[0] && COMPLAINT_RE.test(rows[0].t)) return true;
+      }
+    }
+    return false;
   }
 
   /** Публичная обёртка: тот же снапшот, что видят запуски/отчёты агента (используется «спросить ИИ-сотрудника» из основного чата). */
@@ -4373,6 +4410,11 @@ export class AiEmployeesService {
         if (fire && event === 'email.received') {
           const accountId = String((data as Record<string, unknown> | null)?.accountId ?? '');
           if (!accountId || !cfg.emailInboxAccess.accountIds.includes(accountId)) fire = false;
+          // алиасы: если владелец ограничил ящик конкретными адресами — письмо должно быть адресовано им
+          const mail = ((data as Record<string, unknown> | null)?.email ?? {}) as { to?: unknown; cc?: unknown };
+          if (fire && !emailAllowedByReadAliases(cfg.emailInboxAccess, accountId, [...extractEmailAddresses(mail.to), ...extractEmailAddresses(mail.cc)])) {
+            fire = false;
+          }
         }
         if (!fire) continue;
         this.enqueueTriggerRun(agent, {
@@ -4410,11 +4452,6 @@ export class AiEmployeesService {
     const q = this.triggerQueues.get(agent.id) ?? { chain: Promise.resolve(), pending: 0 };
     if (q.pending >= AiEmployeesService.TRIGGER_QUEUE_MAX) return;
     q.pending += 1;
-          // алиасы: если владелец ограничил ящик конкретными адресами — письмо должно быть адресовано им
-          const mail = ((data as Record<string, unknown> | null)?.email ?? {}) as { to?: unknown; cc?: unknown };
-          if (fire && !emailAllowedByReadAliases(cfg.emailInboxAccess, accountId, [...extractEmailAddresses(mail.to), ...extractEmailAddresses(mail.cc)])) {
-            fire = false;
-          }
     // Запуски одного сотрудника идут строго по очереди: иначе два события по одному лиду
     // породили бы два одинаковых набора действий одновременно.
     q.chain = q.chain
@@ -4461,6 +4498,18 @@ export class AiEmployeesService {
     }));
   }
 
+  /** На какой из разрешённых сотруднику алиасов клиент написал — с него и отвечать. */
+  private async aliasReplyFrom(tenantId: string, agent: AiAgent, accountId: string, msg: { to?: unknown; cc?: unknown }) {
+    try {
+      const account = await this.emailService.requireAccountEntity(tenantId, accountId);
+      const senders = allowedSendersFor(readAiAgentConfig(agent.settings).emailInboxAccess, account);
+      const rcpt = [...extractEmailAddresses(msg.to), ...extractEmailAddresses(msg.cc)];
+      return senders.find((x) => rcpt.includes(x.email))?.email;
+    } catch {
+      return undefined;
+    }
+  }
+
   /** Как telegramThread, но для почты — и только письма конкретного лида в конкретном разрешённом
    * ящике, никогда не вся переписка аккаунта целиком. */
   private async emailThread(tenantId: string, leadId: string, accountId: string) {
@@ -4498,18 +4547,6 @@ export class AiEmployeesService {
     let title = ctx.event;
     const ref = ctx.ref ?? null;
     const data = ctx.data ?? {};
-  /** На какой из разрешённых сотруднику алиасов клиент написал — с него и отвечать. */
-  private async aliasReplyFrom(tenantId: string, agent: AiAgent, accountId: string, msg: { to?: unknown; cc?: unknown }) {
-    try {
-      const account = await this.emailService.requireAccountEntity(tenantId, accountId);
-      const senders = allowedSendersFor(readAiAgentConfig(agent.settings).emailInboxAccess, account);
-      const rcpt = [...extractEmailAddresses(msg.to), ...extractEmailAddresses(msg.cc)];
-      return senders.find((x) => rcpt.includes(x.email))?.email;
-    } catch {
-      return undefined;
-    }
-  }
-
     let expectedLeadId: string | null = null;
     let expectedRecordId: string | null = null;
 
@@ -4631,6 +4668,8 @@ export class AiEmployeesService {
           if (lead) record.lead = compactRecord(lead);
           record.email = {
             accountId: data.accountId,
+            to: msg.to,
+            replyFrom: data.accountId && agent ? await this.aliasReplyFrom(tenantId, agent, String(data.accountId), msg) : undefined,
             thread: data.accountId ? await this.emailThread(tenantId, String(data.leadId), String(data.accountId)) : [],
           };
         }
@@ -4668,8 +4707,6 @@ export class AiEmployeesService {
       }
     } catch (e) {
       this.log.warn(`buildFocus failed (${ctx.event}): ${(e as Error).message}`);
-            to: msg.to,
-            replyFrom: data.accountId && agent ? await this.aliasReplyFrom(tenantId, agent, String(data.accountId), msg) : undefined,
     }
     if (data.oldStatus !== undefined || data.newStatus !== undefined) {
       record.statusChange = { from: data.oldStatus ?? data.fromStatus, to: data.newStatus ?? data.toStatus };
@@ -5479,7 +5516,7 @@ Identity:
   private async resolveOpenAiConfig(
     agent: AiAgent,
     tenantId: string,
-  ): Promise<{ apiKey: string; baseUrl?: string; model?: string; provider?: 'openai' | 'anthropic' } | undefined> {
+  ): Promise<{ apiKey: string; baseUrl?: string; model?: string; provider?: 'openai' | 'anthropic'; connectionId?: string; tenantId?: string } | undefined> {
     const connectionId = agent.settings?.openaiConnectionId as string | undefined;
     if (!connectionId) return undefined;
     try {
@@ -5489,8 +5526,11 @@ Identity:
       return {
         apiKey: String(cfg.apiToken),
         baseUrl: cfg.webhookUrl ? String(cfg.webhookUrl) : undefined,
-        model: cfg.model ? String(cfg.model) : undefined,
+        // модель агента ИИ-отдела (выбрана в настройках отдела) важнее модели по умолчанию у подключения
+        model: agent.settings?.aiModel ? String(agent.settings.aiModel) : cfg.model ? String(cfg.model) : undefined,
         provider: cfg.provider === 'anthropic' ? 'anthropic' : undefined,
+        connectionId,
+        tenantId,
       };
     } catch {
       return undefined;
@@ -5512,13 +5552,21 @@ Identity:
     let tokensUsed = 0;
     let costCents = 0;
     const call = async (messages: ChatMessage[]) => {
-      const { message, usage } = await this.openai.chatCompletionWithConfig(
-        { messages, toolChoice: 'none', jsonMode: opts?.json, modelOverride: om?.model },
+      const { message, usage, byokMicros } = await this.openai.chatCompletionWithConfig(
+        {
+          messages,
+          toolChoice: 'none',
+          jsonMode: opts?.json,
+          modelOverride: om?.model,
+          usageMeta: { source: office ? 'office' : 'employee', userId, departmentId: office?.departmentId ?? null, officeTaskId: office?.taskId ?? null },
+        },
         overrideConfig,
       );
       const promptTokens = usage.prompt_tokens || 0;
       const completionTokens = usage.completion_tokens || 0;
       tokensUsed += promptTokens + completionTokens;
+      // свой ключ: квоту не списываем, но стоимость задачи показываем (оценка по цене модели)
+      if (overrideConfig) costCents += microsToCents(byokMicros);
       // Свой ключ OpenAI (BYOK) — тенант платит OpenAI напрямую, платформенную квоту не списываем.
       if (!overrideConfig) {
         const cents = this.openai.estimateCostCents(promptTokens, completionTokens, om?.inPrice ?? 0.15, om?.outPrice ?? 0.6);
@@ -6959,6 +7007,20 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           const pick = active.length === 1 ? active[0] : active.length ? active[0] : accounts[0];
           if (pick) toolArgs.accountId = (pick as any).id;
         }
+        // алиасы: рассылка ИИ-сотрудника — только с выданного ему адреса (как и send_email)
+        if (toolArgs.accountId) {
+          const owner = await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any });
+          try {
+            toolArgs.fromEmail = resolveAiFromEmail(
+              readAiAgentConfig(owner?.settings).emailInboxAccess,
+              await this.emailService.requireAccountEntity(tenantId, String(toolArgs.accountId)),
+              toolArgs.fromEmail,
+            );
+          } catch (e) {
+            if (e instanceof NotFoundException) throw e;
+            throw new BadRequestException((e as Error).message);
+          }
+        }
       }
       if (WORKSPACE_TABLE_WRITE_ACTIONS.has(action.actionType)) {
         // Доступ мог быть отозван между предложением действия и его одобрением — проверяем ещё раз.
@@ -7007,20 +7069,6 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
             owner.settings = this.mergeAgentSettings(owner.settings, {
               tableAccess: { ...cfg.tableAccess, tables: [...cfg.tableAccess.tables, { objectId: parsed.objectId, access: 'write' }] },
             });
-        // алиасы: рассылка ИИ-сотрудника — только с выданного ему адреса (как и send_email)
-        if (toolArgs.accountId) {
-          const owner = await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any });
-          try {
-            toolArgs.fromEmail = resolveAiFromEmail(
-              readAiAgentConfig(owner?.settings).emailInboxAccess,
-              await this.emailService.requireAccountEntity(tenantId, String(toolArgs.accountId)),
-              toolArgs.fromEmail,
-            );
-          } catch (e) {
-            if (e instanceof NotFoundException) throw e;
-            throw new BadRequestException((e as Error).message);
-          }
-        }
             await this.agents.save(owner);
           }
         }
@@ -7030,9 +7078,12 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
 
     switch (action.actionType) {
       case 'send_email': {
+        const mailAccess = readAiAgentConfig(
+          (await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any }))?.settings,
+        ).emailInboxAccess;
         let accountId = p.accountId as string | undefined;
         if (!accountId) {
-          // модель не указала ящик — берём подключённый ящик компании
+          // модель не указала ящик — берём подключённый ящик компании, с которого сотруднику можно писать
           const accounts = (await this.emailService.findAllAccounts(tenantId, undefined, 'owner')) as any[];
           const usable = accounts.filter((x) => allowedSendersFor(mailAccess, x).length > 0);
           accountId = usable.find((x) => x.status !== 'error')?.id ?? usable[0]?.id;
@@ -7041,11 +7092,20 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
         const to: string[] = Array.isArray(p.to) ? p.to : p.to ? [String(p.to)] : [];
         if (!accountId) throw new BadRequestException('send_email: payload.accountId is required');
         if (!to.length) throw new BadRequestException('send_email: payload.to is required');
+        // алиас: только адреса, выданные владельцем в «Доступ к почте» (по умолчанию — адрес ящика по умолчанию)
+        let fromEmail: string | undefined;
+        try {
+          fromEmail = resolveAiFromEmail(mailAccess, await this.emailService.requireAccountEntity(tenantId, accountId), p.fromEmail);
+        } catch (e) {
+          if (e instanceof NotFoundException) throw e;
+          throw new BadRequestException((e as Error).message);
+        }
         // свой текст без шаблона и без готового HTML — в обёртке компании (шаблон «Обёртка писем»
         // или встроенный дизайн), как у рассылок; иначе клиент получал голый текст
         if (!p.templateId && !p.htmlBody) {
           await this.emailService.sendStyledTransactionalMail(tenantId, {
             accountId,
+            fromEmail,
             to,
             subject: p.subject ? String(p.subject) : action.title,
             bodyText: String(p.textBody ?? p.bodyText ?? p.text ?? ''),
@@ -7058,6 +7118,7 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
         }
         await this.emailService.sendEmail(tenantId, {
           accountId,
+          fromEmail,
           to,
           subject: p.subject ? String(p.subject) : action.title,
           textBody: p.textBody ? String(p.textBody) : undefined,
@@ -7079,9 +7140,6 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           await this.telegramCrm.sendMessage(
             tenantId,
             botId,
-        const mailAccess = readAiAgentConfig(
-          (await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any }))?.settings,
-        ).emailInboxAccess;
             String(p.telegramUserId),
             text,
             {
@@ -7092,20 +7150,11 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           );
         } else if (p.chatId) {
           await this.telegramCrm.sendDirectToChat(tenantId, botId, String(p.chatId), text);
-        // алиас: только адреса, выданные владельцем в «Доступ к почте» (по умолчанию — адрес ящика по умолчанию)
-        let fromEmail: string | undefined;
-        try {
-          fromEmail = resolveAiFromEmail(mailAccess, await this.emailService.requireAccountEntity(tenantId, accountId), p.fromEmail);
-        } catch (e) {
-          if (e instanceof NotFoundException) throw e;
-          throw new BadRequestException((e as Error).message);
-        }
         } else {
           throw new BadRequestException('send_telegram: payload.telegramUserId or payload.chatId is required');
         }
         break;
       }
-            fromEmail,
 
       case 'send_whatsapp': {
         const text = p.text ? String(p.text) : action.reason || action.title;
@@ -7118,7 +7167,6 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           contact = await this.whatsappContacts.findOne({ where: { tenantId, leadId }, order: { updatedAt: 'DESC' } });
         }
         if (!contact) throw new BadRequestException('send_whatsapp: WhatsApp conversation not found (contactId/leadId)');
-          fromEmail,
         if (leadId && contact.leadId && contact.leadId !== leadId) {
           throw new BadRequestException('send_whatsapp: this WhatsApp conversation belongs to a different lead');
         }

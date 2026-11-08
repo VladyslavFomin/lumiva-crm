@@ -37,6 +37,7 @@ import {
 import { GoogleSheetsConnectionSettingsModal } from '../../components/integrations/GoogleSheetsConnectionSettingsModal';
 import { SlackConnectModal } from '../../components/integrations/SlackConnectModal';
 import { OpenAiConnectModal } from '../../components/integrations/OpenAiConnectModal';
+import { AiKeysModal } from '../../components/integrations/AiKeysModal';
 import { OneCConnectModal } from '../../components/integrations/OneCConnectModal';
 import { SapConnectModal } from '../../components/integrations/SapConnectModal';
 import { JiraConnectModal } from '../../components/integrations/JiraConnectModal';
@@ -44,8 +45,8 @@ import { IyzicoConnectModal } from '../../components/integrations/IyzicoConnectM
 import { PaytrConnectModal } from '../../components/integrations/PaytrConnectModal';
 import { IntegrationHealthBanner } from '../../components/integrations/IntegrationHealthBanner';
 import { YookassaConnectModal } from '../../components/integrations/YookassaConnectModal';
-import {
 import { contentApi } from '../../api/content';
+import {
   MarketingIntegrationsPanel,
   type MarketingIntegrationProviderKey,
 } from '../marketing/MarketingIntegrationsPanel';
@@ -87,8 +88,8 @@ const CATALOG_BRAND_COLORS: Record<string, string> = {
   jira: '#0052CC',
   sap: '#0FAAFF',
   sms: '#6366F1',
-};
   canva: '#00C4CC',
+};
 
 /** Фильтр каталога по модулю CRM без «marketing» — отдельная вкладка «Реклама и счётчики». */
 const CATALOG_MODULE_FILTER_ORDER = CATALOG_CATEGORY_ORDER.filter((m) => m !== 'marketing');
@@ -219,12 +220,12 @@ export const IntegrationsHubPage: React.FC = () => {
 
   const [catalog, setCatalog] = useState<IntegrationHubCatalogEntry[]>([]);
   const [connections, setConnections] = useState<IntegrationConnectionDto[]>([]);
-  const [marketingRows, setMarketingRows] = useState<MarketingIntegrationRow[]>([]);
   /** Canva живёт в SMM (одно подключение на CRM) — статус берём оттуда */
   const [canvaConnected, setCanvaConnected] = useState(false);
   useEffect(() => {
     contentApi.canvaStatus().then((s) => setCanvaConnected(!!s.connected)).catch(() => setCanvaConnected(false));
   }, []);
+  const [marketingRows, setMarketingRows] = useState<MarketingIntegrationRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [testingId, setTestingId] = useState<string | null>(null);
@@ -245,6 +246,7 @@ export const IntegrationsHubPage: React.FC = () => {
     provider: MarketingIntegrationProviderKey;
   } | null>(null);
   const [connectCatalogId, setConnectCatalogId] = useState<string | null>(null);
+  const [aiKeysOpen, setAiKeysOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<{ id: string; catalogId: string } | null>(null);
   const [ga4QuickConnectOpen, setGa4QuickConnectOpen] = useState(false);
   const [marketingPanelRefreshSignal, setMarketingPanelRefreshSignal] = useState(0);
@@ -770,8 +772,17 @@ export const IntegrationsHubPage: React.FC = () => {
                   onClick={() => setConnectCatalogId(entry.id)}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#222] text-white text-[12px] font-medium rounded-lg transition hover:bg-black"
                 >
-                  {t('crm.integrationsHub.connectCatalog')}
+                  {entry.id === 'openai' && connN > 0 ? t('crm.integrationsHub.aiKeys.addAnother') : t('crm.integrationsHub.connectCatalog')}
                 </button>
+                {entry.id === 'openai' && connN > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setAiKeysOpen(true)}
+                    className="inline-flex items-center px-3 py-1.5 border border-[#e7e7e7] text-[#222] text-[12px] font-medium rounded-lg bg-white transition hover:border-[#222]"
+                  >
+                    {t('crm.integrationsHub.aiKeys.open')}
+                  </button>
+                ) : null}
                 {connN > 0 ? (
                   <button
                     type="button"
@@ -1345,7 +1356,10 @@ export const IntegrationsHubPage: React.FC = () => {
         <OpenAiConnectModal
           open
           onClose={() => setConnectCatalogId(null)}
-          onCreated={() => void load({ quiet: true })}
+          onCreated={() => {
+            void load({ quiet: true });
+            setAiKeysOpen(true);
+          }}
         />
       ) : connectCatalogId === '1c' ? (
         <OneCConnectModal
@@ -1417,6 +1431,7 @@ export const IntegrationsHubPage: React.FC = () => {
           onSaved={() => void load({ quiet: true })}
         />
       ) : null}
+      <AiKeysModal open={aiKeysOpen} onClose={() => setAiKeysOpen(false)} onChanged={() => void load({ quiet: true })} />
     </MainLayout>
   );
 };

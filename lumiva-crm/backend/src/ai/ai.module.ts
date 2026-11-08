@@ -40,6 +40,8 @@ import { AiAgentLog } from '../ai-employees/ai-agent-log.entity';
 import { AiAgentPermission } from '../ai-employees/ai-agent-permission.entity';
 import { AiQuotaService } from './ai-quota.service';
 import { AiOpenAiService } from './ai-openai.service';
+import { AiKeysService } from './ai-keys.service';
+import { AiKeysController } from './ai-keys.controller';
 import { AiAnthropicService } from './ai-anthropic.service';
 import { AiToolsService } from './ai-tools.service';
 import { AiAssistantService } from './ai-assistant.service';
@@ -90,10 +92,11 @@ import { WorkspaceSyncScheduler } from '../workspace-sync/workspace-sync.schedul
     forwardRef(() => TenantsModule), // TenantLogsService — security-event visibility for pl1
     DataVisibilityModule, // own-only/masking rules for AI-tool reads of sales/contacts/companies
   ],
-  controllers: [AiController],
+  controllers: [AiController, AiKeysController],
   providers: [
     AiQuotaService,
     AiOpenAiService,
+    AiKeysService,
     AiAnthropicService,
     AiToolsService,
     AiAssistantService,

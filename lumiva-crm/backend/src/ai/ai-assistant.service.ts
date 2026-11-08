@@ -1,4 +1,6 @@
 import { ModuleRef } from '@nestjs/core';
+import { pickDefaultKey } from './ai-keys.util';
+import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
 import { adsReportFacts } from '../marketing/ads-report';
 import { checkWorkspaceWriteProvenance, extractNumbers, findUnverifiedNumbers, findBindingMismatches, fixMarkdownTableTotals, stripRetypedReportTables } from './ai-number-provenance';
 import { Injectable, BadRequestException, NotFoundException, Logger } from '@nestjs/common';
@@ -133,20 +135,14 @@ export class AiAssistantService {
     tenantId: string,
   ): Promise<{ apiKey: string; baseUrl?: string; model?: string; provider?: 'openai' | 'anthropic' } | undefined> {
     try {
+      // ключей может быть несколько — берём основной (config.isDefault), иначе первый, как раньше
       const list = await this.integrationsService.findAllForTenant(tenantId);
-      const conn = list.find(
-        (c) => c.kind === 'third_party_link' && c.linkCatalogId === 'openai' && c.isEnabled,
+      const conns = list.filter((c) => c.kind === 'third_party_link' && c.linkCatalogId === 'openai' && c.isEnabled);
+      const full = await Promise.all(
+        conns.map(async (c) => ({ id: c.id, cfg: ((await this.integrationsService.findOneForTenant(tenantId, c.id)).config ?? {}) as Record<string, any> })),
       );
-      if (!conn) return undefined;
-      const full = await this.integrationsService.findOneForTenant(tenantId, conn.id);
-      const cfg = full.config as Record<string, any> | null | undefined;
-      if (!cfg?.apiToken) return undefined;
-      return {
-        apiKey: String(cfg.apiToken),
-        baseUrl: cfg.webhookUrl ? String(cfg.webhookUrl) : undefined,
-        model: cfg.model ? String(cfg.model) : undefined,
-        provider: cfg.provider === 'anthropic' ? 'anthropic' : undefined,
-      };
+      const hit = pickDefaultKey(full);
+      return hit ? tenantAiOverrideFromConfig(tenantId, hit.id, hit.cfg) : undefined;
     } catch {
       return undefined;
     }
@@ -522,6 +518,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
         {
           messages,
           tools: tenantTools,
+          usageMeta: { source: 'chat', userId: input.userId },
         },
         openAiOverride,
       );
@@ -809,7 +806,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
   private async quickCompletion(tenantId: string, prompt: string): Promise<string> {
     const openAiOverride = await this.resolveTenantOpenAiOverride(tenantId);
     const { message } = await this.openai.chatCompletionWithConfig(
-      { messages: [{ role: 'user', content: prompt }] },
+      { messages: [{ role: 'user', content: prompt }], usageMeta: { source: 'helper' } },
       openAiOverride,
     );
     return message.content || '';

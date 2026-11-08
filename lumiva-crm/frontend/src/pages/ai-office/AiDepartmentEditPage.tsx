@@ -7,6 +7,7 @@ import {
   type DepartmentInput,
   type OfficeCatalog,
   type OfficeConnector,
+  type OfficeAgentEngine,
   type OfficeDepartment,
   type OfficeKpiKey,
   type OfficeLevel,
@@ -19,6 +20,7 @@ import { getTriggerLabel } from '../automations/automationLabels';
 import { fetchAiEmployees, type AiAgent } from '../../api/aiEmployees';
 import { RoomScene, type MapDept } from './officeMap';
 import { OfficeLogo, OfficeShell, fmtEur, useNotify } from './officeShared';
+import { ANTHROPIC_MODELS, OPENAI_MODELS, OpenAiConnectModal } from '../../components/integrations/OpenAiConnectModal';
 
 /** В переводах переменные автоматизаций пишутся как [[lead.name]] (i18next съел бы {{…}}). */
 const vars = (s: string) => s.replace(/\[\[([^\]]+)\]\]/g, '{{$1}}');
@@ -26,7 +28,8 @@ const edx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean
 const SECTIONS = ['base', 'prompt', 'agents', 'conns', 'brain', 'perms', 'safety', 'auto', 'engine'] as const;
 type Section = (typeof SECTIONS)[number];
 
-type FormAgent = { id?: string; title: string; isLead: boolean; prompt: string; open: boolean };
+type FormAgent = { id?: string; title: string; isLead: boolean; prompt: string; open: boolean; engine: OfficeAgentEngine; engOpen?: boolean };
+const INHERIT: OfficeAgentEngine = { mode: 'inherit', connectionId: null, model: null };
 type Form = {
   name: string;
   color: string;
@@ -81,7 +84,7 @@ function fromDept(d: OfficeDepartment): Form {
     kpis: d.kpis,
     proactiveEveryHours: d.proactiveEveryHours,
     language: d.language ?? 'en',
-    agents: d.agents.map((a) => ({ id: a.id, title: a.title, isLead: a.isLead, prompt: a.prompt, open: false })),
+    agents: d.agents.map((a) => ({ id: a.id, title: a.title, isLead: a.isLead, prompt: a.prompt, open: false, engine: a.engine ?? INHERIT })),
   };
 }
 
@@ -111,7 +114,7 @@ function fromTemplate(tp: OfficeTemplate | null, lead: string, base?: Partial<Fo
     kpis: tp?.kpis ?? ['tasks_done_today', 'tasks_waiting'],
     proactiveEveryHours: 6,
     language: base?.language ?? 'ru',
-    agents: tp?.agents.map((a) => ({ title: a.title, isLead: a.isLead, prompt: a.prompt, open: false })) ?? [{ title: lead, isLead: true, prompt: '', open: false }],
+    agents: tp?.agents.map((a) => ({ title: a.title, isLead: a.isLead, prompt: a.prompt, open: false, engine: INHERIT })) ?? [{ title: lead, isLead: true, prompt: '', open: false, engine: INHERIT }],
   };
 }
 
@@ -139,6 +142,8 @@ export function AiDepartmentEditPage() {
   const [autoBusy, setAutoBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [employees, setEmployees] = useState<AiAgent[]>([]);
+  const [keyModal, setKeyModal] = useState(false);
+  const reloadEngines = () => aiOfficeApi.engines().then(setEngines).catch(() => undefined);
 
   useEffect(() => {
     Promise.all([aiOfficeApi.catalog(), aiOfficeApi.templates(i18n.language), aiOfficeApi.connectors(), aiOfficeApi.engines(), aiOfficeApi.plan()])
@@ -265,7 +270,7 @@ export function AiDepartmentEditPage() {
     kpis: form.kpis,
     proactiveEveryHours: form.proactiveEveryHours,
     language: form.language,
-    agents: form.agents.filter((a) => a.title.trim()).map((a) => ({ id: a.id, title: a.title.trim(), isLead: a.isLead, prompt: a.prompt })),
+    agents: form.agents.filter((a) => a.title.trim()).map((a) => ({ id: a.id, title: a.title.trim(), isLead: a.isLead, prompt: a.prompt, engine: a.engine })),
   });
 
   const save = async () => {
@@ -348,6 +353,21 @@ export function AiDepartmentEditPage() {
 
   const deptFiles = files.filter((f) => (dept ? f.folder === dept.id || f.scope.includes('all') || f.scope.includes(dept.id) : f.scope.includes('all')));
   const connByKey = (k: string) => connectors.find((c) => c.key === k);
+  const keyOf = (id: string | null | undefined) => (engines?.byok ?? []).find((k) => k.connectionId === id);
+  const deptKey = form.engine.mode === 'byok' ? keyOf(form.engine.connectionId) : undefined;
+  const deptEngineText = deptKey ? `${deptKey.label}${deptKey.model ? ` · ${deptKey.model}` : ''}` : t('aiOffice.engine.platform');
+  /** Коротко на кнопке в строке агента: какой движок реально работает. */
+  const engineLabel = (e: OfficeAgentEngine) => {
+    if (e.mode === 'platform') return t('aiOffice.engine.platform');
+    if (e.mode === 'byok') {
+      const k = keyOf(e.connectionId);
+      return k ? `${k.provider === 'anthropic' ? 'Claude' : 'OpenAI'} · ${e.model || k.model || k.label}` : t('aiOffice.agentEngine.keyMissing');
+    }
+    return deptKey ? `${deptKey.provider === 'anthropic' ? 'Claude' : 'OpenAI'} · ${deptKey.model || deptKey.label}` : t('aiOffice.engine.platform');
+  };
+  // профиль типа отдела: только его категории прав, правила, показатели и коннекторы
+  const profile = catalog.profiles[(dept?.templateKey ?? tpl) || 'custom'] ?? catalog.profiles.custom;
+  const profileConns = profile && profile.connectors.length ? connectors.filter((c) => profile.connectors.includes(c.key)) : connectors;
   const recommended = RECOMMENDED[dept?.templateKey ?? tpl] ?? [];
 
   return (
@@ -443,7 +463,7 @@ export function AiDepartmentEditPage() {
               <div className="ofp-lbl">
                 <span>{t('aiOffice.edit.rules')}</span>
                 <div className="ed-rules">
-                  {catalog.rules.map((r) => {
+                  {(profile?.rules ?? catalog.rules).map((r) => {
                     const on = form.rules.includes(r);
                     return (
                       <button key={r} className={on ? 'on' : ''} onClick={() => set('rules', on ? form.rules.filter((x) => x !== r) : [...form.rules, r])}>
@@ -464,7 +484,7 @@ export function AiDepartmentEditPage() {
           <section id="agents" className="ofp-card">
             <div className="ofp-card-h">
               <h2>{t('aiOffice.dept.staff')} <small>{form.agents.length} / {maxAgents}</small></h2>
-              <button className="ofp-btn" disabled={form.agents.length >= maxAgents} onClick={() => set('agents', [...form.agents, { title: t('aiOffice.edit.newAgent'), isLead: false, prompt: '', open: true }])}>+ {t('aiOffice.dept.agent')}</button>
+              <button className="ofp-btn" disabled={form.agents.length >= maxAgents} onClick={() => set('agents', [...form.agents, { title: t('aiOffice.edit.newAgent'), isLead: false, prompt: '', open: true, engine: INHERIT }])}>+ {t('aiOffice.dept.agent')}</button>
             </div>
             <div className="ed-agents">
               {form.agents.map((a, i) => (
@@ -473,9 +493,62 @@ export function AiDepartmentEditPage() {
                     <span className="odp-ava" style={{ background: form.color, width: 30, height: 30, fontSize: 15 }}>{a.title[0] || '?'}</span>
                     <input className="ofp-in" value={a.title} maxLength={120} onChange={(e) => setAg(i, { title: e.target.value })} />
                     <button className={edx('ed-star', a.isLead && 'on')} title={t('aiOffice.edit.lead')} onClick={() => set('agents', form.agents.map((x, j) => ({ ...x, isLead: j === i })))}>★</button>
+                    <button className={edx('ofp-btn', 'ed-eng-btn', a.engine.mode !== 'inherit' && 'own')} title={t('aiOffice.agentEngine.title')} onClick={() => setAg(i, { engOpen: !a.engOpen })}>
+                      {engineLabel(a.engine)}
+                    </button>
                     <button className="ofp-btn" onClick={() => setAg(i, { open: !a.open })}>{t('aiOffice.edit.prompt')}</button>
                     <button className="ed-x" title={t('aiOffice.edit.removeAgent')} disabled={form.agents.length <= 1} onClick={() => set('agents', form.agents.filter((_, j) => j !== i))}>✕</button>
                   </div>
+                  {a.engOpen && (
+                    <div className="ed-ageng">
+                      <div className="ed-ageng-h">
+                        <b>{t('aiOffice.agentEngine.title')}</b>
+                        <em>{t(a.isLead ? 'aiOffice.agentEngine.leadHint' : 'aiOffice.agentEngine.workerHint')}</em>
+                      </div>
+                      <div className="ed-eng">
+                        <button className={a.engine.mode === 'inherit' ? 'on' : ''} onClick={() => setAg(i, { engine: INHERIT })}>
+                          <b>{t('aiOffice.agentEngine.inherit')}</b>
+                          <em>{deptEngineText}</em>
+                        </button>
+                        <button className={a.engine.mode === 'platform' ? 'on' : ''} onClick={() => setAg(i, { engine: { mode: 'platform', connectionId: null, model: null } })}>
+                          <b>{t('aiOffice.engine.platform')}</b>
+                          <em>{t('aiOffice.agentEngine.platformLimits')}</em>
+                        </button>
+                        {(engines?.byok ?? []).map((k) => {
+                          const on = a.engine.mode === 'byok' && a.engine.connectionId === k.connectionId;
+                          return (
+                            <button key={k.connectionId} className={on ? 'on' : ''} onClick={() => setAg(i, { engine: { mode: 'byok', connectionId: k.connectionId, model: on ? a.engine.model : null } })}>
+                              <b>{k.label}</b>
+                              <em>{k.provider === 'anthropic' ? 'Anthropic' : 'OpenAI'} · …{k.keyTail}{k.model ? ` · ${k.model}` : ''}</em>
+                            </button>
+                          );
+                        })}
+                        <button className="ed-eng-add" onClick={() => setKeyModal(true)}>
+                          <b>+ {t('aiOffice.agentEngine.addKey')}</b>
+                          <em>{t('aiOffice.agentEngine.addKeyHint')}</em>
+                        </button>
+                      </div>
+                      {a.engine.mode === 'byok' && (() => {
+                        const k = (engines?.byok ?? []).find((x) => x.connectionId === a.engine.connectionId);
+                        const models = k?.provider === 'anthropic' ? ANTHROPIC_MODELS : OPENAI_MODELS;
+                        return (
+                          <label className="ofp-lbl">
+                            <span>{t('aiOffice.agentEngine.model')}</span>
+                            <select className="ofp-in" value={a.engine.model ?? ''} onChange={(e) => setAg(i, { engine: { ...a.engine, model: e.target.value || null } })}>
+                              <option value="">{t('aiOffice.agentEngine.modelDefault', { model: k?.model || '—' })}</option>
+                              {[...new Set([...(a.engine.model ? [a.engine.model] : []), ...models])].map((m) => (
+                                <option key={m} value={m}>{m}</option>
+                              ))}
+                            </select>
+                            <em>{t('aiOffice.agentEngine.modelHint')}</em>
+                          </label>
+                        );
+                      })()}
+                      {a.engine.mode === 'platform' || (a.engine.mode === 'inherit' && form.engine.mode !== 'byok') ? (
+                        <em className="ed-ageng-note">{t('aiOffice.agentEngine.platformNote')}</em>
+                      ) : null}
+                    </div>
+                  )}
                   {a.open && <textarea className="ofp-ta" style={{ minHeight: 70 }} maxLength={6000} placeholder={t('aiOffice.edit.agentPromptPh', { role: a.title })} value={a.prompt} onChange={(e) => setAg(i, { prompt: e.target.value })} />}
                 </div>
               ))}
@@ -489,7 +562,7 @@ export function AiDepartmentEditPage() {
               <Link className="ofp-btn" to="/ai-office/connect">{t('aiOffice.edit.connectNew')}</Link>
             </div>
             <div className="ed-conns">
-              {connectors.map((c) => {
+              {profileConns.map((c) => {
                 const on = form.connectors.includes(c.key);
                 return (
                   <button key={c.key} className={edx('ed-c', on && 'on')} onClick={() => set('connectors', on ? form.connectors.filter((x) => x !== c.key) : [...form.connectors, c.key])}>
@@ -540,7 +613,7 @@ export function AiDepartmentEditPage() {
               <span className="ofp-k">{t('aiOffice.edit.permsHint')}</span>
             </div>
             <div className="ed-perms">
-              {catalog.categories.map((c) => (
+              {(profile?.categories ?? catalog.categories).map((c) => (
                 <div key={c.key} className="ed-p">
                   <b>
                     {t(`aiOffice.perm.${c.key}`)}
@@ -566,8 +639,10 @@ export function AiDepartmentEditPage() {
 
           {/* защита клиентов */}
           <section id="safety" className="ofp-card">
-            <div className="ofp-card-h"><h2>{t('aiOffice.edit.sec.safety')}</h2></div>
+            <div className="ofp-card-h"><h2>{t(profile?.clientMessaging === false ? 'aiOffice.edit.sec.safetyPlain' : 'aiOffice.edit.sec.safety')}</h2></div>
             <div className="ofp-card-b ed-rows">
+              {profile?.clientMessaging !== false && (
+              <>
               <em className="ofp-k" style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12.5, fontStyle: 'normal' }}>{t('aiOffice.safety.hint')}</em>
               <div className="ed-two">
                 <label className="ofp-lbl">
@@ -592,6 +667,8 @@ export function AiDepartmentEditPage() {
                 />
                 <em>{t('aiOffice.safety.stopHint')}</em>
               </label>
+              </>
+              )}
               {(
                 [
                   ['allowAdChanges', 'ads', ['marketing']],
@@ -663,12 +740,10 @@ export function AiDepartmentEditPage() {
                     <em>{k.provider === 'anthropic' ? 'Anthropic' : 'OpenAI'} · …{k.keyTail}{k.model ? ` · ${k.model}` : ''}</em>
                   </button>
                 ))}
-                {(engines?.byok ?? []).length === 0 && (
-                  <button disabled>
-                    <b>{t('aiOffice.engine.byok')}</b>
-                    <em>{t('aiOffice.engine.byokOnRequest')}</em>
-                  </button>
-                )}
+                <button className="ed-eng-add" onClick={() => setKeyModal(true)}>
+                  <b>+ {t('aiOffice.agentEngine.addKey')}</b>
+                  <em>{t('aiOffice.agentEngine.addKeyHint')}</em>
+                </button>
               </div>
               <label className="ofp-lbl">
                 <span>{t('aiOffice.edit.budget', { v: fmtEur(form.monthlyBudgetCents) })}</span>
@@ -703,7 +778,7 @@ export function AiDepartmentEditPage() {
               <div className="ofp-lbl">
                 <span>{t('aiOffice.edit.kpis')}</span>
                 <div className="br-scopes">
-                  {catalog.kpis.map((k) => {
+                  {(profile?.kpis ?? catalog.kpis).map((k) => {
                     const on = form.kpis.includes(k);
                     return (
                       <button key={k} className={on ? 'on' : ''} onClick={() => set('kpis', on ? form.kpis.filter((x) => x !== k) : [...form.kpis, k].slice(-2))}>
@@ -770,6 +845,7 @@ export function AiDepartmentEditPage() {
           )}
         </aside>
       </div>
+      <OpenAiConnectModal open={keyModal} onClose={() => setKeyModal(false)} onCreated={() => { void reloadEngines(); notify.success(t('aiOffice.agentEngine.keyAdded')); }} />
     </OfficeShell>
   );
 }

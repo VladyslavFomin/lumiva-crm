@@ -75,7 +75,8 @@ export const OFFICE_PERM_CATEGORIES: CategoryDef[] = [
 ];
 
 /** Всегда доступно агенту отдела: позвать человека и попросить недостающее — это подстраховка. */
-export const OFFICE_ALWAYS_ON = ['escalate_to_human', 'read_reports'];
+// create_report — внутренний отчёт/документ (никуда не уходит): нужен любому отделу, а не только рекламе.
+export const OFFICE_ALWAYS_ON = ['escalate_to_human', 'read_reports', 'create_report'];
 
 /** Действия, которые уходят клиенту, — правило «Не отправлять ничего клиенту без согласования». */
 export const OFFICE_CLIENT_SEND_ACTIONS = ['send_email', 'send_telegram', 'send_whatsapp', 'send_bulk_email', 'helpdesk_reply', 'send_booking_message'];
@@ -101,14 +102,21 @@ export function levelsFor(cat: OfficePermCategory): OfficeLevel[] {
 
 export type OfficePermMatrix = Partial<Record<OfficePermCategory, OfficeLevel>>;
 
-/** Приводит уровень к ближайшему допустимому снизу (например, auto у finance → read). */
-export function normalizeMatrix(input: unknown): Record<OfficePermCategory, OfficeLevel> {
+/**
+ * Приводит уровень к ближайшему допустимому снизу (например, auto у finance → read). С ключом
+ * шаблона — ещё и к потолку профиля отдела: категория, которой у отдела нет (лиды у «Контента»),
+ * всегда off, даже если в БД записано больше (отделы, созданные до профилей).
+ */
+export function normalizeMatrix(input: unknown, templateKey?: string | null): Record<OfficePermCategory, OfficeLevel> {
   const src = (input && typeof input === 'object' ? input : {}) as Record<string, unknown>;
+  const caps = officeProfile(templateKey).categories;
   const out = {} as Record<OfficePermCategory, OfficeLevel>;
   for (const c of OFFICE_PERM_CATEGORIES) {
     const raw = String(src[c.key] ?? 'off') as OfficeLevel;
     const allowed = levelsFor(c.key);
     let lv: OfficeLevel = OFFICE_LEVELS.includes(raw) ? raw : 'off';
+    const cap = caps[c.key] ?? 'off';
+    if (OFFICE_LEVELS.indexOf(lv) > OFFICE_LEVELS.indexOf(cap)) lv = cap;
     while (!allowed.includes(lv)) lv = OFFICE_LEVELS[OFFICE_LEVELS.indexOf(lv) - 1];
     out[c.key] = lv;
   }
@@ -146,13 +154,50 @@ export function matrixGrants(matrix: Record<OfficePermCategory, OfficeLevel>): {
 // ───────────────────────── правила отдела ─────────────────────────
 
 export const OFFICE_RULES = [
-  'no_client_send_without_approval',
-  'respect_daily_budget',
+  // общие — у любого отдела
   'write_brain_notes',
+  'respect_daily_budget',
   'notify_slack_on_done',
-  'no_pii_outside_crm',
+  // у отделов, которые пишут клиентам
+  'no_client_send_without_approval',
   'approve_sensitive',
+  'quiet_hours_clients',
+  // у отделов, которые работают с внешними сервисами (Notion, Canva, GitHub, Jira, Slack)
+  'no_pii_outside_crm',
+  'no_secrets_outside',
+  // свои правила отделов
+  'content_follow_brain',
+  'content_prices_need_approval',
+  'ads_no_budget_increase',
+  'marketing_real_numbers',
+  'sales_hot_lead_to_human',
+  'support_complaints_to_human',
+  'finance_remind_only_overdue',
+  'stock_reorder_by_facts',
+  'reception_brain_details_only',
+  'dev_issue_repro_steps',
+  'ops_overdue_to_owner',
 ] as const;
+
+/** Тихие часы для сообщений клиентам (по часовому поясу отдела): ночью отправка ждёт человека. */
+export const QUIET_HOURS = { from: 21, to: 9 };
+export function isQuietHour(timezone: string | null | undefined, at = new Date()): boolean {
+  let h: number;
+  try {
+    h = Number(new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: timezone || 'UTC' }).format(at));
+  } catch {
+    h = at.getUTCHours();
+  }
+  return h >= QUIET_HOURS.from || h < QUIET_HOURS.to;
+}
+
+/** Жалоба/претензия/угроза — правило support_complaints_to_human. */
+export const COMPLAINT_RE =
+  /жалоб|претензи|возврат|верните деньги|суд(?![а-яё]*н)|юрист|адвокат|роспотреб|обман|мошенн|ужасн|отвратительн|complain|complaint|refund|lawyer|lawsuit|sue\b|scam|fraud|terrible|disgust|şikayet|iade|avukat|dava|dolandır|rezalet/i;
+
+/** Ключи, токены, пароли — правило no_secrets_outside (не выносить во внешние сервисы). */
+export const SECRET_RE =
+  /(sk-[a-z0-9_-]{16,}|ghp_[a-z0-9]{20,}|github_pat_[a-z0-9_]{20,}|xox[abpr]-[a-z0-9-]{10,}|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{30,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|(password|пароль|şifre|passwd|api[_ -]?key|secret|token)\s*[:=]\s*\S{6,})/i;
 
 /** Сообщение клиенту про деньги/условия — даже у самостоятельного отдела ждёт согласования (правило approve_sensitive). */
 export const SENSITIVE_SEND_RE =
@@ -196,8 +241,113 @@ export const OFFICE_KPIS = [
   'bookings_upcoming',
   'brain_files',
   'spend_month',
+  'posts_scheduled_7d',
+  'posts_published_7d',
+  'stock_low',
 ] as const;
 export type OfficeKpi = (typeof OFFICE_KPIS)[number];
+
+// ───────────────────────── профили отделов ─────────────────────────
+
+/**
+ * Профиль типа отдела (по ключу шаблона): какие категории прав у него вообще есть и до какого
+ * уровня, какие правила, показатели и коннекторы имеют смысл. Отдел без шаблона («Пустой отдел»)
+ * получает всё — его назначение задаёт владелец. Профиль — потолок на сервере, а не только UI:
+ * «Контент» не может создавать лиды, даже если в старых настройках записано «Сам».
+ */
+export type OfficeProfile = {
+  categories: Partial<Record<OfficePermCategory, OfficeLevel>>;
+  rules: OfficeRule[];
+  kpis: OfficeKpi[];
+  connectors: string[];
+  /** Есть ли у отдела сообщения клиентам — тогда показываются лимиты отправок и стоп-лист. */
+  clientMessaging: boolean;
+};
+
+const COMMON_RULES: OfficeRule[] = ['write_brain_notes', 'respect_daily_budget', 'notify_slack_on_done'];
+const CLIENT_RULES: OfficeRule[] = ['no_client_send_without_approval', 'approve_sensitive', 'quiet_hours_clients'];
+const EXTERNAL_RULES: OfficeRule[] = ['no_pii_outside_crm', 'no_secrets_outside'];
+const COMMON_KPIS: OfficeKpi[] = ['tasks_done_today', 'tasks_waiting', 'tasks_overdue', 'brain_files', 'spend_month'];
+const BASE_CONNECTORS = ['crm', 'slack', 'notion', 'google_sheets', 'google_calendar'];
+
+const profile = (
+  categories: OfficeProfile['categories'],
+  own: { rules: OfficeRule[]; kpis: OfficeKpi[]; connectors: string[]; client?: boolean; external?: boolean },
+): OfficeProfile => ({
+  categories,
+  rules: [...COMMON_RULES, ...(own.client ? CLIENT_RULES : []), ...(own.external !== false ? EXTERNAL_RULES : []), ...own.rules],
+  kpis: [...new Set([...own.kpis, ...COMMON_KPIS])],
+  connectors: [...new Set([...BASE_CONNECTORS, ...own.connectors])],
+  clientMessaging: !!own.client,
+});
+
+export const OFFICE_PROFILES: Record<string, OfficeProfile> = {
+  marketing: profile(
+    { crm: 'read', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'auto', content: 'auto' },
+    { client: true, rules: ['ads_no_budget_increase', 'marketing_real_numbers'], kpis: ['leads_new_7d', 'sales_won_30d', 'posts_published_7d'], connectors: ['meta_ads', 'google_ads', 'email', 'mailchimp', 'canva', 'telegram', 'hubspot'] },
+  ),
+  sales: profile(
+    { crm: 'auto', finance: 'read', tasks: 'auto', msg: 'auto', ads: 'read', stock: 'read' },
+    { client: true, rules: ['sales_hot_lead_to_human'], kpis: ['leads_new_7d', 'leads_open', 'meetings_upcoming', 'sales_won_30d'], connectors: ['email', 'telegram', 'whatsapp', 'hubspot', 'amocrm', 'bitrix'] },
+  ),
+  content: profile(
+    { tasks: 'auto', ads: 'read', content: 'auto', stock: 'read' },
+    { rules: ['content_follow_brain', 'content_prices_need_approval'], kpis: ['posts_scheduled_7d', 'posts_published_7d'], connectors: ['canva', 'telegram'] },
+  ),
+  ops: profile(
+    { crm: 'read', finance: 'read', tasks: 'auto', msg: 'read', ads: 'auto', content: 'auto', stock: 'read', code: 'read' },
+    { rules: ['ops_overdue_to_owner'], kpis: ['leads_open', 'tickets_open'], connectors: ['jira'] },
+  ),
+  dev: profile(
+    { tasks: 'auto', msg: 'read', content: 'read', code: 'auto' },
+    { rules: ['dev_issue_repro_steps'], kpis: ['tickets_open'], connectors: ['github', 'jira'] },
+  ),
+  stock: profile(
+    { crm: 'read', finance: 'read', tasks: 'auto', msg: 'auto', stock: 'auto' },
+    { client: true, rules: ['stock_reorder_by_facts'], kpis: ['stock_low', 'bookings_upcoming'], connectors: ['email', 'telegram', 'whatsapp'] },
+  ),
+  support: profile(
+    { crm: 'auto', finance: 'read', tasks: 'auto', msg: 'auto', content: 'read', stock: 'read', code: 'draft' },
+    { client: true, rules: ['support_complaints_to_human'], kpis: ['tickets_open', 'leads_open'], connectors: ['email', 'telegram', 'whatsapp', 'github', 'jira'] },
+  ),
+  reception: profile(
+    { crm: 'auto', finance: 'read', tasks: 'auto', msg: 'auto', stock: 'auto' },
+    { client: true, rules: ['reception_brain_details_only'], kpis: ['bookings_upcoming', 'leads_open'], connectors: ['email', 'telegram', 'whatsapp'] },
+  ),
+  finance: profile(
+    { crm: 'read', finance: 'auto', tasks: 'auto', msg: 'auto', ads: 'read', stock: 'read' },
+    { client: true, rules: ['finance_remind_only_overdue'], kpis: ['sales_won_30d', 'leads_open'], connectors: ['email'] },
+  ),
+};
+
+/** «Пустой отдел» — всё доступно, кроме чужих специфических правил. */
+const CUSTOM_PROFILE: OfficeProfile = {
+  categories: { crm: 'auto', finance: 'auto', tasks: 'auto', msg: 'auto', ads: 'auto', content: 'auto', stock: 'auto', code: 'auto' },
+  rules: [...COMMON_RULES, ...CLIENT_RULES, ...EXTERNAL_RULES],
+  kpis: [...OFFICE_KPIS],
+  connectors: [],
+  clientMessaging: true,
+};
+
+export function officeProfile(templateKey: string | null | undefined): OfficeProfile {
+  return (templateKey && OFFICE_PROFILES[templateKey]) || CUSTOM_PROFILE;
+}
+
+/** Убирает правила/KPI, которых у этого типа отдела нет. */
+export function profileRules(templateKey: string | null | undefined, rules: unknown): OfficeRule[] {
+  const allowed = officeProfile(templateKey).rules;
+  return [...new Set((Array.isArray(rules) ? rules : []).map(String))].filter((r): r is OfficeRule => (allowed as string[]).includes(r));
+}
+/** Коннекторы отдела в границах профиля (у «Пустого отдела» — любые). */
+export function profileConnectors(templateKey: string | null | undefined, list: unknown): string[] {
+  const all = [...new Set((Array.isArray(list) ? list : []).map((c) => String(c).slice(0, 40)))].slice(0, 40);
+  const allowed = officeProfile(templateKey).connectors;
+  return allowed.length ? all.filter((c) => allowed.includes(c)) : all;
+}
+export function profileKpis(templateKey: string | null | undefined, kpis: unknown): OfficeKpi[] {
+  const allowed = officeProfile(templateKey).kpis;
+  return [...new Set((Array.isArray(kpis) ? kpis : []).map(String))].filter((k): k is OfficeKpi => (allowed as string[]).includes(k)).slice(0, 2);
+}
 
 // ───────────────────────── шаблоны отделов (из дизайна) ─────────────────────────
 
@@ -235,7 +385,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Email', en: 'Email', tr: 'E-posta' }, prompt: { ru: 'Готовишь рассылки по сегментам. Каждая рассылка — только через согласование.', en: 'You prepare segment newsletters. Every send goes through approval.', tr: 'Segment bültenleri hazırlarsın. Her gönderim onaydan geçer.' } },
     ],
     permissions: P({ crm: 'read', ads: 'auto', msg: 'appr', tasks: 'appr', content: 'draft' }),
-    rules: ['no_client_send_without_approval', 'write_brain_notes'],
+    rules: ['no_client_send_without_approval', 'write_brain_notes', 'marketing_real_numbers'],
     connectors: ['crm', 'meta_ads', 'google_ads', 'email'],
     kpis: ['leads_new_7d', 'spend_month'],
   },
@@ -255,7 +405,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'КП', en: 'Proposals', tr: 'Teklifler' }, prompt: { ru: 'Готовишь коммерческие предложения по прайсу из «Мозга». Если прайса нет — сообщаешь, а не выдумываешь.', en: 'You draft proposals using the price list in the Brain. No price list — report it, never invent.', tr: 'Beyin’deki fiyat listesine göre teklif hazırlarsın. Liste yoksa bildirirsin, uydurmazsın.' } },
     ],
     permissions: P({ crm: 'auto', msg: 'appr', tasks: 'auto', finance: 'read' }),
-    rules: ['no_client_send_without_approval', 'write_brain_notes'],
+    rules: ['no_client_send_without_approval', 'write_brain_notes', 'sales_hot_lead_to_human'],
     connectors: ['crm', 'email', 'telegram', 'whatsapp'],
     kpis: ['leads_open', 'meetings_upcoming'],
   },
@@ -275,9 +425,9 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'SMM', en: 'SMM', tr: 'SMM' }, prompt: { ru: 'Готовишь сторис и подписи, ведёшь календарь публикаций.', en: 'You prepare stories and captions and keep the publishing calendar.', tr: 'Hikâye ve açıklamalar hazırlar, yayın takvimini yönetirsin.' } },
     ],
     permissions: P({ content: 'auto', tasks: 'appr', ads: 'read' }),
-    rules: ['write_brain_notes', 'no_pii_outside_crm'],
+    rules: ['write_brain_notes', 'no_pii_outside_crm', 'content_follow_brain', 'content_prices_need_approval'],
     connectors: ['crm', 'canva', 'notion', 'telegram'],
-    kpis: ['tasks_done_today', 'tasks_waiting'],
+    kpis: ['posts_scheduled_7d', 'tasks_done_today'],
   },
   {
     key: 'ops',
@@ -294,7 +444,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Отчёты', en: 'Reports', tr: 'Raporlar' }, prompt: { ru: 'Собираешь сводки KPI по отделам из данных CRM.', en: 'You compile KPI summaries per department from CRM data.', tr: 'CRM verilerinden departman KPI özetleri hazırlarsın.' } },
     ],
     permissions: P({ tasks: 'auto', ads: 'auto', crm: 'read', content: 'draft' }),
-    rules: ['write_brain_notes', 'notify_slack_on_done'],
+    rules: ['write_brain_notes', 'notify_slack_on_done', 'ops_overdue_to_owner'],
     connectors: ['crm', 'notion', 'slack', 'jira'],
     kpis: ['tasks_overdue', 'tasks_done_today'],
   },
@@ -313,7 +463,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Ревьюер', en: 'Reviewer', tr: 'İnceleyici' }, prompt: { ru: 'Комментируешь issue и PR по существу, без воды.', en: 'You comment on issues and PRs to the point.', tr: 'Issue ve PR’lara öz yorumlar yaparsın.' } },
     ],
     permissions: P({ code: 'appr', tasks: 'auto' }),
-    rules: ['write_brain_notes', 'no_pii_outside_crm'],
+    rules: ['write_brain_notes', 'no_pii_outside_crm', 'no_secrets_outside', 'dev_issue_repro_steps'],
     connectors: ['crm', 'github', 'jira', 'slack'],
     kpis: ['tasks_done_today', 'tasks_waiting'],
   },
@@ -332,9 +482,9 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Доставка', en: 'Delivery', tr: 'Teslimat' }, prompt: { ru: 'Сообщаешь клиентам статус заказа — через согласование.', en: 'You tell clients their order status — through approval.', tr: 'Müşterilere sipariş durumunu onay üzerinden iletirsin.' } },
     ],
     permissions: P({ stock: 'appr', tasks: 'auto', msg: 'appr', crm: 'read' }),
-    rules: ['no_client_send_without_approval', 'write_brain_notes'],
+    rules: ['no_client_send_without_approval', 'write_brain_notes', 'stock_reorder_by_facts'],
     connectors: ['crm', 'email', 'telegram'],
-    kpis: ['bookings_upcoming', 'tasks_waiting'],
+    kpis: ['stock_low', 'tasks_waiting'],
   },
   {
     key: 'support',
@@ -351,7 +501,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Качество', en: 'Quality', tr: 'Kalite' }, prompt: { ru: 'Следишь за повторяющимися вопросами и жалобами, дополняешь базу знаний в «Мозге».', en: 'You track recurring questions and complaints and extend the knowledge base in the Brain.', tr: 'Tekrarlayan soruları ve şikâyetleri izler, Beyin’deki bilgi tabanını genişletirsin.' } },
     ],
     permissions: P({ crm: 'auto', msg: 'appr', tasks: 'auto' }),
-    rules: ['no_client_send_without_approval', 'approve_sensitive', 'write_brain_notes'],
+    rules: ['no_client_send_without_approval', 'approve_sensitive', 'write_brain_notes', 'support_complaints_to_human'],
     connectors: ['crm', 'email', 'telegram', 'whatsapp'],
     kpis: ['tickets_open', 'tasks_waiting'],
   },
@@ -370,7 +520,7 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Гости после визита', en: 'After the visit', tr: 'Ziyaret sonrası' }, prompt: { ru: 'Благодаришь гостей, просишь отзыв по ссылке из «Мозга», тем, кто не пришёл, предлагаешь перенести визит.', en: 'You thank guests, ask for a review using the link from the Brain, and offer no-shows a new time.', tr: 'Misafirlere teşekkür eder, Beyin’deki bağlantıyla yorum ister, gelmeyenlere yeni bir saat önerirsin.' } },
     ],
     permissions: P({ stock: 'auto', msg: 'appr', crm: 'read', tasks: 'auto' }),
-    rules: ['no_client_send_without_approval', 'approve_sensitive', 'write_brain_notes'],
+    rules: ['no_client_send_without_approval', 'approve_sensitive', 'write_brain_notes', 'quiet_hours_clients', 'reception_brain_details_only'],
     connectors: ['crm', 'email', 'telegram', 'whatsapp'],
     kpis: ['bookings_upcoming', 'tasks_waiting'],
   },
@@ -388,12 +538,19 @@ export const OFFICE_TEMPLATES: OfficeTemplate[] = [
       { title: { ru: 'Сверка', en: 'Reconciliation', tr: 'Mutabakat' }, prompt: { ru: 'Сверяешь сделки и оплаты, находишь расхождения.', en: 'You reconcile deals and payments and find mismatches.', tr: 'Anlaşmaları ve ödemeleri karşılaştırır, tutarsızlıkları bulursun.' } },
       { title: { ru: 'Напоминания', en: 'Reminders', tr: 'Hatırlatmalar' }, prompt: { ru: 'Готовишь вежливые напоминания о просроченной оплате — через согласование.', en: 'You prepare polite overdue-payment reminders — through approval.', tr: 'Geciken ödemeler için kibar hatırlatmalar hazırlarsın — onay üzerinden.' } },
     ],
-    permissions: P({ finance: 'appr', crm: 'read', msg: 'appr', tasks: 'auto', ads: 'auto' }),
-    rules: ['no_client_send_without_approval', 'respect_daily_budget', 'write_brain_notes'],
+    permissions: P({ finance: 'appr', crm: 'read', msg: 'appr', tasks: 'auto', ads: 'read' }),
+    rules: ['no_client_send_without_approval', 'respect_daily_budget', 'write_brain_notes', 'quiet_hours_clients', 'finance_remind_only_overdue'],
     connectors: ['crm', 'email'],
     kpis: ['sales_won_30d', 'tasks_waiting'],
   },
 ];
+
+// шаблон обязан укладываться в свой профиль (страховка от рассинхрона при правках каталога)
+for (const t of OFFICE_TEMPLATES) {
+  t.permissions = normalizeMatrix(t.permissions, t.key);
+  t.rules = profileRules(t.key, t.rules);
+  t.kpis = profileKpis(t.key, t.kpis);
+}
 
 export function getOfficeTemplate(key: string | null | undefined): OfficeTemplate | null {
   return OFFICE_TEMPLATES.find((t) => t.key === key) ?? null;

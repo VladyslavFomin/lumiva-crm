@@ -7,7 +7,7 @@ import { AiDepartment } from './ai-department.entity';
 import { IntegrationConnection } from '../integrations/integration-connection.entity';
 import type { AiAgent } from '../ai-employees/ai-agent.entity';
 import type { AiAgentAction } from '../ai-employees/ai-agent-action.entity';
-import { OFFICE_EXTERNAL_ACTIONS } from './ai-office-catalog';
+import { OFFICE_EXTERNAL_ACTIONS, SECRET_RE, profileConnectors } from './ai-office-catalog';
 import { AiOfficeOAuthService } from './ai-office-oauth.service';
 import { ModuleRef } from '@nestjs/core';
 
@@ -323,7 +323,7 @@ export class AiOfficeConnectorsService {
    */
   async preflight(tenantId: string, dept: AiDepartment, actionType: string, payload: Record<string, any>): Promise<string | null> {
     const need = ACTION_CONNECTOR[actionType];
-    if (need && !dept.connectors.includes(need)) return `connector "${need}" is not enabled for this department`;
+    if (need && !profileConnectors(dept.templateKey, dept.connectors).includes(need)) return `connector "${need}" is not enabled for this department`;
     const field = ACTION_CONNECTION_FIELD[actionType];
     if (need && field && payload[field]) {
       const row = await this.access.findOne({ where: { tenantId, connector: need, connectionId: String(payload[field]) } });
@@ -334,22 +334,22 @@ export class AiOfficeConnectorsService {
       const text = JSON.stringify(payload);
       if ((text.match(PII_RE) ?? []).length) return 'personal data (email/phone) must not leave the CRM — remove it from the content';
     }
+    if (dept.rules.includes('no_secrets_outside') && OFFICE_EXTERNAL_ACTIONS.includes(actionType) && SECRET_RE.test(JSON.stringify(payload))) {
+      return 'passwords, API keys and tokens must not leave the CRM — remove them from the content';
+    }
     return null;
   }
 
-  /** Подключение коннектора, доступное отделу (с учётом области доступа). */
-  private async connectionFor(tenantId: string, deptId: string, key: string) {
-    const def = OFFICE_CONNECTORS.find((c) => c.key === key);
   /** Canva — общее подключение из SMM (ContentCanvaService), лениво: модули офиса и контента ссылаются друг на друга. */
   private async canvaSvc() {
     const { ContentCanvaService } = await import('../content/content-canva.service.js');
     return this.moduleRef.get(ContentCanvaService, { strict: false });
   }
 
+  /** Подключение коннектора, доступное отделу (с учётом области доступа). */
+  private async connectionFor(tenantId: string, deptId: string, key: string) {
+    const def = OFFICE_CONNECTORS.find((c) => c.key === key);
     if (!def?.catalogId) return null;
-    const rows = await this.thirdParty(tenantId, def.catalogId);
-    const scopes = await this.access.find({ where: { tenantId, connector: key } });
-    for (const r of rows) {
     if (key === 'canva') {
       const scopes = await this.access.find({ where: { tenantId, connector: key } });
       const svc = await this.canvaSvc();
@@ -362,6 +362,9 @@ export class AiOfficeConnectorsService {
       }
       return null;
     }
+    const rows = await this.thirdParty(tenantId, def.catalogId);
+    const scopes = await this.access.find({ where: { tenantId, connector: key } });
+    for (const r of rows) {
       if (!r.entity.isEnabled) continue;
       const sc = scopes.find((s) => s.connectionId === r.entity.id);
       if (sc && sc.departmentIds.length && !sc.departmentIds.includes(deptId)) continue;
@@ -379,10 +382,11 @@ export class AiOfficeConnectorsService {
   /** Коннекторы с рабочим подключением для отдела (для списка действий в промпте). */
   async usableFor(tenantId: string, dept: AiDepartment): Promise<Set<string>> {
     const out = new Set<string>();
-    if (dept.connectors.includes('jira') && (await this.jiraFor(tenantId, dept.id).catch(() => null))?.cfg.projectKey) out.add('jira');
-    if (dept.connectors.includes('slack') && (await this.slackFor(tenantId, dept.id).catch(() => null))) out.add('slack');
+    const conns = profileConnectors(dept.templateKey, dept.connectors);
+    if (conns.includes('jira') && (await this.jiraFor(tenantId, dept.id).catch(() => null))?.cfg.projectKey) out.add('jira');
+    if (conns.includes('slack') && (await this.slackFor(tenantId, dept.id).catch(() => null))) out.add('slack');
     for (const key of ['notion', 'canva', 'github']) {
-      if (!dept.connectors.includes(key)) continue;
+      if (!conns.includes(key)) continue;
       const c = await this.connectionFor(tenantId, dept.id, key).catch(() => null);
       // без репозитория / страницы агенту некуда писать — действия не предлагаем
       if (c && (key !== 'github' || c.cfg.repo) && (key !== 'notion' || c.cfg.parentPageId)) out.add(key);

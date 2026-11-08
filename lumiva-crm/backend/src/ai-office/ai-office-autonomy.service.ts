@@ -231,7 +231,7 @@ ${next.length ? `<div style="font-size:12.5px;color:#64748b;margin-top:6px">${es
   async trustLadder(): Promise<void> {
     const depts = await this.depts.find({ where: { status: 'active' } });
     for (const d of depts) {
-      const m = normalizeMatrix(d.permissions);
+      const m = normalizeMatrix(d.permissions, d.templateKey);
       const needsApproval = m.msg === 'appr' || (m.msg === 'auto' && d.rules.includes('no_client_send_without_approval'));
       if (!needsApproval) continue;
       const agentIds = (await this.agents.find({ where: { tenantId: d.tenantId, departmentId: d.id }, select: ['id'] })).map((a) => a.id);
@@ -266,7 +266,7 @@ ${next.length ? `<div style="font-size:12.5px;color:#64748b;margin-top:6px">${es
   /** «Разрешить отправлять самому»: сообщения — «Сам», деньги/условия — по-прежнему через владельца. */
   async grantAutonomy(tenantId: string, departmentId: string, userId: string | null) {
     const d = await this.office.getDeptEntity(tenantId, departmentId);
-    const permissions = { ...normalizeMatrix(d.permissions), msg: 'auto' as const };
+    const permissions = { ...normalizeMatrix(d.permissions, d.templateKey), msg: 'auto' as const };
     const rules = [...new Set([...d.rules.filter((r) => r !== 'no_client_send_without_approval'), 'approve_sensitive'])];
     const out = await this.office.updateDepartment(tenantId, departmentId, userId, { permissions, rules } as any);
     await this.office.resolveIssueByKey(tenantId, `${departmentId}:trust:msg`);

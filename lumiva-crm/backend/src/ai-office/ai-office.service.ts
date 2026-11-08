@@ -27,6 +27,11 @@ import {
   levelsFor,
   matrixGrants,
   normalizeMatrix,
+  OFFICE_PROFILES,
+  officeProfile,
+  profileConnectors,
+  profileKpis,
+  profileRules,
   type OfficeKpi,
 } from './ai-office-catalog';
 import { OFFICE_AGENT_ROLE_KEY, type OfficeHooks, type OfficeRunContext } from './ai-office-bridge';
@@ -66,8 +71,24 @@ export type DepartmentInput = {
   kpis?: string[];
   proactiveEveryHours?: number;
   language?: string;
-  agents?: Array<{ id?: string; title?: string; isLead?: boolean; prompt?: string }>;
+  agents?: Array<{ id?: string; title?: string; isLead?: boolean; prompt?: string; engine?: AgentEngineInput }>;
 };
+
+/**
+ * Движок конкретного агента отдела: inherit — как у отдела, platform — ключ Lumiva, byok — свой
+ * ключ OpenAI/Anthropic из «Интеграций» (+ необязательная модель поверх модели подключения).
+ * Руководитель планирует на своём движке, исполнитель выполняет задачу на своём.
+ */
+export type AgentEngineInput = { mode?: string; connectionId?: string | null; model?: string | null };
+export type AgentEngine = { mode: 'inherit' | 'platform' | 'byok'; connectionId: string | null; model: string | null };
+const MODEL_RE = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/;
+export function normAgentEngine(raw: unknown): AgentEngine {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as AgentEngineInput;
+  const model = r.model && MODEL_RE.test(String(r.model).trim()) ? String(r.model).trim() : null;
+  if (r.mode === 'byok' && r.connectionId && /^[0-9a-f-]{36}$/i.test(String(r.connectionId))) return { mode: 'byok', connectionId: String(r.connectionId), model };
+  if (r.mode === 'platform') return { mode: 'platform', connectionId: null, model: null };
+  return { mode: 'inherit', connectionId: null, model: null };
+}
 
 const OPEN_STATUSES: OfficeTaskStatus[] = ['backlog', 'progress', 'waiting', 'blocked'];
 const RULE_TEXT: Record<string, string> = {
@@ -77,6 +98,19 @@ const RULE_TEXT: Record<string, string> = {
   notify_slack_on_done: 'Each delivered task is announced in Slack automatically.',
   approve_sensitive: 'Messages about prices, discounts, payments, invoices or contracts always go to the owner for approval, even when you may send on your own.',
   no_pii_outside_crm: 'Never put personal data (client names, emails, phones) into external services (Notion, Canva, GitHub, Slack) — keep it inside the CRM.',
+  quiet_hours_clients: 'Messages to clients between 21:00 and 09:00 (department time zone) wait for a human — prefer scheduling client messages for daytime.',
+  no_secrets_outside: 'Never put passwords, API keys or access tokens into external services (Notion, Canva, GitHub, Jira, Slack) — such actions are blocked.',
+  content_follow_brain: 'Write copy and make layouts ONLY from the department Brain files (brand book, content structure, colours, rubrics, facts). Read them first; if the needed file is missing, call office_request_help instead of inventing style, colours or facts.',
+  content_prices_need_approval: 'Posts and content plans that mention prices, discounts, promotions or payment terms always go to the owner for approval, even when auto-posting is on.',
+  ads_no_budget_increase: 'Never raise ad budgets and never re-enable paused campaigns — you may only pause campaigns or lower budgets; propose increases in a report.',
+  marketing_real_numbers: 'Use only numbers from the CRM and the connected ad accounts. No estimates, industry benchmarks or "about" figures presented as data; if data is missing — say so.',
+  sales_hot_lead_to_human: 'A lead who is ready to buy (asks for a contract, invoice, meeting or exact terms) is handed to a human manager right away (assign_lead / create_task) — do not negotiate the deal yourself.',
+  support_complaints_to_human: 'Complaints, refund demands, threats or legal mentions are never answered by you alone: such replies go to approval, and you add a task for a human.',
+  finance_remind_only_overdue: 'Send payment reminders only for invoices/deals that are actually overdue per CRM dates — never "in advance" and never more than the follow-up schedule allows.',
+  stock_reorder_by_facts: 'Propose reorders only from real stock levels, thresholds and sales history in the CRM — no forecasts without data; state the numbers in the reason.',
+  reception_brain_details_only: 'Address, directions, check-in rules and links in guest messages come only from the Brain — never invent them; if missing, ask via office_request_help.',
+  dev_issue_repro_steps: 'Every GitHub/Jira issue you open has: steps to reproduce, expected vs actual behaviour, and where it happens. No steps — gather them first, do not open the issue.',
+  ops_overdue_to_owner: 'Overdue tasks found in your checks are reported to the owner with who is responsible and since when — do not silently reassign them.',
 };
 
 /**
@@ -200,6 +234,25 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     return {
       categories: OFFICE_PERM_CATEGORIES.map((c) => ({ key: c.key, levels: levelsFor(c.key) })),
       rules: OFFICE_RULES,
+      // что у каждого типа отдела вообще есть: категории прав с потолком, правила, показатели, коннекторы
+      profiles: Object.fromEntries(
+        [...Object.keys(OFFICE_PROFILES), 'custom'].map((key) => {
+          const p = officeProfile(key === 'custom' ? null : key);
+          return [
+            key,
+            {
+              categories: OFFICE_PERM_CATEGORIES.filter((c) => p.categories[c.key] && p.categories[c.key] !== 'off').map((c) => ({
+                key: c.key,
+                levels: levelsFor(c.key).filter((lv) => ['off', 'read', 'draft', 'appr', 'auto'].indexOf(lv) <= ['off', 'read', 'draft', 'appr', 'auto'].indexOf(p.categories[c.key]!)),
+              })),
+              rules: p.rules,
+              kpis: p.kpis,
+              connectors: p.connectors,
+              clientMessaging: p.clientMessaging,
+            },
+          ];
+        }),
+      ),
       workHours: OFFICE_WORK_HOURS,
       colors: OFFICE_COLORS,
       kpis: OFFICE_KPIS,
@@ -209,7 +262,15 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   }
 
   private agentDto(a: AiAgent) {
-    return { id: a.id, title: a.jobTitle || a.name, isLead: a.isLead, prompt: a.officePrompt ?? '', status: a.status, sort: a.officeSort };
+    return {
+      id: a.id,
+      title: a.jobTitle || a.name,
+      isLead: a.isLead,
+      prompt: a.officePrompt ?? '',
+      status: a.status,
+      sort: a.officeSort,
+      engine: normAgentEngine((a.settings as Record<string, unknown> | null)?.officeEngine),
+    };
   }
 
   deptDto(d: AiDepartment, agents: AiAgent[]) {
@@ -221,9 +282,9 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       templateKey: d.templateKey,
       mission: d.mission,
       systemPrompt: d.systemPrompt,
-      rules: d.rules,
-      permissions: normalizeMatrix(d.permissions),
-      connectors: d.connectors,
+      rules: profileRules(d.templateKey, d.rules),
+      permissions: normalizeMatrix(d.permissions, d.templateKey),
+      connectors: profileConnectors(d.templateKey, d.connectors),
       engine: d.engine,
       monthlyBudgetCents: d.monthlyBudgetCents,
       parallelLimit: d.parallelLimit,
@@ -234,7 +295,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       timezone: d.timezone,
       status: d.status,
       pausedReason: d.pausedReason,
-      kpis: d.kpis,
+      kpis: profileKpis(d.templateKey, d.kpis),
       proactiveEveryHours: d.proactiveEveryHours,
       lastPlannedAt: d.lastPlannedAt,
       language: normLang(d.language) ?? 'en',
@@ -264,13 +325,14 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
 
   private normalizeInput(input: DepartmentInput, base: Partial<AiDepartment>, lang: Lang): Partial<AiDepartment> {
     const out: Partial<AiDepartment> = {};
+    const tk = base.templateKey ?? null;
     if (input.name !== undefined || base.name === undefined) out.name = this.cleanText(input.name, 120) || base.name || 'AI department';
     if (input.color !== undefined) out.color = /^#[0-9a-f]{6}$/i.test(String(input.color)) ? String(input.color) : base.color ?? OFFICE_COLORS[0];
     if (input.mission !== undefined) out.mission = this.cleanText(input.mission, 4000);
     if (input.systemPrompt !== undefined) out.systemPrompt = this.cleanText(input.systemPrompt, 12000);
-    if (input.rules !== undefined) out.rules = (input.rules || []).map(String).filter((r) => (OFFICE_RULES as readonly string[]).includes(r));
-    if (input.permissions !== undefined) out.permissions = normalizeMatrix(input.permissions);
-    if (input.connectors !== undefined) out.connectors = [...new Set((input.connectors || []).map((c) => String(c).slice(0, 40)))].slice(0, 40);
+    if (input.rules !== undefined) out.rules = profileRules(tk, input.rules);
+    if (input.permissions !== undefined) out.permissions = normalizeMatrix(input.permissions, tk);
+    if (input.connectors !== undefined) out.connectors = profileConnectors(tk, input.connectors);
     if (input.engine !== undefined) {
       const mode = input.engine?.mode === 'byok' && input.engine.connectionId ? 'byok' : 'platform';
       out.engine = { mode, connectionId: mode === 'byok' ? String(input.engine!.connectionId) : null };
@@ -289,7 +351,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
         out.timezone = 'UTC';
       }
     }
-    if (input.kpis !== undefined) out.kpis = (input.kpis || []).map(String).filter((k) => (OFFICE_KPIS as readonly string[]).includes(k)).slice(0, 2);
+    if (input.kpis !== undefined) out.kpis = profileKpis(tk, input.kpis);
     if (input.language !== undefined && normLang(input.language)) out.language = normLang(input.language);
     if (input.proactiveEveryHours !== undefined) out.proactiveEveryHours = Math.max(1, Math.min(168, Math.round(Number(input.proactiveEveryHours) || 6)));
     void lang;
@@ -299,11 +361,9 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   /** BYOK-движок отдела: только подключение OpenAI/Anthropic этого же тенанта. */
   private async assertEngine(tenantId: string, engine?: { mode: string; connectionId?: string | null }) {
     if (!engine || engine.mode !== 'byok') return;
-    const rows = await this.tenants.query(
-      `SELECT id FROM integration_connections WHERE id = $1 AND "tenantId" = $2 LIMIT 1`,
-      [engine.connectionId, tenantId],
-    ).catch(() => []);
-    if (!rows.length) throw new BadRequestException('Unknown AI key connection');
+    // только подключения OpenAI/Anthropic этого тенанта, которые реально можно использовать
+    const { byok } = await this.connectors.engines(tenantId);
+    if (!byok.some((k) => k.connectionId === engine.connectionId)) throw new BadRequestException('Unknown AI key connection');
   }
 
   async listDepartments(tenantId: string) {
@@ -348,7 +408,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       agents: tpl?.agents.map((a) => ({ title: a.title[lang], isLead: !!a.lead, prompt: a.prompt[lang] })) ?? [],
       ...Object.fromEntries(Object.entries(input).filter(([, v]) => v !== undefined)),
     };
-    const fields = this.normalizeInput(merged, {}, lang);
+    const fields = this.normalizeInput(merged, { templateKey: tpl?.key ?? null }, lang);
     await this.assertEngine(tenantId, fields.engine);
     const dept = await this.depts.save(
       this.depts.create({
@@ -374,12 +434,13 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   private async syncAgents(
     tenantId: string,
     dept: AiDepartment,
-    input: Array<{ id?: string; title?: string; isLead?: boolean; prompt?: string }>,
+    input: Array<{ id?: string; title?: string; isLead?: boolean; prompt?: string; engine?: AgentEngineInput }>,
     lang: Lang,
     userId: string | null,
   ) {
+    for (const a of input) if (a.engine) await this.assertEngine(tenantId, normAgentEngine(a.engine));
     const list = input
-      .map((a) => ({ id: a.id, title: this.cleanText(a.title, 120), isLead: !!a.isLead, prompt: this.cleanText(a.prompt, 6000) }))
+      .map((a) => ({ id: a.id, title: this.cleanText(a.title, 120), isLead: !!a.isLead, prompt: this.cleanText(a.prompt, 6000), engine: a.engine }))
       .filter((a) => a.title)
       .slice(0, OFFICE_MAX_AGENTS);
     if (!list.length) throw new BadRequestException('A department needs at least one agent');
@@ -400,10 +461,17 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       );
       await this.agents.delete({ tenantId, id: In(removed.map((a) => a.id)) });
     }
-    const settingsFor = (prev: Record<string, unknown> | null) => ({
-      ...(prev || {}),
-      openaiConnectionId: dept.engine?.mode === 'byok' ? dept.engine.connectionId ?? null : null,
-    });
+    // свой движок агента (если задан) важнее движка отдела; без поля engine — оставляем прежний выбор
+    const settingsFor = (prev: Record<string, unknown> | null, input?: AgentEngineInput) => {
+      const own = normAgentEngine(input !== undefined ? input : prev?.officeEngine);
+      const deptKey = dept.engine?.mode === 'byok' ? dept.engine.connectionId ?? null : null;
+      return {
+        ...(prev || {}),
+        officeEngine: own,
+        openaiConnectionId: own.mode === 'byok' ? own.connectionId : own.mode === 'platform' ? null : deptKey,
+        aiModel: own.mode === 'byok' ? own.model : null,
+      };
+    };
     for (let i = 0; i < list.length; i++) {
       const a = list[i];
       const existing = a.id ? current.find((c) => c.id === a.id) : undefined;
@@ -415,7 +483,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
         existing.officeSort = i;
         existing.department = dept.name;
         existing.language = agentLanguageFor(lang);
-        existing.settings = settingsFor(existing.settings);
+        existing.settings = settingsFor(existing.settings, a.engine);
         await this.agents.save(existing);
       } else {
         await this.agents.save(
@@ -432,7 +500,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
             provider: 'openai_compatible',
             scheduleMode: 'manual',
             createdBy: userId,
-            settings: settingsFor(null),
+            settings: settingsFor(null, a.engine),
             departmentId: dept.id,
             isLead: a.isLead,
             officePrompt: a.prompt,
@@ -675,11 +743,12 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   async spendSince(tenantId: string, departmentIds: string[], since: Date): Promise<Record<string, number>> {
     if (!departmentIds.length) return {};
     const rows: Array<{ department_id: string; cents: string }> = await this.tenants.query(
-      `SELECT department_id, COALESCE(SUM("costCents"), 0) AS cents FROM ai_usage_logs
+      // ключ платформы (списано с квоты) + свой ключ (оценка по цене модели) — лимит отдела ограничивает оба
+      `SELECT department_id, COALESCE(SUM("costCents"), 0) + COALESCE(SUM(byok_micros), 0) / 10000.0 AS cents FROM ai_usage_logs
         WHERE "tenantId" = $1 AND department_id = ANY($2::uuid[]) AND "createdAt" >= $3 GROUP BY department_id`,
       [tenantId, departmentIds, since],
     );
-    return Object.fromEntries(rows.map((r) => [r.department_id, Number(r.cents)]));
+    return Object.fromEntries(rows.map((r) => [r.department_id, Math.round(Number(r.cents))]));
   }
 
   private async tenantKpis(tenantId: string, keys: Set<string>): Promise<Record<string, number>> {
@@ -708,6 +777,9 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       one('sales_won_30d', `SELECT count(*) n FROM sales s WHERE s."tenantId" = $1 AND s.status IN ('paid','confirmed') AND COALESCE(s."saleDate", s."createdAt") > now() - interval '30 days'`, [tenantId]),
       one('tasks_overdue', `SELECT count(*) n FROM company_tasks t WHERE t."tenantId" = $1 AND t."dueDate" < now() AND COALESCE(t.status,'') NOT IN ('done','completed','cancelled','canceled')`, [tenantId]),
       one('tickets_open', `SELECT count(*) n FROM helpdesk_tickets h WHERE h."tenantId" = $1 AND COALESCE(h.status,'') NOT IN ('resolved','closed')`, [tenantId]),
+      one('posts_scheduled_7d', `SELECT count(*) n FROM content_variants v WHERE v.tenant_id = $1 AND v.status = 'scheduled' AND v.publish_at >= now() AND v.publish_at < now() + interval '7 days'`, [tenantId]),
+      one('posts_published_7d', `SELECT count(*) n FROM content_variants v WHERE v.tenant_id = $1 AND v.published_at > now() - interval '7 days'`, [tenantId]),
+      one('stock_low', `SELECT count(*) n FROM products p WHERE p."tenantId" = $1 AND COALESCE(p.status,'') NOT IN ('archived','draft') AND p.quantity <= COALESCE(p."lowStockThreshold", 0)`, [tenantId]),
       one('bookings_upcoming', `SELECT count(*) n FROM reservations r WHERE r."tenantId" = $1 AND r."startAt" > now() AND COALESCE(r.status,'') NOT IN ('cancelled','canceled','no_show')`, [tenantId]),
     ]);
     return out;
@@ -728,7 +800,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       [tenantId, ids],
     );
     const spend = await this.spendSince(tenantId, ids, this.monthStart());
-    const wanted = new Set(depts.flatMap((d) => d.kpis));
+    const wanted = new Set(depts.flatMap((d) => profileKpis(d.templateKey, d.kpis)));
     const tk = await this.tenantKpis(tenantId, wanted);
     const openIssues = await this.issues.find({ where: { tenantId, status: 'open', departmentId: In(ids) }, order: { createdAt: 'DESC' } });
     const out: Record<string, any> = {};
@@ -744,7 +816,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       };
       out[d.id] = {
         ...live,
-        kpis: (d.kpis as OfficeKpi[]).map((k) => ({ key: k, value: kpiVal(k) })),
+        kpis: profileKpis(d.templateKey, d.kpis).map((k) => ({ key: k, value: kpiVal(k) })),
         issue: openIssues.find((i) => i.departmentId === d.id) ?? null,
       };
     }
@@ -1295,7 +1367,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     if (dept.tenantId !== tenantId) return null;
     const me = agents.find((a) => a.id === agentId);
     if (!me) return null;
-    const matrix = normalizeMatrix(dept.permissions);
+    const matrix = normalizeMatrix(dept.permissions, dept.templateKey);
     const { allowed, approval } = matrixGrants(matrix);
     const colleagues = agents
       .sort((a, b) => Number(b.isLead) - Number(a.isLead) || a.officeSort - b.officeSort)
@@ -1318,7 +1390,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
 <<<
 ${dept.mission || '(not set — ask the owner via office_request_help if a task is unclear)'}
 >>>
-${dept.systemPrompt.trim() ? `- Department instructions (from the owner, shared by all agents):\n<<<\n${dept.systemPrompt.trim()}\n>>>\n` : ''}- Department rules:\n${dept.rules.map((r) => `  - ${RULE_TEXT[r] ?? r}`).join('\n') || '  - (none)'}
+${dept.systemPrompt.trim() ? `- Department instructions (from the owner, shared by all agents):\n<<<\n${dept.systemPrompt.trim()}\n>>>\n` : ''}- Department rules:\n${profileRules(dept.templateKey, dept.rules).map((r) => `  - ${RULE_TEXT[r] ?? r}`).join('\n') || '  - (none)'}
 - Permission matrix (off/read/draft/appr = every action waits for human approval/auto): ${matrixLine}
 ${curatorLine}- Colleagues in your department:
 ${colleagues}
@@ -1586,6 +1658,9 @@ ${[...products.map((p) => line('product', p)), ...services.map((p) => line('serv
     }
     if (actionType === 'ads_campaign_control' && !AiOfficeService.normSafety(ctx.department.safety).allowAdChanges) {
       return 'changing ad accounts is turned off for this department — describe the recommended change in your report instead';
+    }
+    if (actionType === 'ads_campaign_control' && profileRules(ctx.department.templateKey, ctx.department.rules).includes('ads_no_budget_increase') && String(payload.action) === 'enable') {
+      return 'department rule: you may not re-enable paused campaigns or raise budgets — only pause or lower; propose increases in a report';
     }
     if (actionType === 'send_booking_message' || actionType === 'booking_update') {
       const kind: BookingKind = payload.kind === 'hotel' ? 'hotel' : 'booking';
@@ -2077,7 +2152,8 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
       if (!act) throw new Error('ads_campaign_control: action must be pause | enable | set_daily_budget');
       const { MarketingService } = await import('../marketing/marketing.service.js');
       const mk = this.moduleRef.get(MarketingService, { strict: false });
-      const r = await mk.adsCampaignControl(tenantId, { platform: String(p.platform ?? ''), account: p.account ? String(p.account) : null, campaign: String(p.campaign ?? ''), action: act, dailyBudget: p.dailyBudget != null ? Number(p.dailyBudget) : null });
+      const noIncrease = !!deptRow && profileRules(deptRow.templateKey, deptRow.rules).includes('ads_no_budget_increase');
+      const r = await mk.adsCampaignControl(tenantId, { platform: String(p.platform ?? ''), account: p.account ? String(p.account) : null, campaign: String(p.campaign ?? ''), action: act, dailyBudget: p.dailyBudget != null ? Number(p.dailyBudget) : null, noIncrease });
       action.payload = { ...p, result: r };
       const what =
         act === 'set_daily_budget'

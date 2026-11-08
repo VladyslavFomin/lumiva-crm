@@ -7,8 +7,9 @@ import { LottieIcon } from '../LottieIcon';
 
 type Props = { open: boolean; onClose: () => void; onCreated: () => void; };
 
-const OPENAI_MODELS = ['gpt-4o', 'gpt-4o-mini', 'gpt-4-turbo', 'gpt-3.5-turbo', 'o1', 'o3-mini'];
-const ANTHROPIC_MODELS = ['claude-sonnet-5', 'claude-opus-5', 'claude-haiku-4-5-20251001'];
+/** Модели для выбора при подключении ключа и у агентов ИИ-отделов. Первая — по умолчанию. */
+export const OPENAI_MODELS = ['gpt-4.1', 'gpt-4o', 'gpt-4.1-mini', 'gpt-4o-mini', 'o3-mini', 'o1'];
+export const ANTHROPIC_MODELS = ['claude-opus-5-5', 'claude-sonnet-5-5', 'claude-haiku-5-5', 'claude-fable-5-1'];
 
 const inputCls = 'w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 outline-none focus:border-slate-400';
 const labelCls = 'mb-1 block text-[11px] font-medium text-slate-600';
@@ -19,14 +20,14 @@ export const OpenAiConnectModal: React.FC<Props> = ({ open, onClose, onCreated }
     name: '',
     apiKey: '',
     provider: 'openai' as 'openai' | 'anthropic',
-    model: 'gpt-4o',
+    model: OPENAI_MODELS[0],
     baseUrl: '',
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const reset = () => {
-    setForm({ name: '', apiKey: '', provider: 'openai', model: 'gpt-4o', baseUrl: '' });
+    setForm({ name: '', apiKey: '', provider: 'openai', model: OPENAI_MODELS[0], baseUrl: '' });
     setError(null);
   };
   const handleClose = () => { reset(); onClose(); };
