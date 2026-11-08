@@ -109,6 +109,8 @@ export enum TriggerEvent {
   HOTEL_TO_BOOKING_RECEIVED = 'hotel.to_booking_received',
   HOTEL_TO_BOOKING_CANCELLED = 'hotel.to_booking_cancelled',
   HOTEL_TO_CONNECTION_ERROR = 'hotel.to_connection_error',
+  /** Склад F&B: товар ниже минимума ({{item_name}}, {{warehouse_name}}, {{qty}}, {{min_qty}}, {{unit}}) */
+  HOTEL_STOCK_LOW = 'hotel.stock_low',
 
   // Товары (Products)
   PRODUCT_PRICE_CHANGED = 'product.price_changed',

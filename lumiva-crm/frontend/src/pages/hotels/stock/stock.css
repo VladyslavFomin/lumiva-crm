@@ -1,0 +1,21 @@
+/* Склад и закупки F&B (в системе htl-* / to-*, см. md/design-system.md) */
+.px-scope .bk-table tr.st-low td{background:#fdf8ec}
+.px-scope .st-min{width:84px;height:30px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;font-family:var(--ff-mono-ui);font-size:12px;text-align:right;background:#fff}
+.px-scope .st-min:focus{outline:none;border-color:var(--ink)}
+.px-scope .st-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.px-scope .st-lines{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.px-scope .st-line{display:grid;grid-template-columns:minmax(0,1fr) 130px 130px 28px;gap:6px;width:100%;align-items:center}
+.px-scope .st-line.np{grid-template-columns:minmax(0,1fr) 150px 28px}
+.px-scope .st-line select,.px-scope .st-line input{height:34px;border:1px solid var(--line-2);border-radius:8px;padding:0 8px;font-size:12.5px;background:#fff;width:100%;font-family:var(--ff-text)}
+.px-scope .st-line select:focus,.px-scope .st-line input:focus{outline:none;border-color:var(--ink)}
+.px-scope .st-line label{position:relative;display:block}
+.px-scope .st-line label span{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-family:var(--ff-mono-ui);font-size:10px;color:var(--fg-3);pointer-events:none}
+.px-scope .st-line label input{padding-right:38px;text-align:right;font-family:var(--ff-mono-ui)}
+.px-scope .st-total{margin-top:12px;font-size:13px;color:var(--fg-2);text-align:right}
+.px-scope .st-total b{font-family:var(--ff-heading);font-size:18px;color:var(--ink);margin-left:6px}
+.px-scope .to-state.st-po-draft,.px-scope .to-state.st-doc-draft{background:var(--bg-soft);color:var(--fg-2)}
+.px-scope .to-state.st-po-pending{background:#fbf2dc;border-color:#f0d9a8;color:#7a4a09}
+.px-scope .to-state.st-po-approved,.px-scope .to-state.st-po-partial{background:#eef3f9;border-color:#bcd0e6;color:#1769d1}
+.px-scope .to-state.st-po-received,.px-scope .to-state.st-doc-posted{background:#eaf4ee;border-color:#c5e3d2;color:#175c3d}
+.px-scope .to-state.st-po-cancelled,.px-scope .to-state.st-doc-cancelled{background:var(--bg-soft);color:var(--fg-3);text-decoration:line-through}
+@media (max-width:760px){.px-scope .st-line{grid-template-columns:1fr 1fr 28px}.px-scope .st-line select{grid-column:1/-1}.px-scope .st-line.np{grid-template-columns:1fr 28px}}

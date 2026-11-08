@@ -52,6 +52,7 @@ const TRIGGER_EVENT_TO_FORM: Record<string, string> = {
   'hotel.to_booking_received': 'HOTEL_TO_BOOKING_RECEIVED',
   'hotel.to_booking_cancelled': 'HOTEL_TO_BOOKING_CANCELLED',
   'hotel.to_connection_error': 'HOTEL_TO_CONNECTION_ERROR',
+  'hotel.stock_low': 'HOTEL_STOCK_LOW',
   'review.created': 'REVIEW_CREATED',
   'review.negative': 'REVIEW_NEGATIVE',
   'review.no_reply': 'REVIEW_NO_REPLY',

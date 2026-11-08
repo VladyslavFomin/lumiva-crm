@@ -8,6 +8,7 @@ import { HotelExtraService } from './hotel-folio.entities';
 import { HOTEL_POS_KINDS, HotelPosCheck, HotelPosKind, HotelPosLine, HotelPosOutlet } from './hotel-pos.entities';
 import { HotelFolioService, businessDateOf } from './hotel-folio.service';
 import { normalizeNumericInput } from './hotel-number.util';
+import { HotelStockService } from './hotel-stock.service';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const num = (v: unknown) => (Number.isFinite(Number(v)) ? Number(v) : 0);
@@ -39,6 +40,7 @@ export class HotelPosService {
     @InjectRepository(HotelRoomUnit) private readonly units: Repository<HotelRoomUnit>,
     @InjectRepository(Hotel) private readonly hotels: Repository<Hotel>,
     private readonly folio: HotelFolioService,
+    private readonly stock: HotelStockService,
   ) {}
 
   private async hotel(tenantId: string, hotelId: string) {
@@ -144,11 +146,14 @@ export class HotelPosService {
         folioLineIds.push(fl.id);
       }
     }
-    return this.checks.save(this.checks.create({
+    const saved = await this.checks.save(this.checks.create({
       tenantId, hotelId: hotel.id, outletId: outlet.id, number: n, businessDate: businessDateOf(hotel), reservationId: res?.id ?? null,
       roomLabel: unit?.label ?? null, guestName: res?.guestName ?? null, paymentMethod: res ? null : String(dto.paymentMethod), shiftId: shift?.id ?? null, lines,
       total: String(total), includedValue: String(includedValue), folioLineIds, status: 'posted', note: String(dto.note || '').trim().slice(0, 500) || null, createdBy: actor,
     }));
+    // склад: списание по рецептурам позиций (ошибка склада продажу не ломает)
+    await this.stock.consumeCheck(saved);
+    return saved;
   }
 
   /** Сторно чека: начисления в счёте гостя сторнируются, чек помечается */
@@ -171,7 +176,10 @@ export class HotelPosService {
     c.voidReason = why.slice(0, 500);
     c.voidedBy = actor;
     c.voidedAt = new Date();
-    return this.checks.save(c);
+    const saved = await this.checks.save(c);
+    // склад: списанное по чеку возвращается
+    await this.stock.reverseCheck(saved);
+    return saved;
   }
 
   async listChecks(tenantId: string, q: { hotelId: string; outletId?: string; date?: string }) {

@@ -53,6 +53,7 @@ export type TriggerEvent =
   | 'hotel.to_booking_received'
   | 'hotel.to_booking_cancelled'
   | 'hotel.to_connection_error'
+  | 'hotel.stock_low'
   | 'review.created'
   | 'review.negative'
   | 'review.no_reply'

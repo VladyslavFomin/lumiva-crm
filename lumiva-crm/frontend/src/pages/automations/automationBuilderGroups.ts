@@ -127,6 +127,7 @@ export function buildAutomationTriggerGroups(t: TFunction): AutomationLibGroup[]
         { id: 'hotel.to_booking_received', label: getTriggerLabel('hotel.to_booking_received', t), icon: 'calendar' },
         { id: 'hotel.to_booking_cancelled', label: getTriggerLabel('hotel.to_booking_cancelled', t), icon: 'bell' },
         { id: 'hotel.to_connection_error', label: getTriggerLabel('hotel.to_connection_error', t), icon: 'bell' },
+        { id: 'hotel.stock_low', label: getTriggerLabel('hotel.stock_low', t), icon: 'bell' },
       ],
     },
     {

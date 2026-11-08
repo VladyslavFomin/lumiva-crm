@@ -137,6 +137,9 @@ import { HotelToConnection, HotelToInbox, HotelToLink, HotelToMapping } from './
 import { HotelToService } from './hotel-to.service';
 import { HotelToController } from './hotel-to.controller';
 import { HotelToScheduler } from './hotel-to.scheduler';
+import { HotelPurchaseOrder, HotelRecipe, HotelStockBalance, HotelStockDoc, HotelStockItem, HotelStockMove, HotelStockSettings, HotelStockSupplier, HotelWarehouse } from './hotel-stock.entities';
+import { HotelStockService } from './hotel-stock.service';
+import { HotelStockController } from './hotel-stock.controller';
 
 @Module({
   imports: [
@@ -174,6 +177,15 @@ import { HotelToScheduler } from './hotel-to.scheduler';
       HotelToMapping,
       HotelToInbox,
       HotelToLink,
+      HotelStockSettings,
+      HotelStockItem,
+      HotelStockSupplier,
+      HotelWarehouse,
+      HotelStockBalance,
+      HotelStockMove,
+      HotelPurchaseOrder,
+      HotelStockDoc,
+      HotelRecipe,
       HotelGuestRequest,
       Hotel,
       HotelRoomType,
@@ -244,6 +256,7 @@ import { HotelToScheduler } from './hotel-to.scheduler';
     HotelLoyaltyController,
     HotelLoyaltyPublicController,
     HotelToController,
+    HotelStockController,
     HotelGuestCareController,
     HotelGuestCarePublicController,
     HotelHousekeepingController,
@@ -280,6 +293,7 @@ import { HotelToScheduler } from './hotel-to.scheduler';
     HotelChannelsScheduler,
     HotelToService,
     HotelToScheduler,
+    HotelStockService,
     HotelsService,
     HotelRoomTypesService,
     HotelsPricingService,

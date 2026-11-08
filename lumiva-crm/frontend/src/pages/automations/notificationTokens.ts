@@ -144,6 +144,7 @@ const TOKENS_BY_TRIGGER: Partial<Record<TriggerEvent, NotificationToken[]>> = {
   'hotel.to_booking_received': TO_TOKENS,
   'hotel.to_booking_cancelled': TO_TOKENS,
   'hotel.to_connection_error': [{ token: 'connection_name', labelKey: 'tokenConnectionName' }, { token: 'error', labelKey: 'tokenError' }],
+  'hotel.stock_low': [{ token: 'item_name', labelKey: 'tokenItemName' }, { token: 'warehouse_name', labelKey: 'tokenWarehouseName' }, { token: 'qty', labelKey: 'tokenStockQty' }, { token: 'min_qty', labelKey: 'tokenMinQty' }, { token: 'unit', labelKey: 'tokenUnit' }],
   'review.created': REVIEW_TOKENS,
   'review.negative': REVIEW_TOKENS,
   'review.no_reply': [...REVIEW_TOKENS, { token: 'hours_without_reply', labelKey: 'tokenHoursWithoutReply' }],
