@@ -23,7 +23,7 @@ type AgText = {
 export const AG_TEXT: Record<AgLang, AgText> = {
   en: {
     navAi: 'AI',
-    pillTag: 'Q3 2026',
+    pillTag: 'OPEN',
     dash: {
       projects: 'Projects', projectsSub: 'in 7 years', roas: 'ROAS growth', roasSub: 'average after Q1', cac: 'CAC', cacSub: 'after rebranding',
       nps: 'NPS 2025', npsSub: 'best in 7 years', chart: 'ROAS · RIGEL Athletics · 6 months', leads: 'Leads · Northwind', mix: 'Channel mix', mixNames: ['Search', 'Social', 'SEO', 'CRM'],
@@ -62,13 +62,13 @@ export const AG_TEXT: Record<AgLang, AgText> = {
     procW: ['Week 1', 'Week 2', 'Sprints', 'Monthly'],
     local: { kick: 'Local Expertise' },
     cases: { empty: 'Case studies are loading…' },
-    contact: { kick: 'Contact', err: 'Could not send. Please email vlad@lumiva.agency or try again.', sending: 'Sending…' },
+    contact: { kick: 'Contact', err: 'Could not send. Please email hello@lumiva.agency or try again.', sending: 'Sending…' },
     footer: { tagline: 'Lumiva — Brand & Marketing Studio.', studio: 'Studio', local: 'Antalya & Turkey', contacts: 'Contacts' },
     drawer: { contacts: 'Contacts' },
   },
   ru: {
     navAi: 'ИИ',
-    pillTag: 'Q3 2026',
+    pillTag: 'ОТКРЫТЫ',
     dash: {
       projects: 'Проекты', projectsSub: 'за 7 лет', roas: 'Рост ROAS', roasSub: 'в среднем после Q1', cac: 'CAC', cacSub: 'после ребрендинга',
       nps: 'NPS 2025', npsSub: 'лучший за 7 лет', chart: 'ROAS · RIGEL Athletics · 6 месяцев', leads: 'Лиды · Northwind', mix: 'Каналы', mixNames: ['Поиск', 'Соцсети', 'SEO', 'CRM'],
@@ -107,13 +107,13 @@ export const AG_TEXT: Record<AgLang, AgText> = {
     procW: ['Неделя 1', 'Неделя 2', 'Спринты', 'Ежемесячно'],
     local: { kick: 'Локальная экспертиза' },
     cases: { empty: 'Загружаем кейсы…' },
-    contact: { kick: 'Контакты', err: 'Не удалось отправить. Напишите на vlad@lumiva.agency или попробуйте ещё раз.', sending: 'Отправляем…' },
+    contact: { kick: 'Контакты', err: 'Не удалось отправить. Напишите на hello@lumiva.agency или попробуйте ещё раз.', sending: 'Отправляем…' },
     footer: { tagline: 'Lumiva — Brand & Marketing Studio.', studio: 'Студия', local: 'Анталья и Турция', contacts: 'Контакты' },
     drawer: { contacts: 'Контакты' },
   },
   tr: {
     navAi: 'Yapay zekâ',
-    pillTag: 'Q3 2026',
+    pillTag: 'AÇIĞIZ',
     dash: {
       projects: 'Projeler', projectsSub: '7 yılda', roas: 'ROAS artışı', roasSub: 'Q1 sonrası ortalama', cac: 'CAC', cacSub: 'yeniden markalaşma sonrası',
       nps: 'NPS 2025', npsSub: '7 yılın en iyisi', chart: 'ROAS · RIGEL Athletics · 6 ay', leads: 'Lead · Northwind', mix: 'Kanal dağılımı', mixNames: ['Arama', 'Sosyal', 'SEO', 'CRM'],
@@ -152,7 +152,7 @@ export const AG_TEXT: Record<AgLang, AgText> = {
     procW: ['1. hafta', '2. hafta', 'Sprintler', 'Aylık'],
     local: { kick: 'Yerel uzmanlık' },
     cases: { empty: 'Vakalar yükleniyor…' },
-    contact: { kick: 'İletişim', err: 'Gönderilemedi. Lütfen vlad@lumiva.agency adresine yazın veya tekrar deneyin.', sending: 'Gönderiliyor…' },
+    contact: { kick: 'İletişim', err: 'Gönderilemedi. Lütfen hello@lumiva.agency adresine yazın veya tekrar deneyin.', sending: 'Gönderiliyor…' },
     footer: { tagline: 'Lumiva — Brand & Marketing Studio.', studio: 'Stüdyo', local: 'Antalya ve Türkiye', contacts: 'İletişim' },
     drawer: { contacts: 'İletişim' },
   },

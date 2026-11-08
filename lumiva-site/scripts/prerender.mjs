@@ -38,12 +38,12 @@ const BASE_ROUTES = [
   '/blog',
   '/cases',
   '/privacy-policy',
-]
-
-// English-only pages — no ru/tr routes exist for these
-const EN_ONLY_ROUTES = [
   '/terms-of-service',
   '/cookie-policy',
+]
+
+// English-only pages
+const EN_ONLY_ROUTES = [
   '/digital-marketing-agency-antalya',
   '/seo-agency-antalya',
   '/web-development-antalya',

@@ -41,13 +41,12 @@ const STATIC_PAGES = [
   ['/services/smm', '0.8', 'monthly'],
   ['/blog', '0.85', 'weekly'],
   ['/privacy-policy', '0.3', 'yearly'],
-]
-
-// English-only pages — no ru/tr routes exist for these, so they get a single
-// entry with en + x-default hreflang only (no ru/tr alternates).
-const EN_ONLY_PAGES = [
   ['/terms-of-service', '0.3', 'yearly'],
   ['/cookie-policy', '0.3', 'yearly'],
+]
+
+// English-only pages have no translated routes or hreflang alternates.
+const EN_ONLY_PAGES = [
   ['/digital-marketing-agency-antalya', '0.8', 'monthly'],
   ['/seo-agency-antalya', '0.8', 'monthly'],
   ['/web-development-antalya', '0.8', 'monthly'],

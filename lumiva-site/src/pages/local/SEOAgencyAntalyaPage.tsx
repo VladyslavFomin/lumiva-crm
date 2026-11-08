@@ -49,7 +49,7 @@ export default function SEOAgencyAntalyaPage() {
       '@context': 'https://schema.org',
       '@type': 'Service',
       name: 'SEO Agency in Antalya',
-      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-538-365-96-78', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
+      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-507-578-20-39', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
       areaServed: [{ '@type': 'City', name: 'Antalya' }, { '@type': 'Country', name: 'Turkey' }],
       serviceType: 'SEO',
       description: 'SEO agency in Antalya providing technical SEO, multilingual SEO in Turkish, English and Russian, content strategy, and link building for businesses in Turkey.',

@@ -262,7 +262,7 @@ export default function SaasPage() {
               <p>{t('saas.cta_sub')}</p>
               <div className="cta-actions">
                 <a href={h('#contact')} className="btn btn-primary">{t('corporate_sites.cta_btn')}<span className="arrow">↗</span></a>
-                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">vlad@lumiva.agency<span className="arrow">↗</span></a>
+                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">hello@lumiva.agency<span className="arrow">↗</span></a>
               </div>
             </div>
             <div className="cta-side">

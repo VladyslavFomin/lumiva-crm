@@ -50,7 +50,7 @@ export default function DigitalMarketingAntalyaPage() {
       '@context': 'https://schema.org',
       '@type': 'Service',
       name: 'Digital Marketing Agency in Antalya',
-      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-538-365-96-78', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
+      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-507-578-20-39', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
       areaServed: [{ '@type': 'City', name: 'Antalya' }, { '@type': 'Country', name: 'Turkey' }],
       serviceType: 'Digital Marketing',
       description: 'Full-service digital marketing agency in Antalya. SEO, Google Ads, CRM, web development, analytics, and brand identity for businesses in Turkey and internationally.',

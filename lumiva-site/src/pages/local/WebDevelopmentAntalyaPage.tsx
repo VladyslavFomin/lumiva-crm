@@ -49,7 +49,7 @@ export default function WebDevelopmentAntalyaPage() {
       '@context': 'https://schema.org',
       '@type': 'Service',
       name: 'Web Development in Antalya',
-      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-538-365-96-78', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
+      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-507-578-20-39', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
       areaServed: [{ '@type': 'City', name: 'Antalya' }, { '@type': 'Country', name: 'Turkey' }],
       serviceType: 'Web Development',
       description: 'Web development agency in Antalya. Corporate websites, landing pages, e-commerce, and SaaS development with React, Next.js, and modern tech stack.',

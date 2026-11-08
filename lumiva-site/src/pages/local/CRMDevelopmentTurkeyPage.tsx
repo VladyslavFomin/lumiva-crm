@@ -49,7 +49,7 @@ export default function CRMDevelopmentTurkeyPage() {
       '@context': 'https://schema.org',
       '@type': 'Service',
       name: 'CRM Development in Turkey',
-      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-538-365-96-78', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
+      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-507-578-20-39', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
       areaServed: [{ '@type': 'Country', name: 'Turkey' }, { '@type': 'City', name: 'Antalya' }],
       serviceType: 'CRM Development',
       description: 'Custom CRM development for Turkish businesses. Sales management, lead tracking, integrations with local platforms. Built in Antalya, deployed globally.',

@@ -3,6 +3,13 @@ import { Suspense, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useLangPath } from '../hooks/useLangPath'
 import { trackEvent } from '../lib/analytics'
+import {
+  COOKIE_SETTINGS_EVENT,
+  disableAnalytics,
+  getCookieConsent,
+  initializeAnalytics,
+  setCookieConsent,
+} from '../lib/cookieConsent'
 import { SiteHeader, SiteFooter } from './lh/SiteChrome'
 import { LIc, LI, useRevealAll } from './lh/kit'
 import { useSiteMotion } from './lh/siteMotion'
@@ -10,8 +17,6 @@ import { HeroArtMount } from './lh/HeroArt'
 
 export const CONTACT_ENDPOINT = 'https://pl2.lumiva.agency/api/forms/submit'
 const SITE_SOURCE = 'lumiva.agency'
-const COOKIE_CONSENT_KEY = 'lumiva_cookie_consent_v1'
-
 type ContactSourceMeta = {
   source: string
   notes: string
@@ -184,9 +189,9 @@ function ContactPopup({ open, onClose, sourceMeta }: { open: boolean; onClose: (
             <label className="lh-fld ta"><textarea name="message" placeholder={t('contact_modal.message')} rows={4} /></label>
             <button type="submit" className="lh-btn lg block">{t('contact_modal.submit')}<LIc d={LI.ne} size={15} sw={2} /></button>
             <div className="ctl">
-              <a href="https://t.me/" target="_blank" rel="noopener noreferrer">Telegram</a>
-              <a href="mailto:vlad@lumiva.agency">{t('common.email')}</a>
-              <a href="tel:+905383659678">{t('common.phone')}</a>
+              <a href="https://t.me/lumivaagency_bot" target="_blank" rel="noopener noreferrer">Telegram</a>
+              <a href="mailto:hello@lumiva.agency">{t('common.email')}</a>
+              <a href="tel:+905075782039">{t('common.phone')}</a>
               <Link to={p('/privacy-policy')} onClick={onClose} style={{ marginLeft: 'auto' }}>{t('footer.privacy')}</Link>
             </div>
           </form>
@@ -202,17 +207,32 @@ function CookieBanner() {
   const { p } = useLangPath()
 
   useEffect(() => {
-    try {
-      setVisible(localStorage.getItem(COOKIE_CONSENT_KEY) !== 'accepted')
-    } catch {
-      setVisible(false)
-    }
+    const choice = getCookieConsent()
+    setVisible(choice === null)
+    if (choice === 'accepted') initializeAnalytics()
+
+    const showSettings = () => setVisible(true)
+    window.addEventListener(COOKIE_SETTINGS_EVENT, showSettings)
+    return () => window.removeEventListener(COOKIE_SETTINGS_EVENT, showSettings)
   }, [])
 
-  const acceptCookies = () => {
-    try {
-      localStorage.setItem(COOKIE_CONSENT_KEY, 'accepted')
-    } catch {}
+  const chooseCookies = (choice: 'accepted' | 'rejected') => {
+    const previousChoice = getCookieConsent()
+    setCookieConsent(choice)
+    if (choice === 'accepted' && previousChoice === 'rejected') {
+      window.location.reload()
+      return
+    }
+
+    if (choice === 'accepted') {
+      initializeAnalytics()
+    } else {
+      disableAnalytics()
+      if (previousChoice === 'accepted') {
+        window.location.reload()
+        return
+      }
+    }
     setVisible(false)
   }
 
@@ -256,9 +276,14 @@ function CookieBanner() {
           </Link>
           .
         </p>
-        <button type="button" className="cookie-accept" onClick={acceptCookies}>
-          {t('cookies.ok')}
-        </button>
+        <div className="cookie-actions">
+          <button type="button" className="cookie-accept" onClick={() => chooseCookies('accepted')}>
+            {t('cookies.ok')}
+          </button>
+          <button type="button" className="cookie-reject" onClick={() => chooseCookies('rejected')}>
+            {t('cookies.reject')}
+          </button>
+        </div>
       </div>
     </div>
   )

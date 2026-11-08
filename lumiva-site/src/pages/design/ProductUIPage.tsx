@@ -169,10 +169,10 @@ export default function ProductUIPage() {
       ctaTitlePre: 'Have a product that can be',
       ctaTitleEm: 'improved?',
       ctaSub: 'In 45 minutes we will identify key growth points and define the best starting scope.',
-      ctaSlotsLabel: 'Q3 slots',
-      ctaSlotsValue: '3 of 12',
+      ctaSlotsLabel: 'Project availability',
+      ctaSlotsValue: 'Discuss timing',
       ctaStartLabel: 'Start',
-      ctaStartValue: 'July 2026',
+      ctaStartValue: "Let's discuss a start date",
       ctaRespLabel: 'Response time',
       ctaRespValue: '<= 1 business day',
     },
@@ -280,10 +280,10 @@ export default function ProductUIPage() {
       ctaTitlePre: 'Есть продукт, который можно',
       ctaTitleEm: 'улучшить?',
       ctaSub: 'За 45 минут найдем главные точки роста и предложим, с чего начать.',
-      ctaSlotsLabel: 'Слотов на Q3',
-      ctaSlotsValue: '3 из 12',
+      ctaSlotsLabel: 'Доступность проектов',
+      ctaSlotsValue: 'Обсудим сроки',
       ctaStartLabel: 'Старт',
-      ctaStartValue: 'июль 2026',
+      ctaStartValue: 'Обсудим дату старта',
       ctaRespLabel: 'Срок ответа',
       ctaRespValue: '<= 1 рабочий день',
     },
@@ -391,10 +391,10 @@ export default function ProductUIPage() {
       ctaTitlePre: 'Gelisebilecek bir urununuz',
       ctaTitleEm: 'mu var?',
       ctaSub: '45 dakikada buyume firsatlarini belirleyip en dogru baslangic kapsamini netlestirelim.',
-      ctaSlotsLabel: 'Q3 kontenjani',
-      ctaSlotsValue: '12 uzerinden 3',
+      ctaSlotsLabel: 'Proje uygunluğu',
+      ctaSlotsValue: 'Zamanlamayı konuşalım',
       ctaStartLabel: 'Baslangic',
-      ctaStartValue: 'Temmuz 2026',
+      ctaStartValue: 'Başlangıç tarihini konuşalım',
       ctaRespLabel: 'Yanit suresi',
       ctaRespValue: '<= 1 is gunu',
     },
@@ -586,7 +586,7 @@ export default function ProductUIPage() {
               <p>{content.ctaSub}</p>
               <div className="cta-actions">
                 <a href={h('#contact')} className="btn btn-primary">{content.actionPrimary}<span className="arrow">↗</span></a>
-                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">vlad@lumiva.agency<span className="arrow">↗</span></a>
+                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">hello@lumiva.agency<span className="arrow">↗</span></a>
               </div>
             </div>
             <div className="cta-side">

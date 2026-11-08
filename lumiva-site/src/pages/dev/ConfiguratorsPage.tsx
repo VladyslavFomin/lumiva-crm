@@ -261,7 +261,7 @@ export default function ConfiguratorsPage() {
               <p>{t('configurators.cta_sub')}</p>
               <div className="cta-actions">
                 <a href={h('#contact')} className="btn btn-primary">{t('cp.request_quote')}<span className="arrow">↗</span></a>
-                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">vlad@lumiva.agency<span className="arrow">↗</span></a>
+                <a href={`mailto:${t('common.email')}`} className="btn btn-ghost">hello@lumiva.agency<span className="arrow">↗</span></a>
               </div>
             </div>
             <div className="cta-side">

@@ -49,7 +49,7 @@ export default function HotelMarketingTurkeyPage() {
       '@context': 'https://schema.org',
       '@type': 'Service',
       name: 'Hotel Marketing Agency in Turkey',
-      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-538-365-96-78', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
+      provider: { '@type': 'LocalBusiness', name: 'Lumiva Agency', url: 'https://lumiva.agency', telephone: '+90-507-578-20-39', address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' } },
       areaServed: [{ '@type': 'Country', name: 'Turkey' }, { '@type': 'City', name: 'Antalya' }],
       serviceType: 'Hotel Marketing',
       description: 'Hotel marketing agency in Turkey specialising in direct booking growth, multilingual SEO, Google Ads, and CRM for hotels and resorts in Antalya, Bodrum, and Istanbul.',

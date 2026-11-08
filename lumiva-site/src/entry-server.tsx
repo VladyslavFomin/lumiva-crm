@@ -125,6 +125,8 @@ const PAGE_ROUTES = (
       <Route path="cases" element={<CasesPage />} />
       <Route path="cases/:slug" element={<CasePage />} />
       <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="terms-of-service" element={<TermsOfServicePage />} />
+      <Route path="cookie-policy" element={<CookiePolicyPage />} />
     </Route>
 
     <Route path="/tr" element={<Layout />}>
@@ -160,6 +162,8 @@ const PAGE_ROUTES = (
       <Route path="cases" element={<CasesPage />} />
       <Route path="cases/:slug" element={<CasePage />} />
       <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="terms-of-service" element={<TermsOfServicePage />} />
+      <Route path="cookie-policy" element={<CookiePolicyPage />} />
     </Route>
 
     <Route path="*" element={<NotFoundPage />} />

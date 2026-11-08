@@ -625,9 +625,9 @@ function AgContact({ T }: { T: T }) {
           <p className="ag-ct-p">{t('home.cta_sub')}</p>
           <div className="ag-facts">
             <div><div className="lh-k">{t('common.response_time')}</div><b>{t('common.response_val')}</b></div>
-            <div><div className="lh-k">{t('common.slots_q3')}</div><b>{t('common.slots_val')}</b><div className="ag-slots">{Array.from({ length: 12 }, (_, k) => <i key={k} className={k >= 9 ? 'f' : ''} />)}</div></div>
-            <div><div className="lh-k">{t('home.cta_email')}</div><b><a href="mailto:vlad@lumiva.agency">vlad@lumiva.agency</a></b></div>
-            <div><div className="lh-k">{t('home.cta_phone')}</div><b><a href="tel:+905383659678">+90 538 365 96 78</a></b></div>
+            <div><div className="lh-k">{t('common.slots_q3')}</div><b>{t('common.slots_val')}</b></div>
+            <div><div className="lh-k">{t('home.cta_email')}</div><b><a href="mailto:hello@lumiva.agency">hello@lumiva.agency</a></b></div>
+            <div><div className="lh-k">{t('home.cta_phone')}</div><b><a href="tel:+905075782039">+90 507 578 20 39</a></b></div>
           </div>
         </div>
         <form className="ag-form lh-rv" onSubmit={submit}>
@@ -676,9 +676,9 @@ export default function HomePage() {
             name: 'Lumiva Agency',
             url: 'https://lumiva.agency/',
             logo: 'https://lumiva.agency/favicon.svg',
-            telephone: '+90 538 365 96 78',
-            contactPoint: { '@type': 'ContactPoint', telephone: '+90-538-365-96-78', contactType: 'customer service', availableLanguage: ['Russian', 'English', 'Turkish'] },
-            sameAs: ['https://t.me/lumiva', 'https://linkedin.com/company/lumiva'],
+            telephone: '+90 507 578 20 39',
+            contactPoint: { '@type': 'ContactPoint', telephone: '+90-507-578-20-39', contactType: 'customer service', availableLanguage: ['Russian', 'English', 'Turkish'] },
+            sameAs: ['https://t.me/lumivaagency_bot', 'https://linkedin.com/company/lumiva'],
             address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' },
           },
           {
@@ -688,15 +688,15 @@ export default function HomePage() {
             url: 'https://lumiva.agency/',
             image: 'https://lumiva.agency/og-image.svg',
             logo: 'https://lumiva.agency/favicon.svg',
-            telephone: '+90-538-365-96-78',
-            email: 'vlad@lumiva.agency',
+            telephone: '+90-507-578-20-39',
+            email: 'hello@lumiva.agency',
             address: { '@type': 'PostalAddress', addressLocality: 'Antalya', addressCountry: 'TR' },
             areaServed: [
               { '@type': 'City', name: 'Antalya' },
               { '@type': 'Country', name: 'Turkey' },
               { '@type': 'Continent', name: 'Europe' },
             ],
-            sameAs: ['https://t.me/lumiva', 'https://linkedin.com/company/lumiva'],
+            sameAs: ['https://t.me/lumivaagency_bot', 'https://linkedin.com/company/lumiva'],
             priceRange: '€€€',
           },
           {

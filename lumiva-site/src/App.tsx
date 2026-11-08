@@ -3,16 +3,7 @@ import { lazy, Suspense, useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Layout from './components/Layout'
 import { detectLangFromPath } from './i18n'
-
-const GOOGLE_TAG_ID = 'G-PY7330Q8X2'
-const YANDEX_METRIKA_ID = 109183320
-
-declare global {
-  interface Window {
-    gtag?: (...args: unknown[]) => void
-    ym?: (...args: unknown[]) => void
-  }
-}
+import { hasAnalyticsConsent, trackPageView } from './lib/cookieConsent'
 
 const HomePage = lazy(() => import('./pages/HomePage'))
 const ServicesPage = lazy(() => import('./pages/ServicesPage'))
@@ -82,17 +73,11 @@ function AnalyticsRouteTracker() {
       return
     }
 
-    if (typeof window.gtag !== 'function') return
-
-    window.gtag('config', GOOGLE_TAG_ID, {
-      page_path: `${location.pathname}${location.search}${location.hash}`,
-      page_location: window.location.href,
-      page_title: document.title,
-    })
-
-    if (typeof window.ym === 'function') {
-      window.ym(YANDEX_METRIKA_ID, 'hit', window.location.href)
-    }
+    if (!hasAnalyticsConsent()) return
+    trackPageView(
+      `${location.pathname}${location.search}${location.hash}`,
+      document.title,
+    )
   }, [location.pathname, location.search, location.hash])
 
   return null
@@ -178,6 +163,8 @@ function AppRoutes() {
         <Route path="cases" element={<CasesPage />} />
         <Route path="cases/:slug" element={<CasePage />} />
         <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="terms-of-service" element={<TermsOfServicePage />} />
+        <Route path="cookie-policy" element={<CookiePolicyPage />} />
       </Route>
 
       {/* ── Turkish (/tr prefix) ─────────────────── */}
@@ -214,6 +201,8 @@ function AppRoutes() {
         <Route path="cases" element={<CasesPage />} />
         <Route path="cases/:slug" element={<CasePage />} />
         <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+        <Route path="terms-of-service" element={<TermsOfServicePage />} />
+        <Route path="cookie-policy" element={<CookiePolicyPage />} />
       </Route>
 
       {/* ── E-commerce URL deduplication ────────────── */}

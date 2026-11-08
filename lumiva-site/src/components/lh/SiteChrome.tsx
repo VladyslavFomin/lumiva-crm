@@ -6,12 +6,13 @@ import { createPortal } from 'react-dom'
 import type { Lang } from '../../i18n'
 import { useLangPath } from '../../hooks/useLangPath'
 import { trackEvent } from '../../lib/analytics'
+import { openCookieSettings } from '../../lib/cookieConsent'
 import { LIc, LI } from './kit'
 import { AG_TEXT, agLang } from './agText'
 
-const PHONE = '+90 538 365 96 78'
-const PHONE_HREF = 'tel:+905383659678'
-const EMAIL = 'vlad@lumiva.agency'
+const PHONE = '+90 507 578 20 39'
+const PHONE_HREF = 'tel:+905075782039'
+const EMAIL = 'hello@lumiva.agency'
 
 export function AgLogo({ onClick }: { onClick?: () => void }) {
   const { p } = useLangPath()
@@ -189,7 +190,7 @@ export function SiteFooter() {
     [T.footer.contacts, [
       [EMAIL, `mailto:${EMAIL}`, 'a'],
       [PHONE, PHONE_HREF, 'a'],
-      ['Telegram', 'https://t.me/', 'ext'],
+      ['Telegram', 'https://t.me/lumivaagency_bot', 'ext'],
       ['LinkedIn', 'https://linkedin.com/', 'ext'],
       ['Instagram', 'https://instagram.com/', 'ext'],
     ]],
@@ -223,8 +224,14 @@ export function SiteFooter() {
         <span>{t('footer.offices')}</span>
         <span style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <Link to={p('/privacy-policy')}>{t('footer.privacy')}</Link>
-          <Link to={p('/terms-of-service')}>Terms of Service</Link>
-          <Link to={p('/cookie-policy')}>Cookie Policy</Link>
+          <Link to={p('/terms-of-service')}>{t('footer.terms')}</Link>
+          <Link to={p('/cookie-policy')}>{t('footer.cookies')}</Link>
+          <button type="button" className="cookie-settings-link" onClick={openCookieSettings}>
+            {t('cookies.settings')}
+          </button>
+          <button type="button" className="cookie-settings-link" onClick={openCookieSettings}>
+            {t('cookies.settings')}
+          </button>
         </span>
       </div>
     </footer>

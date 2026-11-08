@@ -41,9 +41,12 @@ export function useInView(ref: RefObject<Element | null>, once = false) {
 }
 
 export function useCountUp(to: number, on: boolean, dur = 1400) {
-  const [v, setV] = useState(0)
+  const [v, setV] = useState(to)
   useEffect(() => {
-    if (!on) return
+    if (!on) {
+      setV(to)
+      return
+    }
     let raf = 0
     let t0 = 0
     const f = (t: number) => {
@@ -87,8 +90,7 @@ export function useRevealAll(dep: unknown) {
     const scan = () => document.querySelectorAll('.lh-rv:not([data-rv])').forEach(el => { el.setAttribute('data-rv', ''); io.observe(el) })
     scan()
     const mo = new MutationObserver(scan)
-    mo.observe(document.body, { childList: true, subtree: true })
+    mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] })
     return () => { mo.disconnect(); io.disconnect() }
   }, [dep])
 }
-
