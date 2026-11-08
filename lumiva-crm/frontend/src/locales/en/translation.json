@@ -2291,10 +2291,26 @@
       },
       "emailInboxAccess": {
         "title": "Email inbox access",
-        "hint": "Empty by default — the employee reads no mailbox at all. Check specific mailboxes it may see mail from (and only messages tied to its own leads/contacts). Also enable the \"Email from a client\" trigger above — access without the trigger won't fire anything.",
+        "hint": "Empty by default — the employee reads no mailbox. Turn on “Incoming” for the addresses it may see — it only sees email sent to those addresses (and only messages linked to its own leads/contacts). Also enable the “Email from a client” trigger above — access alone starts nothing.",
         "loading": "Loading email accounts…",
         "loadFailed": "Could not load email accounts.",
-        "empty": "No email account is connected in this tenant yet."
+        "empty": "No email account is connected in this tenant yet.",
+        "aliasHint": "“Sending” — which addresses the employee may write to clients from. By default only the mailbox's main address. When replying, it answers from the alias the client wrote to, if that alias is allowed.",
+        "colAddress": "Address",
+        "colRead": "Incoming",
+        "colSend": "Sending",
+        "primary": "Primary",
+        "alias": "Alias",
+        "default": "Default",
+        "unverified": "Not verified",
+        "statusError": "Error",
+        "addressCount_one": "{{count}} address",
+        "addressCount_other": "{{count}} addresses",
+        "syncedAt": "synced {{date}}",
+        "refresh": "Refresh addresses",
+        "refreshing": "Refreshing…",
+        "refreshFailed": "Couldn't load addresses from Gmail — check the mailbox connection.",
+        "sendBlocked": "Sending from this mailbox is blocked for this employee — turn on at least one address."
       },
       "work": {
         "taskTitle": "Assign a task",

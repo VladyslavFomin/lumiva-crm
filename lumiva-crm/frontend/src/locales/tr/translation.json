@@ -4727,10 +4727,26 @@
       },
       "emailInboxAccess": {
         "title": "E-posta kutusu erişimi",
-        "hint": "Varsayılan olarak boş — çalışan hiçbir posta kutusunu okumaz. Mesajlarını görebileceği belirli kutuları işaretleyin (yalnızca kendi lead/kişilerine bağlı mesajlar). Yukarıdaki \"Müşteriden e-posta\" tetikleyicisini de ayrıca etkinleştirin — tetikleyici olmadan erişim hiçbir şeyi çalıştırmaz.",
+        "hint": "Varsayılan olarak boş — çalışan hiçbir posta kutusunu okumaz. Görebileceği adreslerde “Gelen”i açın — yalnızca bu adreslere gelen ve kendi lead/kişilerine bağlı e-postaları görür. Yukarıdaki “Müşteriden e-posta” tetikleyicisini de açın — tek başına erişim hiçbir şeyi başlatmaz.",
         "loading": "E-posta hesapları yükleniyor…",
         "loadFailed": "E-posta hesapları yüklenemedi.",
-        "empty": "Bu kiracıda henüz bağlı bir e-posta hesabı yok."
+        "empty": "Bu kiracıda henüz bağlı bir e-posta hesabı yok.",
+        "aliasHint": "“Gönderim” — çalışanın müşterilere hangi adreslerden yazabileceği. Varsayılan olarak yalnızca posta kutusunun ana adresi. Yanıtlarken, izin verildiyse müşterinin yazdığı takma addan yanıt verir.",
+        "colAddress": "Adres",
+        "colRead": "Gelen",
+        "colSend": "Gönderim",
+        "primary": "Ana",
+        "alias": "Takma ad",
+        "default": "Varsayılan",
+        "unverified": "Doğrulanmadı",
+        "statusError": "Hata",
+        "addressCount_one": "{{count}} adres",
+        "addressCount_other": "{{count}} adres",
+        "syncedAt": "senkronizasyon {{date}}",
+        "refresh": "Adresleri yenile",
+        "refreshing": "Yenileniyor…",
+        "refreshFailed": "Gmail'den adresler yüklenemedi — posta kutusu bağlantısını kontrol edin.",
+        "sendBlocked": "Bu çalışan için bu posta kutusundan gönderim kapalı — en az bir adres açın."
       },
       "work": {
         "taskTitle": "Görev ver",

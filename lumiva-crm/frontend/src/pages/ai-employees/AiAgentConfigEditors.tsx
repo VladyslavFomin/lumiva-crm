@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchCustomObjects, type CustomObject } from '../../api/customObjects';
-import { fetchEmailAccounts, type EmailAccount } from '../../api/email';
+import { fetchEmailAccounts, syncGmailSendAsAddresses, type EmailAccount } from '../../api/email';
 import {
   expandAiInstructions,
   type AiEmailInboxAccess,
@@ -350,6 +350,8 @@ export function EmailInboxAccessEditor({
   const { t } = useTranslation();
   const [accounts, setAccounts] = useState<EmailAccount[] | null>(null);
   const [failed, setFailed] = useState(false);
+  const [syncing, setSyncing] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let alive = true;
@@ -368,9 +370,33 @@ export function EmailInboxAccessEditor({
     };
   }, []);
 
-  const toggle = (id: string) => {
-    const has = value.accountIds.includes(id);
-    onChange({ accountIds: has ? value.accountIds.filter((x) => x !== id) : [...value.accountIds, id] });
+  const readAliases = value.readAliases ?? {};
+  const sendAliases = value.sendAliases ?? {};
+  const emit = (patch: Partial<AiEmailInboxAccess>) =>
+    onChange({ accountIds: value.accountIds, readAliases, sendAliases, ...patch });
+  const without = (map: Record<string, string[]>, id: string) => {
+    const next = { ...map };
+    delete next[id];
+    return next;
+  };
+
+  const refresh = async (a: EmailAccount) => {
+    setSyncing(a.id);
+    setSyncError((m) => ({ ...m, [a.id]: false }));
+    try {
+      const res = await syncGmailSendAsAddresses(a.id);
+      setAccounts((list) =>
+        (list ?? []).map((x) =>
+          x.id === a.id
+            ? { ...x, meta: { ...(x.meta ?? {}), gmailSendAs: { addresses: res.addresses, syncedAt: res.syncedAt, error: null } } }
+            : x,
+        ),
+      );
+    } catch {
+      setSyncError((m) => ({ ...m, [a.id]: true }));
+    } finally {
+      setSyncing(null);
+    }
   };
 
   return (
@@ -381,7 +407,10 @@ export function EmailInboxAccessEditor({
       <p className="ai-hint" style={{ margin: 0, padding: '12px 18px 0', fontSize: 12.5 }}>
         {t('crm.aiEmployees.emailInboxAccess.hint')}
       </p>
-      <div className="ai-panel-body flush ai-perm-grid">
+      <p className="ai-hint" style={{ margin: 0, padding: '6px 18px 0', fontSize: 12.5 }}>
+        {t('crm.aiEmployees.emailInboxAccess.aliasHint')}
+      </p>
+      <div className="ai-panel-body flush" style={{ marginTop: 12 }}>
         {accounts === null ? (
           <div className="ai-hint" style={{ padding: '14px 18px' }}>
             {t('crm.aiEmployees.emailInboxAccess.loading')}
@@ -391,23 +420,152 @@ export function EmailInboxAccessEditor({
             {failed ? t('crm.aiEmployees.emailInboxAccess.loadFailed') : t('crm.aiEmployees.emailInboxAccess.empty')}
           </div>
         ) : (
-          accounts.map((a) => (
-            <div className="ai-perm" key={a.id}>
-              <div className="pb">
-                <div className="pn">{a.name || a.email}</div>
-                {a.name ? <div className="pd">{a.email}</div> : null}
+          accounts.map((a) => {
+            const addresses = mailboxAddresses(a);
+            const all = addresses.map((x) => x.email);
+            const sendable = addresses.filter((x) => x.canSend);
+            const readOn = value.accountIds.includes(a.id);
+            const readSet = readAliases[a.id] ?? all;
+            const sendSet = sendAliases[a.id] ?? sendable.slice(0, 1).map((x) => x.email);
+            const isGmail = a.oauthProvider === 'gmail' && a.hasOAuthTokens !== false;
+            const syncedAt = a.meta?.gmailSendAs?.syncedAt;
+
+            const toggleRead = (email: string) => {
+              const next = readSet.includes(email) ? readSet.filter((x) => x !== email) : [...readSet, email];
+              if (!next.length) {
+                emit({ accountIds: value.accountIds.filter((x) => x !== a.id), readAliases: without(readAliases, a.id) });
+              } else if (all.every((x) => next.includes(x))) {
+                emit({ readAliases: without(readAliases, a.id) });
+              } else {
+                emit({ readAliases: { ...readAliases, [a.id]: next } });
+              }
+            };
+            const toggleSend = (email: string) => {
+              const next = sendSet.includes(email) ? sendSet.filter((x) => x !== email) : [...sendSet, email];
+              const def = sendable[0]?.email;
+              emit({
+                sendAliases:
+                  next.length === 1 && next[0] === def ? without(sendAliases, a.id) : { ...sendAliases, [a.id]: next },
+              });
+            };
+
+            return (
+              <div className="ai-mbox" key={a.id}>
+                <div className="ai-perm ai-mbox-head">
+                  <div className="pb">
+                    <div className="pn">
+                      {a.name || a.email}
+                      <span className="ai-perm-badge neutral">{providerLabel(a)}</span>
+                      {a.status === 'error' ? (
+                        <span className="ai-perm-badge external">{t('crm.aiEmployees.emailInboxAccess.statusError')}</span>
+                      ) : null}
+                    </div>
+                    <div className="pd">
+                      {a.name ? `${a.email} · ` : ''}
+                      {t('crm.aiEmployees.emailInboxAccess.addressCount', { count: addresses.length })}
+                      {syncedAt
+                        ? ` · ${t('crm.aiEmployees.emailInboxAccess.syncedAt', { date: new Date(syncedAt).toLocaleString() })}`
+                        : ''}
+                    </div>
+                    {syncError[a.id] || a.meta?.gmailSendAs?.error ? (
+                      <div className="pd" style={{ color: '#9a1f31' }}>
+                        {t('crm.aiEmployees.emailInboxAccess.refreshFailed')}
+                      </div>
+                    ) : null}
+                  </div>
+                  {isGmail ? (
+                    <button type="button" className="aib ghost sm" disabled={syncing === a.id} onClick={() => refresh(a)}>
+                      {syncing === a.id
+                        ? t('crm.aiEmployees.emailInboxAccess.refreshing')
+                        : t('crm.aiEmployees.emailInboxAccess.refresh')}
+                    </button>
+                  ) : null}
+                </div>
+                <div className="ai-mbox-cols">
+                  <span>{t('crm.aiEmployees.emailInboxAccess.colAddress')}</span>
+                  <span>{t('crm.aiEmployees.emailInboxAccess.colRead')}</span>
+                  <span>{t('crm.aiEmployees.emailInboxAccess.colSend')}</span>
+                </div>
+                {addresses.map((x) => (
+                  <div className="ai-mbox-row" key={x.email}>
+                    <div className="pb">
+                      <div className="pn">
+                        {x.email}
+                        {x.isPrimary ? (
+                          <span className="ai-perm-badge neutral">{t('crm.aiEmployees.emailInboxAccess.primary')}</span>
+                        ) : (
+                          <span className="ai-perm-badge neutral">{t('crm.aiEmployees.emailInboxAccess.alias')}</span>
+                        )}
+                        {x.isDefault && !x.isPrimary ? (
+                          <span className="ai-perm-badge neutral">{t('crm.aiEmployees.emailInboxAccess.default')}</span>
+                        ) : null}
+                        {!x.canSend ? (
+                          <span className="ai-perm-badge writes">{t('crm.aiEmployees.emailInboxAccess.unverified')}</span>
+                        ) : null}
+                      </div>
+                      {x.name ? <div className="pd">{x.name}</div> : null}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={t('crm.aiEmployees.emailInboxAccess.colRead')}
+                      className={cn('ai-toggle', readOn && readSet.includes(x.email) ? 'on' : 'off')}
+                      onClick={() =>
+                        readOn
+                          ? toggleRead(x.email)
+                          : emit({
+                              accountIds: [...value.accountIds, a.id],
+                              readAliases: all.length > 1 ? { ...readAliases, [a.id]: [x.email] } : without(readAliases, a.id),
+                            })
+                      }
+                    />
+                    <button
+                      type="button"
+                      aria-label={t('crm.aiEmployees.emailInboxAccess.colSend')}
+                      disabled={!x.canSend}
+                      className={cn('ai-toggle', x.canSend && sendSet.includes(x.email) ? 'on' : 'off')}
+                      style={!x.canSend ? { opacity: 0.4, cursor: 'not-allowed' } : undefined}
+                      onClick={() => toggleSend(x.email)}
+                    />
+                  </div>
+                ))}
+                {sendable.length > 0 && sendSet.length === 0 ? (
+                  <div className="ai-hint ai-mbox-note">{t('crm.aiEmployees.emailInboxAccess.sendBlocked')}</div>
+                ) : null}
               </div>
-              <button
-                type="button"
-                className={cn('ai-toggle', value.accountIds.includes(a.id) ? 'on' : 'off')}
-                onClick={() => toggle(a.id)}
-              />
-            </div>
-          ))
+            );
+          })
         )}
       </div>
     </div>
   );
+}
+
+type MailboxAddress = { email: string; name: string; isPrimary: boolean; isDefault: boolean; canSend: boolean };
+
+/** Адреса ящика: алиасы Gmail «Отправлять как» (основной первым) или единственный адрес ящика. */
+function mailboxAddresses(a: EmailAccount): MailboxAddress[] {
+  const own = a.email.trim().toLowerCase();
+  const list = a.oauthProvider === 'gmail' ? a.meta?.gmailSendAs?.addresses ?? [] : [];
+  if (!list.length) return [{ email: own, name: a.name || '', isPrimary: true, isDefault: true, canSend: true }];
+  const seen = new Set<string>();
+  const out: MailboxAddress[] = [];
+  const sorted = [...list].sort((x, y) => Number(y.isPrimary) - Number(x.isPrimary) || Number(y.isDefault) - Number(x.isDefault));
+  for (const x of sorted) {
+    const email = x.sendAsEmail.trim().toLowerCase();
+    if (!email || seen.has(email)) continue;
+    seen.add(email);
+    out.push({ email, name: x.displayName, isPrimary: x.isPrimary, isDefault: x.isDefault, canSend: x.canSend });
+  }
+  // backend берёт адресом по умолчанию isDefault (иначе основной) — тот же порядок для «отправка без выбора»
+  const defIdx = out.findIndex((x) => x.isDefault && x.canSend);
+  if (defIdx > 0) out.unshift(...out.splice(defIdx, 1));
+  return out;
+}
+
+function providerLabel(a: EmailAccount): string {
+  if (a.oauthProvider === 'gmail') return 'Gmail';
+  if (a.oauthProvider === 'outlook') return 'Outlook';
+  return 'IMAP/SMTP';
 }
 
 /* ---------------------------------------------------------------- client dialogue */

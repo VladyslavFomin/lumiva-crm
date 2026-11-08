@@ -46,8 +46,22 @@ export type AiSlaConfig = { enabled: boolean; minutes: number };
 /** Утренний план для команды (время — UTC, как у ежедневного отчёта). */
 export type AiDailyPlanConfig = { enabled: boolean; time: string };
 
-/** Какие почтовые ящики тенанта ИИ разрешено читать. Пусто по умолчанию — явный opt-in владельца. */
-export type AiEmailInboxAccess = { accountIds: string[] };
+/**
+ * Какие почтовые ящики тенанта ИИ разрешено читать. Пусто по умолчанию — явный opt-in владельца.
+ *
+ * Алиасы (2026-11-08): у Gmail-ящика бывает несколько адресов «Отправлять как» (sales@, support@…),
+ * все письма на них падают в один ящик. Права выдаются на каждый адрес отдельно:
+ * - readAliases[accountId] — если ключ есть, ИИ видит входящие только адресованные (To/Cc) этим
+ *   адресам; ключа нет — весь ящик (поведение до алиасов).
+ * - sendAliases[accountId] — если ключ есть, ИИ отправляет только с этих адресов (пустой массив —
+ *   отправка с ящика запрещена); ключа нет — только с адреса по умолчанию (как было).
+ * Адреса хранятся в нижнем регистре.
+ */
+export type AiEmailInboxAccess = {
+  accountIds: string[];
+  readAliases: Record<string, string[]>;
+  sendAliases: Record<string, string[]>;
+};
 
 export type AiAgentConfig = {
   instructions: string;
@@ -160,7 +174,7 @@ export function defaultAiAgentConfig(): AiAgentConfig {
     clientDialogue: 'approval',
     sla: { enabled: false, minutes: 30 },
     dailyPlan: { enabled: false, time: '09:00' },
-    emailInboxAccess: { accountIds: [] },
+    emailInboxAccess: { accountIds: [], readAliases: {}, sendAliases: {} },
     timezone: DEFAULT_AI_TIMEZONE,
   };
 }
@@ -229,7 +243,41 @@ export function sanitizeEmailInboxAccess(input: unknown): AiEmailInboxAccess {
       accountIds.push(id);
     }
   }
-  return { accountIds };
+  return { accountIds, readAliases: sanitizeAliasMap(r.readAliases), sendAliases: sanitizeAliasMap(r.sendAliases) };
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function sanitizeAliasMap(input: unknown): Record<string, string[]> {
+  const out: Record<string, string[]> = {};
+  if (!input || typeof input !== 'object' || Array.isArray(input)) return out;
+  for (const [accountId, list] of Object.entries(input as Record<string, unknown>).slice(0, 50)) {
+    if (!UUID_RE.test(accountId) || !Array.isArray(list)) continue;
+    const emails = new Set<string>();
+    for (const raw of list.slice(0, 50)) {
+      const email = String(raw ?? '').trim().toLowerCase();
+      if (email.length <= 254 && EMAIL_RE.test(email)) emails.add(email);
+    }
+    out[accountId] = [...emails];
+  }
+  return out;
+}
+
+/** Адреса из заголовка вида `Name <a@b.c>` / `a@b.c` → нижний регистр. */
+export function extractEmailAddresses(values: unknown): string[] {
+  const list = Array.isArray(values) ? values : values ? [values] : [];
+  const out: string[] = [];
+  for (const v of list) {
+    for (const m of String(v ?? '').matchAll(/[^\s<>,;"']+@[^\s<>,;"']+/g)) out.push(m[0].toLowerCase());
+  }
+  return out;
+}
+
+/** Может ли ИИ видеть это входящее письмо с учётом алиасов (доступ к самому ящику проверяется отдельно). */
+export function emailAllowedByReadAliases(access: AiEmailInboxAccess, accountId: string, recipients: string[]): boolean {
+  const allowed = access.readAliases[accountId];
+  if (!allowed) return true;
+  return recipients.some((r) => allowed.includes(r));
 }
 
 /**

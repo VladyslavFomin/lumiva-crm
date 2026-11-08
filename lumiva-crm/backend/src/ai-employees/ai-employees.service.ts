@@ -57,6 +57,8 @@ import {
   sanitizeEmailInboxAccess,
   sanitizeTimezone,
   sanitizeSla,
+  emailAllowedByReadAliases,
+  extractEmailAddresses,
   sanitizeTableAccess,
   sanitizeTriggers,
   tableAccessLevel,
@@ -64,6 +66,7 @@ import {
 } from './ai-employee-triggers';
 import { currentAiActor, runAsAiActor } from './ai-employee-context';
 import { clipText, compactRecord } from './ai-employee-focus';
+import { allowedSendersFor, resolveAiFromEmail } from './ai-employee-email-senders';
 import { AiOpenAiService, ChatMessage } from '../ai/ai-openai.service';
 import { adsReportFacts, derivedMetrics } from '../marketing/ads-report';
 import { MarketingRoiService } from '../marketing/marketing-roi.service';
@@ -2813,7 +2816,20 @@ export class AiEmployeesService {
         staff = [];
       }
       return {
-        emailAccounts: emailAccounts.map((a: any) => ({ id: a.id, email: a.email, name: a.name, status: a.status })),
+        // fromEmail-адреса — только выданные сотруднику алиасы; ящики, где отправка запрещена, не показываем
+        emailAccounts: emailAccounts.flatMap((a: any) => {
+          if (!agent) return [{ id: a.id, email: a.email, name: a.name, status: a.status }];
+          const access = readAiAgentConfig(agent.settings).emailInboxAccess;
+          const senders = allowedSendersFor(access, a);
+          if (!senders.length) return [];
+          return [{
+            id: a.id,
+            email: a.email,
+            name: a.name,
+            status: a.status,
+            senders: senders.map((x) => ({ fromEmail: x.email, name: x.name, isDefault: x.isDefault })),
+          }];
+        }),
         telegramBots: bots.map((b) => ({ id: b.id, username: b.botUsername, name: b.botName })),
         staff,
         emailTemplates: emailTemplates.map((tpl) => ({
@@ -4394,6 +4410,11 @@ export class AiEmployeesService {
     const q = this.triggerQueues.get(agent.id) ?? { chain: Promise.resolve(), pending: 0 };
     if (q.pending >= AiEmployeesService.TRIGGER_QUEUE_MAX) return;
     q.pending += 1;
+          // алиасы: если владелец ограничил ящик конкретными адресами — письмо должно быть адресовано им
+          const mail = ((data as Record<string, unknown> | null)?.email ?? {}) as { to?: unknown; cc?: unknown };
+          if (fire && !emailAllowedByReadAliases(cfg.emailInboxAccess, accountId, [...extractEmailAddresses(mail.to), ...extractEmailAddresses(mail.cc)])) {
+            fire = false;
+          }
     // Запуски одного сотрудника идут строго по очереди: иначе два события по одному лиду
     // породили бы два одинаковых набора действий одновременно.
     q.chain = q.chain
@@ -4477,6 +4498,18 @@ export class AiEmployeesService {
     let title = ctx.event;
     const ref = ctx.ref ?? null;
     const data = ctx.data ?? {};
+  /** На какой из разрешённых сотруднику алиасов клиент написал — с него и отвечать. */
+  private async aliasReplyFrom(tenantId: string, agent: AiAgent, accountId: string, msg: { to?: unknown; cc?: unknown }) {
+    try {
+      const account = await this.emailService.requireAccountEntity(tenantId, accountId);
+      const senders = allowedSendersFor(readAiAgentConfig(agent.settings).emailInboxAccess, account);
+      const rcpt = [...extractEmailAddresses(msg.to), ...extractEmailAddresses(msg.cc)];
+      return senders.find((x) => rcpt.includes(x.email))?.email;
+    } catch {
+      return undefined;
+    }
+  }
+
     let expectedLeadId: string | null = null;
     let expectedRecordId: string | null = null;
 
@@ -4635,6 +4668,8 @@ export class AiEmployeesService {
       }
     } catch (e) {
       this.log.warn(`buildFocus failed (${ctx.event}): ${(e as Error).message}`);
+            to: msg.to,
+            replyFrom: data.accountId && agent ? await this.aliasReplyFrom(tenantId, agent, String(data.accountId), msg) : undefined,
     }
     if (data.oldStatus !== undefined || data.newStatus !== undefined) {
       record.statusChange = { from: data.oldStatus ?? data.fromStatus, to: data.newStatus ?? data.toStatus };
@@ -4665,7 +4700,8 @@ export class AiEmployeesService {
     if (ref?.entityType === 'email') {
       parts.push(
         'This run was woken by an incoming EMAIL REPLY (see "incomingMessage"/"email" in the record above). ' +
-          'If you reply with send_email, use accountId = record.email.accountId (the SAME mailbox it arrived on) — never a different connected account.',
+          'If you reply with send_email, use accountId = record.email.accountId (the SAME mailbox it arrived on) — never a different connected account. ' +
+          'If record.email.replyFrom is set, also pass fromEmail = record.email.replyFrom (the alias the client wrote to), so the reply comes from the same address.',
       );
     }
     if (expectedRecordId) {
@@ -5167,11 +5203,11 @@ CRM actions (only if the matching permission is in "Enabled permissions" below).
 - assign_self: payload { entityType: "lead"|"project"|"contact"|"company"|"company_task", entityId } — take ownership of a record yourself (you become its responsible employee, will follow it and may talk to the client). Only works if your role is allowed to own that entity type — check "Assignable to" below.
 - create_meeting: payload { entityType: "lead"|"project", entityId, title, startsAt (ISO date-time, UTC — see "Time" above for the local→UTC conversion), endsAt?, meetingUrl?, notes?, attendeeUserIds? (staff ids from snapshot.channels.staff) } — creates a REAL meeting, shown on the CRM calendar. Never invent startsAt or meetingUrl: if you don't have the exact date/time and a link (or location) yet, ask for them first (add_comment on the record, or send_email/send_telegram to the client if you are responsible and allowed) and only call create_meeting once you actually have them. The date/time the client states is their LOCAL time, not UTC — convert it (see "Time" section) before writing startsAt; do not paste the stated digits straight into a "Z" value.
 - update_lead_status: payload { leadId, status: "new"|"in_progress"|"waiting"|"won"|"lost" }. assign_lead: payload { leadId, assignedTo: staff id from snapshot.channels.staff }.
-- send_email: payload { accountId (snapshot.channels.emailAccounts[].id), to: ["email"], subject, textBody, leadId?, templateId? } — really sends a client email. If snapshot.channels.emailTemplates has a template that fits the situation (matching name/category/description), PREFER templateId over writing the whole email yourself — it keeps tone/branding consistent with what the team already sends; subject/textBody you also pass are used only as a fallback for whatever the template leaves blank. Only free-write when no template fits. "to" MUST contain exactly ONE address, and leadId MUST be that exact lead — never combine several leads' addresses into one "to" array (they would see each other's email address, and it can't be logged against any one record). Use send_email/draft_email only for ONE specific, named lead the task or event is actually about; when the task means "many leads" or "all leads"/"everyone", use send_bulk_email instead (below) — do not fan it out into several send_email actions yourself.
-- send_bulk_email: payload { accountId, subject, bodyText and/or bodyHtml (or templateId), headline?, targetType: "leads"|"contacts", filterStatus?, filterSource?, filterSearch?, maxRecipients? (default/typical 50-200, cap 500) }. THIS is the tool for "email everyone" / "all leads" / "all contacts matching X" tasks — never try to reach many recipients by looping send_email yourself instead. {{name}} and {{email}} in subject/bodyText/bodyHtml are personalized per recipient automatically; do not personalize with a specific leadId — it targets a whole segment, not one record. ALWAYS requires human approval no matter the autonomy/clientDialogue settings — after proposing it, say the approximate audience size and the filters you used in your reason so the approver can judge it before it goes out.
+- send_email: payload { accountId (snapshot.channels.emailAccounts[].id), fromEmail? (one of that account's senders[].fromEmail — the address the email goes out from; omit for the default sender), to: ["email"], subject, textBody, leadId?, templateId? } — really sends a client email. Only use fromEmail values listed in senders[] — any other address is rejected. If snapshot.channels.emailTemplates has a template that fits the situation (matching name/category/description), PREFER templateId over writing the whole email yourself — it keeps tone/branding consistent with what the team already sends; subject/textBody you also pass are used only as a fallback for whatever the template leaves blank. Only free-write when no template fits. "to" MUST contain exactly ONE address, and leadId MUST be that exact lead — never combine several leads' addresses into one "to" array (they would see each other's email address, and it can't be logged against any one record). Use send_email/draft_email only for ONE specific, named lead the task or event is actually about; when the task means "many leads" or "all leads"/"everyone", use send_bulk_email instead (below) — do not fan it out into several send_email actions yourself.
+- send_bulk_email: payload { accountId, fromEmail? (from senders[] of that account), subject, bodyText and/or bodyHtml (or templateId), headline?, targetType: "leads"|"contacts", filterStatus?, filterSource?, filterSearch?, maxRecipients? (default/typical 50-200, cap 500) }. THIS is the tool for "email everyone" / "all leads" / "all contacts matching X" tasks — never try to reach many recipients by looping send_email yourself instead. {{name}} and {{email}} in subject/bodyText/bodyHtml are personalized per recipient automatically; do not personalize with a specific leadId — it targets a whole segment, not one record. ALWAYS requires human approval no matter the autonomy/clientDialogue settings — after proposing it, say the approximate audience size and the filters you used in your reason so the approver can judge it before it goes out.
 - send_telegram: payload { botId, telegramUserId (from snapshot.messages.telegram[]), text, leadId? } — really sends a Telegram message to an existing conversation.
 - send_whatsapp: payload { contactId (WhatsApp contact id: record.whatsapp.contactId or snapshot.messages.whatsapp[].contactId), text, leadId } — really sends a WhatsApp message into an existing conversation. WhatsApp only allows free-form replies within 24 hours after the client's last message; never start a conversation with it.
-- draft_email / draft_whatsapp: payload { to, subject?, text, leadId? } — saved as a draft for a human, NOT sent. Same one-recipient-per-action rule as send_email.
+- draft_email / draft_whatsapp: payload { to, subject?, text, leadId?, accountId?, fromEmail? (email only, from senders[]) } — saved as a draft for a human, NOT sent. Same one-recipient-per-action rule as send_email.
 - create_report: payload { title, contentMd } — saves a report.
 - content_post: payload { planTitle, timezone?: IANA zone of the local times (default company zone), posts: [{ channelIds: [ids from CONTENT CHANNELS below], publishAt: "YYYY-MM-DD HH:mm" local time ≥ tomorrow, title, rubric?, format?: "post"|"carousel", text, variants?: { instagram?: text, telegram?: text, … }, imagePrompt?: English prompt for an image, canvaTemplate?: { id, fields } — only from "Canva brand templates" if listed }] } — puts ready-to-publish social posts into the content engine (Marketing → SMM). You never publish yourself: each channel's mode decides (draft / human approval / auto after the plan is approved). One action = one plan of up to 31 posts. Only facts from CRM data, the knowledge base and the brand guide — no invented prices, dates or promises.
 If a data block you need (e.g. snapshot.helpdesk, snapshot.bookings) is absent, the matching read_* permission is off — say so instead of guessing.
@@ -6748,7 +6784,7 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
         title: draft.title,
         reason: draft.reason,
         payload: email
-          ? { accountId, to, subject: p.subject ? String(p.subject) : draft.title, textBody: text, leadId: p.leadId ?? (draft.targetType === 'lead' ? draft.targetId : undefined), fromDraftId: draft.id }
+          ? { accountId, fromEmail: p.fromEmail ? String(p.fromEmail) : undefined, to, subject: p.subject ? String(p.subject) : draft.title, textBody: text, leadId: p.leadId ?? (draft.targetType === 'lead' ? draft.targetId : undefined), fromDraftId: draft.id }
           : { text, leadId: p.leadId ?? (draft.targetType === 'lead' ? draft.targetId : undefined), contactId: p.contactId, fromDraftId: draft.id },
         status: 'approved',
         requiresApproval: false,
@@ -6971,6 +7007,20 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
             owner.settings = this.mergeAgentSettings(owner.settings, {
               tableAccess: { ...cfg.tableAccess, tables: [...cfg.tableAccess.tables, { objectId: parsed.objectId, access: 'write' }] },
             });
+        // алиасы: рассылка ИИ-сотрудника — только с выданного ему адреса (как и send_email)
+        if (toolArgs.accountId) {
+          const owner = await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any });
+          try {
+            toolArgs.fromEmail = resolveAiFromEmail(
+              readAiAgentConfig(owner?.settings).emailInboxAccess,
+              await this.emailService.requireAccountEntity(tenantId, String(toolArgs.accountId)),
+              toolArgs.fromEmail,
+            );
+          } catch (e) {
+            if (e instanceof NotFoundException) throw e;
+            throw new BadRequestException((e as Error).message);
+          }
+        }
             await this.agents.save(owner);
           }
         }
@@ -6984,8 +7034,9 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
         if (!accountId) {
           // модель не указала ящик — берём подключённый ящик компании
           const accounts = (await this.emailService.findAllAccounts(tenantId, undefined, 'owner')) as any[];
-          accountId = accounts.find((x) => x.status !== 'error')?.id ?? accounts[0]?.id;
-          if (!accountId) throw new BadRequestException('Почта не подключена — подключите ящик в настройках почты');
+          const usable = accounts.filter((x) => allowedSendersFor(mailAccess, x).length > 0);
+          accountId = usable.find((x) => x.status !== 'error')?.id ?? usable[0]?.id;
+          if (!accountId) throw new BadRequestException('Почта не подключена или отправка ИИ-сотруднику не разрешена ни с одного ящика');
         }
         const to: string[] = Array.isArray(p.to) ? p.to : p.to ? [String(p.to)] : [];
         if (!accountId) throw new BadRequestException('send_email: payload.accountId is required');
@@ -7028,6 +7079,9 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           await this.telegramCrm.sendMessage(
             tenantId,
             botId,
+        const mailAccess = readAiAgentConfig(
+          (await this.agents.findOne({ where: { id: action.agentId, tenantId }, select: ['id', 'settings'] as any }))?.settings,
+        ).emailInboxAccess;
             String(p.telegramUserId),
             text,
             {
@@ -7038,11 +7092,20 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           );
         } else if (p.chatId) {
           await this.telegramCrm.sendDirectToChat(tenantId, botId, String(p.chatId), text);
+        // алиас: только адреса, выданные владельцем в «Доступ к почте» (по умолчанию — адрес ящика по умолчанию)
+        let fromEmail: string | undefined;
+        try {
+          fromEmail = resolveAiFromEmail(mailAccess, await this.emailService.requireAccountEntity(tenantId, accountId), p.fromEmail);
+        } catch (e) {
+          if (e instanceof NotFoundException) throw e;
+          throw new BadRequestException((e as Error).message);
+        }
         } else {
           throw new BadRequestException('send_telegram: payload.telegramUserId or payload.chatId is required');
         }
         break;
       }
+            fromEmail,
 
       case 'send_whatsapp': {
         const text = p.text ? String(p.text) : action.reason || action.title;
@@ -7055,6 +7118,7 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
           contact = await this.whatsappContacts.findOne({ where: { tenantId, leadId }, order: { updatedAt: 'DESC' } });
         }
         if (!contact) throw new BadRequestException('send_whatsapp: WhatsApp conversation not found (contactId/leadId)');
+          fromEmail,
         if (leadId && contact.leadId && contact.leadId !== leadId) {
           throw new BadRequestException('send_whatsapp: this WhatsApp conversation belongs to a different lead');
         }

@@ -12,6 +12,11 @@ export class SendStyledEmailDto {
   @IsUUID()
   accountId: string;
 
+  /** Адрес «Отправлять как» подключённого Gmail (алиас); пусто — адрес по умолчанию. */
+  @IsOptional()
+  @IsEmail()
+  fromEmail?: string;
+
   @IsEmail({}, { each: true })
   @IsArray()
   to: string[];

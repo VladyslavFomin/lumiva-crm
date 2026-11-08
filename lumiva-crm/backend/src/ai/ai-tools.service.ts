@@ -1051,6 +1051,7 @@ export const AI_TOOL_DEFINITIONS: unknown[] = [
           accountId: { type: 'string', description: 'UUID почтового аккаунта из crm_list_email_accounts' },
           subject: { type: 'string', description: 'Тема письма (поддерживает {{name}}, {{email}})' },
           bodyText: { type: 'string', description: 'Текст письма (поддерживает {{name}}, {{email}})' },
+          fromEmail: { type: 'string', description: 'Опционально: адрес-алиас «Отправлять как» этого Gmail-ящика; пусто — адрес по умолчанию' },
           bodyHtml: { type: 'string', description: 'HTML-тело письма (опционально)' },
           headline: { type: 'string', description: 'Заголовок в шапке фирменного письма' },
           templateId: { type: 'string', description: 'ID шаблона письма (вместо bodyText/bodyHtml)' },
@@ -7031,6 +7032,8 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
         ok: false,
         error: 'userConfirmedSend_must_be_true',
         hint: 'Вызывай только после явного подтверждения рассылки пользователем.',
+    // алиас «Отправлять как» подключённого Gmail; пусто — адрес ящика по умолчанию
+    const fromEmail = String(args.fromEmail || '').trim() || undefined;
       };
     }
 
@@ -7105,6 +7108,7 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
             : { contactId: r.id, variables: vars };
 
         if (templateId) {
+            fromEmail,
           // сам шаблон (его тема/текст/HTML и своя настройка обёртки) с данными получателя —
           // раньше templateId терялся и уходила пустая обёртка
           await this.emailService.sendEmail(ctx.tenantId, {
@@ -7119,6 +7123,7 @@ ${JSON.stringify(snapshot).slice(0, 24000)}`,
             ? bodyText.replace(/\{\{name\}\}/g, r.name).replace(/\{\{email\}\}/g, r.email)
             : '';
           const personalizedHtml = bodyHtml
+            fromEmail,
             ? bodyHtml.replace(/\{\{name\}\}/g, r.name).replace(/\{\{email\}\}/g, r.email)
             : '';
           await this.emailService.sendStyledTransactionalMail(ctx.tenantId, {

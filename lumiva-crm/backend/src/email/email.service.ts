@@ -1400,6 +1400,7 @@ export class EmailService {
       tenantId,
       {
         accountId: dto.accountId,
+        fromEmail: dto.fromEmail,
         to: dto.to,
         subject,
         htmlBody,

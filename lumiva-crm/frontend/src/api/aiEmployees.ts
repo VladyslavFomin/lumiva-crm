@@ -400,6 +400,10 @@ export interface AiDailyPlanConfig {
 
 export interface AiEmailInboxAccess {
   accountIds: string[];
+  /** accountId → адреса (алиасы), входящие на которые ИИ видит; ключа нет — весь ящик. */
+  readAliases?: Record<string, string[]>;
+  /** accountId → адреса, с которых ИИ может отправлять; ключа нет — только адрес по умолчанию, [] — запрещено. */
+  sendAliases?: Record<string, string[]>;
 }
 
 export interface AiAgentConfig {
