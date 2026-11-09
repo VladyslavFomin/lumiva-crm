@@ -250,6 +250,8 @@ export interface OfficeConnector {
     label: string;
     status: ConnStatus;
     detail: string | null;
+    /** для каналов SMM: instagram | facebook | telegram | … */
+    network?: string;
     expiresAt: string | null;
     departmentIds: string[];
     settings?: { repo?: string | null; parentPageId?: string | null } | null;

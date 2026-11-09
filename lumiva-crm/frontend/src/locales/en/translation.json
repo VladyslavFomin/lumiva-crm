@@ -33170,7 +33170,9 @@
       "always": "always connected",
       "crm": "Access to leads, deals and tasks is set in Permissions",
       "google_calendar": "Published posts are added to the calendar",
-      "smmNone": "No channels yet — Marketing → SMM → Channels"
+      "smmNone": "No channels yet — Marketing → SMM → Channels",
+      "smmChannel": "SMM channel",
+      "smmManaged": "Which channels the department sees — Marketing → SMM → Channels"
     }
   },
   "pdfViewer": {

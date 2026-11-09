@@ -19,7 +19,7 @@ import { createAutomation, fetchAutomations, type Automation } from '../../api/a
 import { getTriggerLabel } from '../automations/automationLabels';
 import { fetchAiEmployees, type AiAgent } from '../../api/aiEmployees';
 import { RoomScene, type MapDept } from './officeMap';
-import { OfficeLogo, OfficeShell, fmtEur, useNotify } from './officeShared';
+import { OfficeLogo, OfficeShell, SMM_NETWORKS, fmtEur, useNotify } from './officeShared';
 import { ANTHROPIC_MODELS, OPENAI_MODELS, OpenAiConnectModal } from '../../components/integrations/OpenAiConnectModal';
 
 /** В переводах переменные автоматизаций пишутся как [[lead.name]] (i18next съел бы {{…}}). */
@@ -562,20 +562,29 @@ export function AiDepartmentEditPage() {
               <Link className="ofp-btn" to="/ai-office/connect">{t('aiOffice.edit.connectNew')}</Link>
             </div>
             <div className="ed-conns">
-              {profileConns.map((c) => {
+              {profileConns.flatMap((c) => {
+                // соцсети SMM — каждый канал своей карточкой; какие каналы видит отдел, задаётся в SMM → Каналы
+                if (c.key === 'smm' && c.instances.length) {
+                  return c.instances.map((i) => {
+                    const net = SMM_NETWORKS[i.network ?? ''] ?? { name: i.network ?? 'SMM', color: c.color };
+                    return (
+                      <button key={`smm-${i.connectionId}`} className={edx('ed-c', 'on', 'always')} disabled title={t('aiOffice.connHint.smmManaged')}>
+                        <OfficeLogo c={{ key: `smm_${i.network}`, name: net.name, color: net.color, letter: net.name[0] }} size={28} />
+                        <b>
+                          {net.name}
+                          <small>{i.label}</small>
+                          <small>{i.status === 'ok' ? t('aiOffice.connHint.smmChannel') : t('aiOffice.connStatus.error')}</small>
+                        </b>
+                        <span className={edx('ofp-sw', 'on')} />
+                      </button>
+                    );
+                  });
+                }
                 // CRM — данные самой Lumiva: доступ к ним задают «Права», выключать тут нечего
-                // CRM и соцсети SMM — источники данных отдела, выключать тут нечего (каналы отделам открывают в SMM → Каналы)
                 const always = c.key === 'crm' || c.key === 'smm';
                 const on = always || form.connectors.includes(c.key);
-                const hint =
-                  c.key === 'smm'
-                    ? c.instances.length
-                      ? c.instances.map((i) => i.label).join(', ')
-                      : t('aiOffice.connHint.smmNone')
-                    : c.key === 'crm' || c.key === 'google_calendar'
-                      ? t(`aiOffice.connHint.${c.key}`)
-                      : '';
-                return (
+                const hint = c.key === 'smm' ? t('aiOffice.connHint.smmNone') : c.key === 'google_calendar' ? t(`aiOffice.connHint.${c.key}`) : '';
+                return [
                   <button key={c.key} className={edx('ed-c', on && 'on', always && 'always')} disabled={always} onClick={() => set('connectors', on ? form.connectors.filter((x) => x !== c.key) : [...form.connectors, c.key])}>
                     <OfficeLogo c={c} size={28} off={!on} />
                     <b>
@@ -584,8 +593,8 @@ export function AiDepartmentEditPage() {
                       {hint ? <small>{hint}</small> : null}
                     </b>
                     <span className={edx('ofp-sw', on && 'on')} />
-                  </button>
-                );
+                  </button>,
+                ];
               })}
             </div>
           </section>

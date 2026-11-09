@@ -12,7 +12,8 @@ import { AiOfficeOAuthService } from './ai-office-oauth.service';
 import { ModuleRef } from '@nestjs/core';
 
 export type ConnStatus = 'ok' | 'expired' | 'error' | 'off';
-export type ConnInstance = { connectionId: string; label: string; status: ConnStatus; detail: string | null; expiresAt: Date | null };
+/** network — для каналов SMM: какая соцсеть (редактор рисует каждый канал отдельной карточкой). */
+export type ConnInstance = { connectionId: string; label: string; status: ConnStatus; detail: string | null; expiresAt: Date | null; network?: string };
 
 /** Коннекторы офиса (ключи = то, что хранится в ai_departments.connectors). */
 export const OFFICE_CONNECTORS: Array<{ key: string; name: string; color: string; logo: string | null; letter: string; catalogId?: string; tokenGrant?: boolean }> = [
@@ -172,7 +173,8 @@ export class AiOfficeConnectorsService {
         const NET: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', linkedin: 'LinkedIn', threads: 'Threads', vk: 'VK', youtube: 'YouTube', tiktok: 'TikTok' };
         return rows.map((r: any) => ({
           connectionId: r.id,
-          label: `${NET[r.network] ?? r.network} · ${r.account_name || r.account_handle || ''}`.trim(),
+          label: r.account_name || r.account_handle || NET[r.network] || r.network,
+          network: r.network,
           status: r.status === 'ok' ? 'ok' : 'error',
           detail: r.last_error ?? null,
           expiresAt: null,

@@ -3,7 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import {
   siCanva,
+  siFacebook,
   siGithub,
+  siInstagram,
+  siLinkedin,
+  siThreads,
+  siTiktok,
+  siVk,
+  siYoutube,
   siGmail,
   siGoogleads,
   siGooglecalendar,
@@ -38,6 +45,27 @@ const ICONS: Record<string, { path: string }> = {
   mailchimp: siMailchimp,
   google_sheets: siGooglesheets,
   google_calendar: siGooglecalendar,
+  // каналы SMM (ключи smm_<сеть>)
+  smm_instagram: siInstagram,
+  smm_facebook: siFacebook,
+  smm_telegram: siTelegram,
+  smm_threads: siThreads,
+  smm_linkedin: siLinkedin,
+  smm_youtube: siYoutube,
+  smm_tiktok: siTiktok,
+  smm_vk: siVk,
+};
+
+/** Цвета и названия соцсетей для карточек каналов SMM. */
+export const SMM_NETWORKS: Record<string, { name: string; color: string }> = {
+  instagram: { name: 'Instagram', color: '#d62976' },
+  facebook: { name: 'Facebook', color: '#1877f2' },
+  telegram: { name: 'Telegram', color: '#2a9fd8' },
+  threads: { name: 'Threads', color: '#111111' },
+  linkedin: { name: 'LinkedIn', color: '#0a66c2' },
+  youtube: { name: 'YouTube', color: '#ff0033' },
+  tiktok: { name: 'TikTok', color: '#111111' },
+  vk: { name: 'VK', color: '#0077ff' },
 };
 
 type LogoSrc = Pick<OfficeConnector, 'key' | 'color' | 'letter' | 'name'>;
