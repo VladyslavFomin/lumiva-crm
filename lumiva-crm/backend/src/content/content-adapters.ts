@@ -223,8 +223,9 @@ export const instagramAdapter: NetworkAdapter = {
       const out: Metrics = {};
       for (const m of r.data?.data || []) out[m.name] = Number(m.values?.[0]?.value ?? m.total_value?.value ?? 0);
       return out;
-    } catch {
-      return null;
+    } catch (e: any) {
+      // причину видно в логе публикатора («metrics <id>: …») — раньше статистика молча оставалась пустой
+      throw new Error(`instagram insights: ${e?.response?.data?.error?.message || errText(e)}`);
     }
   },
 };
@@ -297,8 +298,8 @@ export const facebookAdapter: NetworkAdapter = {
         // охват страницы доступен не всегда (мало подписчиков / нет read_insights)
       }
       return out;
-    } catch {
-      return null;
+    } catch (e: any) {
+      throw new Error(`facebook post stats: ${e?.response?.data?.error?.message || errText(e)}`);
     }
   },
 };
@@ -454,8 +455,8 @@ export const linkedinAdapter: NetworkAdapter = {
       const s = r.data?.elements?.[0]?.totalShareStatistics;
       if (!s) return null;
       return { impressions: Number(s.impressionCount || 0), reach: Number(s.uniqueImpressionsCount || 0), clicks: Number(s.clickCount || 0), likes: Number(s.likeCount || 0), comments: Number(s.commentCount || 0), shares: Number(s.shareCount || 0) };
-    } catch {
-      return null;
+    } catch (e: any) {
+      throw new Error(`linkedin share stats: ${e?.response?.data?.message || errText(e)}`);
     }
   },
 };

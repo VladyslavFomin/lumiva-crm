@@ -103,6 +103,70 @@ export class AiOfficeDataService {
     ];
   }
 
+  /**
+   * Соцсети из SMM (каналы движка контента), доступные отделу: подписчики, публикации, статистика постов.
+   * Контенту и маркетингу — всегда; другим отделам — если открыт контент или реклама.
+   */
+  private async smmPack(dept: AiDepartment, period: string): Promise<{ block: string; channels: number } | null> {
+    const area = this.areaOf(dept);
+    const open = (k: 'content' | 'ads') => dept.permissions?.[k] && dept.permissions[k] !== 'off';
+    if (area !== 'content' && area !== 'marketing' && !open('content') && !open('ads')) return null;
+    const channels: any[] = await this.db
+      .query(
+        `SELECT c.id, c.network, c.account_name, c.account_handle, c.status, c.autonomy,
+                (SELECT followers FROM content_channel_stats s WHERE s.channel_id = c.id ORDER BY day DESC LIMIT 1) followers_now,
+                (SELECT followers FROM content_channel_stats s WHERE s.channel_id = c.id AND s.day <= current_date - 30 ORDER BY day DESC LIMIT 1) followers_30d_ago,
+                (SELECT min(day) FROM content_channel_stats s WHERE s.channel_id = c.id) followers_since,
+                (SELECT count(*)::int FROM content_variants v WHERE v.channel_id = c.id AND v.status = 'published' AND v.published_at > now() - interval '30 days') published_30d,
+                (SELECT count(*)::int FROM content_variants v WHERE v.channel_id = c.id AND v.status = 'scheduled' AND v.publish_at < now() + interval '7 days') scheduled_7d,
+                (SELECT count(*)::int FROM content_variants v WHERE v.channel_id = c.id AND v.status = 'failed' AND v.updated_at > now() - interval '30 days') failed_30d,
+                (SELECT jsonb_object_agg(k, total) FROM (
+                   SELECT e.key k, SUM((e.value)::numeric) total FROM content_variants v, jsonb_each_text(COALESCE(v.metrics, '{}'::jsonb)) e
+                    WHERE v.channel_id = c.id AND v.status = 'published' AND v.published_at > now() - interval '30 days' AND e.value ~ '^[0-9.]+$'
+                    GROUP BY e.key) m) metrics_30d
+           FROM content_channels c
+          WHERE c.tenant_id = $1 AND c.enabled = true AND (c.department_ids = '{}' OR $2::text = ANY(c.department_ids::text[]))
+          ORDER BY c.created_at`,
+        [dept.tenantId, dept.id],
+      )
+      .catch((e) => {
+        this.log.warn(`smm pack: ${(e as Error).message}`);
+        return [];
+      });
+    if (!channels.length) return null;
+    const top: any[] = await this.db
+      .query(
+        `SELECT c.network, c.account_name, v.published_at, v.url, v.metrics, left(COALESCE(p.title, ''), 120) title, left(COALESCE(v.text, p.text, ''), 160) text
+           FROM content_variants v JOIN content_channels c ON c.id = v.channel_id JOIN content_posts p ON p.id = v.post_id
+          WHERE c.id = ANY($1::uuid[]) AND v.status = 'published' AND v.published_at > now() - interval '30 days'
+          ORDER BY COALESCE((v.metrics->>'likes')::numeric, 0) + COALESCE((v.metrics->>'comments')::numeric, 0) * 2 + COALESCE((v.metrics->>'shares')::numeric, 0) * 3 DESC NULLS LAST, v.published_at DESC
+          LIMIT 6`,
+        [channels.map((c) => c.id)],
+      )
+      .catch(() => []);
+    const anyMetrics = channels.some((c) => c.metrics_30d && Object.keys(c.metrics_30d).length);
+    const rows = channels.map((c) => ({
+      network: c.network,
+      account: c.account_name || c.account_handle,
+      status: c.status,
+      mode: c.autonomy,
+      followers: c.followers_now ?? null,
+      followers30dAgo: c.followers_30d_ago ?? null,
+      followersTrackedSince: c.followers_since ? String(c.followers_since).slice(0, 10) : null,
+      published30d: c.published_30d,
+      scheduledNext7d: c.scheduled_7d,
+      failed30d: c.failed_30d,
+      postStats30d: c.metrics_30d || null,
+    }));
+    const block =
+      `SOCIAL MEDIA (SMM channels of the company available to your department, Marketing → SMM) — last 30 days (${period}):\n${JSON.stringify(rows)}` +
+      (top.length ? `\nPublished posts (best first by engagement; metrics = what the network reported):\n${JSON.stringify(top.map((t) => ({ network: t.network, account: t.account_name, at: t.published_at, title: t.title || undefined, text: t.text, url: t.url, metrics: t.metrics || null })))}` : '') +
+      `\nHOW TO READ: followers = latest daily snapshot (null = not tracked for this network); followers30dAgo is null when tracking started less than 30 days ago (see followersTrackedSince) — then say the trend is not measurable yet. postStats30d sums the per-post statistics the networks returned (reach, likes, comments, shares, impressions, views…).` +
+      (anyMetrics ? '' : ` Post statistics have NOT been received from the networks yet (empty for every channel) — say so plainly, do not estimate reach or engagement.`) +
+      ` Telegram channels give no per-post statistics. Use only these numbers; never invent followers, reach or engagement.`;
+    return { block, channels: channels.length };
+  }
+
   /** Агент просит у владельца данные своей зоны (расходы на рекламу и т.п.) — какой это источник. */
   async matchSource(dept: AiDepartment, text: string): Promise<DataSourceState | null> {
     if (!ADS_TASK_RE.test(text)) return null;
@@ -369,6 +433,11 @@ export class AiOfficeDataService {
       } catch (e) {
         this.log.warn(`support pack dept=${dept.id}: ${(e as Error).message}`);
       }
+    }
+    const smm = await this.smmPack(dept, period);
+    if (smm) {
+      parts.push(smm.block);
+      used.push({ key: 'smm', label: `SMM: ${smm.channels}`, period });
     }
     if (area === 'sales' || area === 'finance' || area === 'marketing') {
       const sales = await this.tool(dept, 'crm_sales_summary', { from: day(from), to: day(now) }, 3000);

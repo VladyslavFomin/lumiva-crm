@@ -33133,7 +33133,8 @@
     "connHint": {
       "always": "her zaman bağlı",
       "crm": "Lead, anlaşma ve görev erişimi «İzinler»den ayarlanır",
-      "google_calendar": "Yayınlanan gönderiler takvime eklenir"
+      "google_calendar": "Yayınlanan gönderiler takvime eklenir",
+      "smmNone": "Kanal yok — Pazarlama → SMM → Kanallar"
     }
   },
   "pdfViewer": {

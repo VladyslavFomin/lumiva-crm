@@ -25,6 +25,7 @@ export const OFFICE_CONNECTORS: Array<{ key: string; name: string; color: string
   { key: 'slack', name: 'Slack', color: '#7b3f8f', logo: 'slack', letter: '#', catalogId: 'slack' },
   { key: 'jira', name: 'Jira', color: '#2f6fdc', logo: 'jira', letter: 'J', catalogId: 'jira' },
   { key: 'notion', name: 'Notion', color: '#3a3a3a', logo: 'notion', letter: 'N', catalogId: 'notion', tokenGrant: true },
+  { key: 'smm', name: 'SMM', color: '#c13584', logo: null, letter: '#' },
   { key: 'gamma', name: 'Gamma', color: '#5b3df5', logo: null, letter: 'γ' },
   { key: 'canva', name: 'Canva', color: '#18b5c9', logo: 'canva', letter: 'C', catalogId: 'canva' },
   { key: 'github', name: 'GitHub', color: '#24292f', logo: 'github', letter: '⌥', catalogId: 'github', tokenGrant: true },
@@ -164,6 +165,18 @@ export class AiOfficeConnectorsService {
         for (const i of integ) out.push({ connectionId: i.id, label: i.name, status: i.isActive ? 'ok' : 'off', detail: null, expiresAt: null });
         for (const r of tp) out.push({ connectionId: r.entity.id, label: r.cfg.label || r.entity.name, status: !r.entity.isEnabled ? 'off' : r.entity.lastError ? 'error' : 'ok', detail: r.entity.lastError, expiresAt: null });
         return out;
+      }
+      case 'smm': {
+        // каналы движка контента (Маркетинг → SMM → Каналы): какие отделам видны — настраивается там же
+        const rows = await q(`SELECT id, network, account_name, account_handle, status, last_error FROM content_channels WHERE tenant_id = $1 AND enabled = true ORDER BY created_at`, [tenantId]);
+        const NET: Record<string, string> = { instagram: 'Instagram', facebook: 'Facebook', telegram: 'Telegram', linkedin: 'LinkedIn', threads: 'Threads', vk: 'VK', youtube: 'YouTube', tiktok: 'TikTok' };
+        return rows.map((r: any) => ({
+          connectionId: r.id,
+          label: `${NET[r.network] ?? r.network} · ${r.account_name || r.account_handle || ''}`.trim(),
+          status: r.status === 'ok' ? 'ok' : 'error',
+          detail: r.last_error ?? null,
+          expiresAt: null,
+        }) as ConnInstance);
       }
       case 'gamma': {
         // то же подключение, что в SMM → «Каналы» → Gamma (content_connections, ключ API клиента)

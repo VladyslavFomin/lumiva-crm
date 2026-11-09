@@ -564,9 +564,17 @@ export function AiDepartmentEditPage() {
             <div className="ed-conns">
               {profileConns.map((c) => {
                 // CRM — данные самой Lumiva: доступ к ним задают «Права», выключать тут нечего
-                const always = c.key === 'crm';
+                // CRM и соцсети SMM — источники данных отдела, выключать тут нечего (каналы отделам открывают в SMM → Каналы)
+                const always = c.key === 'crm' || c.key === 'smm';
                 const on = always || form.connectors.includes(c.key);
-                const hint = c.key === 'crm' || c.key === 'google_calendar' ? t(`aiOffice.connHint.${c.key}`) : '';
+                const hint =
+                  c.key === 'smm'
+                    ? c.instances.length
+                      ? c.instances.map((i) => i.label).join(', ')
+                      : t('aiOffice.connHint.smmNone')
+                    : c.key === 'crm' || c.key === 'google_calendar'
+                      ? t(`aiOffice.connHint.${c.key}`)
+                      : '';
                 return (
                   <button key={c.key} className={edx('ed-c', on && 'on', always && 'always')} disabled={always} onClick={() => set('connectors', on ? form.connectors.filter((x) => x !== c.key) : [...form.connectors, c.key])}>
                     <OfficeLogo c={c} size={28} off={!on} />

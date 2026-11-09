@@ -33169,7 +33169,8 @@
     "connHint": {
       "always": "always connected",
       "crm": "Access to leads, deals and tasks is set in Permissions",
-      "google_calendar": "Published posts are added to the calendar"
+      "google_calendar": "Published posts are added to the calendar",
+      "smmNone": "No channels yet — Marketing → SMM → Channels"
     }
   },
   "pdfViewer": {
