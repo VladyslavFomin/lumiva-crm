@@ -516,6 +516,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
       const { message: assistantMsg, usage } = await this.openai.chatCompletionWithConfig(
         {
+          tenantId: input.tenantId,
           messages,
           tools: tenantTools,
           usageMeta: { source: 'chat', userId: input.userId },
@@ -806,7 +807,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
   private async quickCompletion(tenantId: string, prompt: string): Promise<string> {
     const openAiOverride = await this.resolveTenantOpenAiOverride(tenantId);
     const { message } = await this.openai.chatCompletionWithConfig(
-      { messages: [{ role: 'user', content: prompt }], usageMeta: { source: 'helper' } },
+      { tenantId, messages: [{ role: 'user', content: prompt }], usageMeta: { source: 'helper' } },
       openAiOverride,
     );
     return message.content || '';

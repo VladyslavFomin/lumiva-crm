@@ -5237,7 +5237,7 @@ export class AiToolsService {
         ? cfg.aiImageCostCents
         : 8;
     const openAiOverride = await this.resolveTenantOpenAiOverride(tenantId);
-    const img = await this.openai.generateImage({ prompt, size }, openAiOverride);
+    const img = await this.openai.generateImage({ prompt, size }, openAiOverride, tenantId);
     if (!openAiOverride || openAiOverride.provider === 'anthropic') {
       await this.quota.chargeCents(tenantId, cost, {
         userId,
@@ -6970,6 +6970,7 @@ export class AiToolsService {
       .get(AiEmployeesService, { strict: false })
       .snapshotForAgent(ctx.tenantId, agent);
     const { message, usage } = await this.openai.chatCompletion({
+      tenantId: ctx.tenantId,
       messages: [
         {
           role: 'system',

@@ -673,6 +673,7 @@ Give 6–12 recommendations, up to 8 keyword opportunities (only from real queri
     const ask = (temperatureOverride: number | null) =>
       this.openai.chatCompletionWithConfig(
         {
+          tenantId,
           messages: [{ role: 'user', content: prompt }],
           temperatureOverride,
           ...(seoModel ? { modelOverride: seoModel } : {}),

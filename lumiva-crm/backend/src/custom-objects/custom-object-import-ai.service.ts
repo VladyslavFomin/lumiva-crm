@@ -211,7 +211,7 @@ groupKeyColumns/pivotLabelColumn/pivotValueColumn/passthroughColumns должн�
     const { message } = await this.aiOpenAi().chatCompletionWithConfig(
       // Низкая температура: это структурное извлечение с единственно правильным ответом
       // (какая колонка чем является), а не творческая генерация — детерминизм важнее.
-      { messages: [{ role: 'user', content: prompt }], temperatureOverride: 0.1 },
+      { tenantId, messages: [{ role: 'user', content: prompt }], temperatureOverride: 0.1 },
       override,
     );
     const plan = this.parsePlanResponse(message.content || '');

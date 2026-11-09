@@ -1925,6 +1925,7 @@ export class TelegramCrmService {
     for (let round = 0; round < 4; round++) {
       const stepStart = Date.now();
       const { message: assistantMsg, usage } = await this.oai().chatCompletionWithConfig({
+        tenantId: bot.tenantId,
         messages,
         tools: TELEGRAM_TOOL_DEFINITIONS,
         modelOverride: ai.model,

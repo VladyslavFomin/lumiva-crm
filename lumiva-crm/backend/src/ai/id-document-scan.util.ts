@@ -166,6 +166,7 @@ export async function scanIdDocument(
   const { message, usage } = await oai
     .chatCompletionWithConfig(
     {
+      tenantId,
       messages: [
         {
           role: 'user',

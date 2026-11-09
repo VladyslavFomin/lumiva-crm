@@ -48,7 +48,7 @@ export async function transcribeInboundVoice(
       }
     }
     const oai: AiOpenAiService = moduleRef.get(require('./ai-openai.service').AiOpenAiService, { strict: false });
-    const res = await oai.transcribeAudioVerbose(buffer, filename, byok ? override : undefined);
+    const res = await oai.transcribeAudioVerbose(buffer, filename, byok ? override : undefined, tenantId);
     if (!byok) {
       const minutes = Math.max(1, Math.ceil((res.durationSec || 60) / 60));
       await quota

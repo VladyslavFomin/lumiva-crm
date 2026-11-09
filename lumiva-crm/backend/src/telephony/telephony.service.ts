@@ -252,7 +252,7 @@ export class TelephonyService {
       });
       const buffer = Buffer.from(audioRes.data);
       const override = await this.callAnalysis.resolveOverride(tenantId);
-      const res = await this.oai().transcribeAudioVerbose(buffer, 'call.mp3', override);
+      const res = await this.oai().transcribeAudioVerbose(buffer, 'call.mp3', override, tenantId);
       call.transcript = res.text || null;
       call.transcriptStatus = 'done';
       spokenLanguage = res.language;

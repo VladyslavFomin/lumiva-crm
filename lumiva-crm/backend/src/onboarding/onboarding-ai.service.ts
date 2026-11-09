@@ -120,6 +120,7 @@ export class OnboardingAiService {
     const { message, usage } = await oai
       .chatCompletionWithConfig(
         {
+          tenantId,
           messages: [{ role: 'user', content: prompt }],
           temperatureOverride: 0.2,
           jsonMode: true,

@@ -5554,6 +5554,7 @@ Identity:
     const call = async (messages: ChatMessage[]) => {
       const { message, usage, byokMicros } = await this.openai.chatCompletionWithConfig(
         {
+          tenantId,
           messages,
           toolChoice: 'none',
           jsonMode: opts?.json,

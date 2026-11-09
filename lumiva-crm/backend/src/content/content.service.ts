@@ -910,7 +910,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   private async aiText(tenantId: string, userId: string | null, system: string, user: string): Promise<string> {
     const override = await this.assistant.resolveTenantOpenAiOverride(tenantId);
     const { message, usage } = await this.openai.chatCompletionWithConfig(
-      { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], jsonMode: override?.provider !== 'anthropic', temperatureOverride: 0.7, timeoutMs: 60_000 },
+      { tenantId, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], jsonMode: override?.provider !== 'anthropic', temperatureOverride: 0.7, timeoutMs: 60_000 },
       override,
     );
     if (!override) {
@@ -924,7 +924,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   /** Картинка ИИ → сохраняем у себя (ссылки провайдера живут час, а Instagram забирает по ссылке позже). */
   async aiImage(tenantId: string, userId: string | null, prompt: string, size: '1024x1024' | '1024x1792' | '1792x1024' = '1024x1024'): Promise<MediaItem> {
     const override = await this.assistant.resolveTenantOpenAiOverride(tenantId);
-    const img = await this.openai.generateImage({ prompt: prompt.slice(0, 3500), size }, override);
+    const img = await this.openai.generateImage({ prompt: prompt.slice(0, 3500), size }, override, tenantId);
     if (!override || override.provider === 'anthropic') {
       const cfg = await this.platform.getSettings().catch(() => null);
       const cost = cfg?.aiImageCostCents != null && cfg.aiImageCostCents > 0 ? cfg.aiImageCostCents : 8;

@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Injectable,
   Logger,
+  OnModuleInit,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -16,9 +17,22 @@ function currentPeriodYm(): string {
   return `${y}-${m}`;
 }
 
+/** Ошибка «ИИ платформы отключён для компании» — общий код, чтобы очереди и UI узнавали её. */
+export const AI_PLATFORM_DISABLED = 'AI_PLATFORM_DISABLED';
+export function platformAiDisabledError() {
+  return new BadRequestException({
+    code: AI_PLATFORM_DISABLED,
+    message: 'ИИ платформы для этой компании отключён администратором. Подключите свой ключ ИИ (Интеграции → OpenAI / LLM) или свяжитесь с поддержкой.',
+  });
+}
+export const isPlatformAiDisabledError = (e: unknown) =>
+  (e as any)?.response?.code === AI_PLATFORM_DISABLED || /AI_PLATFORM_DISABLED|ИИ платформы для этой компании отключён/.test(String((e as any)?.message ?? ''));
+
 @Injectable()
-export class AiQuotaService {
+export class AiQuotaService implements OnModuleInit {
   private readonly log = new Logger(AiQuotaService.name);
+  /** tenantId → отключён ли ИИ платформы (кэш 30 с: проверка стоит перед каждым запросом к ИИ). */
+  private accessCache = new Map<string, { at: number; disabled: boolean }>();
 
   constructor(
     @InjectRepository(Tenant)
@@ -26,6 +40,67 @@ export class AiQuotaService {
     @InjectRepository(AiUsageLog)
     private readonly usageRepo: Repository<AiUsageLog>,
   ) {}
+
+  /**
+   * Доступ компании к ИИ платформы (ключ Lumiva). Отключает владелец платформы в pl1 — например,
+   * чтобы очередь клиента не съела пополнение счёта OpenAI. Свой ключ клиента (BYOK) не трогается.
+   * Отдельная таблица, а не колонка tenants: сущность Tenant читается везде, новая колонка
+   * до ALTER ломала бы любые запросы к компаниям.
+   */
+  async onModuleInit() {
+    await this.tenants
+      .query(
+        `CREATE TABLE IF NOT EXISTS "ai_tenant_access" (
+          "tenant_id" uuid PRIMARY KEY REFERENCES "tenants"("id") ON DELETE CASCADE,
+          "platform_disabled" boolean NOT NULL DEFAULT false,
+          "reason" text,
+          "updated_by" varchar(255),
+          "updated_at" timestamptz NOT NULL DEFAULT now()
+        )`,
+      )
+      .catch((e) => this.log.warn(`ai_tenant_access: ${(e as Error).message}`));
+  }
+
+  /** Для отчётов pl1 по доступу к ИИ (только чтение). */
+  reportQuery<T = any>(sql: string, params: unknown[] = []): Promise<T[]> {
+    return this.tenants.query(sql, params);
+  }
+
+  async isPlatformAiDisabled(tenantId: string | null | undefined): Promise<boolean> {
+    if (!tenantId) return false;
+    const hit = this.accessCache.get(tenantId);
+    if (hit && Date.now() - hit.at < 30_000) return hit.disabled;
+    const rows: Array<{ d: boolean }> = await this.tenants
+      .query(`SELECT platform_disabled d FROM ai_tenant_access WHERE tenant_id = $1`, [tenantId])
+      .catch(() => []);
+    const disabled = rows[0]?.d === true;
+    this.accessCache.set(tenantId, { at: Date.now(), disabled });
+    return disabled;
+  }
+
+  /** Перед запросом на ключе платформы: отключён — ошибка, запрос не уходит. */
+  async assertPlatformAi(tenantId: string | null | undefined) {
+    if (await this.isPlatformAiDisabled(tenantId)) throw platformAiDisabledError();
+  }
+
+  async platformAiAccess(tenantIds: string[]): Promise<Record<string, { disabled: boolean; reason: string | null; updatedBy: string | null; updatedAt: string | null }>> {
+    if (!tenantIds.length) return {};
+    const rows: any[] = await this.tenants
+      .query(`SELECT tenant_id::text id, platform_disabled, reason, updated_by, updated_at FROM ai_tenant_access WHERE tenant_id = ANY($1::uuid[])`, [tenantIds])
+      .catch(() => []);
+    return Object.fromEntries(rows.map((r) => [r.id, { disabled: !!r.platform_disabled, reason: r.reason ?? null, updatedBy: r.updated_by ?? null, updatedAt: r.updated_at ? new Date(r.updated_at).toISOString() : null }]));
+  }
+
+  async setPlatformAiAccess(tenantId: string, disabled: boolean, reason: string | null, by: string | null) {
+    await this.tenants.query(
+      `INSERT INTO ai_tenant_access (tenant_id, platform_disabled, reason, updated_by, updated_at) VALUES ($1, $2, $3, $4, now())
+       ON CONFLICT (tenant_id) DO UPDATE SET platform_disabled = EXCLUDED.platform_disabled, reason = EXCLUDED.reason, updated_by = EXCLUDED.updated_by, updated_at = now()`,
+      [tenantId, disabled, reason ? reason.slice(0, 500) : null, by ? by.slice(0, 255) : null],
+    );
+    this.accessCache.set(tenantId, { at: Date.now(), disabled });
+    this.log.log(`platform AI ${disabled ? 'DISABLED' : 'enabled'} for tenant ${tenantId} by ${by ?? '?'}`);
+    return (await this.platformAiAccess([tenantId]))[tenantId] ?? { disabled, reason, updatedBy: by, updatedAt: new Date().toISOString() };
+  }
 
   effectiveMonthlyIncludedCents(tenant: Tenant): number {
     if (tenant.aiMonthlyIncludedCents > 0) {
@@ -66,7 +141,9 @@ export class AiQuotaService {
       includedRemainingCents: includedLeft,
       spentIncludedCents: t.aiSpentIncludedCents || 0,
       prepaidCents: prepaid,
-      totalAvailableCents: includedLeft + prepaid,
+      // ИИ платформы отключён — доступно 0 (проверки «хватает ли квоты» перед запросом тоже остановятся)
+      platformAiDisabled: await this.isPlatformAiDisabled(tenantId),
+      totalAvailableCents: (await this.isPlatformAiDisabled(tenantId)) ? 0 : includedLeft + prepaid,
       storageUsedBytes: storageUsed.toString(),
       storageQuotaBytes: quotaTotal.toString(),
     };
@@ -90,6 +167,11 @@ export class AiQuotaService {
     },
   ): Promise<void> {
     if (costCents <= 0) return;
+    // второй рубеж: если какой-то путь всё же сходил в ИИ платформы — дальше этот поток не идёт
+    if (await this.isPlatformAiDisabled(tenantId)) {
+      this.log.warn(`platform AI used by disabled tenant ${tenantId} (${meta.kind}, ${costCents}¢) — blocking further calls`);
+      throw platformAiDisabledError();
+    }
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     if (!tenant) throw new BadRequestException('Tenant not found');
     await this.ensurePeriod(tenant);

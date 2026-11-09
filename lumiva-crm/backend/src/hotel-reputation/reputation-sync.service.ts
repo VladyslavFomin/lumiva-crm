@@ -869,6 +869,7 @@ export class ReputationSyncService {
       .andWhere('(r.analysisError IS NULL OR r.updatedAt < :retry)', { retry: new Date(Date.now() - RETRY_AI_MS) })
       .getRawMany();
     for (const { tenantId } of pending) {
+      if (await this.ai.platformBlocked(tenantId)) continue;
       const cfg = await this.settings.config(tenantId);
       let blocked = false;
       while (!blocked && Date.now() < deadline) {

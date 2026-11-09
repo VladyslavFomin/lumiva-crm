@@ -309,6 +309,7 @@ export class ReputationCompetitorsService {
       `SELECT DISTINCT "tenantId" FROM hotel_competitor_reviews WHERE "analyzedAt" IS NULL AND "textOriginal" IS NOT NULL`,
     );
     for (const { tenantId } of tenants) {
+      if (await this.ai.platformBlocked(tenantId)) continue;
       const cfg = await this.settings.config(tenantId);
       if (!cfg.competitors.ai) continue;
       const floor = Math.max(historyFloor(cfg), Date.now() - cfg.competitors.historyMonths * 30 * DAY);

@@ -100,7 +100,7 @@ export async function parseToMail(
   const content = [input.subject && `Subject: ${input.subject}`, input.from && `From: ${input.from}`, '', input.text].filter((x) => x !== null && x !== undefined).join('\n');
   const { message, usage } = await oai
     .chatCompletionWithConfig(
-      { messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }], modelOverride: byok ? undefined : MODEL, temperatureOverride: 0, jsonMode: true, timeoutMs: 60_000 } as any,
+      { tenantId, messages: [{ role: 'system', content: PROMPT }, { role: 'user', content }], modelOverride: byok ? undefined : MODEL, temperatureOverride: 0, jsonMode: true, timeoutMs: 60_000 } as any,
       byok ? override : undefined,
     )
     .catch((e) => {

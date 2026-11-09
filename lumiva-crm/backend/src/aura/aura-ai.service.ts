@@ -96,6 +96,7 @@ export class AuraAiService {
       }
       const { message, usage } = await this.openai.chatCompletionWithConfig(
         {
+          tenantId,
           messages: [
             { role: 'system', content: system },
             { role: 'user', content: user },

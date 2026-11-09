@@ -176,7 +176,7 @@ export class AiBrainService {
     for (const r of fts) scores.set(r.id, { fileId: r.file_id, text: r.text, s: 0.45 * (Number(r.rank) / max) });
     let qv: number[] | null = null;
     try {
-      const r = await this.openai.embed([q], EMBED_DIMS);
+      const r = await this.openai.embed([q], EMBED_DIMS, tenantId);
       qv = r.vectors[0] ?? null;
       await this.quota.chargeCents(tenantId, r.costCents, { kind: 'embedding', model: 'text-embedding-3-small', promptTokens: r.tokens, completionTokens: 0, sessionId: null }).catch(() => undefined);
     } catch {
@@ -403,7 +403,7 @@ export class AiBrainService {
       }
       case 'img': {
         const mime = f.mime || 'image/png';
-        const r = await this.openai.describeImage(`data:${mime};base64,${buf.toString('base64')}`, f.name);
+        const r = await this.openai.describeImage(`data:${mime};base64,${buf.toString('base64')}`, f.name, f.tenantId);
         const cents = this.openai.estimateCostCents(r.promptTokens, r.completionTokens, 0.15, 0.6);
         await this.quota.chargeCents(f.tenantId, cents, { kind: 'chat', model: null, promptTokens: r.promptTokens, completionTokens: r.completionTokens, sessionId: null });
         return r.text;
@@ -459,7 +459,7 @@ export class AiBrainService {
       for (let b = 0; b < rows.length; b += EMBED_BATCH) {
         const batch = rows.slice(b, b + EMBED_BATCH);
         try {
-          const r = await this.openai.embed(batch.map((c) => c.text), EMBED_DIMS);
+          const r = await this.openai.embed(batch.map((c) => c.text), EMBED_DIMS, f.tenantId);
           for (let k = 0; k < batch.length; k++) {
             await this.chunks.update({ id: batch[k].id }, { embedding: r.vectors[k] });
           }
@@ -531,7 +531,7 @@ export class AiBrainService {
     let qv: number[] | null = null;
     if (q) {
       try {
-        const r = await this.openai.embed([q], EMBED_DIMS);
+        const r = await this.openai.embed([q], EMBED_DIMS, tenantId);
         qv = r.vectors[0] ?? null;
         await this.quota.chargeCents(tenantId, r.costCents, { kind: 'embedding', model: 'text-embedding-3-small', promptTokens: r.tokens, completionTokens: 0, sessionId: null, departmentId }).catch(() => undefined);
       } catch {
@@ -605,7 +605,7 @@ export class AiBrainService {
 
     let qv: number[] | null = null;
     try {
-      const r = await this.openai.embed([q], EMBED_DIMS);
+      const r = await this.openai.embed([q], EMBED_DIMS, tenantId);
       qv = r.vectors[0] ?? null;
       await this.quota.chargeCents(tenantId, r.costCents, { kind: 'embedding', model: 'text-embedding-3-small', promptTokens: r.tokens, completionTokens: 0, sessionId: null }).catch(() => undefined);
     } catch {

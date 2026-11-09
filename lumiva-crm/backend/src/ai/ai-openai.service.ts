@@ -6,6 +6,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AiUsageLog } from './ai-usage-log.entity';
 import { estimateMicros, type AiUsageMeta } from './ai-keys.util';
+import { AiQuotaService } from './ai-quota.service';
 
 /** Свой ключ тенанта. connectionId/tenantId — чтобы записать расход по ключу (Интеграции → «Ключи и расход»). */
 export type AiOverrideConfig = {
@@ -37,6 +38,7 @@ export class AiOpenAiService {
     private readonly platformSettings: PlatformSettingsService,
     private readonly anthropic: AiAnthropicService,
     @InjectRepository(AiUsageLog) private readonly usageRepo: Repository<AiUsageLog>,
+    private readonly quota: AiQuotaService,
   ) {}
 
   /**
@@ -78,7 +80,16 @@ export class AiOpenAiService {
     return micros;
   }
 
-  private async resolveConfig() {
+  /**
+   * Ключ платформы. tenantId — для кого запрос: компании с отключённым в pl1 ИИ платформы
+   * получают ошибку до запроса к провайдеру (свой ключ клиента сюда не попадает).
+   */
+  private async resolveConfig(tenantId?: string | null) {
+    await this.quota.assertPlatformAi(tenantId);
+    return this.resolvePlatformConfig();
+  }
+
+  private async resolvePlatformConfig() {
     const cfg = await this.platformSettings.getSettings();
     const apiKey =
       cfg?.openAiApiKey?.trim() || process.env.OPENAI_API_KEY?.trim() || '';
@@ -151,6 +162,8 @@ export class AiOpenAiService {
       timeoutMs?: number;
       /** Строгий JSON-ответ (response_format json_object) — промпт обязан упоминать JSON. */
       jsonMode?: boolean;
+      /** Компания, для которой запрос: на ключе платформы проверяется, не отключён ли ей ИИ (pl1). */
+      tenantId?: string | null;
     },
     overrideConfig?: AiOverrideConfig,
   ): Promise<{
@@ -168,7 +181,7 @@ export class AiOpenAiService {
       base = (overrideConfig.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
       model = overrideConfig.model || 'gpt-4o-mini';
     } else {
-      const cfg = await this.resolveConfig();
+      const cfg = await this.resolveConfig(input.tenantId);
       apiKey = cfg.apiKey;
       base = cfg.base;
       model = cfg.model;
@@ -230,11 +243,12 @@ export class AiOpenAiService {
     messages: ChatMessage[];
     tools?: unknown[];
     toolChoice?: 'auto' | 'none' | { type: 'function'; function: { name: string } };
+    tenantId?: string | null;
   }): Promise<{
     message: ChatMessage;
     usage: { prompt_tokens: number; completion_tokens: number; total_tokens: number };
   }> {
-    const { apiKey, base, model } = await this.resolveConfig();
+    const { apiKey, base, model } = await this.resolveConfig(input.tenantId);
     const url = `${base}/chat/completions`;
     const body: Record<string, unknown> = {
       model,
@@ -293,9 +307,10 @@ export class AiOpenAiService {
   async embed(
     texts: string[],
     dimensions = 256,
+    tenantId?: string | null,
   ): Promise<{ vectors: number[][]; tokens: number; costCents: number }> {
     if (!texts.length) return { vectors: [], tokens: 0, costCents: 0 };
-    const { apiKey, base } = await this.resolveConfig();
+    const { apiKey, base } = await this.resolveConfig(tenantId);
     try {
       const res = await axios.post(
         `${base}/embeddings`,
@@ -317,8 +332,9 @@ export class AiOpenAiService {
   }
 
   /** Описание изображения (vision) — чтобы картинки в «Мозге» тоже находились поиском. */
-  async describeImage(dataUrl: string, hint: string): Promise<{ text: string; promptTokens: number; completionTokens: number }> {
+  async describeImage(dataUrl: string, hint: string, tenantId?: string | null): Promise<{ text: string; promptTokens: number; completionTokens: number }> {
     const { message, usage } = await this.chatCompletionWithConfig({
+      tenantId,
       messages: [
         {
           role: 'user',
@@ -334,8 +350,8 @@ export class AiOpenAiService {
   }
 
   /** Transcribe audio buffer via Whisper */
-  async transcribeAudio(audioBuffer: Buffer, filename: string): Promise<string> {
-    const { apiKey, base } = await this.resolveConfig();
+  async transcribeAudio(audioBuffer: Buffer, filename: string, tenantId?: string | null): Promise<string> {
+    const { apiKey, base } = await this.resolveConfig(tenantId);
     const url = `${base}/audio/transcriptions`;
     const boundary = `----lumivaaudio${Date.now()}`;
     const crlf = '\r\n';
@@ -373,6 +389,7 @@ export class AiOpenAiService {
     audioBuffer: Buffer,
     filename: string,
     override?: { apiKey: string; baseUrl?: string; provider?: 'openai' | 'anthropic' },
+    tenantId?: string | null,
   ): Promise<{ text: string; language: string | null; durationSec: number | null }> {
     let apiKey: string;
     let base: string;
@@ -380,7 +397,7 @@ export class AiOpenAiService {
       apiKey = override.apiKey;
       base = (override.baseUrl?.trim() || 'https://api.openai.com/v1').replace(/\/+$/, '');
     } else {
-      ({ apiKey, base } = await this.resolveConfig());
+      ({ apiKey, base } = await this.resolveConfig(tenantId));
     }
     const safeName = filename.replace(/["\r\n]/g, '_') || 'audio.mp3';
     const boundary = `----lumivaaudio${Date.now()}`;
@@ -424,8 +441,10 @@ export class AiOpenAiService {
     // и используем платформенный (со списанием квоты — иначе тенант получил бы бесплатную
     // генерацию только потому, что подключил не тот провайдер под чат).
     overrideConfig?: { apiKey: string; baseUrl?: string; provider?: 'openai' | 'anthropic' },
+    tenantId?: string | null,
   ): Promise<{ url: string; revised_prompt?: string }> {
     const useOverride = overrideConfig && overrideConfig.provider !== 'anthropic';
+    if (!useOverride) await this.quota.assertPlatformAi(tenantId);
     const cfg = useOverride ? null : await this.platformSettings.getSettings();
     const apiKey = useOverride
       ? overrideConfig!.apiKey

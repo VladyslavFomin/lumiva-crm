@@ -913,9 +913,13 @@ Return JSON: {"summary":"2–3 sentences in ${this.langName(lang)}","recommendat
   /** Каждые 5 минут: черновики/предложения ответов, напоминания (раз в 30 мин), сводка и инсайты по времени сотрудника. */
   async tick(minute: number) {
     const list = await this.agents.find({ where: { role: 'reviews_manager' as any, status: 'active' as any } });
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const quota = this.moduleRef.get(require('../ai/ai-quota.service').AiQuotaService, { strict: false });
     for (const agent of list) {
       const has = await this.hotels.count({ where: { tenantId: agent.tenantId } });
       if (!has) continue;
+      // ИИ платформы компании отключён в pl1, а своего ключа у сотрудника нет — не будим его
+      if (!(agent.settings as any)?.openaiConnectionId && (await quota.isPlatformAiDisabled(agent.tenantId))) continue;
       const w = this.work(agent);
       try {
         await this.processNewReviews(agent, w);

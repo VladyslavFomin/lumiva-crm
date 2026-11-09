@@ -79,7 +79,7 @@ export class CallAnalysisService {
     try {
       const buffer = await readFile(join(getUploadsRoot(), call.recordingPath));
       const override = await this.resolveOverride(call.tenantId);
-      const res = await this.oai().transcribeAudioVerbose(buffer, call.originalFilename || 'call.mp3', override);
+      const res = await this.oai().transcribeAudioVerbose(buffer, call.originalFilename || 'call.mp3', override, call.tenantId);
       call.transcript = res.text || null;
       call.transcriptStatus = 'done';
       if (res.durationSec && !call.durationSeconds) call.durationSeconds = res.durationSec;
@@ -148,6 +148,7 @@ export class CallAnalysisService {
       const override = await this.resolveOverride(call.tenantId);
       const { message } = await this.oai().chatCompletionWithConfig(
         {
+          tenantId: call.tenantId,
           messages: [
             { role: 'system', content: system },
             {

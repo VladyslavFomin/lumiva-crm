@@ -288,6 +288,7 @@ export class AiController {
     const img = await this.openai.generateImage(
       { prompt, size: body.size },
       openAiOverride,
+      user.tenantId,
     );
     // BYOK (свой ключ OpenAI) — тенант уже платит своему провайдеру напрямую за эту
     // генерацию, платформенную AI-квоту не списываем (как и для обычного чата).

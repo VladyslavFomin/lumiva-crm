@@ -44,10 +44,21 @@ export class ReputationAiService {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   private oai(): AiOpenAiService { return this.moduleRef.get(require('../ai/ai-openai.service').AiOpenAiService, { strict: false }); }
 
+  /**
+   * ИИ платформы отключён компании в pl1 и своего ключа нет — очереди (разбор отзывов, конкуренты,
+   * ИИ-менеджер) пропускают компанию целиком: без запросов, без ошибок у отзывов, без повторов.
+   */
+  async platformBlocked(tenantId: string): Promise<boolean> {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const quota = this.moduleRef.get(require('../ai/ai-quota.service').AiQuotaService, { strict: false });
+    if (!(await quota.isPlatformAiDisabled(tenantId))) return false;
+    return !(await resolveTenantAiOverrideFromRepo(this.integrationRepo, tenantId));
+  }
+
   private async complete(tenantId: string, system: string, user: string, json: boolean): Promise<string> {
     const override = await resolveTenantAiOverrideFromRepo(this.integrationRepo, tenantId);
     const { message } = await this.oai().chatCompletionWithConfig(
-      { messages: [{ role: 'system', content: system }, { role: 'user', content: user }], temperatureOverride: 0.2, jsonMode: json },
+      { tenantId, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], temperatureOverride: 0.2, jsonMode: json },
       override,
     );
     return String(message?.content || '');

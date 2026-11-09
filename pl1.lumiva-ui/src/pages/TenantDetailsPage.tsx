@@ -14,6 +14,7 @@ import {
   markTenantDomainFailed,
 } from "../api/tenants";
 import { apiClient, getApiErrorMessage } from "../api/client";
+import TenantAiAccessCard from "./TenantAiAccessCard";
 
 const formatDateTime = (iso: string) => {
   const d = new Date(iso);
@@ -652,6 +653,7 @@ const TenantDetailsPage: React.FC = () => {
         </div>
 
         <div className="space-y-4">
+          {id ? <TenantAiAccessCard tenantId={id} /> : null}
           <div className="pl1-card p-5 md:p-6 space-y-3">
             <div className="text-[11px] uppercase tracking-[0.18em] text-slate-400">
               Профиль
