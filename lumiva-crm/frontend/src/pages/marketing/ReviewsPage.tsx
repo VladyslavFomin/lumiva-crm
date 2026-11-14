@@ -32,6 +32,7 @@ import '../contacts/crm-lists-design.css';
 import './seo-design.css';
 import './reviews-ai.css';
 import { TenantMailNotice } from '../../components/mail/TenantMailNotice';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type Filter = 'open' | 'negative' | 'all' | 'replied';
 
@@ -91,6 +92,7 @@ export const ReviewsPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope seo-scope rv-scope">
+        <PageHelpButton topic="marketingReviews" />
         <div className="seo-wrap">
           <div className="seo-head">
             <div>

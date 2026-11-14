@@ -28,6 +28,7 @@ import { ConsultSessionPanel, ReservationOrdersPanel } from './verticalPanels';
 import { BkDrawer, BkModal, EmptyState, errMsg, fmtDate, fmtTime, useDateLocale, ymdLocal, addDays, startOfWeek } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const SLOT = 30; // мин
 const DAY_START = 8 * 60;
@@ -189,13 +190,14 @@ export const ConsultCalendarPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="calendar" />
+        <PageHelpButton topic="bookingConsult" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.consult.kicker')}</div>
             <h1>{t('crm.bookings.v.consult.title')}</h1>
             <p className="sub">{t('crm.bookings.v.consult.subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingConsult-actions">
             <button className="btn btn-primary btn-sm" disabled={!specialists.length} onClick={() => startNew(mode === 'week' ? staffId : specialists[0]?.staffUserId || '', day)}>
               <Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.consult.newSession')}
             </button>

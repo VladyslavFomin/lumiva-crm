@@ -5,6 +5,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { MainLayout } from '../../layout/MainLayout';
 import { ccpApi, type CcpClient, type CcpSite, type CcpTxn, type CcpTransfer } from '../../api/ccp';
 import { searchLeadsQuick, createLead } from '../../api/leads';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 function cx(...c: Array<string | false | undefined | null>) {
   return c.filter(Boolean).join(' ');
@@ -538,6 +539,7 @@ const ClientAccountsPage: React.FC = () => {
   return (
     <MainLayout>
       {/* ── Page header ── */}
+      <PageHelpButton topic="clientAccounts" />
       <div className="mb-5 flex flex-col items-start gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -551,7 +553,7 @@ const ClientAccountsPage: React.FC = () => {
           </h1>
           <p className="mt-0.5 text-[13px] text-[#888]">{t('crm.clientAccounts.subtitle')}</p>
         </div>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap" data-tour="ca-actions">
           <Link
             to="/client-accounts/operations"
             className="rounded-[8px] border border-[#e7e7e7] bg-white px-3.5 py-2 text-[12px] font-medium text-[#444] hover:border-[#ccc] hover:bg-[#fafafa] transition-colors"
@@ -651,6 +653,7 @@ const ClientAccountsPage: React.FC = () => {
                 <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b5b5b5]" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
                 <input
                   className="w-full rounded-[8px] border border-[#e7e7e7] bg-[#fafafa] pl-8 pr-3 py-2 text-[13px] text-[#222] outline-none focus:border-[#222] placeholder-[#b5b5b5] transition-colors"
+                  data-tour="ca-search"
                   placeholder={t('crm.clientAccounts.searchPlaceholder')}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}

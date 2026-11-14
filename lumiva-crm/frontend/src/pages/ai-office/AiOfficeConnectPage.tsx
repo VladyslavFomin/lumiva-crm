@@ -169,7 +169,7 @@ export function AiOfficeConnectPage() {
   const okCount = (conns ?? []).filter((c) => c.status === 'ok').length;
 
   return (
-    <OfficeShell title={t('aiOffice.connect.title')} sub={t('aiOffice.connect.sub')} plan={plan?.plan}>
+    <OfficeShell help="aiOfficeConnect" title={t('aiOffice.connect.title')} sub={t('aiOffice.connect.sub')} plan={plan?.plan}>
       <div className="ofp-k" style={{ marginBottom: -8 }}>{t('aiOffice.connect.engines')}</div>
       <div className="cn-engs">
         <div className="ofp-card cn-eng on">

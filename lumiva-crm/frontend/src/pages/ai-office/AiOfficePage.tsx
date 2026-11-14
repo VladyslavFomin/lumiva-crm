@@ -6,6 +6,7 @@ import { aiOfficeApi, type OfficeConnector, type OfficeDepartment, type OfficeEv
 import { OF_WORLD, OfficeMap, Packets, slotCenter, useAmbientLife, type Bubble, type MapDept, type MapIssue, type PacketItem, type WalkerSpec } from './officeMap';
 import { ISSUE_COLOR, IssueFix, OfficeLogo, agentPhrases, fmtEur, taskOrder, useAgo, useNotify, useOfficeLive } from './officeShared';
 import { TaskDrawer } from './TaskDrawer';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const ofx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 const SLOTS: Array<[number, number]> = [[-1, -1], [0, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];
@@ -521,6 +522,7 @@ export function AiOfficePage() {
   return (
     <MainLayout fullBleed>
       <div className="of" ref={rootRef}>
+        <PageHelpButton topic="aiOffice" />
         <header className="of-top">
           <div className="of-head">
             <div>
@@ -532,13 +534,13 @@ export function AiOfficePage() {
               <h1>{t('aiOffice.office.title')}</h1>
               <div className="sub">{t('aiOffice.office.sub')}</div>
             </div>
-            <div className="of-head-r">
+            <div className="of-head-r" data-tour="aio-actions">
               <Link className="btn-o" to="/ai-office/connect">{t('aiOffice.nav.connect')}</Link>
               <Link className="btn-o" to="/ai-office/brain">{t('aiOffice.brain.title')}</Link>
               <Link className="btn-o pri" to="/ai-office/departments/new">+ {t('aiOffice.office.newDept')}</Link>
             </div>
           </div>
-          <div className="of-strip">
+          <div className="of-strip" data-tour="aio-connectors">
             <div className="of-conn">
               <span className="lab"><i className="ok" />{t('aiOffice.office.connected')}</span>
               <div className="row">

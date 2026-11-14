@@ -19,6 +19,7 @@ import { RentalNewModal } from './RentalNewModal';
 import { BkModal, EmptyState, errMsg, fmtMoney, fmtTime, useDateLocale, ymdLocal, addDays } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const TYPES = ['equipment', 'vehicle', 'hall', 'room', 'parking', 'other'];
 type Edit = { id?: string; name: string; type: string; locationId: string; quantity: string; pricePerHour: string; pricePerDay: string; depositAmount: string; sku: string; description: string; active: boolean };
@@ -114,18 +115,19 @@ export const RentalInventoryPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="inventory" />
+        <PageHelpButton topic="bookingInventory" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.inventory.kicker')}</div>
             <h1>{t('crm.bookings.v.inventory.title')}</h1>
             <p className="sub">{t('crm.bookings.v.inventory.subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingInventory-actions">
             <button className="btn btn-primary btn-sm" disabled={!locations.length} onClick={() => openEdit()}><Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.inventory.add')}</button>
           </div>
         </div>
 
-        <div className="bk-tabs" style={{ marginTop: 14 }}>
+        <div className="bk-tabs" style={{ marginTop: 14 }} data-tour="bookingInventory-tabs">
           <div className={`bk-tab${tab === 'timeline' ? ' active' : ''}`} onClick={() => setTab('timeline')}>{t('crm.bookings.v.inventory.tabTimeline')}</div>
           <div className={`bk-tab${tab === 'items' ? ' active' : ''}`} onClick={() => setTab('items')}>{t('crm.bookings.v.inventory.tabItems')} · {resources.length}</div>
         </div>

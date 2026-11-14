@@ -11,6 +11,7 @@ import { useBookingVertical } from './useBookingVertical';
 import { BkModal, MiniKpi, errMsg, fmtDate, fmtMoney, fmtTime, useDateLocale, ymdLocal, addDays } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const STATUS_TABS = ['active', 'open', 'billed', 'paid', 'cancelled', 'all'] as const;
 type StatusTab = (typeof STATUS_TABS)[number];
@@ -87,13 +88,14 @@ export const BookingOrdersPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="orders" />
+        <PageHelpButton topic="bookingOrders" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.orders.kicker')}</div>
             <h1>{t(`crm.bookings.v.orders.title_${type}`, { defaultValue: t('crm.bookings.v.orders.title') })}</h1>
             <p className="sub">{t(`crm.bookings.v.orders.subtitle_${type}`, { defaultValue: t('crm.bookings.v.orders.subtitle') })}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingOrders-actions">
             <button className="btn btn-primary btn-sm" onClick={() => { setNf({ customerName: '', customerPhone: '', guests: 1, resourceId: '' }); setNewOpen(true); }}>
               <Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.orders.new')}
             </button>

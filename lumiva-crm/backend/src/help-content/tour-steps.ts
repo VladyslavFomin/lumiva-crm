@@ -10,6 +10,7 @@ import { HOTELS_TOURS } from './tours/hotels';
 import { COMMUNICATIONS_TOURS } from './tours/communications';
 import { AI_EMPLOYEES_TOURS } from './tours/aiEmployees';
 import { MARKETING_TOURS } from './tours/marketing';
+import { EXTRA_TOURS } from './tours/extra';
 
 /**
  * Шаги туров по страницам (topic = тот же ключ, что у кнопки «?», crm.help.<topic>).
@@ -29,4 +30,5 @@ export const TOUR_STEPS: Record<string, TourStepDef[]> = {
   ...COMMUNICATIONS_TOURS,
   ...AI_EMPLOYEES_TOURS,
   ...MARKETING_TOURS,
+  ...EXTRA_TOURS,
 };

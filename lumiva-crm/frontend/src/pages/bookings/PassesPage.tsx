@@ -27,6 +27,7 @@ import { useBookingVertical } from './useBookingVertical';
 import { BkDrawer, BkModal, EmptyState, MiniKpi, errMsg, fmtDate, fmtMoney, fmtTime, useDateLocale, ymdLocal } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const FILTERS = ['active', 'frozen', 'expired', 'used_up', 'cancelled', 'all'] as const;
 
@@ -137,13 +138,14 @@ export const PassesPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="passes" />
+        <PageHelpButton topic="bookingPasses" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{P('kicker')}</div>
             <h1>{P('title')}</h1>
             <p className="sub">{P('subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingPasses-actions">
             <button className="btn btn-sm" onClick={() => setPlanEdit({ name: '', kind: 'visits', visits: 8, validityDays: 30, price: '', currency, serviceIds: [], freezeDaysAllowed: 0, active: true })}><Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.passes.newPlan')}</button>
             <button className="btn btn-primary btn-sm" disabled={!plans.some((p) => p.active)} onClick={() => setSell({ planId: plans.find((p) => p.active)?.id || '', name: '', phone: '', email: '', startsAt: ymdLocal(new Date()), price: '', method: '' })}>
               <Ic d={BK_ICON.plus} size={13} /> {P('sell')}
@@ -161,7 +163,7 @@ export const PassesPage: React.FC = () => {
           </div>
         )}
 
-        <div className="bk-tabs">
+        <div className="bk-tabs" data-tour="bookingPasses-tabs">
           <div className={`bk-tab${tab === 'clients' ? ' active' : ''}`} onClick={() => setTab('clients')}>{P('tabClients')}</div>
           <div className={`bk-tab${tab === 'plans' ? ' active' : ''}`} onClick={() => setTab('plans')}>{t('crm.bookings.v.passes.tabPlans')} · {plans.length}</div>
         </div>

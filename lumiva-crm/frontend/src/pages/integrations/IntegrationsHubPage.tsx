@@ -50,6 +50,7 @@ import {
   MarketingIntegrationsPanel,
   type MarketingIntegrationProviderKey,
 } from '../marketing/MarketingIntegrationsPanel';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type HubTab = 'catalog' | 'connections' | 'marketing';
 
@@ -817,6 +818,7 @@ export const IntegrationsHubPage: React.FC = () => {
     <MainLayout>
       <div>
         {/* ── PAGE HEADER ── */}
+        <PageHelpButton topic="integrationsHub" />
         <div className="flex items-end justify-between gap-5 pb-5 border-b border-[#e7e7e7] mb-5 flex-wrap">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -857,7 +859,7 @@ export const IntegrationsHubPage: React.FC = () => {
         <IntegrationHealthBanner reloadKey={healthKey} onOpenTab={setTab} />
 
         {/* ── MODULE TABS (underline style) ── */}
-        <div className="flex border-b border-[#e7e7e7] mb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div className="flex border-b border-[#e7e7e7] mb-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" data-tour="hub-tabs">
           {([
             { id: 'catalog' as HubTab, label: t('crm.integrationsHub.tabs.catalog'), count: catalog.length },
             { id: 'connections' as HubTab, label: t('crm.integrationsHub.tabs.connections'), count: connections.length },

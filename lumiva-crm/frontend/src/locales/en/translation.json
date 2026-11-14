@@ -7126,6 +7126,512 @@
             ]
           }
         ]
+      },
+      "biDashboard": {
+        "title": "BI dashboard",
+        "tagline": "Every company module on one screen",
+        "sections": [
+          {
+            "heading": "What it is for",
+            "body": "A summary of leads, sales, products, bookings, hotels, calls and marketing for the last 7–90 days — to see in a minute what is fine and what needs attention."
+          },
+          {
+            "heading": "Tip",
+            "body": "A module card opens its full analytics. “Export” downloads the summary as CSV."
+          }
+        ]
+      },
+      "teamCalendar": {
+        "title": "Team calendar",
+        "tagline": "Meetings, deadlines and check-ins in one place",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Lead meetings, project task deadlines, bookings and hotel check-ins appear here automatically — nothing to enter separately."
+          }
+        ]
+      },
+      "aura": {
+        "title": "Aura",
+        "tagline": "Your own apps and dashboards on CRM data",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "Describe what you want to see and Aura builds an app on live CRM data: analytics, an office screen or a report. The AI asks a couple of questions and suggests a style."
+          },
+          {
+            "heading": "Tip",
+            "body": "Not sure where to start? Take a template and adjust it."
+          }
+        ]
+      },
+      "deals": {
+        "title": "Deals",
+        "tagline": "Sales pipeline: from first meeting to payment",
+        "sections": [
+          {
+            "heading": "What a deal is",
+            "body": "A deal is a sale in progress: client, amount and pipeline stage. It is usually created from a won lead; a won deal becomes a sale via “Create sale” or a link automation."
+          },
+          {
+            "heading": "Setup",
+            "body": "Pipeline stages, rules and links are set up in Settings → “CRM setup” → Deals."
+          }
+        ]
+      },
+      "salesAnalytics": {
+        "title": "Sales analytics",
+        "tagline": "Your own sales reports from ready blocks",
+        "sections": [
+          {
+            "heading": "What you can do",
+            "body": "KPIs, charts and rankings by channel, manager, status, product and custom fields. Add, move and configure blocks; save the view and share it by link."
+          }
+        ]
+      },
+      "clientAccounts": {
+        "title": "Client accounts",
+        "tagline": "Balances, operations and transfers of your sites’ clients",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "Client accounts from connected sites (WordPress): each client has accounts in different currencies, operations and transfers. Data comes from the sites; changes made here go back to the site."
+          },
+          {
+            "heading": "Where to start",
+            "body": "Connect a site in “Manage sites”, then pick a client in the list on the left."
+          }
+        ]
+      },
+      "clientAccountsOperations": {
+        "title": "Financial operations",
+        "tagline": "All debits, top-ups and transfers in one feed",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "A feed of client account operations from all connected sites. Pick a site, find an operation and edit it."
+          }
+        ]
+      },
+      "clientAccountsSites": {
+        "title": "Account sites",
+        "tagline": "Sites the client accounts come from",
+        "sections": [
+          {
+            "heading": "How to connect",
+            "body": "Enter the site address, REST base and the site token. The address alone adds the site to the list; REST base and token can be filled later, but no data arrives without them."
+          }
+        ]
+      },
+      "messengerInbox": {
+        "title": "Messenger conversations",
+        "tagline": "Chats with clients in Telegram, WhatsApp and Instagram",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "All client messages from the connected messenger. Reply right from the CRM, attach files and create a lead from a chat — the conversation is kept in its history."
+          },
+          {
+            "heading": "Channel limits",
+            "body": "In WhatsApp and Instagram you can reply within 24 hours of the client’s last message. In WhatsApp such chats sit in the “Archive” tab — you can write there only after the client writes again."
+          }
+        ]
+      },
+      "telegramBots": {
+        "title": "Telegram bots",
+        "tagline": "Bots, reply flows and the AI assistant",
+        "sections": [
+          {
+            "heading": "What you can do",
+            "body": "Connect a bot with a token from @BotFather, build a reply flow, link the bot to the pipeline and turn on the AI that answers itself and hands the chat to a manager when unsure."
+          },
+          {
+            "heading": "Security",
+            "body": "The bot token is stored on the server and never shown in full."
+          }
+        ]
+      },
+      "instagram": {
+        "title": "Instagram",
+        "tagline": "Direct messages and comments in the CRM",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "Direct messages and comments under posts arrive in the CRM and can become leads right away. For comments you can set the words that trigger a lead."
+          },
+          {
+            "heading": "Instagram rules",
+            "body": "You can reply in Direct within 24 hours of the client’s last message, and message a commenter once within 7 days. Files are not sent from the CRM to Instagram."
+          }
+        ]
+      },
+      "media": {
+        "title": "Media",
+        "tagline": "Company files and selections for clients",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "Logos, photos, videos and PDFs of hotels and the company. The client gets a link to a selection, and you see who opened it and what they downloaded."
+          },
+          {
+            "heading": "Download form",
+            "body": "You can ask the client to introduce themselves before downloading — the form creates a lead."
+          }
+        ]
+      },
+      "marketingRoi": {
+        "title": "ROI by client",
+        "tagline": "Each client’s ad payback by month",
+        "sections": [
+          {
+            "heading": "What it calculates",
+            "body": "A client’s ad account spend against their revenue: ROI, ROAS and cost per click by month. Accounts are linked to CRM companies with “Accounts and clients”."
+          },
+          {
+            "heading": "Where revenue comes from",
+            "body": "Do not turn on site revenue (GA4) and platform conversion value together — they are the same bookings and would be counted twice. Revenue from a client’s report can be entered by hand or imported as a table."
+          }
+        ]
+      },
+      "marketingReviews": {
+        "title": "Google reviews",
+        "tagline": "AI review manager",
+        "sections": [
+          {
+            "heading": "What it does",
+            "body": "The AI review manager watches your places’ Google reviews, drafts replies in the guest’s language and alerts you to negative ones right away. It needs a hired “Review manager” AI employee."
+          },
+          {
+            "heading": "How to publish a reply",
+            "body": "“Copy and open Google” copies the text and opens the place page — paste the reply under the review and mark it as answered."
+          }
+        ]
+      },
+      "webForms": {
+        "title": "Website forms",
+        "tagline": "Website requests straight into leads",
+        "sections": [
+          {
+            "heading": "How it works",
+            "body": "Create a form, set up the fields and look, publish it and paste the code into Tilda, WordPress or another site. Every submission becomes a lead in the CRM."
+          }
+        ]
+      },
+      "webFormEditor": {
+        "title": "Form editor",
+        "tagline": "Fields, steps, logic, design and site code",
+        "sections": [
+          {
+            "heading": "Workflow",
+            "body": "Set up fields and steps, and if needed show conditions and service or room booking. Then turn on “Published”, save and take the code from the install tab."
+          }
+        ]
+      },
+      "webFormsSettings": {
+        "title": "Web form settings",
+        "tagline": "What applies to all forms",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Defaults for new forms, available field types, ready styles, notifications, domains allowed to embed forms and spam protection."
+          }
+        ]
+      },
+      "bookingFloor": {
+        "title": "Restaurant floor",
+        "tagline": "Live floor plan",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "A live plan: who is seated, which tables are free, upcoming bookings and open bills. Seat guests with or without a booking — the table bill opens right away."
+          }
+        ]
+      },
+      "bookingMenu": {
+        "title": "Menu",
+        "tagline": "Dishes and prices for table orders",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Sections and dishes with prices — the waiter builds a table order from them. Put a dish on the stop list in one click."
+          }
+        ]
+      },
+      "bookingOrders": {
+        "title": "Bills",
+        "tagline": "Items, discounts and payment",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Bills for bookings and walk-ins: items, discounts, payment in cash, by card or by online link. Paid bills go to “Sales”."
+          }
+        ]
+      },
+      "bookingSchedule": {
+        "title": "Class schedule",
+        "tagline": "Group classes week by week",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Group classes: enrolling participants, marking attendance, a waitlist and deducting from passes."
+          }
+        ]
+      },
+      "bookingPasses": {
+        "title": "Passes and packages",
+        "tagline": "Sales, balance, freezing and history",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Pass or session package plans, selling to clients, remaining visits, freezing, extending and usage history. A bill is created right away on sale."
+          }
+        ]
+      },
+      "bookingConsult": {
+        "title": "Specialists calendar",
+        "tagline": "Sessions in person, online and by phone",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Sessions per specialist: in person, online (the meeting link is created automatically) or by phone. The session card holds notes and follow-ups."
+          }
+        ]
+      },
+      "bookingDesk": {
+        "title": "Check-out and return",
+        "tagline": "What to hand out and take back today",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "What to hand out and take back today, overdue rentals with fines and deposits held by clients. On return, fines and damage are added to the rental bill."
+          }
+        ]
+      },
+      "bookingInventory": {
+        "title": "Inventory",
+        "tagline": "What is for rent and when it is busy",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Number of units, hourly and daily rates, deposit — and a day-by-day occupancy chart. The price is calculated: hours × hourly rate or days × daily rate."
+          }
+        ]
+      },
+      "aiOffice": {
+        "title": "AI departments",
+        "tagline": "Departments of AI agents that work on their own",
+        "sections": [
+          {
+            "heading": "How it works",
+            "body": "Each department is a team of agents with its own job: marketing, sales, support and so on. They take data from the CRM and connected services, set themselves tasks and deliver results. A department’s room shows what it is doing now."
+          },
+          {
+            "heading": "Your part",
+            "body": "Decisions that need a human (money, publishing, client emails) are sent to you for approval."
+          }
+        ]
+      },
+      "aiOfficeDepartment": {
+        "title": "Department",
+        "tagline": "What the department is doing, waiting for and delivered",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "The department’s current tasks, decisions waiting for your approval, delivered results and the department curator."
+          }
+        ]
+      },
+      "aiOfficeBrain": {
+        "title": "AI departments’ brain",
+        "tagline": "Shared memory: prompts, rules, data and access",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "The departments’ storage: prompts, rules, data, files and access. Agents read from it before every task and write their conclusions here. When an agent lacks data it asks for a file — the link leads here."
+          }
+        ]
+      },
+      "aiOfficeConnect": {
+        "title": "AI department connections",
+        "tagline": "The services agents work with",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "What the agents run on and which services the departments can access. Tokens are kept in CRM connections; which department sees what is set in “Brain” → “Access”."
+          }
+        ]
+      },
+      "aiOfficePlan": {
+        "title": "AI departments plan",
+        "tagline": "How many departments are included and what the next one costs",
+        "sections": [
+          {
+            "heading": "How it is charged",
+            "body": "Your plan includes several departments; each extra one is paid monthly. Here you see how many are included and what an extra one costs."
+          }
+        ]
+      },
+      "automations": {
+        "title": "Automations",
+        "tagline": "Event → action: the CRM works for you",
+        "sections": [
+          {
+            "heading": "How it works",
+            "body": "An automation is a trigger (e.g. “lead won”) and actions (create a deal, send an email, add a task). You can add conditions, delays and human approval."
+          },
+          {
+            "heading": "Ready links",
+            "body": "Common module links (lead → deal → project → sale) are turned on with one switch in Settings → “CRM setup” → “Links”."
+          }
+        ]
+      },
+      "automationsApprovals": {
+        "title": "Awaiting approval",
+        "tagline": "Automation steps waiting for your decision",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "If an automation step has “Require approval” on, the scenario stops before it and waits here. Approve to run the step and continue; reject to stop the scenario."
+          }
+        ]
+      },
+      "integrationsHub": {
+        "title": "Integrations",
+        "tagline": "Connector catalog and connections",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "A catalog of services you can connect to the CRM, your connections and marketing integrations (ad accounts and analytics). “If — then” scenarios are set up in “Automations”."
+          }
+        ]
+      },
+      "crmMigration": {
+        "title": "Moving from another CRM",
+        "tagline": "Companies, contacts and deals from amoCRM, Bitrix24 or a spreadsheet",
+        "sections": [
+          {
+            "heading": "How to move",
+            "body": "Pick a source — amoCRM, Bitrix24 or an Excel/CSV file — check the field mapping and start the transfer. Running it again updates what was moved instead of creating duplicates."
+          }
+        ]
+      },
+      "settingsApi": {
+        "title": "Company API token",
+        "tagline": "One key for server integrations",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "A secret key for WordPress, n8n, your own scripts and CRM requests with the X-Api-Token header. Keep it on your server only and never put it into site code visitors can see."
+          },
+          {
+            "heading": "New key",
+            "body": "After reissuing, the old key stops working — update it in all integrations."
+          }
+        ]
+      },
+      "apiTokens": {
+        "title": "API tokens",
+        "tagline": "Keys for the public API",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "Keys for the public API on behalf of the company — for the website, widgets and external services. The full endpoint list is on the API documentation page."
+          }
+        ]
+      },
+      "settingsCompany": {
+        "title": "Company settings",
+        "tagline": "Company details and tailoring the CRM to your business",
+        "sections": [
+          {
+            "heading": "What you can set up",
+            "body": "Name, logo, language, main currency and details; in “CRM setup” — lead statuses with your own “won/lost”, loss reasons, rules, deal stages, tags, currencies and module links. Plan, sessions, invitations and storage are here too."
+          },
+          {
+            "heading": "Who can change it",
+            "body": "The owner and anyone the owner gave the “Change company settings” permission in access rights."
+          }
+        ]
+      },
+      "account": {
+        "title": "My account",
+        "tagline": "Profile, security and interface",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "Your personal details and photo, password and two-step login, language and interface look. These settings apply only to you."
+          }
+        ]
+      },
+      "staff": {
+        "title": "Staff",
+        "tagline": "Team, roles and access",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "The company’s staff list: role, department, status. The role sets default rights; exact rights are set in “Access rights”."
+          }
+        ]
+      },
+      "staffPermissions": {
+        "title": "Access rights",
+        "tagline": "What each role and person can do",
+        "sections": [
+          {
+            "heading": "How it works",
+            "body": "Rights are set per role and module, and can be widened or narrowed for one person. The owner can do everything. Modules have extra rights inside — e.g. “See all projects” or “Change company settings”."
+          }
+        ]
+      },
+      "departments": {
+        "title": "Departments",
+        "tagline": "Company structure",
+        "sections": [
+          {
+            "heading": "Why",
+            "body": "Departments group staff. A department head sees their people’s work, and lead and sales stats are counted per department."
+          }
+        ]
+      },
+      "auditLog": {
+        "title": "Activity log",
+        "tagline": "Who changed what",
+        "sections": [
+          {
+            "heading": "What is here",
+            "body": "One feed of changes to leads, contacts, companies, sales and bookings: who changed what and when."
+          }
+        ]
+      },
+      "exportBackup": {
+        "title": "Export and backup",
+        "tagline": "All company data in one file",
+        "sections": [
+          {
+            "heading": "What is exported",
+            "body": "Leads, contacts, companies, sales, products, bookings, hotel reservations, projects and staff — in one JSON file. Per-module CSV exports are in the modules themselves."
+          }
+        ]
+      },
+      "workspaceAreas": {
+        "title": "Workspaces",
+        "tagline": "Your own tables and data sources with shared access",
+        "sections": [
+          {
+            "heading": "What it is",
+            "body": "A workspace is a set of sources, data tables and main tables with shared access — e.g. “Marketing” with ad exports or “Warehouse” with stock. Access to a workspace is granted separately."
+          }
+        ]
+      },
+      "workspaceTable": {
+        "title": "Table",
+        "tagline": "Your own table with columns, rules and import",
+        "sections": [
+          {
+            "heading": "What you can do",
+            "body": "Add columns of different types, import Excel/CSV, set column rules and who sees a column, and view data as a table, kanban, calendar or Gantt chart."
+          }
+        ]
       }
     },
     "marketingTraffic": {

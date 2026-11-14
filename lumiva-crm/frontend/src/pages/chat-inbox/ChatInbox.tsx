@@ -5,6 +5,7 @@ import { MainLayout } from '../../layout/MainLayout';
 import './chat-inbox.css';
 import { MessengerAiPauseBar } from '../../components/ai/MessengerAiPauseBar';
 import { MessengerAiCard } from '../../components/ai/MessengerAiCard';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 /**
  * Диалоги WhatsApp / Telegram — порт Claude Design (whatsapp-inbox.html / telegram-inbox.html,
@@ -498,13 +499,14 @@ export function ChatInbox({ adapter }: { adapter: ChatChannelAdapter }) {
   return (
     <MainLayout>
       <div className="ix" style={{ ['--ch' as string]: adapter.accent }}>
+        <PageHelpButton topic="messengerInbox" />
         <div className="ix-head">
           <div>
             <div className="kick"><span className="chd" />{k('kicker', { channel: channelName })}</div>
             <h1>{k('title', { channel: channelName })}</h1>
           </div>
           <div className="ix-head-r">
-            <div className="ix-seg">
+            <div className="ix-seg" data-tour="ix-channels">
               {CHANNELS.map((o) => (
                 <Link key={o.key} to={o.href} className={cx(o.key === adapter.key && 'on')} style={{ ['--ch' as string]: accentOf(o.key) }}>
                   <span className="chd" />
@@ -513,13 +515,13 @@ export function ChatInbox({ adapter }: { adapter: ChatChannelAdapter }) {
                 </Link>
               ))}
             </div>
-            <Link className="e2b gh sm" to={adapter.settingsHref}>{k(`settings.${adapter.key}`)}</Link>
+            <Link className="e2b gh sm" data-tour="ix-settings" to={adapter.settingsHref}>{k(`settings.${adapter.key}`)}</Link>
           </div>
         </div>
 
         <div className={cx('ix-wrap', !rail && 'norail', mobileThread && 'm-thread')}>
           {/* список */}
-          <aside className="ix-list">
+          <aside className="ix-list" data-tour="ix-list">
             <div className="ix-list-top">
               <label className="ix-search">
                 <Ic d={XI.search} size={14} />

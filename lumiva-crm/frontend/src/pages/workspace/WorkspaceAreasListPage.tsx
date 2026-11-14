@@ -11,6 +11,7 @@ import {
   type WorkspaceAreaSummary,
 } from '../../api/workspaceAreas';
 import { NAV_ICON_MAP, NavIconFolder, NavIconPlus, type NavIconKey } from '../../components/layout/NavSidebarIcons';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const LS_KEY = 'lumiva_workspace_area_id';
 
@@ -93,6 +94,7 @@ export const WorkspaceAreasListPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="ws-page max-w-6xl mx-auto">
+        <PageHelpButton topic="workspaceAreas" />
         <div className="page-head">
           <div>
             <h1>{t('crm.workspace.areasList.title')}</h1>
@@ -104,7 +106,7 @@ export const WorkspaceAreasListPage: React.FC = () => {
         {error && <div className="text-sm text-rose-600">{error}</div>}
 
         {!loading && !error && (
-          <div className="ws-areas">
+          <div className="ws-areas" data-tour="ws-areas">
             {areas.map((area) => {
               const Icon =
                 area.iconKey && area.iconKey in NAV_ICON_MAP ? NAV_ICON_MAP[area.iconKey as NavIconKey] : NavIconFolder;

@@ -15,6 +15,7 @@ import {
 import { withTimeout, DEFAULT_FETCH_TIMEOUT_MS } from '../../utils/withTimeout';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import './WebForms.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 
@@ -224,13 +225,14 @@ export const WebFormsListPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="lv-embed-page w-full min-w-0 max-w-none pb-16">
+        <PageHelpButton topic="webForms" />
         <div className="lv-embed-hero">
           <div>
             <div className="lv-embed-kicker"><span className="dot" />{t('crm.embedForms.kicker')}</div>
             <h1>{t('crm.embedForms.list.title')}</h1>
             <p className="lv-embed-sub" style={{ maxWidth: 620 }}>{t('crm.embedForms.list.subtitle')}</p>
           </div>
-          <div className="lv-embed-hero-r">
+          <div className="lv-embed-hero-r" data-tour="wf-create">
             <button type="button" onClick={() => navigate('/web-forms/new')} className="lv-embed-btn lv-embed-btn--primary">
               + {t('crm.embedForms.list.create')}
             </button>

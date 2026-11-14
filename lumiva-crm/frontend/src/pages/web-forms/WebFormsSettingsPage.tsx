@@ -12,6 +12,7 @@ import {
 } from './WebFormEditorPage';
 import '../bookings/bookings-design.css';
 import './WebForms.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 
@@ -48,6 +49,7 @@ export const WebFormsSettingsPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope lv-embed-page w-full min-w-0 max-w-none pb-16">
+        <PageHelpButton topic="webFormsSettings" />
         <button type="button" onClick={() => navigate('/web-forms')} className="lv-embed-back">
           ← {t('crm.embedForms.list.title')}
         </button>
@@ -60,7 +62,7 @@ export const WebFormsSettingsPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="bk-tabs" style={{ marginTop: 16 }}>
+        <div className="bk-tabs" style={{ marginTop: 16 }} data-tour="wfs-tabs">
           {TABS.map((tb) => (
             <div key={tb} className={cx('bk-tab', tb === tab && 'active')} onClick={() => setTab(tb)}>{tb}</div>
           ))}

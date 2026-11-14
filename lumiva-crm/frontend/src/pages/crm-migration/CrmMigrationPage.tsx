@@ -19,6 +19,7 @@ import {
   type MigrationSourceKey,
   type SourceInput,
 } from '../../api/crmMigration';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type Source = MigrationSourceKey | 'file';
 const STATUSES: LeadStatusKey[] = ['new', 'in_progress', 'waiting', 'won', 'lost'];
@@ -492,6 +493,7 @@ const CrmMigrationPage: React.FC = () => {
     <MainLayout>
       <div>
         <div className="pb-5 border-b border-[#e7e7e7] mb-5">
+          <PageHelpButton topic="crmMigration" />
           <div className="flex items-center gap-2 mb-2">
             <span className="inline-block w-1.5 h-1.5 rounded-full bg-[#222]" />
             <span className="font-mono text-[11px] tracking-[0.12em] uppercase text-[#888]">{m('eyebrow')}</span>
@@ -500,7 +502,7 @@ const CrmMigrationPage: React.FC = () => {
           <p className="text-[13px] text-[#888] mt-1.5 max-w-[600px] leading-[1.45]">{m('subtitle')}</p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-3 mb-5">
+        <div className="grid gap-3 sm:grid-cols-3 mb-5" data-tour="mig-sources">
           {SOURCES.map((s) => (
             <button
               key={s.key}

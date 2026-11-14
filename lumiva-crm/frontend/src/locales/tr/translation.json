@@ -2619,6 +2619,512 @@
             ]
           }
         ]
+      },
+      "biDashboard": {
+        "title": "BI panosu",
+        "tagline": "Şirketin tüm modülleri tek ekranda",
+        "sections": [
+          {
+            "heading": "Ne işe yarar",
+            "body": "Son 7–90 gün için lead, satış, ürün, rezervasyon, otel, arama ve pazarlama özeti — neyin yolunda, neyin müdahale gerektirdiğini bir dakikada görmek için."
+          },
+          {
+            "heading": "İpucu",
+            "body": "Modül kartı tam analitiğini açar. “Dışa aktar” özeti CSV olarak indirir."
+          }
+        ]
+      },
+      "teamCalendar": {
+        "title": "Ekip takvimi",
+        "tagline": "Toplantılar, son tarihler ve girişler tek yerde",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Lead toplantıları, proje görevlerinin son tarihleri, rezervasyonlar ve otel girişleri buraya kendiliğinden gelir — ayrıca girmenize gerek yok."
+          }
+        ]
+      },
+      "aura": {
+        "title": "Aura",
+        "tagline": "CRM verileriyle kendi uygulamalarınız ve panolarınız",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Görmek istediğinizi anlatın; Aura canlı CRM verileriyle bir uygulama kurar: analitik, ofis ekranı veya rapor. Yapay zekâ birkaç soru sorar ve stil önerir."
+          },
+          {
+            "heading": "İpucu",
+            "body": "Nereden başlayacağınızı bilmiyor musunuz? Bir şablon alıp uyarlayın."
+          }
+        ]
+      },
+      "deals": {
+        "title": "Anlaşmalar",
+        "tagline": "Satış hunisi: ilk görüşmeden ödemeye",
+        "sections": [
+          {
+            "heading": "Anlaşma nedir",
+            "body": "Anlaşma, devam eden bir satıştır: müşteri, tutar ve huni aşaması. Genellikle kazanılan bir lead’den oluşturulur; kazanılan anlaşma “Satış oluştur” düğmesiyle veya bağlantı otomasyonuyla satışa dönüşür."
+          },
+          {
+            "heading": "Ayarlar",
+            "body": "Huni aşamaları, kurallar ve bağlantılar Ayarlar → “CRM ayarları” → Anlaşmalar’da yapılır."
+          }
+        ]
+      },
+      "salesAnalytics": {
+        "title": "Satış analitiği",
+        "tagline": "Hazır bloklardan kendi satış raporlarınız",
+        "sections": [
+          {
+            "heading": "Neler yapılabilir",
+            "body": "Kanal, yönetici, durum, ürün ve özel alanlara göre KPI, grafik ve sıralamalar. Blok ekleyin, taşıyın, ayarlayın; görünümü kaydedip bağlantıyla paylaşın."
+          }
+        ]
+      },
+      "clientAccounts": {
+        "title": "Müşteri hesapları",
+        "tagline": "Sitelerinizdeki müşterilerin bakiyeleri, işlemleri ve transferleri",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Bağlı sitelerden (WordPress) müşteri hesapları: her müşterinin farklı para birimlerinde hesapları, işlemleri ve transferleri vardır. Veriler sitelerden gelir; buradaki değişiklikler siteye geri gider."
+          },
+          {
+            "heading": "Nereden başlamalı",
+            "body": "“Siteleri yönet”ten bir site bağlayın, sonra soldaki listeden müşteri seçin."
+          }
+        ]
+      },
+      "clientAccountsOperations": {
+        "title": "Finansal işlemler",
+        "tagline": "Tüm çekimler, yüklemeler ve transferler tek akışta",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Tüm bağlı sitelerden müşteri hesabı işlemlerinin akışı. Site seçin, işlemi bulun ve düzenleyin."
+          }
+        ]
+      },
+      "clientAccountsSites": {
+        "title": "Hesap siteleri",
+        "tagline": "Müşteri hesaplarının geldiği siteler",
+        "sections": [
+          {
+            "heading": "Nasıl bağlanır",
+            "body": "Site adresini, REST base’i ve site token’ını girin. Sitenin listeye eklenmesi için adres yeterli; REST base ve token sonra doldurulabilir, ama onlarsız veri gelmez."
+          }
+        ]
+      },
+      "messengerInbox": {
+        "title": "Mesajlaşma sohbetleri",
+        "tagline": "Telegram, WhatsApp ve Instagram’da müşterilerle yazışmalar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Bağlı mesajlaşma uygulamasındaki tüm müşteri mesajları. Doğrudan CRM’den yanıt verin, dosya ekleyin, sohbetten lead oluşturun — yazışma onun geçmişinde kalır."
+          },
+          {
+            "heading": "Kanal sınırları",
+            "body": "WhatsApp ve Instagram’da müşterinin son mesajından sonraki 24 saat içinde yanıt verebilirsiniz. WhatsApp’ta bu sohbetler “Arşiv” sekmesindedir — müşteri tekrar yazana kadar oraya yazılamaz."
+          }
+        ]
+      },
+      "telegramBots": {
+        "title": "Telegram botları",
+        "tagline": "Botlar, yanıt akışları ve yapay zekâ asistanı",
+        "sections": [
+          {
+            "heading": "Neler yapılabilir",
+            "body": "@BotFather’dan alınan token ile bot bağlayın, yanıt akışı kurun, botu huniye bağlayın ve emin olmadığında sohbeti yöneticiye devreden yapay zekâyı açın."
+          },
+          {
+            "heading": "Güvenlik",
+            "body": "Bot token’ı sunucuda saklanır ve hiçbir zaman tamamı gösterilmez."
+          }
+        ]
+      },
+      "instagram": {
+        "title": "Instagram",
+        "tagline": "Direkt mesajlar ve yorumlar CRM’de",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Direkt mesajlar ve gönderi yorumları CRM’e gelir ve hemen lead olabilir. Yorumlar için lead oluşturan kelimeleri belirleyebilirsiniz."
+          },
+          {
+            "heading": "Instagram kuralları",
+            "body": "Direkt’e müşterinin son mesajından sonraki 24 saat içinde, yorum yapana 7 gün içinde bir kez yazabilirsiniz. CRM’den Instagram’a dosya gönderilmez."
+          }
+        ]
+      },
+      "media": {
+        "title": "Medya",
+        "tagline": "Şirket dosyaları ve müşterilere seçkiler",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Otellerin ve şirketin logoları, fotoğrafları, videoları ve PDF’leri. Müşteri bir seçkinin bağlantısını alır, siz kimin açtığını ve ne indirdiğini görürsünüz."
+          },
+          {
+            "heading": "İndirme formu",
+            "body": "Müşteriden indirmeden önce kendini tanıtmasını isteyebilirsiniz — form bir lead oluşturur."
+          }
+        ]
+      },
+      "marketingRoi": {
+        "title": "Müşteri bazında ROI",
+        "tagline": "Her müşterinin reklam geri dönüşü aylık",
+        "sections": [
+          {
+            "heading": "Ne hesaplar",
+            "body": "Müşterinin reklam hesabı harcaması ile geliri: aylık ROI, ROAS ve tıklama başına maliyet. Hesaplar “Hesaplar ve müşteriler” ile CRM şirketlerine bağlanır."
+          },
+          {
+            "heading": "Gelir nereden",
+            "body": "Site gelirini (GA4) ve platform dönüşüm değerini birlikte açmayın — aynı rezervasyonlardır, iki kez sayılır. Müşteri raporundaki gelir elle girilebilir veya tablo olarak içe aktarılabilir."
+          }
+        ]
+      },
+      "marketingReviews": {
+        "title": "Google yorumları",
+        "tagline": "Yapay zekâ yorum yöneticisi",
+        "sections": [
+          {
+            "heading": "Ne yapar",
+            "body": "Yapay zekâ yorum yöneticisi mekanlarınızın Google yorumlarını izler, misafirin dilinde yanıt taslağı hazırlar ve olumsuz yorumları hemen bildirir. İşe alınmış bir “Yorum yöneticisi” yapay zekâ çalışanı gerekir."
+          },
+          {
+            "heading": "Yanıt nasıl yayınlanır",
+            "body": "“Kopyala ve Google’ı aç” metni kopyalar ve mekan sayfasını açar — yanıtı yorumun altına yapıştırıp yanıtlandı olarak işaretleyin."
+          }
+        ]
+      },
+      "webForms": {
+        "title": "Web formları",
+        "tagline": "Site talepleri doğrudan lead’lere",
+        "sections": [
+          {
+            "heading": "Nasıl çalışır",
+            "body": "Bir form oluşturun, alanları ve görünümü ayarlayın, yayınlayın ve kodu Tilda, WordPress veya başka bir siteye yapıştırın. Her gönderim CRM’de lead olur."
+          }
+        ]
+      },
+      "webFormEditor": {
+        "title": "Form düzenleyici",
+        "tagline": "Alanlar, adımlar, mantık, tasarım ve site kodu",
+        "sections": [
+          {
+            "heading": "Çalışma sırası",
+            "body": "Alanları ve adımları, gerekirse gösterim koşullarını ve hizmet ya da oda rezervasyonunu ayarlayın. Ardından “Yayında”yı açın, kaydedin ve kodu kurulum sekmesinden alın."
+          }
+        ]
+      },
+      "webFormsSettings": {
+        "title": "Web formu ayarları",
+        "tagline": "Tüm formlar için geçerli olanlar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Yeni formlar için varsayılanlar, alan türleri, hazır stiller, bildirimler, gömmeye izin verilen alan adları ve spam koruması."
+          }
+        ]
+      },
+      "bookingFloor": {
+        "title": "Restoran salonu",
+        "tagline": "Canlı salon planı",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Canlı plan: kim oturuyor, hangi masalar boş, yaklaşan rezervasyonlar ve açık hesaplar. Misafirleri rezervasyonlu veya rezervasyonsuz oturtun — masa hesabı hemen açılır."
+          }
+        ]
+      },
+      "bookingMenu": {
+        "title": "Menü",
+        "tagline": "Masa siparişleri için yemekler ve fiyatlar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Fiyatlı bölümler ve yemekler — garson masa siparişini bunlardan oluşturur. Bir yemeği tek tıkla stop listeye alın."
+          }
+        ]
+      },
+      "bookingOrders": {
+        "title": "Hesaplar",
+        "tagline": "Kalemler, indirimler ve ödeme",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Rezervasyonlu ve rezervasyonsuz hesaplar: kalemler, indirimler, nakit, kart veya çevrimiçi bağlantıyla ödeme. Ödenen hesaplar “Satışlar”a gider."
+          }
+        ]
+      },
+      "bookingSchedule": {
+        "title": "Ders programı",
+        "tagline": "Haftalık grup dersleri",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Grup dersleri: katılımcı kaydı, katılım işaretleme, bekleme listesi ve abonmandan düşme."
+          }
+        ]
+      },
+      "bookingPasses": {
+        "title": "Abonmanlar ve paketler",
+        "tagline": "Satış, kalan, dondurma ve geçmiş",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Abonman veya seans paketi tarifeleri, müşteriye satış, kalan ziyaretler, dondurma, uzatma ve kullanım geçmişi. Satışta hemen hesap oluşur."
+          }
+        ]
+      },
+      "bookingConsult": {
+        "title": "Uzman takvimi",
+        "tagline": "Yüz yüze, çevrimiçi ve telefonla seanslar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Uzman bazında seanslar: yüz yüze, çevrimiçi (toplantı bağlantısı otomatik oluşur) veya telefonla. Seans kartında notlar ve takip görüşmeleri var."
+          }
+        ]
+      },
+      "bookingDesk": {
+        "title": "Teslim ve iade",
+        "tagline": "Bugün teslim edilecek ve alınacaklar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Bugün teslim edilecek ve geri alınacaklar, cezalı gecikmeler ve müşterilerdeki depozitolar. İadede ceza ve hasar kiralama hesabına eklenir."
+          }
+        ]
+      },
+      "bookingInventory": {
+        "title": "Envanter",
+        "tagline": "Neyin kiralandığı ve ne zaman dolu olduğu",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Birim sayısı, saatlik ve günlük ücretler, depozito — ve günlük doluluk çizelgesi. Fiyat hesaplanır: saat × saatlik ücret veya gün × günlük ücret."
+          }
+        ]
+      },
+      "aiOffice": {
+        "title": "Yapay zekâ departmanları",
+        "tagline": "Kendi başına çalışan yapay zekâ ajanı departmanları",
+        "sections": [
+          {
+            "heading": "Nasıl çalışır",
+            "body": "Her departman kendi görevi olan bir ajan ekibidir: pazarlama, satış, destek vb. CRM ve bağlı servislerden veri alır, kendilerine görev koyar ve sonuç teslim ederler. Departman odası şu an ne yaptığını gösterir."
+          },
+          {
+            "heading": "Sizin rolünüz",
+            "body": "İnsan gerektiren kararlar (para, yayın, müşteri e-postaları) onayınıza gönderilir."
+          }
+        ]
+      },
+      "aiOfficeDepartment": {
+        "title": "Departman",
+        "tagline": "Departmanın yaptıkları, bekledikleri ve teslim ettikleri",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Departmanın güncel görevleri, onayınızı bekleyen kararlar, teslim edilen sonuçlar ve departman sorumlusu."
+          }
+        ]
+      },
+      "aiOfficeBrain": {
+        "title": "Yapay zekâ departmanlarının beyni",
+        "tagline": "Ortak hafıza: istemler, kurallar, veriler ve erişimler",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Departmanların deposu: istemler, kurallar, veriler, dosyalar ve erişimler. Ajanlar her görevden önce buradan okur ve sonuçları buraya yazar. Bir ajanın verisi eksikse dosya ister — bağlantı buraya gelir."
+          }
+        ]
+      },
+      "aiOfficeConnect": {
+        "title": "Yapay zekâ departmanı bağlantıları",
+        "tagline": "Ajanların çalıştığı servisler",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Ajanların neyle çalıştığı ve departmanların hangi servislere eriştiği. Token’lar CRM bağlantılarında saklanır; hangi departmanın neyi gördüğü “Beyin” → “Erişimler”de ayarlanır."
+          }
+        ]
+      },
+      "aiOfficePlan": {
+        "title": "Yapay zekâ departmanları tarifesi",
+        "tagline": "Kaç departmanın dahil olduğu ve sonrakinin ücreti",
+        "sections": [
+          {
+            "heading": "Nasıl ücretlendirilir",
+            "body": "Tarifeniz birkaç departman içerir; her ek departman aylık ödenir. Burada kaç tanesinin dahil olduğunu ve ek birinin ücretini görürsünüz."
+          }
+        ]
+      },
+      "automations": {
+        "title": "Otomasyonlar",
+        "tagline": "Olay → eylem: CRM sizin yerinize çalışır",
+        "sections": [
+          {
+            "heading": "Nasıl çalışır",
+            "body": "Otomasyon bir tetikleyici (ör. “lead kazanıldı”) ve eylemlerdir (anlaşma oluştur, e-posta gönder, görev ekle). Koşul, gecikme ve insan onayı eklenebilir."
+          },
+          {
+            "heading": "Hazır bağlantılar",
+            "body": "Yaygın modül bağlantıları (lead → anlaşma → proje → satış) Ayarlar → “CRM ayarları” → “Bağlantılar”da tek anahtarla açılır."
+          }
+        ]
+      },
+      "automationsApprovals": {
+        "title": "Onay bekleyenler",
+        "tagline": "Kararınızı bekleyen otomasyon adımları",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Bir otomasyon adımında “Onay iste” açıksa senaryo o adımdan önce durur ve burada bekler. Onaylarsanız adım çalışır ve senaryo devam eder; reddederseniz senaryo durur."
+          }
+        ]
+      },
+      "integrationsHub": {
+        "title": "Entegrasyonlar",
+        "tagline": "Bağlayıcı kataloğu ve bağlantılar",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "CRM’e bağlanabilecek servislerin kataloğu, bağlantılarınız ve pazarlama entegrasyonları (reklam hesapları ve analitik). “Eğer — o zaman” senaryoları “Otomasyonlar”da kurulur."
+          }
+        ]
+      },
+      "crmMigration": {
+        "title": "Başka bir CRM’den taşınma",
+        "tagline": "amoCRM, Bitrix24 veya tablodan şirketler, kişiler ve anlaşmalar",
+        "sections": [
+          {
+            "heading": "Nasıl taşınır",
+            "body": "Bir kaynak seçin — amoCRM, Bitrix24 veya Excel/CSV dosyası — alan eşleştirmesini kontrol edip aktarımı başlatın. Tekrar çalıştırmak kopya oluşturmaz, aktarılanı günceller."
+          }
+        ]
+      },
+      "settingsApi": {
+        "title": "Şirket API token’ı",
+        "tagline": "Sunucu entegrasyonları için tek anahtar",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "WordPress, n8n, kendi betikleriniz ve X-Api-Token başlıklı CRM istekleri için gizli anahtar. Yalnızca sunucunuzda tutun, ziyaretçilerin görebileceği site koduna koymayın."
+          },
+          {
+            "heading": "Yeni anahtar",
+            "body": "Yeniden oluşturduktan sonra eski anahtar çalışmaz — tüm entegrasyonlarda güncelleyin."
+          }
+        ]
+      },
+      "apiTokens": {
+        "title": "API token’ları",
+        "tagline": "Genel API için anahtarlar",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Şirket adına genel API’ye erişim anahtarları — site, widget’lar ve harici servisler için. Tüm uç noktalar API belgeleri sayfasında."
+          }
+        ]
+      },
+      "settingsCompany": {
+        "title": "Şirket ayarları",
+        "tagline": "Şirket bilgileri ve CRM’in işinize göre ayarlanması",
+        "sections": [
+          {
+            "heading": "Neler ayarlanabilir",
+            "body": "Ad, logo, dil, ana para birimi ve bilgiler; “CRM ayarları”nda kendi “kazanıldı/kaybedildi” durumlarınız, kaybetme nedenleri, kurallar, anlaşma aşamaları, etiketler, para birimleri ve modül bağlantıları. Tarife, oturumlar, davetler ve depolama da burada."
+          },
+          {
+            "heading": "Kim değiştirebilir",
+            "body": "Sahip ve sahibin erişim haklarında “Şirket ayarlarını değiştirme” izni verdiği kişi."
+          }
+        ]
+      },
+      "account": {
+        "title": "Hesabım",
+        "tagline": "Profil, güvenlik ve arayüz",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Kişisel bilgileriniz ve fotoğrafınız, şifre ve iki adımlı giriş, dil ve arayüz görünümü. Bu ayarlar yalnızca sizin için geçerlidir."
+          }
+        ]
+      },
+      "staff": {
+        "title": "Çalışanlar",
+        "tagline": "Ekip, roller ve erişimler",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Şirket çalışanlarının listesi: rol, departman, durum. Rol varsayılan hakları belirler; kesin haklar “Erişim hakları”nda ayarlanır."
+          }
+        ]
+      },
+      "staffPermissions": {
+        "title": "Erişim hakları",
+        "tagline": "Her rolün ve kişinin neler yapabileceği",
+        "sections": [
+          {
+            "heading": "Nasıl çalışır",
+            "body": "Haklar rol ve modül bazında belirlenir, tek bir kişi için genişletilebilir veya daraltılabilir. Sahip her şeyi yapabilir. Modüllerin içinde ek haklar vardır — örn. “Tüm projeleri gör” veya “Şirket ayarlarını değiştir”."
+          }
+        ]
+      },
+      "departments": {
+        "title": "Departmanlar",
+        "tagline": "Şirket yapısı",
+        "sections": [
+          {
+            "heading": "Neden",
+            "body": "Departmanlar çalışanları gruplar. Departman yöneticisi ekibinin işini görür; lead ve satış istatistikleri departman bazında hesaplanır."
+          }
+        ]
+      },
+      "auditLog": {
+        "title": "Etkinlik günlüğü",
+        "tagline": "Kim neyi değiştirdi",
+        "sections": [
+          {
+            "heading": "Burada ne var",
+            "body": "Lead, kişi, şirket, satış ve rezervasyonlardaki değişikliklerin tek akışı: kim, ne zaman, neyi değiştirdi."
+          }
+        ]
+      },
+      "exportBackup": {
+        "title": "Dışa aktarma ve yedek",
+        "tagline": "Tüm şirket verileri tek dosyada",
+        "sections": [
+          {
+            "heading": "Ne dışa aktarılır",
+            "body": "Lead’ler, kişiler, şirketler, satışlar, ürünler, rezervasyonlar, otel rezervasyonları, projeler ve çalışanlar — tek JSON dosyasında. Modül bazında CSV dışa aktarma modüllerin kendisinde."
+          }
+        ]
+      },
+      "workspaceAreas": {
+        "title": "Çalışma alanları",
+        "tagline": "Ortak erişimli kendi tablolarınız ve veri kaynaklarınız",
+        "sections": [
+          {
+            "heading": "Nedir",
+            "body": "Çalışma alanı, ortak erişimli kaynaklar, veri tabloları ve ana tablolar kümesidir — örn. reklam dökümleriyle “Pazarlama” veya stoklarla “Depo”. Alana erişim ayrıca verilir."
+          }
+        ]
+      },
+      "workspaceTable": {
+        "title": "Tablo",
+        "tagline": "Sütunlar, kurallar ve içe aktarma ile kendi tablonuz",
+        "sections": [
+          {
+            "heading": "Neler yapılabilir",
+            "body": "Farklı türde sütunlar ekleyin, Excel/CSV içe aktarın, sütun kurallarını ve kimin gördüğünü ayarlayın, verileri tablo, kanban, takvim veya Gantt şeması olarak görün."
+          }
+        ]
       }
     },
     "aiAssistant": {

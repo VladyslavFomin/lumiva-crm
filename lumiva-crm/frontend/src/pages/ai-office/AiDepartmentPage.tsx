@@ -185,6 +185,7 @@ export function AiDepartmentPage() {
 
   return (
     <OfficeShell
+      help="aiOfficeDepartment"
       title={dept.name}
       sub={t('aiOffice.dept.sub', { count: dept.agents.length, engine: t(`aiOffice.engine.${dept.engine.mode}`) })}
       right={
@@ -198,7 +199,7 @@ export function AiDepartmentPage() {
         </>
       }
     >
-      <div className="odp-tabs">
+      <div className="odp-tabs" data-tour="odp-tabs">
         {all.map((x) => (
           <button key={x.id} className={x.id === dept.id ? 'on' : ''} onClick={() => navigate(`/ai-office/departments/${x.id}`)}>
             <i style={{ background: x.color }} />

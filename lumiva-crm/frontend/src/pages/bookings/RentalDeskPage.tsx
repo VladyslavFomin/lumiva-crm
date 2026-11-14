@@ -12,6 +12,7 @@ import { RentalNewModal } from './RentalNewModal';
 import { BkDrawer, MiniKpi, errMsg, fmtDate, fmtMoney, fmtTime, useDateLocale, ymdLocal, addDays } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 export const RentalDeskPage: React.FC = () => {
   const { t } = useTranslation();
@@ -57,13 +58,14 @@ export const RentalDeskPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="desk" />
+        <PageHelpButton topic="bookingDesk" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.rental.deskKicker')}</div>
             <h1>{t('crm.bookings.v.rental.deskTitle')}</h1>
             <p className="sub">{t('crm.bookings.v.rental.deskSubtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingDesk-actions">
             <button className="btn btn-sm" onClick={() => navigate('/bookings/inventory')}>{t('crm.bookings.v.rental.toInventory')}</button>
             <button className="btn btn-primary btn-sm" disabled={!resources.length} onClick={() => setNewOpen(true)}><Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.rental.newTitle')}</button>
           </div>

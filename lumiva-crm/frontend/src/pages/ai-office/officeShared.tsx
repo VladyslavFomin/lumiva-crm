@@ -1,3 +1,4 @@
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
@@ -87,10 +88,12 @@ export function OfficeLogo({ c, size = 28, off }: { c: LogoSrc; size?: number; o
   );
 }
 
-export function OfficeShell({ title, sub, right, children, plan }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; plan?: string }) {
+/** help — тема подсказки «?» и тура страницы (crm.help.<help>). */
+export function OfficeShell({ title, sub, right, children, plan, help }: { title: string; sub?: string; right?: React.ReactNode; children: React.ReactNode; plan?: string; help?: string }) {
   const { t } = useTranslation();
   return (
     <MainLayout>
+      {help ? <PageHelpButton topic={help} /> : null}
       <div className="ofp">
         <div className="ofp-main">
           <div className="ofp-head">
@@ -103,7 +106,7 @@ export function OfficeShell({ title, sub, right, children, plan }: { title: stri
               <h1>{title}</h1>
               {sub && <p>{sub}</p>}
             </div>
-            {right && <div className="ofp-head-r">{right}</div>}
+            {right && <div className="ofp-head-r" data-tour="ofp-actions">{right}</div>}
           </div>
           {children}
         </div>

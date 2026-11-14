@@ -11,6 +11,7 @@ import { Ic, BI_ICON } from './BiDashboardIcons';
 import '../telephony/telephony-design.css';
 import './bi-dashboard-design.css';
 import { DateRangePicker, lastDays } from '../../components/ui/DateRangePicker';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | undefined>) => a.filter(Boolean).join(' ');
 
@@ -256,12 +257,14 @@ export const BiDashboardPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <div className="tel-hero">
+          <PageHelpButton topic="biDashboard" />
+
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bi.hero.kicker', { days })}</div>
             <h1>{t('crm.nav.biDashboard', 'BI-дашборд')}</h1>
             <p className="sub">{t('crm.bi.hero.subtitle')}</p>
           </div>
-          <div className="tel-hero-r">
+          <div className="tel-hero-r" data-tour="bi-period">
             <button className="btn btn-sm" onClick={() => downloadCsv(data, t)}><Ic d={BI_ICON.download} size={13} />{t('crm.bi.hero.export')}</button>
             {/* Бэкенд считает только «последние N дней», поэтому без своего диапазона. */}
             <DateRangePicker
@@ -274,7 +277,7 @@ export const BiDashboardPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="ha-kpis">
+        <div className="ha-kpis" data-tour="bi-kpis">
           <div className="ha-kpi">
             <div className="l">{t('crm.bi.kpis.touches')}</div>
             <div className="v">{data.totals.touches.toLocaleString(dateLocale)}</div>
@@ -306,7 +309,7 @@ export const BiDashboardPage: React.FC = () => {
               <div className="sub">{t('crm.bi.modulesSection.sub')}</div>
             </div>
           </div>
-          <div className="bi-modules">
+          <div className="bi-modules" data-tour="bi-modules">
             {modules.map((m) => (
               <Link to={m.link} key={m.key} className="bi-mod">
                 <div className="bi-mod-head">
@@ -493,7 +496,7 @@ export const BiDashboardPage: React.FC = () => {
                 <div className="sub">{t('crm.bi.alerts.sub')}</div>
               </div>
             </div>
-            <div className="bi-alerts">
+            <div className="bi-alerts" data-tour="bi-alerts">
               {data.alerts.map((a, i) => (
                 <Link key={i} className="bi-alert" to={a.link}>
                   <span className={cx('ha-risk-pill', a.risk)}>

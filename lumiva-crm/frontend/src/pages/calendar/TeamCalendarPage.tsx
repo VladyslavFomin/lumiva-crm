@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { fetchCalendarEvents, type CalendarEventDto, type CalendarEventType } from '../../api/calendar';
 import { toLocalDateKey, dayKeysFromStartEndStrings } from '../../utils/calendarLocalDates';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const formatEventRange = (e: CalendarEventDto, locale: string) => {
   if (!e.endDate) return null;
@@ -134,6 +135,7 @@ export const TeamCalendarPage: React.FC = () => {
 
   return (
     <MainLayout>
+      <PageHelpButton topic="teamCalendar" />
       <div className="w-full pb-8 min-w-0 space-y-5">
         <div>
           <h1 className="text-xl font-semibold text-slate-900">{t('crm.calendar.title')}</h1>
@@ -147,7 +149,7 @@ export const TeamCalendarPage: React.FC = () => {
         )}
 
         <div className="rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" data-tour="calendar-types">
             {(Object.keys(TYPE_META) as CalendarEventType[]).map((type) => {
               const meta = TYPE_META[type];
               const active = !hiddenTypes.has(type);
@@ -169,7 +171,7 @@ export const TeamCalendarPage: React.FC = () => {
         </div>
 
         <div className="rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
-          <div className="mb-3 flex items-center justify-between">
+          <div className="mb-3 flex items-center justify-between" data-tour="calendar-month">
             <button
               type="button"
               onClick={() => setCursor((prev) => new Date(prev.getFullYear(), prev.getMonth() - 1, 1))}
@@ -242,7 +244,7 @@ export const TeamCalendarPage: React.FC = () => {
         </div>
 
         <div className="rounded-[14px] border border-slate-200 bg-white p-4 shadow-[0_8px_24px_rgba(15,23,42,0.08)]">
-          <h2 className="text-sm font-semibold text-slate-900 mb-3">{t('crm.calendar.upcoming.title')}</h2>
+          <h2 className="text-sm font-semibold text-slate-900 mb-3" data-tour="calendar-upcoming">{t('crm.calendar.upcoming.title')}</h2>
           <div className="overflow-x-auto">
             <table className="min-w-[600px] w-full text-xs">
               <thead className="text-slate-500">

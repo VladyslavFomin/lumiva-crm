@@ -12,6 +12,7 @@ import {
   type InstagramAccount,
 } from '../../api/instagram-crm';
 import { IntegrationHealthPill, formatAgo } from '../../components/integrations/IntegrationHealthBadge';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const CALLBACK_RESULTS = ['connected', 'denied', 'invalid_state', 'missing_oauth', 'oauth_error', 'no_accounts', 'subscribe_error'] as const;
 
@@ -199,6 +200,7 @@ const InstagramPage: React.FC = () => {
   return (
     <MainLayout>
       <div>
+        <PageHelpButton topic="instagram" />
         <div className="flex items-end justify-between gap-5 pb-5 border-b border-[#e7e7e7] mb-5 flex-wrap">
           <div>
             <div className="flex items-center gap-2 mb-2">
@@ -208,7 +210,7 @@ const InstagramPage: React.FC = () => {
             <h1 className="text-[24px] font-semibold tracking-tight text-[#222] leading-tight">{t('crm.instagram.title')}</h1>
             <p className="text-[13px] text-[#888] mt-1.5 max-w-[560px] leading-[1.45]">{t('crm.instagram.subtitle')}</p>
           </div>
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2 flex-wrap" data-tour="ig-actions">
             {active.length > 0 && (
               <Link
                 to="/instagram/inbox"

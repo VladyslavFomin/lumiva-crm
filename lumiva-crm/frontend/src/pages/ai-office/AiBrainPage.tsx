@@ -223,6 +223,7 @@ export function AiBrainPage() {
 
   return (
     <OfficeShell
+      help="aiOfficeBrain"
       title={t('aiOffice.brain.title')}
       sub={t('aiOffice.brain.sub')}
       right={

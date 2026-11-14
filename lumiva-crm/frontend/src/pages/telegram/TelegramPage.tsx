@@ -19,6 +19,7 @@ import { TelegramFunnelTab } from './TelegramFunnelTab';
 import { TelegramAiTab } from './TelegramAiTab';
 import { TelegramSettingsTab } from './TelegramSettingsTab';
 import './telegram-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type TabId = 'bots' | 'flow' | 'funnel' | 'ai' | 'settings';
 
@@ -165,19 +166,20 @@ export const TelegramPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="telegramBots" />
         <div className="tg-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.telegram.kicker')}</div>
             <h1>{t('crm.telegram.title')}</h1>
             <p className="sub">{t('crm.telegram.subtitle')}</p>
           </div>
-          <div className="tg-hero-r">
+          <div className="tg-hero-r" data-tour="tg-actions">
             <button className="btn btn-sm" onClick={() => navigate('/app/telegram/inbox')}>{t('crm.telegram.dialogsButton')}</button>
             <button className="btn btn-sm btn-primary" onClick={() => setConnectOpen(true)}><Ic d={TG_ICON.plus} size={13} />{t('crm.telegram.connectButton')}</button>
           </div>
         </div>
 
-        <div className="tg-tabs">
+        <div className="tg-tabs" data-tour="tg-tabs">
           {TABS.map((tb) => (
             <div key={tb.id} className={`tg-tab ${tab === tb.id ? 'active' : ''}`} onClick={() => setTab(tb.id)}>
               {tb.l}{tb.n && <span className="n">{tb.n}</span>}

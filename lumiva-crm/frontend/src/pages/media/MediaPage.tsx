@@ -20,6 +20,7 @@ import { MediaLinkModal } from './MediaLinkModal';
 import { MediaFormTab } from './MediaFormTab';
 import { Ic, MIC, Spark, Thumb, copyText, cx, fmtBytes, fmtDate, fmtNum } from './mediaUi';
 import './media.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type Tab = 'files' | 'links' | 'stats' | 'form';
 const TABS: Tab[] = ['files', 'links', 'stats', 'form'];
@@ -71,12 +72,13 @@ export const MediaPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="mf-scope">
+        <PageHelpButton topic="media" />
         <div className="md-hero">
           <div>
             <h1>{t('crm.media.title')}</h1>
             <p>{t('crm.media.subtitle')}</p>
           </div>
-          <div className="md-hero-a">
+          <div className="md-hero-a" data-tour="md-actions">
             {latestActive && (
               <a className="btn btn-sm" href={latestActive.url} target="_blank" rel="noreferrer"><Ic d={MIC.eye} size={13} />{t('crm.media.clientPage')}</a>
             )}
@@ -84,7 +86,7 @@ export const MediaPage: React.FC = () => {
           </div>
         </div>
 
-        <div className="md-tabs" role="tablist">
+        <div className="md-tabs" role="tablist" data-tour="md-tabs">
           {TABS.map((x) => (
             <button type="button" role="tab" aria-selected={tab === x} key={x} className={cx('md-tab', tab === x && 'on')} onClick={() => go(x)}>
               {t(`crm.media.tab_${x}`)}

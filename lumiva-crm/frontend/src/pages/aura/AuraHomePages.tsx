@@ -7,6 +7,7 @@ import { AU_FEATURED, AU_SOURCES, AU_TEMPLATES, AU_TEMPLATE_WIDGETS, AU_TPL_CATS
 import { AU_I, AuIc, AuraShell, auraInvalidate, setAuraDraft, useAgo, useAuraPreview, useReveal } from './auraShared';
 import { AuraDash, AuScaled, AuThumb } from './AuraDash';
 import { lockedFor, openUnlock, UnlockButton, useAuraAccess } from './AuraUnlock';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 /* ---------- данные для миниатюр ---------- */
 
@@ -361,6 +362,7 @@ export const AuraHomePage: React.FC = () => {
   return (
     <AuraShell route="home">
       <div className="au-page ah" ref={rv}>
+        <PageHelpButton topic="aura" />
         <section className="ah-stage">
           <div className="ah-glow" />
           <div className="ah-hero">
@@ -374,7 +376,7 @@ export const AuraHomePage: React.FC = () => {
               {t('crm.aura.home.h1b')} <Rotator words={Array.isArray(words) ? words : ['']} />
             </h1>
             <p className="ah-sub">{t('crm.aura.home.sub')}</p>
-            <div className={'ah-prompt' + (focus ? ' focus' : '') + (p ? ' has' : '')}>
+            <div data-tour="aura-prompt" className={'ah-prompt' + (focus ? ' focus' : '') + (p ? ' has' : '')}>
               <div className="ah-prompt-in">
                 <div className="ah-ta-wrap">
                   <textarea
@@ -414,7 +416,7 @@ export const AuraHomePage: React.FC = () => {
                 </div>
               </div>
             </div>
-            <div className="ah-suggest">
+            <div className="ah-suggest" data-tour="aura-suggest">
               {(Array.isArray(suggest) ? suggest : []).map((s, i) => (
                 <button type="button" key={s} style={{ animationDelay: 0.5 + i * 0.08 + 's' }} onClick={() => start(s)}>
                   {s}
@@ -437,7 +439,7 @@ export const AuraHomePage: React.FC = () => {
         </section>
         <section className="au-sec">
           <div className="au-sec-h au-rv">
-            <h2>{t('crm.aura.home.fromTemplate')}</h2>
+            <h2 data-tour="aura-templates">{t('crm.aura.home.fromTemplate')}</h2>
             <Link className="ah-link" to="/aura/templates">
               {t('crm.aura.home.allTemplates')}
               <AuIc d={AU_I.send} size={13} />

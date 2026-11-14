@@ -94,6 +94,7 @@ export function AiOfficePlanPage() {
 
   return (
     <OfficeShell
+      help="aiOfficePlan"
       title={t('aiOffice.plan.title')}
       plan={p.plan}
       sub={p.available ? t('aiOffice.plan.sub', { plan: t(`aiOffice.plans.${p.plan}`, p.plan), included: p.included, price: p.extraPriceEur }) : t('aiOffice.lock.text')}

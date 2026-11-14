@@ -36,6 +36,7 @@ import {
   type MarketingDisplayCurrencyState,
 } from '../marketing/marketingDisplayCurrencyStorage';
 import { DateRangePicker, formatRange, fromIsoDate, toIsoDate } from '../../components/ui/DateRangePicker';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type PresetPeriodId = '30d' | '7d' | 'quarter' | 'ytd' | 'all';
 type PeriodId = PresetPeriodId | `custom:${string}`;
@@ -2681,6 +2682,7 @@ export const SalesAnalyticsPage: React.FC<{
   return (
     <MainLayout>
       <div className="min-h-screen pb-10 text-[#222]">
+        <PageHelpButton topic="salesAnalytics" />
         {shareToast && (
           <div className="pointer-events-none fixed bottom-6 left-1/2 z-[100] -translate-x-1/2 rounded-xl bg-[#222] px-5 py-3 text-sm text-white shadow-lg">
             {tv(t, 'nav.shareToast')}
@@ -2717,11 +2719,11 @@ export const SalesAnalyticsPage: React.FC<{
               />
               <button type="button" className="hidden sm:inline-flex items-center gap-2 btn-secondary" onClick={handleShare}><Icon name="share" size={15} /><span className="hidden md:inline">{tv(t, 'nav.share')}</span></button>
               <button type="button" className="hidden sm:inline-flex items-center gap-2 btn-secondary" onClick={() => exportCsv(filteredItems, period, t)}><Icon name="download" size={15} /><span className="hidden md:inline">{tv(t, 'nav.exportCsv')}</span></button>
-              <button type="button" className="btn-primary" onClick={() => setEditing((value) => !value)}>{editing ? tv(t, 'nav.done') : tv(t, 'nav.edit')}</button>
+              <button type="button" className="btn-primary" data-tour="salesan-edit" onClick={() => setEditing((value) => !value)}>{editing ? tv(t, 'nav.done') : tv(t, 'nav.edit')}</button>
             </div>
           </section>
 
-          <nav className="border-b border-neutral-200">
+          <nav className="border-b border-neutral-200" data-tour="salesan-views">
             <div className="-mx-3 flex items-center justify-between overflow-x-auto px-3 md:mx-0 md:px-0">
               <div className="flex shrink-0 gap-1 sm:gap-4">
                 {views.map((view) => (
@@ -2737,7 +2739,7 @@ export const SalesAnalyticsPage: React.FC<{
             </div>
           </nav>
 
-          <section className="rounded-xl border border-neutral-200 bg-white px-4 py-3">
+          <section className="rounded-xl border border-neutral-200 bg-white px-4 py-3" data-tour="salesan-filters">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] uppercase tracking-[0.18em] text-neutral-400">{tv(t, 'nav.filters')}</span>
               {globalFilters.map((filter) => (

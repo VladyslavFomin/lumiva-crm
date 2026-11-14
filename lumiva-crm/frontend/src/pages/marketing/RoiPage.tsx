@@ -41,6 +41,7 @@ import {
 } from './roi/RoiParts';
 import { RoiAccountsDialog } from './roi/RoiAccountsDialog';
 import './roi/roiDesign.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const CURRENCIES = ['TRY', 'EUR', 'USD'] as const;
 const SOURCE_KEYS = ['manual', 'ads', 'ga4', 'crm'] as const;
@@ -823,6 +824,7 @@ export const RoiPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="roi">
+        <PageHelpButton topic="marketingRoi" />
         <div className="roi-head">
           <div className="kick">{t('crm.marketingRoi.kicker', { defaultValue: 'Маркетинг' })}</div>
           <h1>{t('crm.marketingRoi.title', { defaultValue: 'ROI по клиентам' })}</h1>
@@ -834,7 +836,7 @@ export const RoiPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="roi-bar">
+        <div className="roi-bar" data-tour="roi-bar">
           <PeriodPicker months={MONTHS} value={period} onChange={setPeriod} locale={locale} t={t} />
           <div
             className="roi-seg"
@@ -850,7 +852,7 @@ export const RoiPage: React.FC = () => {
             ))}
           </div>
           <span className="roi-vsep" />
-          <div className="roi-src">
+          <div className="roi-src" data-tour="roi-sources">
             <span className="kick">
               {t('crm.marketingRoi.revenueFrom', {
                 defaultValue: 'Выручка из',

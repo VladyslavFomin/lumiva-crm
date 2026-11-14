@@ -31,6 +31,7 @@ import {
 } from '../../api/dataVisibility';
 import { Ic, PMIC, MODULE_ICON } from './PermissionsIcons';
 import './permissions-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | undefined | null>) => a.filter(Boolean).join(' ');
 
@@ -874,6 +875,7 @@ export const StaffPermissionsPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="staffPermissions" />
         <div className="pm-hero">
           <div>
             <div className="kicker">
@@ -896,7 +898,7 @@ export const StaffPermissionsPage: React.FC = () => {
           </div>
         )}
 
-        <div className="pm-tabs">
+        <div className="pm-tabs" data-tour="pm-tabs">
           <div className={cx('pm-tab', tab === 'roles' && 'active')} onClick={() => setTab('roles')}>
             {t('crm.staff.permissions.tabs.roles')}
           </div>

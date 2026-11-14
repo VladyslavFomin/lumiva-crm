@@ -11,6 +11,7 @@ import {
 } from '../../api/apiTokens';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import '../telephony/telephony-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const maskToken = (token: string) => {
   if (token.length <= 10) return token;
@@ -99,6 +100,7 @@ export const ApiTokensPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="apiTokens" />
         <div className="tel-hero">
           <div>
             <h1>{at('title')}</h1>
@@ -108,7 +110,7 @@ export const ApiTokensPage: React.FC = () => {
               {at('subtitleSuffix')}
             </p>
           </div>
-          <div className="tel-hero-r">
+          <div className="tel-hero-r" data-tour="tokens-new">
             <button type="button" className="btn btn-primary" onClick={() => setShowForm((v) => !v)}>
               {showForm ? at('cancelBtn') : at('newTokenBtn')}
             </button>

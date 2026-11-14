@@ -6,6 +6,7 @@ import { fetchAuditLog, type AuditLogEntry, type AuditLogEntityType, type AuditL
 import { fetchStaff, type StaffUser } from '../../api/staff';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import '../telephony/telephony-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const ENTITY_KEYS: AuditLogEntityType[] = ['lead', 'contact', 'company', 'sale', 'project', 'reservation', 'hotel_reservation', 'product'];
 const ACTION_KEYS: AuditLogAction[] = ['create', 'update', 'delete'];
@@ -66,6 +67,7 @@ export const AuditLogPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="auditLog" />
         <div className="tel-hero">
           <div>
             <div className="kicker"><span className="dot" />{al('kicker')}</div>

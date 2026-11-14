@@ -24,6 +24,7 @@ import { usePermission } from '../../hooks/usePermission';
 import { LottieIcon } from '../../components/LottieIcon';
 import '../projects/ProjectsListPage.css';
 import './staff-list-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type DialogKind = 'info' | 'confirm';
 
@@ -266,6 +267,7 @@ export const StaffListPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-4">
+        <PageHelpButton topic="staff" />
         {/* HEADER */}
         <PageHero className="!mb-0" title={t('crm.staff.title')} subtitle={t('crm.staff.subtitle')} />
 
@@ -277,7 +279,7 @@ export const StaffListPage: React.FC = () => {
         )}
 
         {/* Форма добавления */}
-        <div className="bg-white border border-slate-200 rounded-[14px] p-4 space-y-3 shadow-sm">
+        <div className="bg-white border border-slate-200 rounded-[14px] p-4 space-y-3 shadow-sm" data-tour="staff-create">
           <div className="text-xs text-slate-500 mb-1">{t('crm.staff.create.title')}</div>
 
           <div className="grid grid-cols-1 md:grid-cols-5 gap-3">

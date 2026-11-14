@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { ccpApi, type CcpClient, type CcpSite } from '../../api/ccp';
 import { useAlertModal } from '../../contexts/AlertModalContext';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 function cx(...c: Array<string | false | undefined | null>) {
   return c.filter(Boolean).join(' ');
@@ -205,6 +206,7 @@ export default function ClientAccountSitesPage() {
   return (
     <MainLayout>
       <div className="space-y-5">
+        <PageHelpButton topic="clientAccountsSites" />
         {/* ── Header ───────────────────────────────────────────────────── */}
         <div className="flex items-start justify-between pb-5 border-b border-[#e7e7e7]">
           <div>
@@ -284,6 +286,7 @@ export default function ClientAccountSitesPage() {
             <div className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto]">
               <input
                 className="h-9 rounded-[8px] border border-[#e7e7e7] bg-[#fafafa] px-3 text-sm text-[#222] outline-none focus:border-[#222] focus:bg-white transition-colors"
+                data-tour="casites-add"
                 placeholder={sp('addForm.urlPlaceholder')}
                 value={createForm.siteUrl}
                 onChange={e => setCreateForm(p => ({ ...p, siteUrl: e.target.value }))}
@@ -323,6 +326,7 @@ export default function ClientAccountSitesPage() {
             </svg>
             <input
               className="w-full h-9 pl-8 pr-3 rounded-[8px] border border-[#e7e7e7] bg-white text-sm text-[#222] placeholder-[#b5b5b5] outline-none focus:border-[#222] transition-colors"
+              data-tour="casites-search"
               placeholder={sp('searchPlaceholder')}
               value={search}
               onChange={e => setSearch(e.target.value)}

@@ -34,6 +34,7 @@ import { useBookingVertical } from './useBookingVertical';
 import { BkDrawer, BkModal, EmptyState, errMsg, fmtMoney, fmtTime, useDateLocale, ymdLocal, addDays, startOfWeek } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const WD = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'];
 const LEVELS = ['all', 'beginner', 'intermediate', 'advanced'];
@@ -246,13 +247,14 @@ export const ClassSchedulePage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="schedule" />
+        <PageHelpButton topic="bookingSchedule" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.classes.kicker')}</div>
             <h1>{t('crm.bookings.v.classes.title')}</h1>
             <p className="sub">{t('crm.bookings.v.classes.subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingSchedule-actions">
             <button className="btn btn-sm" onClick={() => openCreate('one')} disabled={!services.length}><Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.classes.addOne')}</button>
             <button className="btn btn-primary btn-sm" onClick={() => openCreate('series')} disabled={!services.length}><Ic d={BK_ICON.cal} size={13} /> {t('crm.bookings.v.classes.addSeries')}</button>
           </div>

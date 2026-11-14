@@ -11,6 +11,7 @@ import {
 import { fetchCompanySettings } from '../../api/settings';
 import { API_BASE } from '../../api/client';
 import '../projects/ProjectsListPage.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 function resolvePublicApiBase(): string {
   const b = API_BASE.replace(/\/$/, '');
@@ -150,6 +151,7 @@ export const SettingsApiPage: React.FC = () => {
 
   return (
     <MainLayout>
+      <PageHelpButton topic="settingsApi" />
       <div
         className="lv-pt w-full pb-10 min-w-0"
         style={{

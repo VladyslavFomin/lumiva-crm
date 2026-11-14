@@ -20,6 +20,7 @@ import { RestaurantBookingModal } from './RestaurantBookingModal';
 import { BkDrawer, BkModal, EmptyState, MiniKpi, errMsg, fmtMoney, fmtTime, useDateLocale, ymdLocal } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const STATES: FloorTable['state'][] = ['free', 'soon', 'reserved', 'seated', 'billed'];
 const STATE_COLORS: Record<string, string> = { free: '#9ccdb0', soon: '#e7c27a', reserved: '#8fb2dc', seated: '#b49ae0', billed: '#f0a35e' };
@@ -170,13 +171,14 @@ export const RestaurantFloorPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="floor" />
+        <PageHelpButton topic="bookingFloor" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.floor.kicker')}</div>
             <h1>{t('crm.bookings.v.floor.title')}</h1>
             <p className="sub">{t('crm.bookings.v.floor.subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingFloor-actions">
             <button className="btn btn-sm" onClick={() => navigate('/bookings/floor/editor')}>
               <Ic d={BK_ICON.edit} size={13} /> {t('crm.bookings.v.floor.editLayout')}
             </button>

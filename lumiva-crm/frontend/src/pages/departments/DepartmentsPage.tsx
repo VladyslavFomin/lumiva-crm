@@ -18,6 +18,7 @@ import {
 import { fetchStaff, updateStaffUser, type StaffUser, type StaffRole } from '../../api/staff';
 import { Ic, DIC } from './DepartmentsIcons';
 import './departments-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | undefined | null>) => a.filter(Boolean).join(' ');
 
@@ -370,6 +371,7 @@ export const DepartmentsPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="departments" />
         <div className="dp-hero">
           <div>
             <div className="kicker">
@@ -379,7 +381,7 @@ export const DepartmentsPage: React.FC = () => {
             <h1>{t('crm.departments.title')}</h1>
             <p className="sub">{t('crm.departments.page.heroSub')}</p>
           </div>
-          <div className="dp-hero-r">
+          <div className="dp-hero-r" data-tour="dp-create">
             <button className="btn btn-sm btn-primary" onClick={() => navigate('/app/departments/new')}>
               <Ic d={DIC.plus} size={13} />
               {t('crm.departments.create')}
@@ -419,7 +421,7 @@ export const DepartmentsPage: React.FC = () => {
           </div>
         )}
 
-        <div className="dp-tabs">
+        <div className="dp-tabs" data-tour="dp-tabs">
           <div className={cx('dp-tab', tab === 'tree' && 'active')} onClick={() => setTab('tree')}>
             {t('crm.departments.page.tabs.tree')}
             <span className="n">{summary?.departmentsCount ?? flatDepts.length}</span>

@@ -462,7 +462,7 @@ export const ProjectsBoardPage: React.FC = () => {
 
   return (
     <MainLayout>
-      {!isDeal && <PageHelpButton topic="projects" />}
+      <PageHelpButton topic={isDeal ? 'deals' : 'projects'} />
       <div
         className="lv-pt lv-kb w-full pb-8 min-w-0 space-y-5"
         style={{ marginLeft: -24, marginRight: -24, paddingLeft: 24, paddingRight: 24, width: 'calc(100% + 48px)' }}

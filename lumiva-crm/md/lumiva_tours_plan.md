@@ -54,3 +54,14 @@ hotelReviews, hotelReviewsDashboard, hotelReviewsSettings — новый раз�
 - Шаги про открытый тикет/диалог (хелпдеск, чат) на пустом аккаунте показываются по центру — открыть нечего, так задумано.
 - Страница «Входящие» (EmailInboxPage) захардкожена на русском — не переведена на en/tr (вне задачи туров).
 - Видео только ссылками (YouTube/Vimeo/Loom или прямой mp4/webm/gif). Загрузки файлов в pl1 нет.
+
+## 2026-11-14 — страницы, появившиеся после первого обхода (45 тем, 98 шагов)
+biDashboard, teamCalendar, aura, deals (страницы проектов в режиме сделок), salesAnalytics, clientAccounts (+Operations, Sites),
+messengerInbox (одна тема на «Диалоги» Telegram/WhatsApp/Instagram — общий ChatInbox), telegramBots, instagram, media,
+marketingRoi, marketingReviews, webForms, webFormEditor, webFormsSettings, 8 разделов бронирований по типам бизнеса
+(bookingFloor/Menu/Orders/Schedule/Passes/Consult/Desk/Inventory), aiOffice (+Department/Brain/Connect/Plan — у OfficeShell проп `help`),
+automations, automationsApprovals, integrationsHub, crmMigration, settingsApi, apiTokens, settingsCompany, account, staff,
+staffPermissions, departments, auditLog, exportBackup, workspaceAreas, workspaceTable.
+Шаги — `backend/src/help-content/tours/extra.ts`. Тексты сверены с кодом/переводами.
+Без тура остались служебные страницы: вход, оплата/блокировка, мастер настройки, карточки сотрудника/отдела/формы отдела,
+вложенные страницы Aura (сборка/просмотр), прочие виды таблиц рабочей области (канбан/календарь/Гант/импорт/настройки).

@@ -6,6 +6,7 @@ import { getStoredUser, updateStoredUser } from '../../auth/session';
 import { fetchMe, uploadMyAvatar, type MeDto } from '../../api/users';
 import { resolvePublicAssetUrl } from '../../api/client';
 import './account-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const BASE = '/profile';
 
@@ -79,6 +80,7 @@ export const AccountCenterLayout: React.FC = () => {
   return (
     <MainLayout>
       <div className="acc-scope w-full">
+        <PageHelpButton topic="account" />
         <div className="acc-band">
           <div className="acc-face">
             {avatarSrc ? <img src={avatarSrc} alt="" /> : initials}
@@ -151,7 +153,7 @@ export const AccountCenterLayout: React.FC = () => {
           )}
         </div>
 
-        <div className="acc-tabs">
+        <div className="acc-tabs" data-tour="acc-tabs">
           {main.map((item) => (
             <NavLink key={item.to} to={item.to} end={item.end} className={({ isActive }) => `acc-tab${isActive ? ' on' : ''}`}>
               {item.label}

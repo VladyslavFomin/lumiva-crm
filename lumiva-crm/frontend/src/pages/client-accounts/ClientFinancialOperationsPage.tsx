@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { ccpApi, type CcpClient, type CcpSite, type CcpTransfer, type CcpTxn } from '../../api/ccp';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 function cx(...c: Array<string | false | undefined | null>) {
   return c.filter(Boolean).join(' ');
@@ -412,6 +413,7 @@ export default function ClientFinancialOperationsPage() {
   return (
     <MainLayout>
       {/* ── Page header ── */}
+      <PageHelpButton topic="clientAccountsOperations" />
       <div className="mb-5 flex items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 mb-1">
@@ -519,6 +521,7 @@ export default function ClientFinancialOperationsPage() {
           <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-[#b5b5b5]" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.5-4.5"/></svg>
           <input
             className="w-[200px] rounded-[8px] border border-[#e7e7e7] bg-white pl-8 pr-3 py-[7px] text-[12.5px] text-[#222] outline-none focus:border-[#222] placeholder-[#b5b5b5] transition-colors"
+            data-tour="cafo-search"
             placeholder={fo('searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -547,7 +550,7 @@ export default function ClientFinancialOperationsPage() {
       {/* ── Table ── */}
       <div className="rounded-[12px] border border-[#e7e7e7] bg-white overflow-hidden">
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]">
+          <table className="w-full min-w-[760px] border-collapse text-left text-[13px]" data-tour="cafo-table">
             <thead className="bg-[#fafafa]">
               <tr>
                 <th className="cd-mono px-4 py-3 text-[10px] font-medium tracking-[0.1em] uppercase text-[#888] border-b border-[#f0f0f0] whitespace-nowrap">{fo('table.colOperation')}</th>

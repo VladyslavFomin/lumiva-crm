@@ -6,6 +6,7 @@ import { useAlertModal } from '../../contexts/AlertModalContext';
 import { API_BASE } from '../../api/client';
 import { getAccessToken } from '../../auth/session';
 import '../telephony/telephony-design.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 export const ExportBackupPage: React.FC = () => {
   const { t } = useTranslation();
@@ -41,6 +42,7 @@ export const ExportBackupPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="px-scope">
+        <PageHelpButton topic="exportBackup" />
         <div className="tel-hero">
           <div>
             <h1>{eb('title')}</h1>

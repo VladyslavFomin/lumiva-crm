@@ -46,6 +46,7 @@ import {
 import { API_BASE } from '../../api/client';
 import './settings-design.css';
 import { CrmStructureTab } from './CrmStructureTab';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 type TabId = 'general' | 'structure' | 'billing' | 'sessions' | 'invites' | 'storage';
 
@@ -550,6 +551,7 @@ export const SettingsCompanyPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="st-scope">
+        <PageHelpButton topic="settingsCompany" />
         <div className="st-head">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.settings.company.sectionLabel')}</div>
@@ -571,7 +573,7 @@ export const SettingsCompanyPage: React.FC = () => {
 
         {!loading && data && (
           <>
-            <div className="st-tabs">
+            <div className="st-tabs" data-tour="st-tabs">
               {tabs.map((x) => (
                 <button
                   key={x.id}

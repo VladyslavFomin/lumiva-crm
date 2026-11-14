@@ -22,6 +22,7 @@ import { getActionLabel, getTriggerLabel } from './automationLabels';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { useTenantComponents } from '../../hooks/useTenantComponents';
 import { GuestJourneyPanel } from './GuestJourneyPanel';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 // ─── Design tokens ─────────────────────────────────────────────────────────
 const INK = '#222';
@@ -372,6 +373,7 @@ export const AutomationsPage: React.FC = () => {
   return (
     <MainLayout>
       <div style={{ fontFamily: FF_DISPLAY, color: INK }}>
+        <PageHelpButton topic="automations" />
 
         {/* ── Header ─────────────────────────────────────────────────────── */}
         <div style={{ marginBottom: 24 }}>
@@ -394,7 +396,7 @@ export const AutomationsPage: React.FC = () => {
                 {t('crm.automations.panel.page.subtitle')}
               </p>
             </div>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center' }} data-tour="auto-actions">
               <button
                 type="button"
                 style={{
@@ -433,7 +435,7 @@ export const AutomationsPage: React.FC = () => {
         </div>
 
         {/* ── Templates section ──────────────────────────────────────────── */}
-        <div style={{ marginBottom: 28 }}>
+        <div style={{ marginBottom: 28 }} data-tour="auto-templates">
           <div style={{
             fontFamily: FF_MONO,
             fontSize: 10,
@@ -519,7 +521,7 @@ export const AutomationsPage: React.FC = () => {
           <div style={{ padding: '0 20px', borderBottom: `1px solid ${LINE3}` }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
               {/* Tabs */}
-              <div style={{ display: 'flex', gap: 0, overflowX: 'auto', maxWidth: '100%', scrollbarWidth: 'none' }}>
+              <div style={{ display: 'flex', gap: 0, overflowX: 'auto', maxWidth: '100%', scrollbarWidth: 'none' }} data-tour="auto-tabs">
                 {(['automations', 'history', 'usage', ...(hotelsOn ? ['guests'] : [])] as TabId[]).map((tab) => (
                   <button
                     key={tab}

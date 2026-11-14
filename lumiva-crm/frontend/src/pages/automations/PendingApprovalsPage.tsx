@@ -10,6 +10,7 @@ import {
 } from '../../api/automations';
 import { MainLayout } from '../../layout/MainLayout';
 import { useAlertModal } from '../../contexts/AlertModalContext';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 export const PendingApprovalsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -54,6 +55,7 @@ export const PendingApprovalsPage: React.FC = () => {
   return (
     <MainLayout>
       <div className="space-y-5">
+        <PageHelpButton topic="automationsApprovals" />
         <div className="page-header mb-0">
           <div>
             <h1 className="page-title">{t('crm.automations.approvals.title')}</h1>

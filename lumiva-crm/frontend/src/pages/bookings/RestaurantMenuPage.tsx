@@ -21,6 +21,7 @@ import {
 import { BkModal, EmptyState, MiniKpi, errMsg, fmtMoney, useDateLocale } from './verticalUi';
 import './bookings-design.css';
 import './bookings-verticals.css';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const TAGS = ['hit', 'new', 'spicy', 'vegan', 'vegetarian', 'gluten_free', 'kids', 'alcohol'];
 
@@ -156,13 +157,14 @@ export const RestaurantMenuPage: React.FC = () => {
     <MainLayout>
       <div className="px-scope">
         <BookingsSubnav active="menu" />
+        <PageHelpButton topic="bookingMenu" />
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.bookings.v.menu.kicker')}</div>
             <h1>{t('crm.bookings.v.menu.title')}</h1>
             <p className="sub">{t('crm.bookings.v.menu.subtitle')}</p>
           </div>
-          <div className="bk-hero-r">
+          <div className="bk-hero-r" data-tour="bookingMenu-actions">
             <button className="btn btn-sm" onClick={addCategory}><Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.menu.addCategory')}</button>
             <button className="btn btn-primary btn-sm" onClick={() => setEdit(emptyItem(cat !== 'all' && cat !== 'none' ? cat : categories[0]?.id || null, currency))}>
               <Ic d={BK_ICON.plus} size={13} /> {t('crm.bookings.v.menu.addItem')}

@@ -81,6 +81,7 @@ import {
   WORKSPACE_ENTITY_REF_KEY,
   WORKSPACE_IS_READONLY_KEY,
 } from '../../workspace/workspaceEntityRef';
+import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const GROUP_COLORS = ['#3b82f6', '#8b5cf6', '#14b8a6', '#f59e0b', '#ef4444', '#22c55e'];
 const FIELD_TYPES: CustomObjectFieldType[] = [
@@ -3527,6 +3528,7 @@ export const WorkspaceTableViewPage: React.FC = () => {
   return (
     <MainLayout>
       {renderWorkspaceMultiCellPortal()}
+      <PageHelpButton topic="workspaceTable" />
       {renderRowMenuPortal()}
       {renderSubitemOwnerPortal()}
       <div
@@ -3569,7 +3571,7 @@ export const WorkspaceTableViewPage: React.FC = () => {
               <SyncSourcesStrip objectId={objectId} meta={objectMeta} onChanged={reloadAll} />
             )}
           </div>
-          <div className="page-head-actions">
+          <div className="page-head-actions" data-tour="wst-actions">
             <button
               type="button"
               onClick={() => navigate(`/workspace/${objectId}/import`)}
