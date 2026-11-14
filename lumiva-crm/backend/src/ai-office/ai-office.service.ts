@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -126,6 +127,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   onTaskQueued: (() => void) | null = null;
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(AiDepartment) private readonly depts: Repository<AiDepartment>,
     @InjectRepository(AiOfficeTask) private readonly tasks: Repository<AiOfficeTask>,
     @InjectRepository(AiOfficeIssue) private readonly issues: Repository<AiOfficeIssue>,
@@ -700,7 +702,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     );
     const leadIds = touched.map((t) => t.lead_id);
     const won: Array<{ n: string }> = leadIds.length
-      ? await this.tasks.query(`SELECT count(*) n FROM leads WHERE "tenantId" = $1 AND id = ANY($2::uuid[]) AND status = 'won'`, [tenantId, leadIds])
+      ? await this.tasks.query(`SELECT count(*) n FROM leads WHERE "tenantId" = $1 AND id = ANY($2::uuid[]) AND status = ANY($3::text[])`, [tenantId, leadIds, (await this.crmDictionaries.leadOutcomes(tenantId)).wonKeys])
       : [{ n: '0' }];
 
     // первый ответ новым лидам периода
@@ -765,7 +767,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     const activeLead = `NOT (COALESCE(l.meta::jsonb,'{}'::jsonb) @> '{"deleted":true}'::jsonb OR COALESCE(l.meta::jsonb,'{}'::jsonb) @> '{"archived":true}'::jsonb) AND l.deleted_at IS NULL`;
     await Promise.all([
       one('leads_new_7d', `SELECT count(*) n FROM leads l WHERE l."tenantId" = $1 AND l."createdAt" > now() - interval '7 days' AND ${activeLead}`, [tenantId]),
-      one('leads_open', `SELECT count(*) n FROM leads l WHERE l."tenantId" = $1 AND COALESCE(l.status,'new') NOT IN ('won','lost') AND ${activeLead}`, [tenantId]),
+      one('leads_open', `SELECT count(*) n FROM leads l WHERE l."tenantId" = $1 AND NOT (COALESCE(l.status,'new') = ANY($2::text[])) AND ${activeLead}`, [tenantId, (await this.crmDictionaries.leadOutcomes(tenantId)).closedKeys]),
       one(
         'meetings_upcoming',
         `SELECT (SELECT count(*) FROM leads l, jsonb_array_elements(COALESCE(l.meta::jsonb->'meetings','[]'::jsonb)) m

@@ -114,6 +114,11 @@ export class ProjectStatusesService {
   ): Promise<ProjectStatusDefinition> {
     const row = await this.findOne(tenantId, id);
     if (dto.value !== undefined && dto.value.trim() !== row.value) {
+      // встроенные статусы проектов сравниваются строкой («Выиграно», «Закрыт» — аналитика компаний,
+      // проектов, ИИ) — переименование сломало бы их; у сделок логика идёт по outcome, там можно
+      if (row.isBuiltIn && row.kind !== 'deal') {
+        throw new BadRequestException('Встроенный статус проекта не переименовывается — можно сменить цвет и порядок или добавить свой');
+      }
       const value = dto.value.trim();
       if (!value) throw new BadRequestException('Value is required');
       const existing = await this.repo.findOne({ where: { tenantId, kind: row.kind, value } });

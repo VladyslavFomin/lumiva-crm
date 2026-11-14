@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { hiddenValueKeys, stripValues } from '../custom-objects/workspace-column-access';
 import { pickDefaultKey } from './ai-keys.util';
 import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
@@ -121,7 +122,7 @@ export const AI_TOOL_DEFINITIONS: unknown[] = [
         properties: {
           limit: { type: 'integer', description: 'Макс. записей на страницу (1–50)', default: 15 },
           page: { type: 'integer', description: 'Номер страницы, начиная с 1 (для листания большого списка)', default: 1 },
-          status: { type: 'string', description: 'Фильтр по статусу (new, in_progress, won, lost, …)' },
+          status: { type: 'string', description: 'Фильтр по ключу статуса (встроенные new, in_progress, waiting, won, lost; у компании могут быть свои — их ключ и название видны в statusName у лидов)' },
           source: { type: 'string', description: 'Фильтр по источнику (form, chat, api, …)' },
           search: { type: 'string', description: 'Поиск по имени/email/телефону (ILIKE)' },
         },
@@ -1158,6 +1159,7 @@ export class AiToolsService {
   private readonly log = new Logger(AiToolsService.name);
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     // Лениво достаём AiEmployeesService (тот сам инжектит AiToolsService — прямая DI-зависимость
     // была бы циклом). Нужен, чтобы «спросить ИИ-сотрудника» видел тот же снапшот, что и его
     // собственные запуски, а не урезанную копию с другими правилами прав.
@@ -3079,12 +3081,14 @@ export class AiToolsService {
     }
     const rows = await qb.getMany();
     const filtered = await this.filterLeadsByAccess(ctx, rows);
+    const stInfo = await this.leadStatusInfo(ctx.tenantId);
     const sliced = filtered.slice(skip, skip + limit);
     return {
       leads: sliced.map((l) => ({
         id: l.id,
         name: l.name,
         status: l.status,
+        ...stInfo(l.status),
         source: l.source,
         email: l.email,
         phone: l.phone,
@@ -3117,6 +3121,7 @@ export class AiToolsService {
       .take(fetchCap)
       .getMany();
     const filtered = await this.filterLeadsByAccess(ctx, rows);
+    const stInfo = await this.leadStatusInfo(ctx.tenantId);
     const sliced = filtered.slice(0, limit);
     return {
       ok: true,
@@ -3124,6 +3129,7 @@ export class AiToolsService {
         id: l.id,
         name: l.name,
         status: l.status,
+        ...stInfo(l.status),
         source: l.source,
         email: l.email,
         phone: l.phone,
@@ -5286,7 +5292,14 @@ export class AiToolsService {
     return o;
   }
 
-  private serializeLead(l: Lead) {
+  /** Название и смысл статуса лида по настройкам компании (свои статусы — ключи c_…, ИИ должен видеть имя). */
+  private async leadStatusInfo(tenantId: string): Promise<(key: string) => { statusName: string | null; statusOutcome: 'won' | 'lost' | null }> {
+    const o = await this.crmDictionaries.leadOutcomes(tenantId);
+    const byKey = new Map(o.items.map((i) => [i.key, i]));
+    return (key: string) => ({ statusName: byKey.get(key)?.label ?? null, statusOutcome: o.isWon(key) ? 'won' : o.isLost(key) ? 'lost' : null });
+  }
+
+  private serializeLead(l: Lead, st?: (key: string) => { statusName: string | null; statusOutcome: 'won' | 'lost' | null }) {
     return {
       id: l.id,
       tenantId: l.tenantId,
@@ -5295,6 +5308,7 @@ export class AiToolsService {
       email: l.email,
       country: l.country,
       status: l.status,
+      ...(st ? st(l.status) : {}),
       source: l.source,
       utmSource: l.utmSource,
       utmMedium: l.utmMedium,
@@ -5350,7 +5364,7 @@ export class AiToolsService {
     const lead = await this.leadsService.findOneForTenant(ctx.tenantId, id);
     const acc = await this.checkLeadAccessible(ctx, lead);
     if (!acc.ok) return { ok: false, error: acc.error };
-    return { ok: true, lead: this.serializeLead(lead) };
+    return { ok: true, lead: this.serializeLead(lead, await this.leadStatusInfo(lead.tenantId)) };
   }
 
   private async toolUpdateLead(ctx: ToolCtx, args: Record<string, unknown>) {
@@ -5374,7 +5388,7 @@ export class AiToolsService {
       id,
       patch as any,
     );
-    return { ok: true, lead: this.serializeLead(updated) };
+    return { ok: true, lead: this.serializeLead(updated, await this.leadStatusInfo(updated.tenantId)) };
   }
 
   private async toolGetProject(tenantId: string, args: Record<string, unknown>, ctx?: ToolCtx) {

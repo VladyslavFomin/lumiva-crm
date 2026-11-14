@@ -223,6 +223,14 @@ export class MediaService {
       [tenantId],
     );
     const shared = new Set(sharedRows.map((r) => r.fid));
+    // к скольким (не удалённым) проектам подключена папка — значок и предупреждение при удалении
+    const projRows: Array<{ folderId: string; n: number }> = await this.links.query(
+      `SELECT l."folderId", count(*)::int AS n FROM project_media_folders l
+         JOIN crm_projects p ON p.id = l."projectId" AND p.is_deleted = false
+        WHERE l."tenantId" = $1 GROUP BY l."folderId"`,
+      [tenantId],
+    );
+    const projects = new Map(projRows.map((r) => [r.folderId, r.n]));
     const totalFiles = folders.reduce((s, f) => s + (byFolder.get(f.id)?.n ?? 0), 0);
     const activeLinks = (await this.listLinks(tenantId, acc)).filter((l) => l.enabled && !l.expired).length;
     return {
@@ -238,6 +246,7 @@ export class MediaService {
         filesCount: byFolder.get(f.id)?.n ?? 0,
         bytes: Number(byFolder.get(f.id)?.bytes ?? 0),
         shared: shared.has(f.id),
+        projects: projects.get(f.id) ?? 0,
       })),
       totals: { files: totalFiles, activeLinks },
       storage: {

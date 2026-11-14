@@ -19,6 +19,8 @@ export interface MediaFolder {
   filesCount: number;
   bytes: number;
   shared: boolean;
+  /** к скольким проектам/сделкам подключена */
+  projects?: number;
 }
 
 export interface MediaFile {
@@ -290,14 +292,16 @@ export function setMediaPdfThumb(id: string, thumb: Blob, width?: number, height
   return xhr('POST', `/media/files/${id}/thumb`, fd);
 }
 
+/** base — '/media' или '/projects/<id>/media' (загрузка в подключённую к проекту папку, по правам проекта) */
 export async function uploadMediaFile(
   folderId: string,
   file: File,
   onProgress: (fraction: number) => void,
   signal?: AbortSignal,
+  base = '/media',
 ): Promise<MediaFile> {
   const meta = await probe(file);
-  const init = await xhr('POST', '/media/uploads', JSON.stringify({ folderId, name: file.name, size: file.size }), undefined, signal);
+  const init = await xhr('POST', `${base}/uploads`, JSON.stringify({ folderId, name: file.name, size: file.size }), undefined, signal);
   if (init.duplicateOf) {
     onProgress(1);
     return { ...(init.duplicateOf as MediaFile), duplicate: true } as MediaFile & { duplicate?: boolean };
@@ -313,7 +317,7 @@ export async function uploadMediaFile(
       let attempt = 0;
       for (;;) {
         try {
-          const r = await xhr('POST', `/media/uploads/${uploadId}/chunk?offset=${offset}`, fd, (l) => onProgress(Math.min(0.99, (offset + l) / file.size)), signal);
+          const r = await xhr('POST', `${base}/uploads/${uploadId}/chunk?offset=${offset}`, fd, (l) => onProgress(Math.min(0.99, (offset + l) / file.size)), signal);
           offset = Number(r.receivedBytes);
           break;
         } catch (e) {
@@ -329,11 +333,11 @@ export async function uploadMediaFile(
     if (meta.height) fd.append('height', String(meta.height));
     if (meta.durationSec) fd.append('durationSec', String(meta.durationSec));
     if (meta.thumb) fd.append('thumb', meta.thumb, 'thumb.jpg');
-    const res = await xhr('POST', `/media/uploads/${uploadId}/complete`, fd, undefined, signal);
+    const res = await xhr('POST', `${base}/uploads/${uploadId}/complete`, fd, undefined, signal);
     onProgress(1);
     return res as MediaFile;
   } catch (e) {
-    void api.del(`/media/uploads/${uploadId}`).catch(() => undefined);
+    void api.del(`${base}/uploads/${uploadId}`).catch(() => undefined);
     throw e;
   }
 }

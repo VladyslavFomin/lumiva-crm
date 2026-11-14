@@ -6,10 +6,10 @@ export const LEAD_BLOCKS = [
   'customFields', 'utm', 'notes', 'chat', 'calls', 'comments', 'history', 'ai', 'tasks', 'meetings',
 ] as const;
 export const PROJECT_BLOCKS = [
-  'budget', 'progress', 'links', 'tags', 'customFields', 'notes', 'files', 'tasks', 'comments', 'history', 'watchers',
+  'budget', 'progress', 'links', 'tags', 'customFields', 'notes', 'files', 'media', 'tasks', 'comments', 'history', 'watchers',
 ] as const;
 export const DEAL_BLOCKS = [
-  'progress', 'links', 'tags', 'customFields', 'notes', 'files', 'tasks', 'comments', 'history', 'watchers',
+  'progress', 'links', 'tags', 'customFields', 'notes', 'files', 'media', 'tasks', 'comments', 'history', 'watchers',
 ] as const;
 
 export type LeadBlock = (typeof LEAD_BLOCKS)[number];

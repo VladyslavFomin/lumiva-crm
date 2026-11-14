@@ -130,6 +130,10 @@ export class Tenant {
   @Column({ type: 'jsonb', nullable: true })
   crmLayout: Record<string, any> | null;
 
+  /** Правила обязательности (Настройки → «Настройка CRM» → Правила): причина проигрыша, сумма/контакт при выигрыше. */
+  @Column({ name: 'crm_rules', type: 'jsonb', nullable: true })
+  crmRules: Record<string, any> | null;
+
   /** Использовано хранилища компании (байты) */
   @Column({ name: 'storage_used_bytes', type: 'bigint', default: '0' })
   storageUsedBytes: string;

@@ -776,7 +776,7 @@ export const SaleDetailsPage: React.FC = () => {
         phone: phoneFromMeta,
         email: clientEmail,
         country: country || '',
-        status: 'Новый клиент' as const,
+        status: 'new',
         source: data?.channel?.name || 'sales',
         meta: {
           ...(meta || {}),

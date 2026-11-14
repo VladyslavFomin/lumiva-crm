@@ -1,4 +1,5 @@
 // src/companies/companies.service.ts
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -59,6 +60,7 @@ function sumSalesByCurrency(sales: Sale[]): Record<string, number> {
 @Injectable()
 export class CompaniesService {
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(Company)
     private readonly repo: Repository<Company>,
     @InjectRepository(Lead)
@@ -560,6 +562,7 @@ export class CompaniesService {
       (p) => PROJECT_WON_STATUSES.includes(p.status) && inPeriod(closedAt.get(p.id) ?? p.updatedAt),
     );
     const periodLeads = allLeads.filter((l) => inPeriod(l.createdAt));
+    const leadOutcomes = await this.crmDictionaries.leadOutcomes(tenantId);
 
     // Статистика по лидам
     const leadsStats = {
@@ -568,8 +571,10 @@ export class CompaniesService {
         new: periodLeads.filter((l) => l.status === 'new').length,
         in_progress: periodLeads.filter((l) => l.status === 'in_progress').length,
         waiting: periodLeads.filter((l) => l.status === 'waiting').length,
-        won: periodLeads.filter((l) => l.status === 'won').length,
-        lost: periodLeads.filter((l) => l.status === 'lost').length,
+        // выигрыш/проигрыш — по смыслу статусов компании (свои «выиграно» тоже считаются)
+        won: periodLeads.filter((l) => leadOutcomes.isWon(l.status)).length,
+        lost: periodLeads.filter((l) => leadOutcomes.isLost(l.status)).length,
+        open: periodLeads.filter((l) => !leadOutcomes.isClosed(l.status)).length,
       },
     };
 

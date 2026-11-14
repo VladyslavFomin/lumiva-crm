@@ -21,6 +21,7 @@ export type PermissionKey =
   | 'finance'
   | 'analytics'
   | 'settings'
+  | 'company_settings'
   | 'chat'
   | 'contacts'
   | 'contacts_manage_bulk'

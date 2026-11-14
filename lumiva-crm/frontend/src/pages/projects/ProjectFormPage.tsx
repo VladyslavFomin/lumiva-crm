@@ -3,7 +3,7 @@
 import { CommentMetaLine } from '../../components/ai/aiComments';
 import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import { AiRecordChat } from '../../components/ai/AiRecordChat';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCrmLayout } from '../../hooks/useCrmLayout';
@@ -44,6 +44,11 @@ import { usePermission } from '../../hooks/usePermission';
 import { fetchCompanies, type Company } from '../../api/companies';
 import { fetchContacts, fetchContact, createContact, type Contact } from '../../api/contacts';
 import './ProjectDetail.css';
+import { useTenantComponents } from '../../hooks/useTenantComponents';
+import { blockAvailable } from '../../hooks/crmBlockAvailability';
+import { fetchProjectMedia } from '../../api/projectMedia';
+
+const ProjectMediaPanel = lazy(() => import('./ProjectMediaPanel'));
 import { StatusPill, Card, Field, DotsMenu } from './ProjectDetailParts';
 import {
   fetchCustomFields,
@@ -234,7 +239,7 @@ export const ProjectFormPage: React.FC = () => {
   const [companies, setCompanies] = useState<Company[]>([]);
   // Контакты для селекта "Контакт"
   const [contacts, setContacts] = useState<Contact[]>([]);
-  const [tab, setTab] = useState<'props' | 'tasks' | 'comments' | 'history'>('props');
+  const [tab, setTab] = useState<'props' | 'tasks' | 'media' | 'comments' | 'history'>('props');
   const [editName, setEditName] = useState(false);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [customFieldsLoading, setCustomFieldsLoading] = useState(false);
@@ -410,6 +415,16 @@ export const ProjectFormPage: React.FC = () => {
   const isDeal = dealRoute || project.kind === 'deal';
   const blocks = (isDeal ? crmLayout.deal : crmLayout.project) as Record<string, boolean>;
   const budgetOn = isDeal || crmLayout.project.budget !== false;
+  // «Медиа»: папки медиатеки, подключённые к проекту (модуль Медиа включён в pl1 и блок не выключен в «Структуре CRM»)
+  const { isEnabled: componentOn } = useTenantComponents();
+  const mediaOn = !isNew && !!project.id && project.id === id && blocks.media !== false && blockAvailable(isDeal ? 'deal' : 'project', 'media', componentOn);
+  const [mediaTotals, setMediaTotals] = useState<{ folders: number; files: number; bytes: number } | null>(null);
+  useEffect(() => {
+    if (!mediaOn || !project.id) return;
+    let alive = true;
+    fetchProjectMedia(project.id).then((r) => alive && setMediaTotals(r.totals)).catch(() => undefined);
+    return () => { alive = false; };
+  }, [mediaOn, project.id]);
   const basePath = isDeal ? '/deals' : '/projects';
   const dealOutcome = isDeal ? statusDefs.find((s) => s.value === project.status)?.outcome ?? null : null;
   const [creatingSale, setCreatingSale] = useState(false);
@@ -2192,10 +2207,11 @@ export const ProjectFormPage: React.FC = () => {
                 [
                   ['props', t('crm.projects.detail.tabs.props', 'Свойства'), null],
                   ['tasks', t('crm.projects.detail.tabs.tasks'), tasks.length],
+                  ['media', t('crm.projects.detail.tabs.media'), mediaTotals ? mediaTotals.files : null],
                   ['comments', t('crm.projects.detail.tabs.comments'), comments.length],
                   ['history', t('crm.projects.detail.tabs.history'), activities.length],
                 ] as const
-              ).filter(([id]) => id === 'props' || (blocks as Record<string, boolean>)[id] !== false).map(([id, label, n]) => (
+              ).filter(([id]) => id === 'props' || (id === 'media' ? mediaOn : (blocks as Record<string, boolean>)[id] !== false)).map(([id, label, n]) => (
                 <button
                   key={id}
                   type="button"
@@ -2916,6 +2932,12 @@ export const ProjectFormPage: React.FC = () => {
               )}
             </div>
           </div>
+            )}
+
+            {tab === 'media' && mediaOn && project.id && (
+              <Suspense fallback={<div className="pd-sub" style={{ padding: 20 }}>{t('crm.projects.detail.loading')}</div>}>
+                <ProjectMediaPanel projectId={project.id} onTotals={setMediaTotals} />
+              </Suspense>
             )}
 
             {tab === 'comments' && (
@@ -3658,6 +3680,14 @@ export const ProjectFormPage: React.FC = () => {
                       </button>
                     </div>
                   ))}
+                  {mediaOn && !!mediaTotals?.folders && (
+                    <button type="button" className="pd-file pd-file-media" onClick={() => setTab('media')} title={t('crm.projects.media.railHint')}>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+                        <path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+                      </svg>
+                      <span className="nm">{t('crm.projects.media.railLine', { folders: t('crm.projects.media.foldersN', { count: mediaTotals.folders }), files: t('crm.projects.media.filesN', { count: mediaTotals.files }) })}</span>
+                    </button>
+                  )}
                   <div className="relative" ref={fileAddRef} style={{ marginTop: 10 }}>
                     <button type="button" className="pd-addrow" onClick={openFileAdd}>
                       <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden>

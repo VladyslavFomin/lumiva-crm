@@ -1,4 +1,5 @@
 // src/bi-dashboard/bi-dashboard.service.ts
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -137,6 +138,7 @@ const MARKETING_PROVIDER_LABELS: Record<string, string> = {
 @Injectable()
 export class BiDashboardService {
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(Lead) private readonly leadRepo: Repository<Lead>,
     @InjectRepository(Sale) private readonly saleRepo: Repository<Sale>,
     @InjectRepository(Product) private readonly productRepo: Repository<Product>,
@@ -249,9 +251,10 @@ export class BiDashboardService {
     const allLeads = excludeTrashedLeads(allLeadsRaw);
     const leadsPeriod = allLeads.filter((l) => l.createdAt >= since);
     const leadsPrevPeriod = allLeads.filter((l) => l.createdAt >= prevSince && l.createdAt < since);
-    const won = leadsPeriod.filter((l) => l.status === 'won').length;
-    const lost = leadsPeriod.filter((l) => l.status === 'lost').length;
-    const openPipeline = allLeads.filter((l) => l.status !== 'won' && l.status !== 'lost').length;
+    const leadOutcomes = await this.crmDictionaries.leadOutcomes(tenantId);
+    const won = leadsPeriod.filter((l) => leadOutcomes.isWon(l.status)).length;
+    const lost = leadsPeriod.filter((l) => leadOutcomes.isLost(l.status)).length;
+    const openPipeline = allLeads.filter((l) => !leadOutcomes.isClosed(l.status)).length;
 
     // sales
     const salesPeriod = salesWindow.filter((s) => (s.saleDate || s.createdAt) >= since);
@@ -355,8 +358,9 @@ export class BiDashboardService {
     // funnel — lead status distribution
     const funnel: BiDashboardSummary['funnel'] = [
       { key: 'total', label: 'Все лиды', value: leadsPeriod.length },
-      { key: 'active', label: 'Не потеряны', value: leadsPeriod.filter((l) => l.status !== 'lost').length },
-      { key: 'in_progress', label: 'В работе', value: leadsPeriod.filter((l) => l.status === 'in_progress' || l.status === 'waiting').length },
+      { key: 'active', label: 'Не потеряны', value: leadsPeriod.filter((l) => !leadOutcomes.isLost(l.status)).length },
+      // «в работе» — все открытые, кроме новых (свои промежуточные статусы тоже)
+      { key: 'in_progress', label: 'В работе', value: leadsPeriod.filter((l) => !leadOutcomes.isClosed(l.status) && l.status !== 'new').length },
       { key: 'waiting', label: 'Ожидание ответа', value: leadsPeriod.filter((l) => l.status === 'waiting').length },
       { key: 'won', label: 'Выиграно', value: won },
     ];

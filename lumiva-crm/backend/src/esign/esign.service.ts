@@ -1,4 +1,5 @@
 // src/esign/esign.service.ts
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { ModuleRef } from '@nestjs/core';
@@ -54,6 +55,7 @@ function parseAmount(raw: string | undefined | null): string | null {
 @Injectable()
 export class EsignService {
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(EsignDocument) private readonly docRepo: Repository<EsignDocument>,
     @InjectRepository(EsignTemplate) private readonly templateRepo: Repository<EsignTemplate>,
     @InjectRepository(EsignSequenceCounter) private readonly sequenceRepo: Repository<EsignSequenceCounter>,
@@ -91,8 +93,9 @@ export class EsignService {
   async getLeadOptions(tenantId: string, contactId: string) {
     if (!contactId) return [];
     const leads = await this.leadRepo.find({ where: { contactId, tenantId } as any, order: { createdAt: 'DESC' } as any, take: 20 });
+    const leadOutcomes = await this.crmDictionaries.leadOutcomes(tenantId);
     return leads
-      .filter((l: any) => l.status !== 'won' && l.status !== 'lost' && !(l.meta as any)?.deleted && !(l.meta as any)?.archived)
+      .filter((l: any) => !leadOutcomes.isClosed(l.status) && !(l.meta as any)?.deleted && !(l.meta as any)?.archived)
       .map((l: any) => ({ id: l.id, name: l.name || 'Лид', status: l.status, amount: String(l.amount ?? '0'), currency: l.currency || '' }));
   }
 
@@ -110,7 +113,7 @@ export class EsignService {
       if (!lead) return;
       const no = doc.extraFields?.CONTRACT_NO ? ` № ${doc.extraFields.CONTRACT_NO}` : '';
       const sum = doc.amount ? ` — ${Number(doc.amount).toLocaleString('ru-RU', { minimumFractionDigits: 2 })} ${doc.currency || ''}` : '';
-      if (lead.status !== 'won') {
+      if (!(await this.crmDictionaries.leadOutcomes(doc.tenantId)).isWon(lead.status)) {
         await leads.updateForTenant(doc.tenantId, lead.id, {
           status: 'won',
           ...(doc.amount ? { amount: doc.amount, currency: doc.currency || lead.currency } : {}),

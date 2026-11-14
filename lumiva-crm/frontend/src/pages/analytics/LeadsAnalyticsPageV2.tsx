@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlockGridInteractions } from '../../components/analytics/useBlockGridInteractions';
+import { leadStatusesSnapshot, useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -147,7 +148,10 @@ type LeadAnalyticsItem = {
   name: string;
   phone: string;
   email: string;
+  /** Название статуса (как видит команда) — для графиков, фильтров и группировок. */
   status: string;
+  /** Ключ статуса компании — для смысла «выигрыш/проигрыш». */
+  statusKey: string;
   source: string;
   channel: string;
   manager: string;
@@ -217,17 +221,17 @@ function getBlockTypeOptions(t: TFunction): Array<{ id: BlockType; label: string
   ];
 }
 
-// Lead status values are stored verbatim on the Lead entity as Russian text (not an enum) and
-// matched literally throughout the leads module — kept untranslated here to stay consistent with
-// that persisted data, unlike the surrounding UI chrome.
-const STATUS_ORDER = ['Новый клиент', 'В работе', 'Ожидает ответа', 'Закрыт (успех)', 'Закрыт (проигран)'];
-const STATUS_COLORS: Record<string, string> = {
-  'Новый клиент': '#1769d1',
-  'В работе': '#3b6cb6',
-  'Ожидает ответа': '#c08319',
-  'Закрыт (успех)': '#1f8a5e',
-  'Закрыт (проигран)': '#cc2f47',
+// Статусы — статусы компании (Настройки → «Настройка CRM» → Лиды): порядок, цвета и смысл
+// выигрыша/проигрыша берутся из справочника; в графиках показываются их названия.
+const LS = () => leadStatusesSnapshot();
+const statusOrder = () => LS().all.map((d) => LS().label(d.key));
+const statusColorByLabel = (label: string): string | undefined => {
+  const ls = LS();
+  const d = ls.all.find((x) => ls.label(x.key) === label);
+  return d ? d.color : undefined;
 };
+const isWonItem = (item: { statusKey: string }) => LS().isWon(item.statusKey);
+const isLostItem = (item: { statusKey: string }) => LS().isLost(item.statusKey);
 
 function getCatalog(t: TFunction): CatalogItem[] {
   const g = (key: string) => t(`crm.leadsAnalytics.catalogItems.${key}.title`);
@@ -588,7 +592,8 @@ function mapLeadToItem(
     name: lead.name || lead.phone || lead.email || `Lead ${lead.id.slice(0, 6)}`,
     phone: lead.phone || '',
     email: lead.email || '',
-    status: lead.status || 'Новый клиент',
+    status: LS().label(lead.status || 'new'),
+    statusKey: lead.status || 'new',
     source,
     channel: lead.channel || source,
     manager,
@@ -686,7 +691,7 @@ function buildGroupedSeries(items: LeadAnalyticsItem[], dimensionKey = 'field:st
         code: label,
         label,
         value: 0,
-        color: STATUS_COLORS[label] || PALETTE[grouped.size % PALETTE.length],
+        color: statusColorByLabel(label) || PALETTE[grouped.size % PALETTE.length],
         items: [],
       };
       row.value += mode === 'sum' ? getNumericValue(item, valueField) : 1;
@@ -773,11 +778,11 @@ function resolveFormulaOperand(type: string | undefined, key: string | undefined
   if (type === 'revenue' || type === 'amount') return items.reduce((sum, item) => sum + item.amount, 0);
   if (type === 'avgRevenue') return items.length ? items.reduce((sum, item) => sum + item.amount, 0) / items.length : 0;
   if (type === 'conversion') {
-    const won = items.filter((item) => item.status === 'Закрыт (успех)').length;
+    const won = items.filter(isWonItem).length;
     return items.length ? (won / items.length) * 100 : 0;
   }
-  if (type === 'won') return items.filter((item) => item.status === 'Закрыт (успех)').length;
-  if (type === 'lost') return items.filter((item) => item.status === 'Закрыт (проигран)').length;
+  if (type === 'won') return items.filter(isWonItem).length;
+  if (type === 'lost') return items.filter(isLostItem).length;
   if (type.startsWith('sum:')) return items.reduce((sum, item) => sum + getNumericValue(item, type.slice(4)), 0);
   if (type.startsWith('avg:')) {
     const values = items.map((item) => getNumericValue(item, type.slice(4))).filter((value) => value !== 0);
@@ -1618,8 +1623,8 @@ function RenderBlock({
   const color = block.color || '#222222';
   const currency = reportCurrency;
   const chartHeight = Math.max(150, block.height - 90);
-  const won = items.filter((item) => item.status === 'Закрыт (успех)');
-  const lost = items.filter((item) => item.status === 'Закрыт (проигран)');
+  const won = items.filter(isWonItem);
+  const lost = items.filter(isLostItem);
   const revenue = items.reduce((sum, item) => sum + (item.amount || 0), 0);
   const conversion = items.length ? (won.length / items.length) * 100 : 0;
   const prevItems = trendItems.filter((item) => inRange(item.createdAt, previousRange(period)));
@@ -1642,11 +1647,11 @@ function RenderBlock({
       const bkt = trendItems.filter((i) => { const d = new Date(i.createdAt); return d >= s && d < e; });
       if (!bkt.length) return 0;
       if (key === 'total') return bkt.length;
-      if (key === 'conversion') return (bkt.filter((i) => i.status === 'Закрыт (успех)').length / bkt.length) * 100;
+      if (key === 'conversion') return (bkt.filter(isWonItem).length / bkt.length) * 100;
       if (key === 'revenue') return bkt.reduce((acc, i) => acc + i.amount, 0);
       if (key === 'avgRevenue') return bkt.reduce((acc, i) => acc + i.amount, 0) / bkt.length;
-      if (key === 'won') return bkt.filter((i) => i.status === 'Закрыт (успех)').length;
-      if (key === 'lost') return bkt.filter((i) => i.status === 'Закрыт (проигран)').length;
+      if (key === 'won') return bkt.filter(isWonItem).length;
+      if (key === 'lost') return bkt.filter(isLostItem).length;
       if (key === 'response') {
         const rfs = ['responseMinutes', 'firstResponseMinutes', 'reactionMinutes', 'responseTime'];
         const vals = bkt.flatMap((i) => rfs.map((f) => parseNumericLoose(i.customFields[f])).filter((v): v is number => v !== null));
@@ -1677,7 +1682,7 @@ function RenderBlock({
       return { primary: n(items.length), suffix: rb('leadsSuffix'), delta: text, dir };
     }
     if (key === 'conversion') {
-      const prevWon = prevItems.filter((i) => i.status === 'Закрыт (успех)').length;
+      const prevWon = prevItems.filter(isWonItem).length;
       const prevConv = prevItems.length ? (prevWon / prevItems.length) * 100 : 0;
       const diff = Math.round((conversion - prevConv) * 10) / 10;
       const diffText = prevItems.length ? rb('diffConversionSuffix', { diff: `${diff > 0 ? '+' : ''}${diff}` }) : rb('wonOfTotal', { won: won.length, total: items.length });
@@ -1695,11 +1700,11 @@ function RenderBlock({
       return { primary: money(avg), suffix: '', delta: prevItems.length ? text : rb('avgRevenuePerLead'), dir };
     }
     if (key === 'won') {
-      const { text, dir } = signedPct(won.length, prevItems.filter((i) => i.status === 'Закрыт (успех)').length);
+      const { text, dir } = signedPct(won.length, prevItems.filter(isWonItem).length);
       return { primary: n(won.length), suffix: rb('wonSuffix'), delta: prevItems.length ? text : rb('percentOfLeadsSuffix', { pct: percent(won.length, items.length) }), dir };
     }
     if (key === 'lost') {
-      const { text, dir } = signedPct(lost.length, prevItems.filter((i) => i.status === 'Закрыт (проигран)').length);
+      const { text, dir } = signedPct(lost.length, prevItems.filter(isLostItem).length);
       return { primary: n(lost.length), suffix: rb('lostSuffix'), delta: prevItems.length ? text : rb('percentOfLeadsSuffix', { pct: percent(lost.length, items.length) }), dir };
     }
     if (key === 'response') {
@@ -1901,7 +1906,7 @@ function RenderBlock({
 
   if (block.type === 'bar') {
     const data = buildSeries(items, block.dimensionKey || 'field:source', block.valueMode || 'count', block.valueField).slice(0, 12);
-    const barColor = (code: string) => STATUS_COLORS[code] ?? color;
+    const barColor = (code: string) => statusColorByLabel(code) ?? color;
     return (
       <div style={{ height: chartHeight }}>
         <ResponsiveContainer width="100%" height="100%">
@@ -1923,7 +1928,7 @@ function RenderBlock({
     const data = buildSeries(items, block.dimensionKey || 'field:status', block.valueMode || 'count', block.valueField).slice(0, 8);
     const total = data.reduce((sum, row) => sum + row.value, 0);
     const donutPalette = [color, ...THEME_PALETTE.filter((c) => c !== color)];
-    const sliceColor = (code: string, idx: number) => STATUS_COLORS[code] ?? donutPalette[idx % donutPalette.length];
+    const sliceColor = (code: string, idx: number) => statusColorByLabel(code) ?? donutPalette[idx % donutPalette.length];
     return (
       <div className={cx('grid h-full min-h-[220px] items-center gap-4', block.showLabels === false ? 'grid-cols-1' : 'grid-cols-[minmax(140px,0.9fr)_1.1fr]')}>
         <div className="relative h-44">
@@ -1958,11 +1963,11 @@ function RenderBlock({
   if (block.type === 'funnel') {
     const data = buildSeries(items, block.dimensionKey || 'field:status', block.valueMode || 'count', block.valueField);
     const ordered = [
-      ...STATUS_ORDER.map((status) => data.find((row) => row.code === status)).filter((row): row is NonNullable<typeof row> => Boolean(row)),
-      ...data.filter((row) => !STATUS_ORDER.includes(row.code)),
+      ...statusOrder().map((status) => data.find((row) => row.code === status)).filter((row): row is NonNullable<typeof row> => Boolean(row)),
+      ...data.filter((row) => !statusOrder().includes(row.code)),
     ];
     const max = Math.max(1, ordered[0]?.value || items.length);
-    const funnelColor = (code: string) => STATUS_COLORS[code] ?? color;
+    const funnelColor = (code: string) => statusColorByLabel(code) ?? color;
     return (
       <div className="flex h-full flex-col justify-center">
         {ordered.map((item, index) => (
@@ -1990,7 +1995,7 @@ function RenderBlock({
             const values = Array.isArray(raw) ? raw.map(String) : splitMulti(raw);
             return values.includes(row.code);
           });
-          const managerWon = managerItems.filter((item) => item.status === 'Закрыт (успех)').length;
+          const managerWon = managerItems.filter(isWonItem).length;
           const managerRevenue = managerItems.reduce((sum, item) => sum + item.amount, 0);
           return (
             <div key={row.code} className="grid grid-cols-[26px_1fr_100px_72px] items-center gap-3 border-b border-neutral-100 py-2 text-xs last:border-b-0">
@@ -2151,6 +2156,7 @@ export const LeadsAnalyticsPage: React.FC<{
     return c ? formatRange(c.from, c.to, locale) : periodLabels[p as PresetPeriodId];
   };
   const views = useMemo(() => getViews(t), [t]);
+  const leadStatuses = useLeadStatuses();
   const [rawLeads, setRawLeads] = useState<Lead[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [revenueMap, setRevenueMap] = useState<Map<string, LeadRevenue>>(() => new Map());
@@ -2364,7 +2370,9 @@ export const LeadsAnalyticsPage: React.FC<{
         }
         return item;
       }),
-    [rawLeads, revenueMap, projectsByLeadId, projectsRoiByLeadId, currencyPrefs],
+    // leadStatuses — пересчитать названия, когда справочник статусов загрузится/изменится
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [rawLeads, revenueMap, projectsByLeadId, projectsRoiByLeadId, currencyPrefs, leadStatuses],
   );
   const range = useMemo(() => periodRange(period), [period]);
   const periodItems = useMemo(() => allItems.filter((item) => inRange(item.createdAt, range)), [allItems, range]);

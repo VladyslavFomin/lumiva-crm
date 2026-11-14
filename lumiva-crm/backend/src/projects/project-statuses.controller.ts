@@ -35,7 +35,7 @@ export class ProjectStatusesController {
   }
 
   @Post()
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async create(
     @CurrentUser() user: CurrentUserPayload,
     @Body() dto: CreateProjectStatusDto,
@@ -45,7 +45,7 @@ export class ProjectStatusesController {
   }
 
   @Patch('reorder')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async reorder(
     @CurrentUser() user: CurrentUserPayload,
     @Body() dto: ReorderProjectStatusesDto,
@@ -55,7 +55,7 @@ export class ProjectStatusesController {
   }
 
   @Patch(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -65,7 +65,7 @@ export class ProjectStatusesController {
   }
 
   @Delete(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,

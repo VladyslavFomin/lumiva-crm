@@ -1,5 +1,4 @@
-// src/pages/marketing/BroadcastsPage.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import {
@@ -12,14 +11,17 @@ import {
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { useAlertModal } from '../../contexts/AlertModalContext';
+import './BroadcastsPage.css';
 
 const STATUS_BADGE: Record<BroadcastStatus, string> = {
-  draft: 'badge-inactive',
-  scheduled: 'badge-info',
-  running: 'badge-warning',
-  completed: 'badge-success',
-  cancelled: 'badge-inactive',
+  draft: 'draft',
+  scheduled: 'scheduled',
+  running: 'running',
+  completed: 'completed',
+  cancelled: 'cancelled',
 };
+
+const SUMMARY_STATUSES: BroadcastStatus[] = ['draft', 'scheduled', 'running', 'completed', 'cancelled'];
 
 export const BroadcastsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -29,27 +31,27 @@ export const BroadcastsPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = async () => {
+  const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
       setItems(await fetchBroadcasts());
-    } catch (e: any) {
-      setError(e?.message || t('crm.marketingBroadcasts.list.errors.loadFailed'));
+    } catch (e: unknown) {
+      setError(e instanceof Error ? e.message : t('crm.marketingBroadcasts.list.errors.loadFailed'));
     } finally {
       setLoading(false);
     }
-  };
+  }, [t]);
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [load]);
 
   const handleCancel = async (id: string) => {
     if (!confirm(t('crm.marketingBroadcasts.list.confirmCancel'))) return;
     try {
       await cancelBroadcast(id);
       await load();
-    } catch (e: any) {
-      showAlert(e?.message || t('crm.marketingBroadcasts.list.errors.cancelFailed'), { variant: 'error' });
+    } catch (e: unknown) {
+      showAlert(e instanceof Error ? e.message : t('crm.marketingBroadcasts.list.errors.cancelFailed'), { variant: 'error' });
     }
   };
 
@@ -64,101 +66,172 @@ export const BroadcastsPage: React.FC = () => {
     try {
       await deleteBroadcast(id);
       await load();
-    } catch (e: any) {
-      showAlert(e?.message || t('crm.marketingBroadcasts.list.errors.deleteFailed'), { variant: 'error' });
+    } catch (e: unknown) {
+      showAlert(e instanceof Error ? e.message : t('crm.marketingBroadcasts.list.errors.deleteFailed'), { variant: 'error' });
     }
   };
 
   return (
     <MainLayout>
       <PageHelpButton topic="marketingBroadcasts" />
-      <div className="space-y-5">
-        <div className="page-header mb-0">
-          <div>
-            <h1 className="page-title">{t('crm.marketingBroadcasts.list.title')}</h1>
-            <p className="page-subtitle">{t('crm.marketingBroadcasts.list.subtitle')}</p>
+      <div className="broadcasts-page">
+        <header className="broadcasts-header">
+          <div className="broadcasts-heading">
+            <h1>{t('crm.marketingBroadcasts.list.title')}</h1>
+            <p>{t('crm.marketingBroadcasts.list.subtitle')}</p>
           </div>
-          <button data-tour="broadcasts-create" onClick={() => navigate('/marketing/broadcasts/new')} className="btn-primary">
+          <button
+            data-tour="broadcasts-create"
+            onClick={() => navigate('/marketing/broadcasts/new')}
+            className="broadcasts-create"
+          >
             {t('crm.marketingBroadcasts.list.create')}
           </button>
-        </div>
+        </header>
 
         {loading ? (
-          <div className="text-sm text-text-secondary py-10 text-center">{t('crm.marketingBroadcasts.list.loading')}</div>
+          <div className="broadcasts-state" role="status" aria-live="polite">
+            <span className="broadcasts-spinner" aria-hidden="true" />
+            <span>{t('crm.marketingBroadcasts.list.loading')}</span>
+          </div>
         ) : error ? (
-          <div className="text-sm text-status-error py-6 text-center">{error}</div>
+          <div className="broadcasts-state broadcasts-error" role="alert">{error}</div>
         ) : items.length === 0 ? (
-          <div className="card p-10 text-center text-sm text-text-secondary">
-            {t('crm.marketingBroadcasts.list.empty')}
-          </div>
-        ) : (
-          <div className="card overflow-hidden">
-            <table data-tour="broadcasts-table" className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border-default text-left text-xs text-text-secondary">
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colName')}</th>
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colChannel')}</th>
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colStatus')}</th>
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colSteps')}</th>
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colSent')}</th>
-                  <th className="px-4 py-3 font-medium">{t('crm.marketingBroadcasts.list.colScheduled')}</th>
-                  <th className="px-4 py-3 font-medium text-right">{t('crm.marketingBroadcasts.list.colActions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((b) => (
-                  <tr key={b.id} className="border-b border-border-default last:border-0">
-                    <td className="px-4 py-3">
-                      <button
-                        className="font-medium text-[#111827] hover:underline"
-                        onClick={() => navigate(`/marketing/broadcasts/${b.id}`)}
-                      >
-                        {b.name}
-                      </button>
-                    </td>
-                    <td className="px-4 py-3 uppercase text-xs text-text-secondary">{b.channel}</td>
-                    <td className="px-4 py-3">
-                      <span className={`badge ${STATUS_BADGE[b.status]}`}>
-                        {t(`crm.marketingBroadcasts.list.status.${b.status}`)}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-text-secondary">{b.steps.length}</td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {b.stats.completed + b.stats.active} / {b.stats.total}
-                      {b.stats.failed > 0 && (
-                        <span className="text-status-error">
-                          {' '}{t('crm.marketingBroadcasts.list.failedSuffix', { count: b.stats.failed })}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 text-text-secondary">
-                      {b.scheduledAt ? new Date(b.scheduledAt).toLocaleString() : '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right space-x-3">
-                      {b.status === 'draft' && (
-                        <>
-                          <button className="text-xs text-[#111827] hover:underline" onClick={() => navigate(`/marketing/broadcasts/${b.id}`)}>
-                            {t('crm.marketingBroadcasts.list.edit')}
-                          </button>
-                          <button
-                            className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#f0c8cf] bg-white px-3 py-1.5 text-[12px] font-medium text-[#9a1f31] hover:bg-[#fbecef] hover:border-[#e8b4bb] disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            onClick={() => handleDelete(b.id)}
-                          >
-                            {t('crm.marketingBroadcasts.list.delete')}
-                          </button>
-                        </>
-                      )}
-                      {(b.status === 'scheduled' || b.status === 'running') && (
-                        <button className="text-xs text-status-error hover:underline" onClick={() => handleCancel(b.id)}>
-                          {t('crm.marketingBroadcasts.list.cancel')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
+          <section className="broadcasts-empty" aria-labelledby="broadcasts-empty-title">
+            <div className="broadcasts-empty-art" aria-hidden="true">
+              <span className="broadcasts-art-orbit broadcasts-art-orbit-one" />
+              <span className="broadcasts-art-orbit broadcasts-art-orbit-two" />
+              <div className="broadcasts-art-card">
+                <span className="broadcasts-art-dot" />
+                <svg viewBox="0 0 52 40" fill="none">
+                  <path d="M5 8.5 26 24l21-15.5" />
+                  <rect x="3.5" y="3.5" width="45" height="33" rx="7" />
+                  <path d="M4.5 8 20 20" />
+                  <path d="m47.5 8-15.5 12" />
+                </svg>
+                <span className="broadcasts-art-line broadcasts-art-line-one" />
+                <span className="broadcasts-art-line broadcasts-art-line-two" />
+              </div>
+              <span className="broadcasts-art-spark broadcasts-art-spark-one">✳</span>
+              <span className="broadcasts-art-spark broadcasts-art-spark-two">✳</span>
+            </div>
+            <div className="broadcasts-empty-content">
+              <span className="broadcasts-empty-eyebrow">{t('crm.marketingBroadcasts.form.channelLabel')}</span>
+              <h2 id="broadcasts-empty-title">{t('crm.marketingBroadcasts.list.empty')}</h2>
+              <p>{t('crm.marketingBroadcasts.form.subtitleNew')}</p>
+              <div className="broadcasts-flow" aria-label={t('crm.marketingBroadcasts.list.title')}>
+                {[
+                  'crm.marketingBroadcasts.form.channelLabel',
+                  'crm.marketingBroadcasts.form.audienceLabel',
+                  'crm.marketingBroadcasts.form.stepsHeading',
+                  'crm.marketingBroadcasts.form.launchHeading',
+                ].map((key, index) => (
+                  <div className="broadcasts-flow-step" key={key}>
+                    <span>{String(index + 1).padStart(2, '0')}</span>
+                    <strong>{t(key)}</strong>
+                  </div>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </div>
+            </div>
+          </section>
+        ) : (
+          <>
+            <section className="broadcasts-summary" aria-label={t('crm.marketingBroadcasts.list.colStatus')}>
+              {SUMMARY_STATUSES.map((status) => {
+                const count = items.filter((item) => item.status === status).length;
+                return (
+                  <div className={`broadcasts-summary-card is-${STATUS_BADGE[status]}`} key={status}>
+                    <span className="broadcasts-summary-dot" aria-hidden="true" />
+                    <div>
+                      <strong>{count}</strong>
+                      <span>{t(`crm.marketingBroadcasts.list.status.${status}`)}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+
+            <div className="broadcasts-table-card">
+              <div className="broadcasts-table-heading">
+                <h2>{t('crm.marketingBroadcasts.list.title')}</h2>
+                <span>{items.length}</span>
+              </div>
+              <div className="broadcasts-table-scroll">
+                <table data-tour="broadcasts-table" className="broadcasts-table">
+                  <thead>
+                    <tr>
+                      <th>{t('crm.marketingBroadcasts.list.colName')}</th>
+                      <th>{t('crm.marketingBroadcasts.list.colChannel')}</th>
+                      <th>{t('crm.marketingBroadcasts.list.colStatus')}</th>
+                      <th>{t('crm.marketingBroadcasts.list.colSteps')}</th>
+                      <th>{t('crm.marketingBroadcasts.list.colSent')}</th>
+                      <th>{t('crm.marketingBroadcasts.list.colScheduled')}</th>
+                      <th className="broadcasts-actions-heading">{t('crm.marketingBroadcasts.list.colActions')}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {items.map((broadcast) => (
+                      <tr key={broadcast.id}>
+                        <td>
+                          <button
+                            className="broadcasts-name"
+                            onClick={() => navigate(`/marketing/broadcasts/${broadcast.id}`)}
+                          >
+                            {broadcast.name}
+                          </button>
+                        </td>
+                        <td><span className={`broadcasts-channel is-${broadcast.channel}`}>{broadcast.channel}</span></td>
+                        <td>
+                          <span className={`broadcasts-status is-${STATUS_BADGE[broadcast.status]}`}>
+                            <span aria-hidden="true" />
+                            {t(`crm.marketingBroadcasts.list.status.${broadcast.status}`)}
+                          </span>
+                        </td>
+                        <td className="broadcasts-secondary">{broadcast.steps.length}</td>
+                        <td className="broadcasts-secondary">
+                          {broadcast.stats.completed + broadcast.stats.active} / {broadcast.stats.total}
+                          {broadcast.stats.failed > 0 && (
+                            <span className="broadcasts-failed">
+                              {' '}{t('crm.marketingBroadcasts.list.failedSuffix', { count: broadcast.stats.failed })}
+                            </span>
+                          )}
+                        </td>
+                        <td className="broadcasts-secondary">
+                          {broadcast.scheduledAt ? new Date(broadcast.scheduledAt).toLocaleString() : '—'}
+                        </td>
+                        <td className="broadcasts-actions">
+                          {broadcast.status === 'draft' && (
+                            <>
+                              <button
+                                className="broadcasts-action"
+                                onClick={() => navigate(`/marketing/broadcasts/${broadcast.id}`)}
+                              >
+                                {t('crm.marketingBroadcasts.list.edit')}
+                              </button>
+                              <button
+                                className="broadcasts-action is-danger"
+                                onClick={() => handleDelete(broadcast.id)}
+                              >
+                                {t('crm.marketingBroadcasts.list.delete')}
+                              </button>
+                            </>
+                          )}
+                          {(broadcast.status === 'scheduled' || broadcast.status === 'running') && (
+                            <button
+                              className="broadcasts-action is-danger"
+                              onClick={() => handleCancel(broadcast.id)}
+                            >
+                              {t('crm.marketingBroadcasts.list.cancel')}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </>
         )}
       </div>
     </MainLayout>

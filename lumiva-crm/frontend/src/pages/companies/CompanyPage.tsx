@@ -49,17 +49,13 @@ import { LegalRequisitesEditor } from '../../legal/LegalRequisitesEditor';
 import type { LegalRequisiteItem } from '../../legal/legalRequisites';
 import { TYPE_OPTIONS } from './CompaniesListPage';
 import '../contacts/crm-lists-design.css';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { leadStatusTone } from '../../components/leads/LeadStatusPill';
 import '../contacts/crm-forms-design.css';
 
 type TFunc = (key: string, opts?: Record<string, unknown>) => string;
 
-const getLst = (t: TFunc): Record<string, [string, string]> => ({
-  'Новый клиент': ['', t('crm.contacts.card.leadStatusPill.new')],
-  'В работе': ['wait', t('crm.contacts.card.leadStatusPill.inProgress')],
-  'Ожидает ответа': ['mute', t('crm.contacts.card.leadStatusPill.waiting')],
-  'Закрыт (успех)': ['ok', t('crm.contacts.card.leadStatusPill.won')],
-  'Закрыт (проигран)': ['bad', t('crm.contacts.card.leadStatusPill.lost')],
-});
+
 const PST: Record<string, string> = {
   Новый: '',
   'В работе': 'wait',
@@ -94,7 +90,7 @@ type FormState = Omit<CreateCompanyDto, 'legalRequisites' | 'assignedUserIds' | 
 export const CompanyPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const dateLoc = i18n.language?.startsWith('tr') ? 'tr-TR' : i18n.language?.startsWith('en') ? 'en-US' : 'ru-RU';
-  const LST = getLst(t);
+  const ls = useLeadStatuses();
   const TASK_COLS = getTaskCols(t);
   const { id } = useParams<{ id?: string }>();
   const isNew = !id;
@@ -193,7 +189,7 @@ export const CompanyPage: React.FC = () => {
   const projectsInPipeline = companyProjects.filter((p) => ['Новый', 'В работе', 'На проверке', 'Заморожен'].includes(p.status));
   const projectsWon = companyProjects.filter((p) => p.status === 'Выиграно' || p.status === 'Закрыт');
   const projectsLost = companyProjects.filter((p) => p.status === 'Проиграно');
-  const conversion = companyLeads.length ? Math.round((companyLeads.filter((l) => l.status === 'Закрыт (успех)').length / companyLeads.length) * 100) : 0;
+  const conversion = companyLeads.length ? Math.round((companyLeads.filter((l) => ls.isWon(l.status)).length / companyLeads.length) * 100) : 0;
 
   // Все задачи «под компанией»: свои + задачи проектов + шаги лидов (с пометкой источника)
   const allTasks = useMemo(
@@ -561,10 +557,10 @@ export const CompanyPage: React.FC = () => {
                   [
                     t('crm.contacts.card.metrics.leads'),
                     companyLeads.length,
-                    t('crm.contacts.card.metrics.leadsInProgress', { count: companyLeads.filter((l) => l.status === 'В работе').length }),
+                    t('crm.contacts.card.metrics.leadsInProgress', { count: companyLeads.filter((l) => !ls.isClosed(l.status) && l.status !== 'new').length }),
                   ],
-                  [t('crm.companies.card.leadsTab.won'), companyLeads.filter((l) => l.status === 'Закрыт (успех)').length, t('crm.companies.card.leadsTab.leadsUnit')],
-                  [t('crm.companies.card.leadsTab.lost'), companyLeads.filter((l) => l.status === 'Закрыт (проигран)').length, t('crm.companies.card.leadsTab.leadsUnit')],
+                  [t('crm.companies.card.leadsTab.won'), companyLeads.filter((l) => ls.isWon(l.status)).length, t('crm.companies.card.leadsTab.leadsUnit')],
+                  [t('crm.companies.card.leadsTab.lost'), companyLeads.filter((l) => ls.isLost(l.status)).length, t('crm.companies.card.leadsTab.leadsUnit')],
                   [t('crm.companies.card.leadsTab.conversion'), conversion + '%', t('crm.companies.card.leadsTab.conversionHint')],
                 ]}
               />
@@ -596,7 +592,7 @@ export const CompanyPage: React.FC = () => {
                     </thead>
                     <tbody>
                       {companyLeads.map((l) => {
-                        const st = LST[l.status] || ['', l.status];
+                        const st = leadStatusTone(ls, l.status);
                         const linkedContact = contacts.find((c) => c.id === l.contactId);
                         return (
                           <tr key={l.id} onClick={() => navigate(`/app/leads/${l.id}`)} style={{ cursor: 'pointer' }}>

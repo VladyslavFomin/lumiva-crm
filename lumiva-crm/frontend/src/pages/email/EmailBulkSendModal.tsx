@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
 import {
   fetchEmailAccounts,
   fetchEmailTemplates,
@@ -15,13 +16,14 @@ interface Props {
 
 type Step = 'audience' | 'compose' | 'preview' | 'sent';
 
-const LEAD_STATUS_KEYS = ['', 'new', 'in_progress', 'waiting', 'won', 'lost'];
+// статусы для фильтра — статусы компании (useLeadStatuses)
 const STEP_KEYS: Step[] = ['audience', 'compose', 'preview', 'sent'];
 
 export function EmailBulkSendModal({ open, onClose }: Props) {
   const { t } = useTranslation();
   const bs = (key: string, opts?: Record<string, unknown>) => t(`crm.email.bulkSend.${key}`, opts as any) as string;
-  const leadStatusLabel = (v: string) => bs(`leadStatuses.${v || 'any'}`);
+  const ls = useLeadStatuses();
+  const leadStatusLabel = (v: string) => (v ? ls.label(v) : bs('leadStatuses.any'));
 
   const [step, setStep] = useState<Step>('audience');
 
@@ -291,7 +293,7 @@ export function EmailBulkSendModal({ open, onClose }: Props) {
                         fontSize: 13,
                       }}
                     >
-                      {LEAD_STATUS_KEYS.map((s) => (
+                      {['', ...ls.visible.map((d) => d.key)].map((s) => (
                         <option key={s} value={s}>
                           {leadStatusLabel(s)}
                         </option>

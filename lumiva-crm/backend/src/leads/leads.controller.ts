@@ -34,6 +34,7 @@ import { getUploadsRoot } from '../common/uploads-root.util';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { LeadsService } from './leads.service';
 import { Lead } from './lead.entity';
 import { CreateLeadDto } from './dto/create-lead.dto';
@@ -93,6 +94,7 @@ export class LeadsController {
   constructor(
     private readonly columnAccess: ColumnAccessService,
     private readonly leadsService: LeadsService,
+    private readonly crmDictionaries: CrmDictionariesService,
     private readonly leadActivity: LeadActivityService,
     private readonly leadAccess: LeadAccessService,
 
@@ -551,7 +553,7 @@ export class LeadsController {
     }
 
     const previousAssigneeIds = this.extractAssigneeStaffIds(lead);
-    const saved = await this.leadsService.updateForTenant(tenantId, id, dto, user.staffUserId ?? null);
+    const saved = await this.leadsService.updateForTenant(tenantId, id, dto, user.staffUserId ?? null, { enforceRules: true });
     await this.notifyNewLeadAssignees(tenantId, previousAssigneeIds, saved, ctx.staff?.id).catch(() => undefined);
     return this.decorate(saved, ctx);
   }
@@ -734,7 +736,13 @@ export class LeadsController {
     let skipped = 0;
     let errors = 0;
 
-    const VALID_STATUSES = new Set(['new', 'in_progress', 'waiting', 'won', 'lost']);
+    // статус из файла — ключ или название статуса компании (без учёта регистра)
+    const leadStatusDefs = (await this.crmDictionaries.leadOutcomes(tenantId)).items;
+    const statusByText = new Map<string, string>();
+    for (const d of leadStatusDefs) {
+      statusByText.set(d.key.toLowerCase(), d.key);
+      if (d.label) statusByText.set(d.label.trim().toLowerCase(), d.key);
+    }
 
     for (const row of parsed.rows) {
       try {
@@ -758,7 +766,7 @@ export class LeadsController {
         const phone = get('phone');
         const source = get('source');
         const rawStatus = get('status');
-        const status = rawStatus && VALID_STATUSES.has(rawStatus) ? rawStatus : undefined;
+        const status = rawStatus ? statusByText.get(rawStatus.trim().toLowerCase()) : undefined;
         const company = get('company');
         const notes = get('notes');
 

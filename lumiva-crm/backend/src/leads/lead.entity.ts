@@ -105,7 +105,14 @@ export class Lead {
   country: string | null; // ISO-код
 
   @Column({ type: 'varchar', length: 32, default: 'new' })
-  status: string; // new, in_progress, waiting, won, lost
+  status: string; // ключ статуса компании: встроенные new/in_progress/waiting/won/lost или свои c_… (crm_dictionary_items)
+
+  /** Причина проигрыша (ключ справочника lead_lost_reason) и комментарий к ней. */
+  @Column({ type: 'varchar', length: 48, nullable: true })
+  lostReason: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  lostReasonNote: string | null;
 
   @Column({ type: 'varchar', length: 64, nullable: true })
   source: string | null; // form, chat, wc, api, crm...

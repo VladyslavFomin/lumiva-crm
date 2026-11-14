@@ -39,6 +39,9 @@ import { getFixedPopoverLayout, type FixedPopoverLayout } from '../../utils/tabl
 import '../projects/ProjectsListPage.css';
 import { LeadsCsvImportModal } from './LeadsCsvImportModal';
 import { LottieIcon } from '../../components/LottieIcon';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
+import { LeadStatusPill, leadStatusPillStyle } from '../../components/leads/LeadStatusPill';
 
 type LeadListColumn =
   | { id: string; label: string }
@@ -62,6 +65,8 @@ function resolveLocale(lang: string) {
 export const LeadsListPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { showConfirm, showAlert } = useAlertModal();
+  const ls = useLeadStatuses();
+  const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
   const locale = resolveLocale(i18n.language);
   const [searchParams] = useSearchParams();
   const [leads, setLeads] = useState<Lead[]>([]);
@@ -134,13 +139,7 @@ export const LeadsListPage: React.FC = () => {
   const handleOpenLead = (id: string) => navigate(`/leads/${id}`);
   const goBoard = () => navigate('/leads/board');
   const goCalendar = () => navigate('/leads/calendar');
-  const statusOptions: LeadStatus[] = [
-    'Новый клиент',
-    'В работе',
-    'Ожидает ответа',
-    'Закрыт (успех)',
-    'Закрыт (проигран)',
-  ];
+  const statusOptions: LeadStatus[] = ls.visible.map((d) => d.key);
   const calendarLabel = t('crm.leads.board.viewCalendar');
   const menuCreateTable = t('crm.leads.board.menu.createTable');
   const menuCreateKanban = t('crm.leads.board.menu.createKanban');
@@ -274,7 +273,9 @@ export const LeadsListPage: React.FC = () => {
       setLeads((prev) => prev.map((l) => (l.id === id ? updated : l)));
     } catch (e: any) {
       console.error(e);
-      setError(e.message || t('crm.leads.list.errors.loadFailed'));
+      // откат (например, правило компании не дало сменить статус) и понятное сообщение
+      if (current) setLeads((prev) => prev.map((l) => (l.id === id ? current : l)));
+      showAlert(e?.message || t('crm.leads.list.errors.loadFailed'), { variant: 'error' });
     }
   };
 
@@ -636,33 +637,7 @@ export const LeadsListPage: React.FC = () => {
     return columns.filter((c) => c.label.toLowerCase().includes(q));
   }, [columns, columnsSearch]);
 
-  const leadStatusCls = (status: string) => {
-    switch (status) {
-      case 'Новый клиент':
-        return 'lv-st lv-st-new';
-      case 'В работе':
-        return 'lv-st lv-st-progress';
-      case 'Ожидает ответа':
-        return 'lv-st lv-st-review';
-      case 'Закрыт (успех)':
-        return 'lv-st lv-st-won';
-      case 'Закрыт (проигран)':
-        return 'lv-st lv-st-lost';
-      default:
-        return 'lv-st lv-st-closed';
-    }
-  };
-
-  const leadColorBarStyle = (status: string): React.CSSProperties => {
-    const map: Record<string, string> = {
-      'Новый клиент': '#1769d1',
-      'В работе': '#3b6cb6',
-      'Ожидает ответа': '#c08319',
-      'Закрыт (успех)': '#1f8a5e',
-      'Закрыт (проигран)': '#cc2f47',
-    };
-    return { background: map[status] ?? '#9a9a9a' };
-  };
+  const leadColorBarStyle = (status: string): React.CSSProperties => ({ background: ls.color(status) });
 
   const showColumn = (id: string) => {
     setHiddenColumns((prev) => prev.filter((colId) => colId !== id));
@@ -762,9 +737,11 @@ export const LeadsListPage: React.FC = () => {
   const groupedLeads = useMemo(() => {
     if (groupMode === 'none') return [];
     if (groupMode === 'status') {
-      return statusOptions.map((status) => ({
+      // статусы компании + скрытые, у которых ещё есть лиды
+      const keys = ls.all.filter((d) => !d.hidden || filteredLeads.some((l) => l.status === d.key)).map((d) => d.key);
+      return keys.map((status) => ({
         key: status,
-        label: status,
+        label: ls.label(status),
         items: filteredLeads.filter((lead) => lead.status === status),
       }));
     }
@@ -811,7 +788,7 @@ export const LeadsListPage: React.FC = () => {
         case 'assignee':
           return formatAssigneeDisplay(lead);
         case 'status':
-          return lead.status || '—';
+          return lead.status ? ls.label(lead.status) : '—';
         case 'company':
           return lead.companyId ? companiesMap[lead.companyId]?.name ?? '—' : '—';
         case 'contact': {
@@ -849,7 +826,7 @@ export const LeadsListPage: React.FC = () => {
             return s === '—' ? '' : s;
           }
           case 'status':
-            return lead.status ?? '';
+            return lead.status ? ls.label(lead.status) : '';
           case 'company':
             return lead.companyId ? companiesMap[lead.companyId]?.name ?? '' : '';
           case 'contact':
@@ -1000,13 +977,19 @@ export const LeadsListPage: React.FC = () => {
 
   const applyBulkStatus = async (status: LeadStatus) => {
     const ids = editableSelectedIds();
+    let extra: { lostReason?: string | null; lostReasonNote?: string | null } = {};
+    if (ls.isLost(status)) {
+      const ans = await askLostReason();
+      if (!ans) return;
+      extra = ans;
+    }
     setLeads((prev) =>
       prev.map((lead) =>
         ids.includes(lead.id) ? { ...lead, status } : lead,
       ),
     );
     await Promise.all(
-      ids.map((id) => updateLead(id, { status }).catch(() => null)),
+      ids.map((id) => updateLead(id, { status, ...extra }).catch(() => null)),
     );
   };
 
@@ -1464,7 +1447,8 @@ export const LeadsListPage: React.FC = () => {
           <div>
             <button
               type="button"
-              className={leadStatusCls(lead.status)}
+              className="lv-st"
+              style={leadStatusPillStyle(ls.color(lead.status))}
               onClick={(e) => {
                 e.stopPropagation();
                 if (isOpen) {
@@ -1477,8 +1461,8 @@ export const LeadsListPage: React.FC = () => {
                 }
               }}
             >
-              <span className="dot" />
-              {lead.status}
+ <span className="dot" style={{ background: ls.color(lead.status) }} />
+              {ls.label(lead.status)}
               <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ opacity: 0.6 }}><path d="M6 9l6 6 6-6"/></svg>
             </button>
           </div>
@@ -2231,10 +2215,7 @@ export const LeadsListPage: React.FC = () => {
                                       </svg>
                                     </button>
                                     {groupMode === 'status' ? (
-                                      <span className={leadStatusCls(group.key)} style={{ cursor: 'default', pointerEvents: 'none' }}>
-                                        <span className="dot" />
-                                        {group.label}
-                                      </span>
+                                      <LeadStatusPill status={group.key} style={{ cursor: 'default', pointerEvents: 'none' }} />
                                     ) : (
                                       <span style={{ fontWeight: 500, fontSize: 12.5, color: 'var(--ink)' }}>{group.label}</span>
                                     )}
@@ -2289,21 +2270,26 @@ export const LeadsListPage: React.FC = () => {
             style={{ position: 'fixed', top: statusPopoverPos.top, left: statusPopoverPos.left, zIndex: 60 }}
             onClick={(e) => e.stopPropagation()}
           >
-            {statusOptions.map((st) => (
+            {ls.optionsFor(leads.find((l) => l.id === statusOpenId)?.status).map((d) => d.key).map((st) => (
               <button
                 key={st}
                 type="button"
                 className="lv-st-popover-item"
-                onClick={() => {
-                  updateLeadInline(statusOpenId, { status: st }, { status: st });
+                onClick={async () => {
+                  const id = statusOpenId;
                   setStatusOpenId(null);
                   setStatusPopoverPos(null);
+                  const cur = leads.find((l) => l.id === id);
+                  let extra: { lostReason?: string | null; lostReasonNote?: string | null } = {};
+                  if (ls.isLost(st) && !ls.isLost(cur?.status)) {
+                    const ans = await askLostReason();
+                    if (!ans) return;
+                    extra = ans;
+                  }
+                  updateLeadInline(id, { status: st, ...extra }, { status: st, ...extra });
                 }}
               >
-                <span className={leadStatusCls(st)} style={{ pointerEvents: 'none' }}>
-                  <span className="dot" />
-                  {st}
-                </span>
+                <LeadStatusPill status={st} style={{ pointerEvents: 'none' }} />
               </button>
             ))}
           </div>
@@ -2375,7 +2361,7 @@ export const LeadsListPage: React.FC = () => {
                 <option value="">—</option>
                 {statusOptions.map((status) => (
                   <option key={status} value={status}>
-                    {status}
+                    {ls.label(status)}
                   </option>
                 ))}
               </select>
@@ -2438,6 +2424,7 @@ export const LeadsListPage: React.FC = () => {
             .finally(() => setLoading(false));
         }}
       />
+      {lostReasonDialog}
     </MainLayout>
   );
 };

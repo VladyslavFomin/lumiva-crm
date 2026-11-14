@@ -20,6 +20,9 @@ export type PermissionKey =
   | 'finance'
   | 'analytics'
   | 'settings'
+  /** Менять настройки компании (Настройки → Компания, «Настройка CRM», справочники). Без значений по
+   * умолчанию и без fallback: только владелец и тот, кому владелец выдал право. */
+  | 'company_settings'
   | 'chat'
   | 'contacts'
   | 'contacts_manage_bulk'
@@ -100,6 +103,7 @@ export const GRANULAR_FALLBACK_TO_BASE: Partial<Record<PermissionKey, Permission
   hotels_housekeeping: 'hotels_manage_reservations',
   // ночной аудит (2026-10-30): у кого уже было управление ценами — тот закрывает день без перенастройки
   hotels_night_audit: 'hotels_manage_pricing',
+  // company_settings — тоже без fallback: настройки компании меняет владелец и тот, кому он дал право.
   // projects_view_all (видеть все проекты основной таблицы, не только свои) тоже без fallback:
   // раньше не-владелец видел только свои — по умолчанию так и остаётся.
   // projects_edit_owner deliberately has NO fallback entry — same precedent as

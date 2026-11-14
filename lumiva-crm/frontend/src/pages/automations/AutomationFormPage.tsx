@@ -1,4 +1,5 @@
 // src/pages/automations/AutomationFormPage.tsx
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { ReviewsReportFilters } from './ReviewsReportFilters';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { MainLayout } from '../../layout/MainLayout';
@@ -40,6 +41,7 @@ import './automations-builder.css';
 
 export const AutomationFormPage: React.FC = () => {
   const { t } = useTranslation();
+  const leadStatuses = useLeadStatuses();
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -2315,7 +2317,17 @@ export const AutomationFormPage: React.FC = () => {
                   {selAction.type === 'change_status' && (
                     <div className="cfg-field">
                       <label className="cfg-field-label">{t('crm.automations.form.builderUi.newStatusLabel')}</label>
-                      <input className="cfg-input" value={selAction.config.status || ''} onChange={e => ua('status', e.target.value)} placeholder={t('crm.automations.form.builderUi.newStatusPlaceholder')} />
+                      {String(formData.triggerEvent || '').startsWith('lead.') ? (
+                        // лид — выбор из статусов компании (свои тоже)
+                        <select className="cfg-select" value={selAction.config.status || ''} onChange={e => ua('status', e.target.value)}>
+                          <option value="">—</option>
+                          {leadStatuses.optionsFor(selAction.config.status).map((d) => (
+                            <option key={d.key} value={d.key}>{leadStatuses.label(d.key)}</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <input className="cfg-input" value={selAction.config.status || ''} onChange={e => ua('status', e.target.value)} placeholder={t('crm.automations.form.builderUi.newStatusPlaceholder')} />
+                      )}
                     </div>
                   )}
 

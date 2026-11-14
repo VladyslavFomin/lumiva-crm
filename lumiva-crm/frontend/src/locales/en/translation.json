@@ -3185,7 +3185,7 @@
         "title": "Company settings"
       },
       "structure": {
-        "tab": "CRM structure",
+        "tab": "CRM setup",
         "kicker": "CRM structure",
         "loadError": "Could not load the structure",
         "saveError": "Could not save",
@@ -3193,7 +3193,8 @@
         "entity": {
           "lead": "Lead",
           "project": "Project",
-          "deal": "Deal"
+          "deal": "Deal",
+          "money": "Money"
         },
         "blocksOn": "{{on}} of {{total}} blocks",
         "moduleOn": "on",
@@ -3201,9 +3202,10 @@
         "moduleOffShort": "module off",
         "navHint": "A switched-off block simply disappears from the card for the whole team. No data is deleted: switch it back on and everything returns.",
         "title": {
-          "lead": "What a lead contains",
-          "project": "What a project contains",
-          "deal": "What a deal contains"
+          "lead": "Leads",
+          "project": "Projects",
+          "deal": "Deals",
+          "money": "Money"
         },
         "sub": {
           "lead": "Keep only what your team uses in the lead card: links, conversations, tasks.",
@@ -3277,7 +3279,8 @@
             "tasks": "Tasks",
             "comments": "Comments",
             "history": "History",
-            "watchers": "Watchers"
+            "watchers": "Watchers",
+            "media": "Media"
           },
           "deal": {
             "progress": "Task progress",
@@ -3289,7 +3292,8 @@
             "tasks": "Tasks",
             "comments": "Comments",
             "history": "History",
-            "watchers": "Watchers"
+            "watchers": "Watchers",
+            "media": "Media"
           }
         },
         "blockHint": {
@@ -3324,7 +3328,8 @@
             "tasks": "Tasks, assignees, deadlines",
             "comments": "Discussion with mentions",
             "history": "Change log",
-            "watchers": "Who can view and edit"
+            "watchers": "Who can view and edit",
+            "media": "Media library folders in the project"
           },
           "deal": {
             "progress": "Share of completed tasks for the deal",
@@ -3336,10 +3341,132 @@
             "tasks": "What to do to close the deal",
             "comments": "Discussion with mentions",
             "history": "Change log",
-            "watchers": "Who can view and edit"
+            "watchers": "Who can view and edit",
+            "media": "Media library folders in the project"
           }
         },
-        "noEntities": "Leads, projects and deals are all off for this company — there is nothing to configure yet. The platform administrator turns modules on."
+        "noEntities": "Leads, projects and deals are all off for this company — there is nothing to configure yet. The platform administrator turns modules on.",
+        "moneyNav": "Company currencies",
+        "subtab": {
+          "lead": {
+            "card": "Card",
+            "statuses": "Statuses",
+            "lostReasons": "Loss reasons",
+            "rules": "Rules"
+          },
+          "deal": {
+            "card": "Card",
+            "statuses": "Pipeline",
+            "rules": "Rules"
+          },
+          "project": {
+            "card": "Card",
+            "statuses": "Statuses",
+            "tags": "Tags"
+          },
+          "money": {
+            "currencies": "Currencies"
+          }
+        },
+        "subtitle": {
+          "lead": {
+            "card": "Keep only what your team uses in the lead card: links, conversations, tasks.",
+            "statuses": "Lead stages: names, colours, order. Your own \"won\" and \"lost\" statuses also count in analytics, ROI and for the AI.",
+            "lostReasons": "Why clients leave. The reason is asked when a lead is marked as lost; the breakdown appears in \"Lost leads\".",
+            "rules": "What must be filled in before a lead is closed. Rules apply to manual changes; automations and integrations are not blocked."
+          },
+          "deal": {
+            "card": "A deal is about money: lead, company, amount and pipeline stage. Tasks and files help close it.",
+            "statuses": "Deal pipeline stages: name, colour, meaning (won or lost) and order.",
+            "rules": "What must be filled in before a deal is closed."
+          },
+          "project": {
+            "card": "A project is about work: tasks, deadlines, files. If your projects have no budget, switch it off and analytics will be based on tasks.",
+            "statuses": "Kanban columns and statuses in the projects table.",
+            "tags": "Tags and their colours, shared by projects and deals."
+          },
+          "money": {
+            "currencies": "Currencies your team uses for leads, deals and projects. The default currency is pre-filled in new records."
+          }
+        }
+      },
+      "dict": {
+        "up": "Move up",
+        "down": "Move down",
+        "delete": "Delete",
+        "color": "Colour",
+        "saveError": "Could not save",
+        "loadError": "Could not load",
+        "show": "Show",
+        "hide": "Hide from selection",
+        "add": "Add",
+        "cancel": "Cancel",
+        "outcome": {
+          "label": "Status meaning",
+          "open": "In progress",
+          "won": "Won",
+          "lost": "Lost"
+        },
+        "leadStatuses": {
+          "hint": "Built-in statuses can be renamed, recoloured and reordered. Add your own with any meaning, e.g. \"Contract signed\" as won. A hidden status is not offered for selection but stays on existing leads.",
+          "builtInOutcome": "The meaning of a built-in status is fixed: add your own status",
+          "builtInDelete": "A built-in status cannot be deleted: rename or hide it",
+          "cantHide": "The system sets this status (new requests, signed quotes), so it cannot be hidden",
+          "newPlaceholder": "New status, e.g. \"Contract sent\""
+        },
+        "moveTo": {
+          "title": "Delete status \"{{name}}\"",
+          "sub": "{{count}} lead(s) have this status. Choose where to move them.",
+          "target": "Move to",
+          "confirm": "Move and delete"
+        },
+        "lostReasons": {
+          "hint": "The list a manager picks from when a lead is lost. Whether a reason is required is set on the \"Rules\" tab.",
+          "suggestions": "Too expensive|Chose a competitor|No response|No longer relevant|Timing did not fit",
+          "suggestTitle": "Common reasons:",
+          "empty": "No reasons yet: none will be asked when a lead is lost.",
+          "newPlaceholder": "New reason",
+          "deleteUsed": "{{count}} lead(s) have this reason. It will be removed from them. Delete?"
+        },
+        "rules": {
+          "hint": "Each rule is switched on separately. An active rule will not let the status be saved until the field is filled in.",
+          "required": "Required",
+          "optional": "Optional",
+          "noReasons": "Add loss reasons first: the rule has no effect without them.",
+          "lead": {
+            "lostReasonRequired": "Loss reason",
+            "lostReasonRequiredHint": "A reason must be chosen when a lead is marked as lost.",
+            "wonAmountRequired": "Amount when won",
+            "wonAmountRequiredHint": "A won lead must have an amount above zero.",
+            "wonContactRequired": "Contact when won",
+            "wonContactRequiredHint": "A won lead must have a phone, an email or a linked contact."
+          },
+          "deal": {
+            "wonAmountRequired": "Amount when won",
+            "wonAmountRequiredHint": "A deal cannot be marked as won without an amount."
+          }
+        },
+        "stages": {
+          "hintDeal": "Stages can be renamed. \"Won\" and \"Lost\" carry meaning for analytics and the \"Create sale\" button; your own stages can be won or lost too.",
+          "hintProject": "Built-in statuses can change colour and order; analytics uses their names. Your own statuses can be renamed and deleted.",
+          "builtInName": "The name of a built-in project status cannot be changed",
+          "newPlaceholder": "New status name"
+        },
+        "tags": {
+          "hint": "Tags help filter projects and deals. Renaming a tag updates it on every record.",
+          "empty": "No tags yet.",
+          "newPlaceholder": "New tag",
+          "deleteConfirm": "Delete tag \"{{name}}\"?"
+        },
+        "currencies": {
+          "hint": "This list is offered in leads, deals and projects. Report totals are converted to the company's primary currency (\"General\" tab).",
+          "labelPlaceholder": "Label (optional)",
+          "default": "Default",
+          "makeDefault": "Make default",
+          "cantDeleteDefault": "The default currency cannot be deleted",
+          "badCode": "A currency code is three Latin letters, e.g. EUR",
+          "newPlaceholder": "Code, e.g. USD"
+        }
       }
     },
     "embedForms": {
@@ -4506,15 +4633,13 @@
       "expandCategory": "Expand group",
       "collapseSidebar": "Collapse menu",
       "expandSidebar": "Expand menu",
-      "sectionMain": "Main",
+      "sectionMain": "Workspace",
       "sectionClients": "Clients",
       "sectionCommunications": "Communications",
-      "sectionBookings": "Bookings",
-      "sectionHotels": "Hotels",
       "sectionSales": "Sales",
       "sectionMarketing": "Marketing",
-      "sectionTools": "Tools",
-      "sectionManagement": "Management",
+      "sectionOperations": "Business modules",
+      "sectionTools": "Tools & management",
       "deleteWorkspaceFailed": "Failed to delete the table."
     },
     "help": {
@@ -13131,7 +13256,8 @@
         "errors": {
           "loadFailed": "Failed to load leads"
         },
-        "loading": "Loading leads..."
+        "loading": "Loading leads...",
+        "statusError": "Could not change the status"
       },
       "statusValues": {
         "new": "New client",
@@ -13727,7 +13853,8 @@
             "amount": "Amount",
             "created": "Created",
             "lead": "Lead",
-            "manager": "Manager"
+            "manager": "Manager",
+            "reason": "Reason"
           },
           "leadFallback": "Untitled",
           "managerFallback": "—",
@@ -13749,6 +13876,11 @@
         "tooltip": {
           "amount": "Projects total: {{amount}} {{currency}}",
           "lost": "Leads lost: {{count}}"
+        },
+        "byReason": {
+          "title": "By reason",
+          "hint": "How many leads were lost for each reason",
+          "none": "No reason"
         }
       },
       "roi": {
@@ -14720,7 +14852,12 @@
           "densitySpacious": "Spacious",
           "densityTitle": "Row density",
           "tagsHint": "Tag options that can be set on a project.",
-          "tagsTitle": "Project tags"
+          "tagsTitle": "Project tags",
+          "dictMovedTitle": "Statuses, tags and currencies",
+          "dictMovedHint": "These are company-wide settings, collected in Settings → \"CRM setup\".",
+          "dictMovedStatuses": "Statuses",
+          "dictMovedTags": "Tags",
+          "dictMovedCurrencies": "Currencies"
         },
         "fields": {
           "owner": "Owner",
@@ -14803,7 +14940,8 @@
           "props": "Properties",
           "tasks": "Tasks",
           "comments": "Comments",
-          "history": "History"
+          "history": "History",
+          "media": "Media"
         },
         "fields": {
           "name": "Project name",
@@ -14888,7 +15026,9 @@
             "archive": "Project archived",
             "unarchive": "Project unarchived",
             "delete": "Project deleted",
-            "restore": "Project restored"
+            "restore": "Project restored",
+            "media_linked": "Media folder connected",
+            "media_unlinked": "Media folder disconnected"
           },
           "fields": {
             "tasks": "Tasks"
@@ -15412,7 +15552,105 @@
           "brokenText": "Not found: {{fields}}. Open “Configure” and pick another column."
         }
       },
-      "dotsMenuAria": "Menu"
+      "dotsMenuAria": "Menu",
+      "media": {
+        "title": "Project media",
+        "subtitle": "Files are stored in Media and shown here without copies: anything added to the folder appears in the project right away.",
+        "loadError": "Couldn't load media",
+        "retry": "Retry",
+        "actionError": "Something went wrong. Please try again",
+        "downloadError": "Couldn't start the download",
+        "uploadError": "Upload error",
+        "uploadFailed": "Upload failed",
+        "linkFolder": "Connect folder",
+        "linkExisting": "Connect an existing one",
+        "createFolder": "Create project folder",
+        "createHint": "The new folder will appear in Media under “Projects”, named after the project.",
+        "createdToast": "Folder created in Media and connected to the project",
+        "linkedToast": "Folder connected",
+        "emptyTitle": "No Media folders are connected to this project",
+        "emptyText": "Connect a folder from the media library or create a new one. Files stay in Media, and the project team sees them here — even without access to Media.",
+        "noRightsToLink": "A project owner with access to Media can connect a folder.",
+        "placeNone": "No hotel",
+        "filesN_one": "{{count}} file",
+        "filesN_other": "{{count}} files",
+        "foldersN_one": "{{count}} folder",
+        "foldersN_other": "{{count}} folders",
+        "modeEditShort": "Upload",
+        "modeReadShort": "View",
+        "modeEdit": "Uploads allowed",
+        "modeRead": "View only",
+        "modeEditHint": "Project editors can add and delete files — they go straight into this Media folder.",
+        "modeReadHint": "The project team can view and download files but not change them.",
+        "actions": "Actions",
+        "openInMedia": "Open in Media",
+        "downloadZip": "Download folder (ZIP)",
+        "makeRead": "Make view-only",
+        "makeEdit": "Allow uploads",
+        "unlink": "Disconnect from project",
+        "unlinkConfirm": "Disconnect “{{name}}” from the project? The files stay in Media.",
+        "search": "Search in folder",
+        "kind": "File type",
+        "kinds": {
+          "all": "All",
+          "image": "Photos",
+          "video": "Videos",
+          "pdf": "PDF"
+        },
+        "view": "View",
+        "viewGrid": "Tiles",
+        "viewList": "List",
+        "newFolder": "New folder",
+        "folderName": "Folder name",
+        "create": "Create",
+        "upload": "Upload",
+        "readOnlyFolder": "Folder is connected as view-only",
+        "readOnlyProject": "View only",
+        "colName": "Name",
+        "colSize": "Size",
+        "colDims": "Dimensions",
+        "colAdded": "Added",
+        "open": "Open",
+        "download": "Download",
+        "rename": "Rename",
+        "fileName": "File name",
+        "save": "Save",
+        "delete": "Delete",
+        "deleteConfirm_one": "Delete {{count}} file? It will be removed from Media — and from every project and link that shows this folder.",
+        "deleteConfirm_other": "Delete {{count}} files? They will be removed from Media — and from every project and link that shows this folder.",
+        "deletedToast_one": "{{count}} file deleted",
+        "deletedToast_other": "{{count}} files deleted",
+        "uploadedToast_one": "{{count}} file uploaded",
+        "uploadedToast_other": "{{count}} files uploaded",
+        "unsupported_one": "{{count}} file skipped: photos, videos and PDF only",
+        "unsupported_other": "{{count}} files skipped: photos, videos and PDF only",
+        "select": "Select",
+        "selected": "selected",
+        "clear": "Clear",
+        "selectAll": "Select all",
+        "nothingFound": "Nothing found",
+        "emptyFolder": "No files in this folder yet",
+        "dropTitle": "Drop files here",
+        "dropText": "or click to choose. Photos, videos and PDF up to 2 GB.",
+        "dropHint": "You can drag files right into this area",
+        "dropHere": "Release to upload to the folder",
+        "pickTitle": "Connect a Media folder",
+        "pickSub": "The folder is connected with all its subfolders. Files are not copied.",
+        "findFolder": "Find a folder",
+        "expand": "Expand",
+        "alreadyInProject": "already in project",
+        "inOtherProjects_one": "Also connected to {{count}} project",
+        "inOtherProjects_other": "Also connected to {{count}} projects",
+        "mediaEmpty": "Media has no folders yet — create a project folder.",
+        "noMediaAccess": "You don't have access to Media",
+        "pickHint": "Choose a folder",
+        "cancel": "Cancel",
+        "link": "Connect",
+        "linking": "Connecting…",
+        "close": "Close",
+        "railLine": "Media · {{folders}} · {{files}}",
+        "railHint": "Open the Media tab"
+      }
     },
     "staff": {
       "roles": {
@@ -15633,7 +15871,8 @@
           "hotels_manage_reservations": "Create/edit reservations, check-in/out, payments and rooms",
           "projects_view_all": "Sees every project in the main table (view only), not just their own — e.g. for analytics. Does not allow editing others' projects.",
           "hotels_housekeeping": "Cleaning plan and housekeeper assignment, room status changes, maintenance issues, out-of-order rooms, lost & found",
-          "hotels_night_audit": "Closing the day, auto-audit settings, changing money in days already closed by the audit"
+          "hotels_night_audit": "Closing the day, auto-audit settings, changing money in days already closed by the audit",
+          "company_settings": "Company details and \"CRM setup\": statuses, loss reasons, rules, tags, currencies. Owner only by default."
         },
         "desc": {
           "leads": "Pipelines, inbound leads from forms and channels",
@@ -15811,7 +16050,8 @@
         "instagram": "Instagram",
         "media": "Media",
         "hotels_housekeeping": "Housekeeping: plan, room statuses, maintenance, lost & found",
-        "hotels_night_audit": "Night audit and editing closed days"
+        "hotels_night_audit": "Night audit and editing closed days",
+        "company_settings": "Change company settings"
       },
       "actions": {
         "activate": "Activate",
@@ -29695,7 +29935,13 @@
       "themeLight": "Light",
       "themeHint": "Visitors can switch the theme for themselves with the button in the page header.",
       "tgAuto": "Add new folders automatically",
-      "tgAutoD": "New folders in this link’s hotels and sections appear in it on their own. Folders you untick stay out."
+      "tgAutoD": "New folders in this link’s hotels and sections appear in it on their own. Folders you untick stay out.",
+      "inProjects_one": "in {{count}} project",
+      "inProjects_other": "in {{count}} projects",
+      "inProjectsHint_one": "Connected to {{count}} project or deal",
+      "inProjectsHint_other": "Connected to {{count}} projects or deals",
+      "deleteFolderProjects_one": "This folder (or a subfolder) is connected to {{count}} project — it will disappear there too.",
+      "deleteFolderProjects_other": "This folder (or a subfolder) is connected to {{count}} projects — it will disappear there too."
     },
     "home": {
       "metrics": {
@@ -30729,6 +30975,29 @@
           "profilesHint": "Followers and reach of profiles synced from Meta and VK or added manually.",
           "show": "Show",
           "hide": "Hide"
+        }
+      }
+    },
+    "lostReason": {
+      "title": "Loss reason",
+      "subRequired": "Your company requires a reason: pick one.",
+      "subOptional": "Helps understand why clients leave.",
+      "note": "Comment",
+      "notePlaceholder": "E.g. what the competitor offered",
+      "cancel": "Cancel",
+      "skip": "No reason",
+      "save": "Save"
+    },
+    "crmRules": {
+      "violationTitle": "Company rules not met:",
+      "violation": {
+        "lead": {
+          "lostReasonRequired": "choose a loss reason",
+          "wonAmountRequired": "a won lead needs an amount",
+          "wonContactRequired": "a won lead needs a phone, an email or a contact"
+        },
+        "deal": {
+          "wonAmountRequired": "a won deal needs an amount"
         }
       }
     }

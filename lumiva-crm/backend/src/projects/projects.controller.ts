@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { ModuleRef } from '@nestjs/core';
 import { ProjectStatusesService } from './project-statuses.service';
 import { ColumnAccessService } from '../column-access/column-access.service';
@@ -16,6 +17,7 @@ import {
   Query,
   UseGuards,
   UseInterceptors,
+  UploadedFile,
   ForbiddenException,
   BadRequestException,
   NotFoundException,
@@ -23,6 +25,9 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ProjectMediaService } from '../media/project-media.service';
+import { MEDIA_CHUNK_BYTES } from '../media/media.constants';
 
 import { ProjectsService } from './projects.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
@@ -63,6 +68,7 @@ export class ProjectsController {
     private readonly rbac: RbacService,
     private readonly statuses: ProjectStatusesService,
     private readonly moduleRef: ModuleRef,
+    private readonly crmDictionaries: CrmDictionariesService,
   ) {}
 
   // ================== POST /projects/:id/create-sale ==================
@@ -410,6 +416,7 @@ export class ProjectsController {
       }
     }
     const project = await this.projectsService.findOneForTenant(tenantId, id);
+    await this.assertDealRules(tenantId, project, (dto as any).status, (dto as any).amount);
 
     // Фронт шлёт проект целиком при любом сохранении (в т.ч. ответственных) — право на смену
     // ответственного проверяем только при реальном изменении состава, иначе любой не-владелец
@@ -497,6 +504,17 @@ export class ProjectsController {
     });
   }
 
+  /** Правила компании для сделок (Настройка CRM → Правила): «выиграна» только с суммой. Только ручные изменения. */
+  private async assertDealRules(tenantId: string, project: { kind?: string | null; status: string; amount?: any }, nextStatus: unknown, nextAmount: unknown) {
+    if (project.kind !== 'deal' || typeof nextStatus !== 'string' || nextStatus === project.status) return;
+    if ((await this.statuses.outcomeOf(tenantId, 'deal', nextStatus)) !== 'won') return;
+    const rules = await this.crmDictionaries.getRules(tenantId);
+    const amount = nextAmount !== undefined ? nextAmount : project.amount;
+    if (rules.deal.wonAmountRequired && !(Number(amount) > 0)) {
+      throw new BadRequestException({ message: 'Не выполнены правила компании для этого статуса', code: 'crm_rule', violations: ['deal.wonAmountRequired'] });
+    }
+  }
+
   // ================== PATCH /projects/:id/status ==================
   @Patch(':id/status')
   @ColumnAccessTable('projects')
@@ -513,6 +531,7 @@ export class ProjectsController {
     }
 
     const project = await this.projectsService.findOneForTenant(tenantId, id);
+    await this.assertDealRules(tenantId, project, dto.status, undefined);
     const isDefault = await this.isDefaultTable(tenantId, project.tableId);
 
     if (isDefault && role !== 'owner') {
@@ -655,6 +674,160 @@ export class ProjectsController {
     const { tenantId } = user;
 
     return this.projectsService.emptyTrashForTenant(tenantId);
+  }
+
+  // ================== МЕДИА ПРОЕКТА ==================
+  // Папки медиатеки, подключённые к проекту. Доступ — по правам на проект (кто видит проект,
+  // видит и файлы; загружают редакторы проекта, если папка подключена «с загрузкой»).
+  // Подключить/создать папку может только тот, у кого есть доступ к Медиа и к этой папке.
+
+  private get projectMedia(): ProjectMediaService {
+    return this.moduleRef.get(ProjectMediaService, { strict: false });
+  }
+
+  private actorOf(user: CurrentUserPayload) {
+    return { userId: (user as any).userId ?? (user as any).sub, email: (user as any).email, name: (user as any).name ?? (user as any).email };
+  }
+
+  private loginId(user: CurrentUserPayload): string | null {
+    return ((user as any).userId ?? (user as any).id ?? (user as any).sub) || null;
+  }
+
+  /** Права текущего пользователя на медиа проекта. need='write' — 403, если редактировать нельзя. */
+  private async mediaAccess(user: CurrentUserPayload, id: string, need: 'read' | 'write') {
+    const { tenantId, role } = user;
+    const project = await this.projectsService.findOneForTenant(tenantId, id);
+    const canManage = await this.rbac.canForUser(tenantId, (user as any).staffUserId || '', role as any, 'projects_manage');
+    let read = true;
+    let write = canManage;
+    // приватная таблица: членство и роль уже проверил ProjectTableAccessGuard
+    if (role !== 'owner' && (await this.isDefaultTable(tenantId, project.tableId))) {
+      const staff = await this.getCurrentStaff(user);
+      read = this.canReadProject(project, staff, await this.canViewAllProjects(user));
+      write = write && this.canWriteProject(project, staff);
+    }
+    if (!read) throw new ForbiddenException('Недостаточно прав для просмотра проекта');
+    if (need === 'write' && !write) throw new ForbiddenException('Недостаточно прав для изменения проекта');
+    const canMedia = await this.rbac.canForUser(tenantId, (user as any).staffUserId || '', role as any, 'media');
+    return { project, write, canLink: write && canMedia, canMedia };
+  }
+
+  @Get(':id/media')
+  @RequireTableRole('owner', 'editor', 'reader')
+  async mediaList(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string) {
+    const a = await this.mediaAccess(user, id, 'read');
+    const r = await this.projectMedia.list(user.tenantId, id);
+    return { ...r, canEdit: a.write, canLink: a.canLink, canOpenMedia: a.canMedia };
+  }
+
+  @Get(':id/media/folders/:folderId')
+  @RequireTableRole('owner', 'editor', 'reader')
+  async mediaBrowse(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('folderId') folderId: string) {
+    const a = await this.mediaAccess(user, id, 'read');
+    const r = await this.projectMedia.browse(user.tenantId, id, folderId);
+    return { ...r, canUpload: a.write && r.mode === 'edit' };
+  }
+
+  @Post(':id/media/link')
+  @RequireTableRole('owner', 'editor')
+  async mediaLink(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: { folderId?: string; mode?: 'read' | 'edit' }) {
+    const a = await this.mediaAccess(user, id, 'write');
+    if (!a.canLink) throw new ForbiddenException('Подключать папки может сотрудник с доступом к Медиа');
+    const acc = await this.projectMedia.allowedHotels(user.tenantId, this.loginId(user), user.role);
+    const r = await this.projectMedia.link(user.tenantId, this.loginId(user), id, String(b?.folderId || ''), b?.mode === 'read' ? 'read' : 'edit', acc);
+    const f = r.folders.find((x) => x.folderId === b?.folderId);
+    await this.projectsService.createActivity({ tenantId: user.tenantId, projectId: id, action: 'media_linked', actor: this.actorOf(user), payload: { folderId: b?.folderId, folderName: f?.name ?? null } });
+    return { ...r, canEdit: a.write, canLink: a.canLink, canOpenMedia: a.canMedia };
+  }
+
+  @Post(':id/media/create-folder')
+  @RequireTableRole('owner', 'editor')
+  async mediaCreateFolder(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string) {
+    const a = await this.mediaAccess(user, id, 'write');
+    if (!a.canLink) throw new ForbiddenException('Создавать папки может сотрудник с доступом к Медиа');
+    const acc = await this.projectMedia.allowedHotels(user.tenantId, this.loginId(user), user.role);
+    const before = new Set((await this.projectMedia.list(user.tenantId, id)).folders.map((f) => f.folderId));
+    const r = await this.projectMedia.createForProject(user.tenantId, this.loginId(user), id, a.project.name, acc);
+    const f = r.folders.find((x) => !before.has(x.folderId));
+    await this.projectsService.createActivity({ tenantId: user.tenantId, projectId: id, action: 'media_linked', actor: this.actorOf(user), payload: { folderId: f?.folderId ?? null, folderName: f?.name ?? null, created: true } });
+    return { ...r, canEdit: a.write, canLink: a.canLink, canOpenMedia: a.canMedia, createdFolderId: f?.folderId ?? null };
+  }
+
+  @Patch(':id/media/links/:linkId')
+  @RequireTableRole('owner', 'editor')
+  async mediaSetMode(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('linkId', new ParseUUIDPipe()) linkId: string, @Body() b: { mode?: 'read' | 'edit' }) {
+    const a = await this.mediaAccess(user, id, 'write');
+    if (!a.canLink) throw new ForbiddenException('Менять доступ к папке может сотрудник с доступом к Медиа');
+    const r = await this.projectMedia.setMode(user.tenantId, id, linkId, b?.mode === 'read' ? 'read' : 'edit');
+    return { ...r, canEdit: a.write, canLink: a.canLink, canOpenMedia: a.canMedia };
+  }
+
+  @Delete(':id/media/links/:linkId')
+  @RequireTableRole('owner', 'editor')
+  async mediaUnlink(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('linkId', new ParseUUIDPipe()) linkId: string) {
+    const a = await this.mediaAccess(user, id, 'write');
+    const prev = (await this.projectMedia.list(user.tenantId, id)).folders.find((x) => x.linkId === linkId);
+    const r = await this.projectMedia.unlink(user.tenantId, id, linkId);
+    if (prev) await this.projectsService.createActivity({ tenantId: user.tenantId, projectId: id, action: 'media_unlinked', actor: this.actorOf(user), payload: { folderId: prev.folderId, folderName: prev.name } });
+    return { ...r, canEdit: a.write, canLink: a.canLink, canOpenMedia: a.canMedia };
+  }
+
+  @Post(':id/media/folders')
+  @RequireTableRole('owner', 'editor')
+  async mediaNewSubfolder(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: { parentId?: string; name?: string }) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.createSubfolder(user.tenantId, this.loginId(user), id, String(b?.parentId || ''), String(b?.name || ''));
+  }
+
+  @Patch(':id/media/files/:fileId')
+  @RequireTableRole('owner', 'editor')
+  async mediaRenameFile(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('fileId', new ParseUUIDPipe()) fileId: string, @Body() b: { name?: string }) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.renameFile(user.tenantId, id, fileId, String(b?.name || ''));
+  }
+
+  @Post(':id/media/files/delete')
+  @RequireTableRole('owner', 'editor')
+  async mediaDeleteFiles(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: { ids?: string[] }) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.deleteFiles(user.tenantId, id, Array.isArray(b?.ids) ? b.ids : []);
+  }
+
+  @Post(':id/media/download')
+  @RequireTableRole('owner', 'editor', 'reader')
+  async mediaDownload(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: { fileIds?: string[]; folderIds?: string[] }) {
+    await this.mediaAccess(user, id, 'read');
+    return this.projectMedia.downloadTicket(user.tenantId, id, b || {});
+  }
+
+  @Post(':id/media/uploads')
+  @RequireTableRole('owner', 'editor')
+  async mediaInitUpload(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Body() b: { folderId?: string; name?: string; size?: number }) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.initUpload(user.tenantId, this.loginId(user), id, b || {});
+  }
+
+  @Post(':id/media/uploads/:uploadId/chunk')
+  @RequireTableRole('owner', 'editor')
+  @UseInterceptors(FileInterceptor('chunk', { limits: { fileSize: MEDIA_CHUNK_BYTES + 1024 } }))
+  async mediaChunk(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('uploadId') uploadId: string, @Query('offset') offset: string, @UploadedFile() file: any) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.appendChunk(user.tenantId, id, uploadId, Number(offset) || 0, file?.buffer);
+  }
+
+  @Post(':id/media/uploads/:uploadId/complete')
+  @RequireTableRole('owner', 'editor')
+  @UseInterceptors(FileInterceptor('thumb', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  async mediaComplete(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('uploadId') uploadId: string, @Body() b: Record<string, string>, @UploadedFile() thumb: any) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.completeUpload(user.tenantId, id, uploadId, { width: Number(b?.width), height: Number(b?.height), durationSec: Number(b?.durationSec) }, thumb?.buffer);
+  }
+
+  @Delete(':id/media/uploads/:uploadId')
+  @RequireTableRole('owner', 'editor')
+  async mediaAbortUpload(@CurrentUser() user: CurrentUserPayload, @Param('id', new ParseUUIDPipe()) id: string, @Param('uploadId') uploadId: string) {
+    await this.mediaAccess(user, id, 'write');
+    return this.projectMedia.abortUpload(user.tenantId, id, uploadId);
   }
 
   // ================== GET /projects/:id/activities ==================

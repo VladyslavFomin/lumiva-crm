@@ -81,6 +81,7 @@ import { AuditLogModule } from './audit-log/audit-log.module';
 import { AccountModule } from './account/account.module';
 import { DataVisibilityModule } from './data-visibility/data-visibility.module';
 import { ColumnAccessModule } from './column-access/column-access.module';
+import { CrmDictionariesModule } from './crm-dictionaries/crm-dictionaries.module';
 import { ContentModule } from './content/content.module';
 import { NotificationsModule } from './notifications/notifications.module';
 import { SmsModule } from './sms/sms.module';
@@ -323,6 +324,7 @@ import { StorageQuotaModule } from './storage-quota/storage-quota.module';
     AccountModule,
     DataVisibilityModule,
     ColumnAccessModule,
+    CrmDictionariesModule,
     ContentModule,
     AuthModule,
     LeadsModule,

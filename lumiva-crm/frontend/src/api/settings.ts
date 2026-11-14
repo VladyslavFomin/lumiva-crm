@@ -51,6 +51,8 @@ export interface CompanySettings {
   storageQuotaBytes?: number | null;
   /** Удаление файлов общего хранилища: владелец или ИТ-отдел */
   canDeleteTenantStorage?: boolean;
+  /** Может ли текущий пользователь менять настройки компании (владелец или право company_settings). */
+  canEditSettings?: boolean;
   /** Шаблон обёртки для AI/транзакционных писем ({{contentHtml}}, …); null = встроенный дизайн */
   aiWrapperEmailTemplateId?: string | null;
 }

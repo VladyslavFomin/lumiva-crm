@@ -2,6 +2,7 @@
  * Рендер виджета в стиле «Аналитика проектов» по сохранённому widgetConfig + данным items.
  * Используется на главной и в превью модалки.
  */
+import { leadStatusesSnapshot } from '../hooks/useCrmDictionary';
 import React, { useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import {
@@ -58,8 +59,12 @@ const STATUS_COLORS_EMBED: Record<string, string> = {
   'Закрыт (успех)': '#1f8a5e',
   'Закрыт (проигран)': '#cc2f47',
 };
+const leadStatusColorByLabel = (label: string): string | undefined => {
+  const ls = leadStatusesSnapshot();
+  return ls.all.find((d) => ls.label(d.key) === label)?.color;
+};
 const sliceColorEmbed = (label: string, idx: number, palette: string[]) =>
-  STATUS_COLORS_EMBED[label] ?? palette[idx % palette.length];
+  leadStatusColorByLabel(label) ?? STATUS_COLORS_EMBED[label] ?? palette[idx % palette.length];
 
 function resolveThemeEmbed(key?: string) {
   return EMBED_THEME_PRESETS.find((preset) => preset.key === key) || EMBED_THEME_PRESETS[0];
@@ -476,6 +481,9 @@ function translateProjectStatus(status: string, t: TFunction): string {
     const tr = t(`crm.projects.statuses.${k}`, { defaultValue: '' });
     if (tr) return tr;
   }
+  // статус лида компании (в т.ч. свой c_…) — его название из настроек
+  const leadSnap = leadStatusesSnapshot();
+  if (leadSnap.all.some((d) => d.key === raw)) return leadSnap.label(raw);
   const leadKeyMap: Record<string, string> = {
     new: 'new',
     won: 'won',

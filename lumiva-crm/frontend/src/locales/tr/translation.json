@@ -221,15 +221,13 @@
       "expandCategory": "Grubu genişlet",
       "collapseSidebar": "Menüyü daralt",
       "expandSidebar": "Menüyü genişlet",
-      "sectionMain": "Ana",
+      "sectionMain": "Çalışma alanı",
       "sectionClients": "Müşteriler",
       "sectionCommunications": "İletişim",
-      "sectionBookings": "Rezervasyonlar",
-      "sectionHotels": "Otellerle çalışma",
       "sectionSales": "Satışlar",
       "sectionMarketing": "Pazarlama",
-      "sectionTools": "Araçlar",
-      "sectionManagement": "Yönetim",
+      "sectionOperations": "İş modülleri",
+      "sectionTools": "Araçlar ve yönetim",
       "deleteWorkspaceFailed": "Tablo silinemedi."
     },
     "help": {
@@ -5621,7 +5619,7 @@
         "title": "Şirket ayarları"
       },
       "structure": {
-        "tab": "CRM yapısı",
+        "tab": "CRM ayarları",
         "kicker": "CRM yapısı",
         "loadError": "Yapı yüklenemedi",
         "saveError": "Kaydedilemedi",
@@ -5629,7 +5627,8 @@
         "entity": {
           "lead": "Lead",
           "project": "Proje",
-          "deal": "Fırsat"
+          "deal": "Fırsat",
+          "money": "Para"
         },
         "blocksOn": "{{total}} bloktan {{on}} açık",
         "moduleOn": "açık",
@@ -5637,9 +5636,10 @@
         "moduleOffShort": "modül kapalı",
         "navHint": "Kapatılan blok tüm ekip için karttan kaybolur. Veri silinmez: bloğu açtığınızda her şey geri gelir.",
         "title": {
-          "lead": "Lead’de neler var",
-          "project": "Projede neler var",
-          "deal": "Fırsatta neler var"
+          "lead": "Potansiyel müşteriler",
+          "project": "Projeler",
+          "deal": "Anlaşmalar",
+          "money": "Para"
         },
         "sub": {
           "lead": "Lead kartında yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
@@ -5713,7 +5713,8 @@
             "tasks": "Görevler",
             "comments": "Yorumlar",
             "history": "Geçmiş",
-            "watchers": "İzleyiciler"
+            "watchers": "İzleyiciler",
+            "media": "Medya"
           },
           "deal": {
             "progress": "Görev ilerlemesi",
@@ -5725,7 +5726,8 @@
             "tasks": "Görevler",
             "comments": "Yorumlar",
             "history": "Geçmiş",
-            "watchers": "İzleyiciler"
+            "watchers": "İzleyiciler",
+            "media": "Medya"
           }
         },
         "blockHint": {
@@ -5760,7 +5762,8 @@
             "tasks": "Görevler, sorumlular, tarihler",
             "comments": "Bahsetmeli tartışma",
             "history": "Değişiklik kaydı",
-            "watchers": "Kim görür ve düzenler"
+            "watchers": "Kim görür ve düzenler",
+            "media": "Projedeki medya kütüphanesi klasörleri"
           },
           "deal": {
             "progress": "Fırsattaki tamamlanan görev oranı",
@@ -5772,10 +5775,132 @@
             "tasks": "Fırsatı kapatmak için yapılacaklar",
             "comments": "Bahsetmeli tartışma",
             "history": "Değişiklik kaydı",
-            "watchers": "Kim görür ve düzenler"
+            "watchers": "Kim görür ve düzenler",
+            "media": "Projedeki medya kütüphanesi klasörleri"
           }
         },
-        "noEntities": "Bu şirket için lead, proje ve fırsat modüllerinin hiçbiri açık değil — ayarlanacak bir şey yok. Modülleri platform yöneticisi açar."
+        "noEntities": "Bu şirket için lead, proje ve fırsat modüllerinin hiçbiri açık değil — ayarlanacak bir şey yok. Modülleri platform yöneticisi açar.",
+        "moneyNav": "Şirket para birimleri",
+        "subtab": {
+          "lead": {
+            "card": "Kart",
+            "statuses": "Durumlar",
+            "lostReasons": "Kaybetme nedenleri",
+            "rules": "Kurallar"
+          },
+          "deal": {
+            "card": "Kart",
+            "statuses": "Satış hunisi",
+            "rules": "Kurallar"
+          },
+          "project": {
+            "card": "Kart",
+            "statuses": "Durumlar",
+            "tags": "Etiketler"
+          },
+          "money": {
+            "currencies": "Para birimleri"
+          }
+        },
+        "subtitle": {
+          "lead": {
+            "card": "Kartta yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
+            "statuses": "Çalışma aşamaları: adlar, renkler, sıra. Kendi \"kazanıldı\" ve \"kaybedildi\" durumlarınız da analitikte, ROI'de ve yapay zekâda sayılır.",
+            "lostReasons": "Müşteriler neden ayrılıyor? Kayıt kaybedildi olarak işaretlendiğinde neden sorulur; dağılım \"Kaybedilenler\" sayfasında görünür.",
+            "rules": "Kapatmadan önce doldurulması gerekenler. Kurallar elle yapılan değişikliklerde geçerlidir; otomasyonları ve entegrasyonları durdurmaz."
+          },
+          "deal": {
+            "card": "Anlaşma parayla ilgilidir: potansiyel müşteri, şirket, tutar ve huni aşaması. Görevler ve dosyalar kapatmaya yardım eder.",
+            "statuses": "Anlaşma hunisinin aşamaları: ad, renk, anlam (kazanıldı veya kaybedildi) ve sıra.",
+            "rules": "Anlaşmayı kapatmadan önce doldurulması gerekenler."
+          },
+          "project": {
+            "card": "Proje işle ilgilidir: görevler, tarihler, dosyalar. Projelerinizin bütçesi yoksa kapatın; analitik görevlere göre çalışır.",
+            "statuses": "Kanban sütunları ve proje tablosundaki durumlar.",
+            "tags": "Etiketler ve renkleri; projeler ve anlaşmalar için ortaktır."
+          },
+          "money": {
+            "currencies": "Ekibinizin kayıtlarda, anlaşmalarda ve projelerde kullandığı para birimleri. Varsayılan para birimi yeni kayıtlara otomatik gelir."
+          }
+        }
+      },
+      "dict": {
+        "up": "Yukarı",
+        "down": "Aşağı",
+        "delete": "Sil",
+        "color": "Renk",
+        "saveError": "Kaydedilemedi",
+        "loadError": "Yüklenemedi",
+        "show": "Göster",
+        "hide": "Seçimden gizle",
+        "add": "Ekle",
+        "cancel": "İptal",
+        "outcome": {
+          "label": "Durumun anlamı",
+          "open": "Devam ediyor",
+          "won": "Kazanıldı",
+          "lost": "Kaybedildi"
+        },
+        "leadStatuses": {
+          "hint": "Yerleşik durumlar yeniden adlandırılabilir, renk ve sıra değiştirilebilir. Kendi durumlarınızı her anlamla ekleyin; örneğin \"Sözleşme imzalandı\" kazanıldı olarak. Gizli durum seçimde sunulmaz ama eski kayıtlarda kalır.",
+          "builtInOutcome": "Yerleşik durumun anlamı değişmez: kendi durumunuzu ekleyin",
+          "builtInDelete": "Yerleşik durum silinemez: yeniden adlandırın veya gizleyin",
+          "cantHide": "Bu durumu sistem koyar (yeni talepler, imzalı teklifler), gizlenemez",
+          "newPlaceholder": "Yeni durum, örneğin \"Sözleşme gönderildi\""
+        },
+        "moveTo": {
+          "title": "\"{{name}}\" durumunu sil",
+          "sub": "{{count}} kayıtta bu durum var. Hangi duruma taşınacaklarını seçin.",
+          "target": "Taşı",
+          "confirm": "Taşı ve sil"
+        },
+        "lostReasons": {
+          "hint": "Kayıt kaybedildiğinde yöneticinin seçtiği liste. Nedenin zorunlu olup olmadığı \"Kurallar\" sekmesinde belirlenir.",
+          "suggestions": "Pahalı|Rakibi seçti|Yanıt vermiyor|Artık güncel değil|Tarihler uymadı",
+          "suggestTitle": "Sık nedenler:",
+          "empty": "Henüz neden yok: kaybedildiğinde sorulmaz.",
+          "newPlaceholder": "Yeni neden",
+          "deleteUsed": "Bu neden {{count}} kayıtta seçili. Onlardan kaldırılacak. Silinsin mi?"
+        },
+        "rules": {
+          "hint": "Her kural ayrı açılır. Açık bir kural, alan doldurulana kadar durumun kaydedilmesine izin vermez.",
+          "required": "Zorunlu",
+          "optional": "İsteğe bağlı",
+          "noReasons": "Önce kaybetme nedenleri ekleyin: onlar olmadan kural çalışmaz.",
+          "lead": {
+            "lostReasonRequired": "Kaybetme nedeni",
+            "lostReasonRequiredHint": "Kayıt kaybedildi olarak işaretlenirken neden seçilmeli.",
+            "wonAmountRequired": "Kazanınca tutar",
+            "wonAmountRequiredHint": "Kazanılan kaydın tutarı sıfırdan büyük olmalı.",
+            "wonContactRequired": "Kazanınca iletişim",
+            "wonContactRequiredHint": "Kazanılan kayıtta telefon, e-posta veya bağlı kişi olmalı."
+          },
+          "deal": {
+            "wonAmountRequired": "Kazanınca tutar",
+            "wonAmountRequiredHint": "Tutar olmadan anlaşma kazanıldı yapılamaz."
+          }
+        },
+        "stages": {
+          "hintDeal": "Aşamalar yeniden adlandırılabilir. \"Kazanıldı\" ve \"Kaybedildi\" analitik ve \"Satış oluştur\" düğmesi için anlam taşır; kendi aşamalarınız da kazanıldı veya kaybedildi olabilir.",
+          "hintProject": "Yerleşik durumların rengi ve sırası değişir; adlarını analitik kullanır. Kendi durumlarınızı yeniden adlandırabilir ve silebilirsiniz.",
+          "builtInName": "Yerleşik proje durumunun adı değiştirilemez",
+          "newPlaceholder": "Yeni durum adı"
+        },
+        "tags": {
+          "hint": "Etiketler projeleri ve anlaşmaları filtrelemeye yardım eder. Yeniden adlandırınca tüm kayıtlarda değişir.",
+          "empty": "Henüz etiket yok.",
+          "newPlaceholder": "Yeni etiket",
+          "deleteConfirm": "\"{{name}}\" etiketi silinsin mi?"
+        },
+        "currencies": {
+          "hint": "Bu liste kayıtlarda, anlaşmalarda ve projelerde sunulur. Rapor toplamları şirketin ana para birimine çevrilir (\"Genel\" sekmesi).",
+          "labelPlaceholder": "Etiket (isteğe bağlı)",
+          "default": "Varsayılan",
+          "makeDefault": "Varsayılan yap",
+          "cantDeleteDefault": "Varsayılan para birimi silinemez",
+          "badCode": "Para birimi kodu üç Latin harftir, örneğin EUR",
+          "newPlaceholder": "Kod, örneğin USD"
+        }
       }
     },
     "embedForms": {
@@ -13113,7 +13238,8 @@
         "errors": {
           "loadFailed": "Potansiyel müşteriler yüklenemedi"
         },
-        "loading": "Potansiyel müşteriler yükleniyor..."
+        "loading": "Potansiyel müşteriler yükleniyor...",
+        "statusError": "Durum değiştirilemedi"
       },
       "statusValues": {
         "new": "Yeni müşteri",
@@ -13709,7 +13835,8 @@
             "amount": "Tutar",
             "created": "Oluşturulma",
             "lead": "Potansiyel müşteri",
-            "manager": "Yönetici"
+            "manager": "Yönetici",
+            "reason": "Neden"
           },
           "leadFallback": "Adsız",
           "managerFallback": "—",
@@ -13731,6 +13858,11 @@
         "tooltip": {
           "amount": "Proje toplamı: {{amount}} {{currency}}",
           "lost": "Kaybedilen: {{count}}"
+        },
+        "byReason": {
+          "title": "Nedenlere göre",
+          "hint": "Her nedenle kaç kayıt kaybedildi",
+          "none": "Nedensiz"
         }
       },
       "roi": {
@@ -14702,7 +14834,12 @@
           "densitySpacious": "Geniş",
           "densityTitle": "Satır yoğunluğu",
           "tagsHint": "Projeye atanabilecek etiket seçenekleri.",
-          "tagsTitle": "Proje etiketleri"
+          "tagsTitle": "Proje etiketleri",
+          "dictMovedTitle": "Durumlar, etiketler ve para birimleri",
+          "dictMovedHint": "Bunlar şirket genelindeki ayarlardır ve Ayarlar → \"CRM ayarları\" bölümünde toplanır.",
+          "dictMovedStatuses": "Durumlar",
+          "dictMovedTags": "Etiketler",
+          "dictMovedCurrencies": "Para birimleri"
         },
         "fields": {
           "owner": "Sorumlu",
@@ -14785,7 +14922,8 @@
           "props": "Özellikler",
           "tasks": "Görevler",
           "comments": "Yorumlar",
-          "history": "Geçmiş"
+          "history": "Geçmiş",
+          "media": "Medya"
         },
         "fields": {
           "name": "Proje adı",
@@ -14870,7 +15008,9 @@
             "archive": "Proje arşivlendi",
             "unarchive": "Proje arşivden çıkarıldı",
             "delete": "Proje silindi",
-            "restore": "Proje geri yüklendi"
+            "restore": "Proje geri yüklendi",
+            "media_linked": "Medya klasörü bağlandı",
+            "media_unlinked": "Medya klasörü ayrıldı"
           },
           "fields": {
             "tasks": "Görevler"
@@ -15394,7 +15534,105 @@
           "brokenText": "Bulunamadı: {{fields}}. “Ayarla”yı açıp başka bir sütun seçin."
         }
       },
-      "dotsMenuAria": "Menü"
+      "dotsMenuAria": "Menü",
+      "media": {
+        "title": "Proje medyası",
+        "subtitle": "Dosyalar Medya'da saklanır ve burada kopyalanmadan gösterilir: klasöre eklenen her şey projede hemen görünür.",
+        "loadError": "Medya yüklenemedi",
+        "retry": "Tekrar dene",
+        "actionError": "Bir şeyler ters gitti. Lütfen tekrar deneyin",
+        "downloadError": "İndirme başlatılamadı",
+        "uploadError": "Yükleme hatası",
+        "uploadFailed": "Yüklenemedi",
+        "linkFolder": "Klasör bağla",
+        "linkExisting": "Mevcut klasörü bağla",
+        "createFolder": "Proje klasörü oluştur",
+        "createHint": "Yeni klasör Medya'da «Projeler» bölümünde proje adıyla görünecek.",
+        "createdToast": "Klasör Medya'da oluşturuldu ve projeye bağlandı",
+        "linkedToast": "Klasör bağlandı",
+        "emptyTitle": "Bu projeye bağlı Medya klasörü yok",
+        "emptyText": "Medya kütüphanesinden bir klasör bağlayın veya yenisini oluşturun. Dosyalar Medya'da kalır, proje ekibi onları burada görür — Medya erişimi olmasa bile.",
+        "noRightsToLink": "Klasörü, Medya erişimi olan proje sorumlusu bağlayabilir.",
+        "placeNone": "Otelsiz",
+        "filesN_one": "{{count}} dosya",
+        "filesN_other": "{{count}} dosya",
+        "foldersN_one": "{{count}} klasör",
+        "foldersN_other": "{{count}} klasör",
+        "modeEditShort": "Yükleme",
+        "modeReadShort": "Görüntüleme",
+        "modeEdit": "Yükleme açık",
+        "modeRead": "Yalnızca görüntüleme",
+        "modeEditHint": "Proje editörleri dosya ekleyip silebilir — dosyalar doğrudan bu Medya klasörüne gider.",
+        "modeReadHint": "Proje ekibi dosyaları görüntüleyip indirebilir ama değiştiremez.",
+        "actions": "İşlemler",
+        "openInMedia": "Medya'da aç",
+        "downloadZip": "Klasörü indir (ZIP)",
+        "makeRead": "Yalnızca görüntülemeye al",
+        "makeEdit": "Yüklemeye izin ver",
+        "unlink": "Projeden ayır",
+        "unlinkConfirm": "«{{name}}» klasörü projeden ayrılsın mı? Dosyalar Medya'da kalır.",
+        "search": "Klasörde ara",
+        "kind": "Dosya türü",
+        "kinds": {
+          "all": "Tümü",
+          "image": "Fotoğraf",
+          "video": "Video",
+          "pdf": "PDF"
+        },
+        "view": "Görünüm",
+        "viewGrid": "Kutucuk",
+        "viewList": "Liste",
+        "newFolder": "Yeni klasör",
+        "folderName": "Klasör adı",
+        "create": "Oluştur",
+        "upload": "Yükle",
+        "readOnlyFolder": "Klasör yalnızca görüntüleme için bağlı",
+        "readOnlyProject": "Yalnızca görüntüleme",
+        "colName": "Ad",
+        "colSize": "Boyut",
+        "colDims": "Ölçüler",
+        "colAdded": "Eklenme",
+        "open": "Aç",
+        "download": "İndir",
+        "rename": "Yeniden adlandır",
+        "fileName": "Dosya adı",
+        "save": "Kaydet",
+        "delete": "Sil",
+        "deleteConfirm_one": "{{count}} dosya silinsin mi? Medya'dan ve bu klasörü gösteren tüm projelerden ve bağlantılardan kaldırılır.",
+        "deleteConfirm_other": "{{count}} dosya silinsin mi? Medya'dan ve bu klasörü gösteren tüm projelerden ve bağlantılardan kaldırılır.",
+        "deletedToast_one": "{{count}} dosya silindi",
+        "deletedToast_other": "{{count}} dosya silindi",
+        "uploadedToast_one": "{{count}} dosya yüklendi",
+        "uploadedToast_other": "{{count}} dosya yüklendi",
+        "unsupported_one": "{{count}} dosya atlandı: yalnızca fotoğraf, video ve PDF",
+        "unsupported_other": "{{count}} dosya atlandı: yalnızca fotoğraf, video ve PDF",
+        "select": "Seç",
+        "selected": "seçildi",
+        "clear": "Temizle",
+        "selectAll": "Tümünü seç",
+        "nothingFound": "Hiçbir şey bulunamadı",
+        "emptyFolder": "Bu klasörde henüz dosya yok",
+        "dropTitle": "Dosyaları buraya bırakın",
+        "dropText": "veya seçmek için tıklayın. 2 GB'a kadar fotoğraf, video ve PDF.",
+        "dropHint": "Dosyaları doğrudan bu alana sürükleyebilirsiniz",
+        "dropHere": "Klasöre yüklemek için bırakın",
+        "pickTitle": "Medya klasörü bağla",
+        "pickSub": "Klasör tüm alt klasörleriyle bağlanır. Dosyalar kopyalanmaz.",
+        "findFolder": "Klasör bul",
+        "expand": "Genişlet",
+        "alreadyInProject": "zaten projede",
+        "inOtherProjects_one": "{{count}} projeye daha bağlı",
+        "inOtherProjects_other": "{{count}} projeye daha bağlı",
+        "mediaEmpty": "Medya'da henüz klasör yok — bir proje klasörü oluşturun.",
+        "noMediaAccess": "Medya erişiminiz yok",
+        "pickHint": "Bir klasör seçin",
+        "cancel": "İptal",
+        "link": "Bağla",
+        "linking": "Bağlanıyor…",
+        "close": "Kapat",
+        "railLine": "Medya · {{folders}} · {{files}}",
+        "railHint": "Medya sekmesini aç"
+      }
     },
     "staff": {
       "roles": {
@@ -15615,7 +15853,8 @@
           "hotels_manage_reservations": "Rezervasyon oluşturma/düzenleme, giriş/çıkış, ödemeler ve odalar",
           "projects_view_all": "Yalnızca kendi projelerini değil, ana tablodaki tüm projeleri görür (yalnızca görüntüleme) — örn. analitik için. Başkalarının projelerini düzenlemeye izin vermez.",
           "hotels_housekeeping": "Temizlik planı ve kat görevlisi dağıtımı, oda durumları, arızalar, kullanım dışı odalar, kayıp eşya",
-          "hotels_night_audit": "Günü kapatma, otomatik denetim ayarları, denetimle kapatılmış günlerde tutar değiştirme"
+          "hotels_night_audit": "Günü kapatma, otomatik denetim ayarları, denetimle kapatılmış günlerde tutar değiştirme",
+          "company_settings": "Şirket bilgileri ve \"CRM ayarları\": durumlar, kaybetme nedenleri, kurallar, etiketler, para birimleri. Varsayılan olarak yalnızca sahibinde."
         },
         "desc": {
           "leads": "Formlardan ve kanallardan gelen fırsatlar ve süreçler",
@@ -15793,7 +16032,8 @@
         "instagram": "Instagram",
         "media": "Medya",
         "hotels_housekeeping": "Kat hizmetleri: plan, oda durumları, arızalar, kayıp eşya",
-        "hotels_night_audit": "Gece denetimi ve kapalı günleri düzenleme"
+        "hotels_night_audit": "Gece denetimi ve kapalı günleri düzenleme",
+        "company_settings": "Şirket ayarlarını değiştirme"
       },
       "actions": {
         "activate": "Etkinleştir",
@@ -29667,7 +29907,13 @@
       "themeLight": "Açık",
       "themeHint": "Ziyaretçi, sayfa başlığındaki düğmeyle temayı kendisi için değiştirebilir.",
       "tgAuto": "Yeni klasörleri otomatik ekle",
-      "tgAutoD": "Bu bağlantının otelleri ve bölümlerindeki yeni klasörler otomatik olarak eklenir. Elle kaldırılan klasörler geri gelmez."
+      "tgAutoD": "Bu bağlantının otelleri ve bölümlerindeki yeni klasörler otomatik olarak eklenir. Elle kaldırılan klasörler geri gelmez.",
+      "inProjects_one": "{{count}} projede",
+      "inProjects_other": "{{count}} projede",
+      "inProjectsHint_one": "{{count}} proje veya fırsata bağlı",
+      "inProjectsHint_other": "{{count}} proje veya fırsata bağlı",
+      "deleteFolderProjects_one": "Bu klasör (veya alt klasörü) {{count}} projeye bağlı — orada da kaybolacak.",
+      "deleteFolderProjects_other": "Bu klasör (veya alt klasörü) {{count}} projeye bağlı — orada da kaybolacak."
     },
     "home": {
       "metrics": {
@@ -30701,6 +30947,29 @@
           "profilesHint": "Meta ve VK'den senkronize edilen veya elle eklenen profillerin takipçi ve erişimi.",
           "show": "Göster",
           "hide": "Gizle"
+        }
+      }
+    },
+    "lostReason": {
+      "title": "Kaybetme nedeni",
+      "subRequired": "Şirketinizde neden zorunlu: bir seçenek seçin.",
+      "subOptional": "Müşterilerin neden ayrıldığını anlamaya yardım eder.",
+      "note": "Yorum",
+      "notePlaceholder": "Örneğin rakibin ne teklif ettiği",
+      "cancel": "İptal",
+      "skip": "Nedensiz",
+      "save": "Kaydet"
+    },
+    "crmRules": {
+      "violationTitle": "Şirket kuralları karşılanmadı:",
+      "violation": {
+        "lead": {
+          "lostReasonRequired": "kaybetme nedenini seçin",
+          "wonAmountRequired": "kazanılan kayıtta tutar olmalı",
+          "wonContactRequired": "kazanılan kayıtta telefon, e-posta veya kişi olmalı"
+        },
+        "deal": {
+          "wonAmountRequired": "kazanılan anlaşmada tutar olmalı"
         }
       }
     }

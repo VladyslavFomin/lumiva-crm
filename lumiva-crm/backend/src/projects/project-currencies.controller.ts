@@ -26,26 +26,26 @@ import { RbacGuard } from '../rbac/rbac.guard';
 export class ProjectCurrenciesController {
   constructor(private readonly service: ProjectCurrenciesService) {}
 
+  // Валюты компании читают все сотрудники: тот же список — у лидов, сделок и проектов.
   @Get()
-  @RequirePermission('projects', 'read')
   async findAll(@CurrentUser() user: CurrentUserPayload) {
     return this.service.findAll(user.tenantId);
   }
 
   @Post()
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateProjectCurrencyDto) {
     return this.service.create(user.tenantId, dto);
   }
 
   @Patch('reorder')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async reorder(@CurrentUser() user: CurrentUserPayload, @Body() dto: ReorderProjectCurrenciesDto) {
     return this.service.reorder(user.tenantId, dto);
   }
 
   @Patch(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -55,7 +55,7 @@ export class ProjectCurrenciesController {
   }
 
   @Delete(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,

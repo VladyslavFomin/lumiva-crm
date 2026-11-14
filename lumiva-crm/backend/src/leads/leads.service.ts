@@ -22,6 +22,7 @@ import { IntegrationsService } from '../integrations/integrations.service';
 import { TriggerEvent } from '../automations/automation.entity';
 import { isOriginAllowedForSite } from '../embed-forms/embed-origin.util';
 import { AiEmployeesService } from '../ai-employees/ai-employees.service';
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { LeadActivityService } from './lead-activity.service';
 import { ContactsService } from '../contacts/contacts.service';
 import { Contact } from '../contacts/contact.entity';
@@ -110,6 +111,7 @@ export interface LostLeadItem {
   leadId: string;
   leadName: string | null;
   manager: string | null;
+  lostReason: string | null;
   amount: number;
   currency: string;
   createdAt: string;
@@ -120,6 +122,8 @@ export interface LostLeadsStats {
   totalAmount: number;
   currency: string;
   byManager: LostLeadManagerStat[];
+  /** Разбивка по причинам проигрыша (ключ справочника; null — без причины). */
+  byReason: Array<{ reason: string | null; lost: number; amount: number }>;
   items: LostLeadItem[];
 }
 
@@ -148,6 +152,8 @@ export class LeadsService {
     private readonly aiEmployeesService: AiEmployeesService,
 
     private readonly leadActivityService: LeadActivityService,
+
+    private readonly crmDictionaries: CrmDictionariesService,
 
     private readonly contactsService: ContactsService,
     private readonly companiesService: CompaniesService,
@@ -260,6 +266,7 @@ export class LeadsService {
     actorUserId?: string | null,
   ): Promise<Lead> {
     const normalizedAssignees = this.normalizeAssignees(dto);
+    if (dto.status) await this.crmDictionaries.assertLeadStatus(tenantId, dto.status);
     const lead = this.leadsRepo.create({
       tenantId,
       siteId: dto.siteId ?? null,
@@ -292,7 +299,10 @@ export class LeadsService {
       customFields: dto.customFields ?? null,
 
       amount: dto.amount ?? '0',
-      currency: dto.currency || 'TRY',
+      // без валюты — основная валюта компании (LeadDefaultCurrencySubscriber)
+      currency: dto.currency || undefined,
+      lostReason: dto.lostReason ?? null,
+      lostReasonNote: dto.lostReasonNote ?? null,
       tasks: dto.tasks ?? null,
       comments: dto.comments ?? null,
     });
@@ -347,6 +357,7 @@ export class LeadsService {
     id: string,
     dto: UpdateLeadDto,
     actorUserId?: string | null,
+    opts?: { enforceRules?: boolean },
   ): Promise<Lead> {
     const lead = await this.findOneForTenant(tenantId, id);
     // ВАЖНО: захватываем ДО применения патча ниже — иначе oldStatus/oldAssignedTo будут уже
@@ -366,7 +377,12 @@ export class LeadsService {
     if (dto.phone !== undefined) lead.phone = dto.phone;
     if (dto.email !== undefined) lead.email = dto.email;
     if (dto.country !== undefined) lead.country = dto.country;
+    if (dto.status !== undefined && dto.status !== lead.status) {
+      await this.crmDictionaries.assertLeadStatus(tenantId, dto.status);
+    }
     if (dto.status !== undefined) lead.status = dto.status;
+    if (dto.lostReason !== undefined) lead.lostReason = dto.lostReason || null;
+    if (dto.lostReasonNote !== undefined) lead.lostReasonNote = dto.lostReasonNote?.trim() || null;
     if (dto.source !== undefined) lead.source = dto.source;
     if (dto.utmSource !== undefined) lead.utmSource = dto.utmSource;
     if (dto.utmMedium !== undefined) lead.utmMedium = dto.utmMedium;
@@ -395,6 +411,17 @@ export class LeadsService {
       lead.assignedUserIds = normalizedAssignees.assignedUserIds;
       lead.assignedTo = normalizedAssignees.assignedTo;
       lead.assignedToList = normalizedAssignees.assignedToList;
+    }
+
+    // Причина проигрыша живёт только у проигранного лида; правила компании — только для ручных изменений
+    const outcomes = await this.crmDictionaries.leadOutcomes(tenantId);
+    if (!outcomes.isLost(lead.status)) {
+      lead.lostReason = null;
+      lead.lostReasonNote = null;
+    }
+    const statusChanged = dto.status !== undefined && dto.status !== oldStatus;
+    if (opts?.enforceRules && (statusChanged || dto.lostReason !== undefined)) {
+      await this.crmDictionaries.assertLeadRules(tenantId, lead);
     }
 
     const wasTrash = this.isLeadMetaDeleted(lead);
@@ -611,7 +638,7 @@ export class LeadsService {
     const patch: UpdateLeadDto = {};
     if (!lead.contactId) patch.contactId = contact.id;
     if (!lead.companyId && company) patch.companyId = company.id;
-    if (dto.markWon && lead.status !== 'won') patch.status = 'won';
+    if (dto.markWon && !(await this.crmDictionaries.leadOutcomes(tenantId)).isWon(lead.status)) patch.status = 'won';
 
     const updatedLead = Object.keys(patch).length
       ? await this.updateForTenant(tenantId, id, patch)
@@ -953,6 +980,7 @@ export class LeadsService {
     }
 
     const total = leads.length;
+    const outcomes = await this.crmDictionaries.leadOutcomes(tenantId);
 
     const byStatusMap = new Map<string, number>();
     const bySourceMap = new Map<string, number>();
@@ -977,8 +1005,8 @@ export class LeadsService {
         byManagerMap.get(managerKey) ?? { total: 0, won: 0, lost: 0 };
 
       row.total += 1;
-      if (lead.status === 'won') row.won += 1;
-      if (lead.status === 'lost') row.lost += 1;
+      if (outcomes.isWon(lead.status)) row.won += 1;
+      if (outcomes.isLost(lead.status)) row.lost += 1;
 
       byManagerMap.set(managerKey, row);
     }
@@ -1187,11 +1215,12 @@ export class LeadsService {
     to?: string,
     restrictToLeadIds?: string[] | null,
   ): Promise<LostLeadsStats> {
+    const lostKeys = (await this.crmDictionaries.leadOutcomes(tenantId)).lostKeys;
     const allLost = (
       await this.leadsRepo.find({
         where: restrictToLeadIds
-          ? { tenantId, status: 'lost', id: In(restrictToLeadIds) }
-          : { tenantId, status: 'lost' },
+          ? { tenantId, status: In(lostKeys), id: In(restrictToLeadIds) }
+          : { tenantId, status: In(lostKeys) },
         order: { createdAt: 'DESC' },
       })
     ).filter((l) => !this.isLeadMetaDeleted(l));
@@ -1225,6 +1254,7 @@ export class LeadsService {
         totalAmount: 0,
         currency: 'EUR',
         byManager: [],
+        byReason: [],
         items: [],
       };
     }
@@ -1253,6 +1283,7 @@ export class LeadsService {
     }
 
     const byManagerMap = new Map<string, { lost: number; amount: number }>();
+    const byReasonMap = new Map<string | null, { lost: number; amount: number }>();
     const items: LostLeadItem[] = [];
 
     for (const lead of leads) {
@@ -1265,10 +1296,17 @@ export class LeadsService {
 
       byManagerMap.set(manager, row);
 
+      const rk = lead.lostReason || null;
+      const rr = byReasonMap.get(rk) ?? { lost: 0, amount: 0 };
+      rr.lost += 1;
+      rr.amount += leadAmount;
+      byReasonMap.set(rk, rr);
+
       items.push({
         leadId: lead.id,
         leadName: lead.name ?? null,
         manager: lead.assignedTo ?? null,
+        lostReason: lead.lostReason ?? null,
         amount: leadAmount,
         currency,
         createdAt:
@@ -1297,11 +1335,16 @@ export class LeadsService {
       0,
     );
 
+    const byReason = Array.from(byReasonMap.entries())
+      .map(([reason, row]) => ({ reason, lost: row.lost, amount: row.amount }))
+      .sort((a, b) => b.lost - a.lost);
+
     return {
       totalLost,
       totalAmount,
       currency,
       byManager,
+      byReason,
       items,
     };
   }

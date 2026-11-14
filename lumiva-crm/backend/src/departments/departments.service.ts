@@ -1,4 +1,5 @@
 // src/departments/departments.service.ts
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import {
   Injectable,
   NotFoundException,
@@ -33,6 +34,7 @@ export interface DepartmentStats {
 @Injectable()
 export class DepartmentsService {
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(Department)
     private readonly repo: Repository<Department>,
     @InjectRepository(StaffUser)
@@ -400,9 +402,11 @@ export class DepartmentsService {
       return qb.getCount();
     };
 
+    const leadOutcomes = await this.crmDictionaries.leadOutcomes(tenantId);
+    const openKeys = leadOutcomes.items.filter((i) => !leadOutcomes.isClosed(i.key)).map((i) => i.key);
     const [leadsInProgress, leadsWon, leadsTotal, salesRows] = await Promise.all([
-      countLeads(['new', 'in_progress', 'waiting']),
-      countLeads(['won']),
+      countLeads(openKeys.length ? openKeys : ['new']),
+      countLeads(leadOutcomes.wonKeys),
       countLeads(),
       this.saleRepo
         .createQueryBuilder('s')

@@ -6,6 +6,8 @@ import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { leadStatusTone } from '../../components/leads/LeadStatusPill';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { useAlertModal } from '../../contexts/AlertModalContext';
@@ -36,13 +38,7 @@ const getCstC = (t: TFunc): Array<[string, string]> => [
   ['archived', t('crm.contacts.card.statuses.archived')],
 ];
 
-const getLstC = (t: TFunc): Record<string, [string, string]> => ({
-  'Новый клиент': ['', t('crm.contacts.card.leadStatusPill.new')],
-  'В работе': ['wait', t('crm.contacts.card.leadStatusPill.inProgress')],
-  'Ожидает ответа': ['mute', t('crm.contacts.card.leadStatusPill.waiting')],
-  'Закрыт (успех)': ['ok', t('crm.contacts.card.leadStatusPill.won')],
-  'Закрыт (проигран)': ['bad', t('crm.contacts.card.leadStatusPill.lost')],
-});
+
 const PST_C: Record<string, string> = { Новый: '', 'В работе': 'wait', 'На проверке': 'wait', Заморожен: 'mute', Закрыт: 'ok' };
 
 type FormState = Omit<CreateContactDto, 'customFields'> & { passport?: string };
@@ -50,7 +46,7 @@ type FormState = Omit<CreateContactDto, 'customFields'> & { passport?: string };
 export const ContactPage: React.FC = () => {
   const { t } = useTranslation();
   const CST_C = getCstC(t);
-  const LST_C = getLstC(t);
+  const ls = useLeadStatuses();
   const { id } = useParams<{ id?: string }>();
   const isNew = !id;
   const navigate = useNavigate();
@@ -327,7 +323,7 @@ export const ContactPage: React.FC = () => {
                     [
                       t('crm.contacts.card.metrics.leads'),
                       contactLeads.length,
-                      t('crm.contacts.card.metrics.leadsInProgress', { count: contactLeads.filter((l) => l.status === 'В работе').length }),
+                      t('crm.contacts.card.metrics.leadsInProgress', { count: contactLeads.filter((l) => !ls.isClosed(l.status) && l.status !== 'new').length }),
                     ],
                     [
                       t('crm.contacts.card.metrics.projects'),
@@ -481,7 +477,7 @@ export const ContactPage: React.FC = () => {
                   </thead>
                   <tbody>
                     {contactLeads.map((l) => {
-                      const st = LST_C[l.status] || ['', l.status];
+                      const st = leadStatusTone(ls, l.status);
                       return (
                         <tr key={l.id} onClick={() => navigate(`/app/leads/${l.id}`)} style={{ cursor: 'pointer' }}>
                           <td>

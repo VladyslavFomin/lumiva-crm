@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { Injectable, Logger } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Brackets, DataSource, In, Repository } from 'typeorm';
@@ -256,6 +257,7 @@ export class AuraDataService {
   private readonly log = new Logger(AuraDataService.name);
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(Lead) private readonly leadRepo: Repository<Lead>,
     @InjectRepository(Sale) private readonly saleRepo: Repository<Sale>,
     @InjectRepository(Contact) private readonly contactRepo: Repository<Contact>,
@@ -541,11 +543,18 @@ export class AuraDataService {
     return this.leadRepo.find({ where: { tenantId, id: In(ids) }, withDeleted: true });
   }
 
-  countStaleLeads(tenantId: string, before: Date) {
+  /** Исходы статусов лидов компании (свои «выиграно/проиграно» — тоже). */
+  leadOutcomes(tenantId: string) {
+    return this.crmDictionaries.leadOutcomes(tenantId);
+  }
+
+  async countStaleLeads(tenantId: string, before: Date) {
+    const closed = (await this.crmDictionaries.leadOutcomes(tenantId)).closedKeys;
     return this.leadRepo
       .createQueryBuilder('l')
       .where('l.tenantId = :tenantId', { tenantId })
-      .andWhere(`l.status IN ('in_progress','waiting')`)
+      // в работе = открытые, кроме новых
+      .andWhere(`l.status <> 'new' AND NOT (l.status IN (:...closed))`, { closed })
       .andWhere('l.updatedAt < :before', { before })
       .getMany();
   }
@@ -636,11 +645,12 @@ export class AuraDataService {
     return this.staffRepo.find({ where: { tenantId } });
   }
 
-  loadOpenLeads(tenantId: string) {
+  async loadOpenLeads(tenantId: string) {
+    const closed = (await this.crmDictionaries.leadOutcomes(tenantId)).closedKeys;
     return this.leadRepo
       .createQueryBuilder('l')
       .where('l.tenantId = :tenantId', { tenantId })
-      .andWhere(`l.status IN ('new','in_progress','waiting')`)
+      .andWhere(`NOT (l.status IN (:...closed))`, { closed })
       .getMany();
   }
 
@@ -806,6 +816,10 @@ class Ctx {
     if (!id) return null;
     const list = await this.staffAll();
     return list.find((s) => s.id === id)?.fullName || null;
+  }
+
+  private outcomes() {
+    return this.once('leadOutcomes', () => this.svc.leadOutcomes(this.tenantId));
   }
 
   /** Лиды за окно расчёта: без корзины, с правами доступа к лидам и фильтрами шапки. */
@@ -975,7 +989,8 @@ class Ctx {
     switch (key) {
       case 'leads_kpi':
       case 'leads_won': {
-        const leads = (await this.leads()).filter((l) => key === 'leads_kpi' || l.status === 'won');
+        const o = await this.outcomes();
+        const leads = (await this.leads()).filter((l) => key === 'leads_kpi' || o.isWon(l.status));
         const t = (l: Lead) => l.createdAt.getTime();
         const cur = leads.filter((l) => this.inCur(t(l))).length;
         const prev = leads.filter((l) => this.inPrev(t(l))).length;
@@ -1021,7 +1036,8 @@ class Ctx {
       }
       case 'deals_conv': {
         const leads = await this.leads();
-        const rate = (a: Lead[]) => (a.length ? (a.filter((l) => l.status === 'won').length / a.length) * 100 : 0);
+        const o = await this.outcomes();
+        const rate = (a: Lead[]) => (a.length ? (a.filter((l) => o.isWon(l.status)).length / a.length) * 100 : 0);
         const cur = leads.filter((l) => this.inCur(l.createdAt.getTime()));
         const prev = leads.filter((l) => this.inPrev(l.createdAt.getTime()));
         const spark = this.P.buckets.map((b) => {
@@ -1033,13 +1049,14 @@ class Ctx {
       }
       case 'deals_funnel': {
         const leads = (await this.leads()).filter((l) => this.inCur(l.createdAt.getTime()));
+        const o = await this.outcomes();
         return {
           type: 'funnel',
           steps: [
             { key: 'all', value: leads.length },
             { key: 'contacted', value: leads.filter((l) => l.status !== 'new').length },
-            { key: 'active', value: leads.filter((l) => ['in_progress', 'waiting', 'won'].includes(l.status)).length },
-            { key: 'won', value: leads.filter((l) => l.status === 'won').length },
+            { key: 'active', value: leads.filter((l) => l.status !== 'new' && !o.isLost(l.status)).length },
+            { key: 'won', value: leads.filter((l) => o.isWon(l.status)).length },
           ],
         };
       }
@@ -1080,7 +1097,7 @@ class Ctx {
         return { type: 'bar', format: 'money', people: true, items };
       }
       case 'team_table': {
-        const [sales, leads, staff] = await Promise.all([this.revenueSales(), this.leads(), this.staffAll()]);
+        const [sales, leads, staff, wonO] = await Promise.all([this.revenueSales(), this.leads(), this.staffAll(), this.outcomes()]);
         const agg = new Map<string, { name: string; deals: number; revenue: number; leads: number; won: number }>();
         const get = (key: string, name: string) => {
           let a = agg.get(key);
@@ -1099,7 +1116,7 @@ class Ctx {
           if (!name) continue;
           const a = get(l.assignedUserId!, name);
           a.leads++;
-          if (l.status === 'won') a.won++;
+          if (wonO.isWon(l.status)) a.won++;
         }
         const rows = [...agg.values()]
           .sort((a, b) => b.revenue - a.revenue || b.deals - a.deals)
@@ -1513,13 +1530,20 @@ class Ctx {
       }
       case 'leads_status': {
         const leads = (await this.leads()).filter((l) => this.inCur(l.createdAt.getTime()));
-        const keys = ['new', 'in_progress', 'waiting', 'won', 'lost'];
-        return { type: 'segbar', format: 'int', items: keys.map((k) => ({ key: k, value: leads.filter((l) => l.status === k).length })) };
+        const o = await this.outcomes();
+        // статусы компании по порядку; скрытые — только если у кого-то стоят
+        const defs = o.items.filter((d) => !d.hidden || leads.some((l) => l.status === d.key));
+        return {
+          type: 'segbar',
+          format: 'int',
+          items: defs.map((d) => ({ key: d.key, label: d.label ?? undefined, color: d.color, value: leads.filter((l) => l.status === d.key).length })),
+        };
       }
       case 'leads_gauge': {
         const leads = (await this.leads()).filter((l) => this.inCur(l.createdAt.getTime()));
-        const won = leads.filter((l) => l.status === 'won').length;
-        const lost = leads.filter((l) => l.status === 'lost').length;
+        const o = await this.outcomes();
+        const won = leads.filter((l) => o.isWon(l.status)).length;
+        const lost = leads.filter((l) => o.isLost(l.status)).length;
         return {
           type: 'gauge',
           value: leads.length ? round((won / leads.length) * 100, 1) : null,
@@ -1790,7 +1814,8 @@ class Ctx {
       let stale = excludeTrashedLeads(await this.svc.countStaleLeads(this.tenantId, new Date(Date.now() - 7 * DAY)));
       if (this.scope.leadFilter) stale = stale.filter(this.scope.leadFilter);
       if (stale.length) items.push({ kind: 'stale_leads', n: stale.length });
-      const lost = (await this.leads()).filter((l) => l.status === 'lost' && this.inCur(l.createdAt.getTime())).length;
+      const lostO = await this.outcomes();
+      const lost = (await this.leads()).filter((l) => lostO.isLost(l.status) && this.inCur(l.createdAt.getTime())).length;
       if (lost) items.push({ kind: 'lost_leads', n: lost });
     }
     if (can.has('stock')) {

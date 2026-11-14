@@ -1,6 +1,7 @@
 // src/automations/automations.service.ts
 const escHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import {
   Injectable,
   NotFoundException,
@@ -66,6 +67,7 @@ export class AutomationsService {
     return run;
   }
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     // Лениво (AiEmployeesModule сам зависит от модулей, импортирующих AutomationsModule — прямой DI дал бы цикл)
     private readonly moduleRef: ModuleRef,
     @InjectRepository(Automation)
@@ -510,7 +512,7 @@ export class AutomationsService {
           const staleLeads = await this.leadRepo.find({
             where: {
               tenantId: automation.tenantId,
-              status: Not(In(['won', 'lost'])),
+              status: Not(In((await this.crmDictionaries.leadOutcomes(automation.tenantId)).closedKeys)),
               updatedAt: LessThan(cutoff),
             } as any,
             order: { updatedAt: 'ASC' },
@@ -629,7 +631,12 @@ export class AutomationsService {
       qualified: 'Квалифицирован', proposal: 'Предложение', negotiation: 'Переговоры',
       won: 'Выиграно', lost: 'Проиграно', closed: 'Закрыт',
     };
-    const label = (s: string) => statusLabels[s] || s;
+    // свои названия статусов компании (Настройки → статусы лидов) важнее встроенных
+    const leadStatusDefs = event === TriggerEvent.LEAD_STATUS_CHANGED
+      ? (await this.crmDictionaries.leadOutcomes(tenantId).catch(() => null))?.items ?? []
+      : [];
+    const customLabel = new Map(leadStatusDefs.filter((d) => d.label).map((d) => [d.key, d.label as string]));
+    const label = (s: string) => customLabel.get(s) || statusLabels[s] || s;
     const sourceLabels: Record<string, string> = {
       telegram: 'Telegram', website: 'Сайт', instagram: 'Instagram',
       facebook: 'Facebook', manual: 'Вручную', email: 'Email',

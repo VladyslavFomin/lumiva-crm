@@ -231,6 +231,12 @@ async function request<T>(path: string, options: ApiRequestInit = {}): Promise<T
       throw new ApiError(i18n.t('crm.errors.tenantMailSendFailed', { defaultValue: msg, error: String(msg).replace(/^Your mailbox could not send the email:\s*/, '') }), res.status, data.code, data);
     }
 
+    // Правила компании (Настройка CRM → Правила): что нужно заполнить для этого статуса.
+    if (data?.code === 'crm_rule' && Array.isArray(data?.violations)) {
+      const lines = (data.violations as string[]).map((v) => i18n.t(`crm.crmRules.violation.${v}`, { defaultValue: v }));
+      throw new ApiError(`${i18n.t('crm.crmRules.violationTitle')} ${lines.join('; ')}`, res.status, 'CRM_RULE', data);
+    }
+
     // Правила колонок рабочей таблицы: текст нарушения на языке интерфейса.
     if (data?.error === 'column_rule_violation' && Array.isArray(data?.violations)) {
       const lines = (data.violations as Array<Record<string, any>>).slice(0, 5).map((v) => {

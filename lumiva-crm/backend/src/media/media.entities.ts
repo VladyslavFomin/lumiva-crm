@@ -175,3 +175,19 @@ export class MediaUpload {
   @Column({ type: 'uuid', nullable: true }) createdByUserId: string | null;
   @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
 }
+
+/** Папка Медиа, подключённая к проекту (или сделке). Файлы не копируются: проект показывает
+ * поддерево папки живьём. Связь сама исчезает при удалении папки или проекта (FK CASCADE). */
+@Entity('project_media_folders')
+@Index(['tenantId', 'projectId'])
+@Index(['tenantId', 'folderId'])
+export class ProjectMediaFolder {
+  @PrimaryGeneratedColumn('uuid') id: string;
+  @Column({ type: 'uuid' }) tenantId: string;
+  @Column({ type: 'uuid' }) projectId: string;
+  @Column({ type: 'uuid' }) folderId: string;
+  /** read — только смотреть и скачивать; edit — редакторы проекта ещё и загружают файлы */
+  @Column({ type: 'varchar', length: 8, default: 'edit' }) mode: 'read' | 'edit';
+  @Column({ type: 'uuid', nullable: true }) createdByUserId: string | null;
+  @CreateDateColumn({ type: 'timestamptz' }) createdAt: Date;
+}

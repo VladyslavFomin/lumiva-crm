@@ -1,5 +1,5 @@
 // src/pages/media/MediaFilesTab.tsx — вкладка «Файлы» (порт components/media-crm-files.jsx на реальные данные)
-import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   createMediaCollection,
@@ -25,10 +25,9 @@ import {
   type MediaPlace,
 } from '../../api/media';
 import { useAlertModal } from '../../contexts/AlertModalContext';
-import { pdfLabels } from '../../components/media/pdfLabels';
 import { FolderGlyph, Ic, MIC, Thumb, cx, dims, fmtBytes, fmtDate, fmtDur } from './mediaUi';
+import { MediaLightbox as Lightbox } from './MediaLightbox';
 
-const PdfFlipbook = lazy(() => import('../../components/media/PdfFlipbook'));
 
 export interface ShareInit {
   folderIds: string[];
@@ -164,6 +163,11 @@ export const MediaFilesTab: React.FC<{
   const deepBytes = useCallback((id: string): number => {
     const f = byId.get(id);
     return (f?.bytes ?? 0) + kids(id).reduce((s, k) => s + deepBytes(k.id), 0);
+  }, [byId, kids]);
+  /** сколько подключений к проектам у папки и её подпапок */
+  const deepProjects = useCallback((id: string): number => {
+    const f = byId.get(id);
+    return (f?.projects ?? 0) + kids(id).reduce((s, k) => s + deepProjects(k.id), 0);
   }, [byId, kids]);
   const pathOf = useCallback((id: string | null): MediaFolder[] => {
     const out: MediaFolder[] = [];
@@ -383,7 +387,9 @@ export const MediaFilesTab: React.FC<{
   };
   const removeFolder = async (f: MediaFolder) => {
     const n = deepCount(f.id);
-    const ok = await showConfirm(t('crm.media.deleteFolderConfirm', { name: f.name, n }), { danger: true, confirmLabel: t('crm.media.delete') });
+    const pj = deepProjects(f.id);
+    const msg = t('crm.media.deleteFolderConfirm', { name: f.name, n }) + (pj ? `\n\n${t('crm.media.deleteFolderProjects', { count: pj })}` : '');
+    const ok = await showConfirm(msg, { danger: true, confirmLabel: t('crm.media.delete') });
     if (!ok) return;
     try {
       await deleteMediaFolder(f.id);
@@ -608,6 +614,7 @@ export const MediaFilesTab: React.FC<{
       <FolderGlyph n={deepCount(f.id)} shared={f.shared} />
       <div className="nm">{f.name}</div>
       <div className="dt">{fmtDate(f.createdAt, lang)}</div>
+      {!!f.projects && <div className="mf-inproj" title={t('crm.media.inProjectsHint', { count: f.projects })}><Ic d={MIC.layers} size={10} />{t('crm.media.inProjects', { count: f.projects })}</div>}
     </div>
   );
 
@@ -622,7 +629,10 @@ export const MediaFilesTab: React.FC<{
               <td className="num">{t('crm.media.filesN', { count: deepCount(f.id) })}</td>
               <td className="num">{fmtBytes(deepBytes(f.id), lang)}</td>
               <td className="num">{fmtDate(f.createdAt, lang)}</td>
-              <td>{f.shared ? <span className="md-st ok"><Ic d={MIC.link} size={11} />{t('crm.media.sharedShort')}</span> : null}</td>
+              <td>
+                {f.shared ? <span className="md-st ok"><Ic d={MIC.link} size={11} />{t('crm.media.sharedShort')}</span> : null}
+                {!!f.projects && <span className="md-st" style={{ marginLeft: f.shared ? 6 : 0 }} title={t('crm.media.inProjectsHint', { count: f.projects })}><Ic d={MIC.layers} size={11} />{t('crm.media.inProjects', { count: f.projects })}</span>}
+              </td>
               <td><button type="button" className="md-ib" aria-label={t('crm.media.actions')} onClick={(e) => folderMenu(f, e)}><Ic d={MIC.dots} size={13} /></button></td>
             </tr>
           ))}
@@ -1051,36 +1061,6 @@ const MoveDialog: React.FC<{
           ))}
         </div>
       </div>
-    </div>
-  );
-};
-
-const Lightbox: React.FC<{ files: MediaFile[]; idx: number; setIdx: (i: number | null) => void; onDownload: (f: MediaFile) => void }> = ({ files, idx, setIdx, onDownload }) => {
-  const f = files[idx];
-  const { t } = useTranslation();
-  useEffect(() => {
-    const k = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIdx(null);
-      if (e.key === 'ArrowRight') setIdx((idx + 1) % files.length);
-      if (e.key === 'ArrowLeft') setIdx((idx - 1 + files.length) % files.length);
-    };
-    window.addEventListener('keydown', k);
-    return () => window.removeEventListener('keydown', k);
-  }, [idx, files.length, setIdx]);
-  const src = mediaUrl(f.viewUrl) || undefined;
-  return (
-    <div className="mf-lb" onClick={() => setIdx(null)}>
-      <div className="cap">{idx + 1} / {files.length} · {f.name}</div>
-      <button type="button" className="md-ib x" onClick={() => setIdx(null)}><Ic d={MIC.x} size={14} /></button>
-      {files.length > 1 && <button type="button" className="md-ib nav l" onClick={(e) => { e.stopPropagation(); setIdx((idx - 1 + files.length) % files.length); }}><Ic d={MIC.chevL} size={16} /></button>}
-      <div onClick={(e) => e.stopPropagation()} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', height: '100%' }}>
-        {f.kind === 'video' ? <video key={f.id} src={src} controls autoPlay /> : f.kind === 'pdf' && src ? (
-          <Suspense fallback={<div className="pfb-lazy" />}>
-            <PdfFlipbook key={f.id} src={src} name={f.name} labels={pdfLabels(t)} onDownload={() => onDownload(f)} />
-          </Suspense>
-        ) : <img key={f.id} src={src} alt={f.name} />}
-      </div>
-      {files.length > 1 && <button type="button" className="md-ib nav r" onClick={(e) => { e.stopPropagation(); setIdx((idx + 1) % files.length); }}><Ic d={MIC.chevR} size={16} /></button>}
     </div>
   );
 };

@@ -11,6 +11,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { Lead, LeadStatus, LeadTask } from '../../api/leads';
 import { fetchLeads, updateLeadStatus, fetchLeadAccessGrants } from '../../api/leads';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import {
   fetchCustomFields,
   type CustomField,
@@ -34,25 +36,7 @@ function resolveLocale(lang: string) {
   return 'ru-RU';
 }
 
-// ВАЖНО: здесь используем именно текстовые статусы,
-// которые описаны в api/leads.ts (Новый клиент, В работе, ...)
-const STATUSES: { id: LeadStatus; key: string }[] = [
-  { id: 'Новый клиент', key: 'new' },
-  { id: 'В работе', key: 'inProgress' },
-  { id: 'Ожидает ответа', key: 'waiting' },
-  { id: 'Закрыт (успех)', key: 'won' },
-  { id: 'Закрыт (проигран)', key: 'lost' },
-];
-
-const STATUS_ACCENT: Record<string, string> = {
-  'Новый клиент': '#3b82f6',
-  'В работе': '#22c55e',
-  'Ожидает ответа': '#f59e0b',
-  'Закрыт (успех)': '#10b981',
-  'Закрыт (проигран)': '#ef4444',
-};
-
-const OPEN_STATUSES: LeadStatus[] = ['Новый клиент', 'В работе', 'Ожидает ответа'];
+// Колонки канбана — статусы компании (Настройки → «Настройка CRM» → Лиды), см. useLeadStatuses().
 
 function currencySymbol(currency: string): string {
   if (currency === 'TRY') return '₺';
@@ -113,6 +97,8 @@ const DroppableLeadColumn: React.FC<{ id: string; className?: string; children: 
 
 export const LeadsBoardPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const ls = useLeadStatuses();
+  const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
   const { showConfirm, showAlert } = useAlertModal();
   const locale = resolveLocale(i18n.language);
   const location = useLocation();
@@ -262,21 +248,21 @@ export const LeadsBoardPage: React.FC = () => {
 
   const summary = useMemo(() => {
     const now = new Date();
-    const openLeads = filteredLeads.filter((l) => OPEN_STATUSES.includes(l.status));
+    const openLeads = filteredLeads.filter((l) => !ls.isClosed(l.status));
     const openSum = openLeads.reduce((s, l) => s + l.amount, 0);
     const wonThisMonth = filteredLeads.filter(
       (l) =>
-        l.status === 'Закрыт (успех)' &&
+        ls.isWon(l.status) &&
         new Date(l.updatedAt).getMonth() === now.getMonth() &&
         new Date(l.updatedAt).getFullYear() === now.getFullYear(),
     );
     const wonSum = wonThisMonth.reduce((s, l) => s + l.amount, 0);
-    const wonTotal = filteredLeads.filter((l) => l.status === 'Закрыт (успех)').length;
-    const lostTotal = filteredLeads.filter((l) => l.status === 'Закрыт (проигран)').length;
+    const wonTotal = filteredLeads.filter((l) => ls.isWon(l.status)).length;
+    const lostTotal = filteredLeads.filter((l) => ls.isLost(l.status)).length;
     const conversion = wonTotal + lostTotal > 0 ? Math.round((wonTotal / (wonTotal + lostTotal)) * 100) : 0;
     const overdue = filteredLeads.filter((l) => (l.tasks ?? []).some((task) => !task.done && isTaskOverdue(task))).length;
     return { openSum, wonSum, wonCount: wonThisMonth.length, conversion, overdue };
-  }, [filteredLeads]);
+  }, [filteredLeads, ls]);
 
   const renderCustomPreview = (lead: Lead) => {
     if (!activeCustomFields.length) return null;
@@ -319,11 +305,19 @@ export const LeadsBoardPage: React.FC = () => {
   const { ref: boardScrollRef } = useHorizontalWheelScroll<HTMLDivElement>();
   const activeDragLead = useMemo(() => leads.find((l) => l.id === dragLeadId) ?? null, [leads, dragLeadId]);
 
-  const handleDropTo = (leadId: string, status: LeadStatus) => {
+  const handleDropTo = async (leadId: string, status: LeadStatus) => {
     const lead = leads.find((l) => l.id === leadId);
     if (lead && lead.canEdit === false) {
       showAlert(t('crm.leads.access.forbiddenEdit'));
       return;
+    }
+    if (!lead || lead.status === status) return;
+    // в «проигранный» статус — спросить причину (обязательность — по правилам компании)
+    let extra: { lostReason?: string | null; lostReasonNote?: string | null } | undefined;
+    if (ls.isLost(status) && !ls.isLost(lead.status)) {
+      const ans = await askLostReason();
+      if (!ans) return;
+      extra = ans;
     }
 
     setLeads((prev) =>
@@ -332,8 +326,9 @@ export const LeadsBoardPage: React.FC = () => {
       ),
     );
 
-    updateLeadStatus(leadId, status).catch((e) => {
+    updateLeadStatus(leadId, status, extra).catch((e) => {
       console.error('Ошибка смены статуса', e);
+      showAlert(e?.message || t('crm.leads.board.statusError', { defaultValue: 'Не удалось сменить статус' }), { variant: 'error' });
       setLeads((prev) =>
         prev.map((l) => (l.id === leadId && lead ? { ...l, status: lead.status } : l)),
       );
@@ -349,7 +344,7 @@ export const LeadsBoardPage: React.FC = () => {
     setDragLeadId(null);
     if (delta.x !== 0 || delta.y !== 0) suppressCardClickRef.current = true;
     if (!over) return;
-    handleDropTo(String(active.id), over.id as LeadStatus);
+    void handleDropTo(String(active.id), over.id as LeadStatus);
   };
 
   const leadsByStatus = (status: LeadStatus) =>
@@ -609,7 +604,7 @@ export const LeadsBoardPage: React.FC = () => {
                 <span className="cur">₺</span>
               </div>
               <div className="d">
-                {t('crm.leads.board.summary.openHint', { count: boardLeads.filter((l) => OPEN_STATUSES.includes(l.status)).length })}
+                {t('crm.leads.board.summary.openHint', { count: boardLeads.filter((l) => !ls.isClosed(l.status)).length })}
               </div>
             </div>
             <div className="cell">
@@ -680,17 +675,21 @@ export const LeadsBoardPage: React.FC = () => {
           <DndContext sensors={kanbanSensors} collisionDetection={kanbanCollisionDetection} onDragStart={(e) => handleDragStart(String(e.active.id))} onDragEnd={handleDragEnd}>
             <div className={`kb-board${density === 'compact' ? ' compact' : ''}`} ref={boardScrollRef}>
             {(() => {
-              const maxColCount = Math.max(1, ...STATUSES.map((c) => leadsByStatus(c.id).length));
-              return STATUSES.map((col) => {
-                const colLeads = leadsByStatus(col.id);
-                const accent = STATUS_ACCENT[col.id] ?? '#3b82f6';
+              // видимые статусы + скрытые, у которых ещё есть лиды (чтобы карточки не пропадали)
+              const columns = ls.all.filter((d) => !d.hidden || boardLeads.some((l) => l.status === d.key)).map((d) => ({ id: d.key }));
+              // лиды со статусом, которого у компании нет (старый импорт) — в «Новые»
+              const known = new Set(ls.all.map((d) => d.key));
+              const maxColCount = Math.max(1, ...columns.map((c) => leadsByStatus(c.id).length));
+              return columns.map((col) => {
+                const colLeads = col.id === 'new' ? [...leadsByStatus(col.id), ...boardLeads.filter((l) => !known.has(l.status))] : leadsByStatus(col.id);
+                const accent = ls.color(col.id);
                 const sum = colLeads.reduce((s, l) => s + l.amount, 0);
                 return (
                   <DroppableLeadColumn key={col.id} id={col.id} className="kb-col">
                     <div className="kb-col-head">
                       <div className="kb-col-titlerow">
                         <span className="kb-dot" style={{ background: accent }} />
-                        <span className="kb-col-title">{t(`crm.leads.statuses.${col.key}`)}</span>
+                        <span className="kb-col-title">{ls.label(col.id)}</span>
                         <span className="kb-count">{colLeads.length}</span>
                       </div>
                       <div className="kb-col-meta">
@@ -841,6 +840,7 @@ export const LeadsBoardPage: React.FC = () => {
             }
           />
         )}
+        {lostReasonDialog}
       </div>
     </MainLayout>
   );

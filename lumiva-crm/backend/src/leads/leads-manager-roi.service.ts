@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -43,6 +44,7 @@ export class LeadsManagerRoiService {
     @InjectRepository(Lead)
     private readonly leadsRepo: Repository<Lead>,
     private readonly moduleRef: ModuleRef,
+    private readonly crmDictionaries: CrmDictionariesService,
   ) {}
 
   async getManagerRoi(
@@ -215,13 +217,14 @@ export class LeadsManagerRoiService {
       return c;
     };
     const visible = restrict ? new Set(restrict) : null;
+    const outcomes = await this.crmDictionaries.leadOutcomes(tenantId);
 
     for (const l of leadRows) {
       if (visible && !visible.has(l.id)) continue;
       const c = cellOf(mgrOf(l.uid, l.assignedTo), l.month);
       c.leads += 1;
-      if (l.status === 'won') c.won += 1;
-      else if (l.status === 'lost') c.lost += 1;
+      if (outcomes.isWon(l.status)) c.won += 1;
+      else if (outcomes.isLost(l.status)) c.lost += 1;
     }
     for (const r of revenueRows) {
       if (visible && !visible.has(r.leadId)) continue;

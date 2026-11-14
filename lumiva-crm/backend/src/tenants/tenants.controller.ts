@@ -34,6 +34,14 @@ import { UpdateTenantSettingsDto } from './dto/update-tenant-settings.dto';
 import { UserSessionsService } from '../auth/user-sessions.service';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
 import { StorageQuotaService } from '../storage-quota/storage-quota.service';
+import { RbacService } from '../rbac/rbac.service';
+import { assertCanEditCompanySettings, canEditCompanySettings } from '../common/company-settings-access';
+
+/** Поля PATCH /tenants/settings, которые компания меняет сама (остальное — только pl1). */
+const TENANT_EDITABLE_SETTINGS = [
+  'name', 'logoUrl', 'uiLanguage', 'primaryCurrency', 'aiWrapperEmailTemplateId',
+  'documentRequisites', 'documentManagerName', 'legalRequisites',
+] as const;
 
 @Controller('tenants')
 export class TenantsController {
@@ -42,6 +50,7 @@ export class TenantsController {
     private readonly userSessions: UserSessionsService,
     private readonly companyFiles: CompanyFilesService,
     private readonly storageQuota: StorageQuotaService,
+    private readonly rbac: RbacService,
   ) {}
 
   /** Все компании платформы (владельцы, реквизиты, Stripe ID) — только админ платформы. */
@@ -85,7 +94,8 @@ export class TenantsController {
     const base = await this.tenantsService.getCompanySettings(user.tenantId);
     const canDeleteTenantStorage =
       await this.companyFiles.canUserDeleteStorage(user.tenantId, uid);
-    return { ...base, canDeleteTenantStorage };
+    const canEditSettings = await canEditCompanySettings(this.rbac, user);
+    return { ...base, canDeleteTenantStorage, canEditSettings };
   }
 
   // ---- Получить компоненты текущего тенанта ----
@@ -99,8 +109,6 @@ export class TenantsController {
     return this.tenantsService.getTenantComponents(user.tenantId);
   }
 
-  // ---- Обновить настройки компании (только owner) ----
-  @UseGuards(JwtAuthGuard)
   /** Структура CRM: блоки карточек лида/проекта/сделки и бюджет проектов (читают все, меняет владелец). */
   @UseGuards(JwtAuthGuard)
   @Get('crm-layout')
@@ -113,10 +121,13 @@ export class TenantsController {
   @Put('crm-layout')
   async putCrmLayout(@CurrentUser() user: CurrentUserPayload, @Body() body: Record<string, unknown>) {
     if (!user?.tenantId) throw new BadRequestException('No tenant in auth payload');
-    if ((user.role || '').toLowerCase() !== 'owner') throw new ForbiddenException('Only owner can change the CRM structure');
+    await assertCanEditCompanySettings(this.rbac, user);
     return this.tenantsService.saveCrmLayout(user.tenantId, body || {});
   }
 
+  // ---- Обновить настройки компании (владелец или право 'company_settings') ----
+  // Guard здесь обязателен: без него req.user пуст и любой запрос падал 400 (2026-11-06…11-14).
+  @UseGuards(JwtAuthGuard)
   @Patch('settings')
   async updateSettings(
     @CurrentUser() user: CurrentUserPayload,
@@ -125,13 +136,15 @@ export class TenantsController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
 
-    const role = (user.role || '').toLowerCase();
-    if (role !== 'owner') {
-      throw new ForbiddenException('Only owner can update settings');
+    // Только поля, которые компания меняет сама. Тариф, срок доступа, API, владелец и заметки
+    // платформы ставит только pl1 — иначе компания могла бы выдать себе тариф одним PATCH.
+    const allowed: UpdateTenantSettingsDto = {};
+    for (const k of TENANT_EDITABLE_SETTINGS) {
+      if ((body as any)?.[k] !== undefined) (allowed as any)[k] = (body as any)[k];
     }
-
-    return this.tenantsService.updateCompanySettings(user.tenantId, body);
+    return this.tenantsService.updateCompanySettings(user.tenantId, allowed);
   }
 
   /** Загрузка логотипа (multipart field "file"), только owner */
@@ -177,10 +190,7 @@ export class TenantsController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
-    const role = (user.role || '').toLowerCase();
-    if (role !== 'owner') {
-      throw new ForbiddenException('Only owner can upload company logo');
-    }
+    await assertCanEditCompanySettings(this.rbac, user);
     if (!file) {
       throw new BadRequestException('file is required');
     }

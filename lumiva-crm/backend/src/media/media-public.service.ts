@@ -1,4 +1,5 @@
 // src/media/media-public.service.ts
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { BadRequestException, ForbiddenException, GoneException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, MoreThan, Not, Repository } from 'typeorm';
@@ -40,6 +41,7 @@ export class MediaPublicService {
   private readonly logger = new Logger(MediaPublicService.name);
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(MediaLink) private readonly links: Repository<MediaLink>,
     @InjectRepository(MediaFolder) private readonly folders: Repository<MediaFolder>,
     @InjectRepository(MediaFile) private readonly files: Repository<MediaFile>,
@@ -362,7 +364,7 @@ export class MediaPublicService {
 
     if (settings.dedupe === 'merge') {
       const open = await this.leads.findOne({
-        where: { tenantId, contactId: contact.id, source: 'media', status: Not(In(['won', 'lost'])) },
+        where: { tenantId, contactId: contact.id, source: 'media', status: Not(In((await this.crmDictionaries.leadOutcomes(tenantId)).closedKeys)) },
         order: { createdAt: 'DESC' },
       });
       if (open && !(open.meta as { deleted?: boolean } | null)?.deleted) {

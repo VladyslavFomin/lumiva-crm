@@ -16,6 +16,7 @@ import { fetchEmailAccounts, type EmailAccount } from '../../api/email';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { useAlertModal } from '../../contexts/AlertModalContext';
+import './BroadcastFormPage.css';
 
 const emptyStep = (order: number): BroadcastStep => ({ order, delayDays: order === 0 ? 0 : 3, subject: '', body: '' });
 
@@ -62,7 +63,10 @@ export const BroadcastFormPage: React.FC = () => {
         setTrackOpens(b.trackOpens);
         setSteps(b.steps.length ? b.steps : [emptyStep(0)]);
       })
-      .catch((e) => showAlert(e?.message || t('crm.marketingBroadcasts.form.errors.loadFailed'), { variant: 'error' }))
+      .catch((e: unknown) => showAlert(
+        e instanceof Error ? e.message : t('crm.marketingBroadcasts.form.errors.loadFailed'),
+        { variant: 'error' },
+      ))
       .finally(() => setLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
@@ -93,8 +97,8 @@ export const BroadcastFormPage: React.FC = () => {
       const saved = isNew ? await createBroadcast(dto) : await updateBroadcast(id!, dto);
       setBroadcast(saved);
       if (isNew) navigate(`/marketing/broadcasts/${saved.id}`, { replace: true });
-    } catch (e: any) {
-      showAlert(e?.message || t('crm.marketingBroadcasts.form.errors.saveFailed'), { variant: 'error' });
+    } catch (e: unknown) {
+      showAlert(e instanceof Error ? e.message : t('crm.marketingBroadcasts.form.errors.saveFailed'), { variant: 'error' });
     } finally {
       setSaving(false);
     }
@@ -113,8 +117,8 @@ export const BroadcastFormPage: React.FC = () => {
         t(sendMode === 'now' ? 'crm.marketingBroadcasts.form.success.sent' : 'crm.marketingBroadcasts.form.success.scheduled'),
         { variant: 'success' },
       );
-    } catch (e: any) {
-      showAlert(e?.message || t('crm.marketingBroadcasts.form.errors.scheduleFailed'), { variant: 'error' });
+    } catch (e: unknown) {
+      showAlert(e instanceof Error ? e.message : t('crm.marketingBroadcasts.form.errors.scheduleFailed'), { variant: 'error' });
     } finally {
       setScheduling(false);
     }
@@ -123,7 +127,10 @@ export const BroadcastFormPage: React.FC = () => {
   if (loading) {
     return (
       <MainLayout>
-        <div className="text-sm text-text-secondary py-10 text-center">{t('crm.marketingBroadcasts.form.loading')}</div>
+        <div className="broadcast-form-loading" role="status">
+          <span className="broadcasts-spinner" aria-hidden="true" />
+          {t('crm.marketingBroadcasts.form.loading')}
+        </div>
       </MainLayout>
     );
   }
@@ -131,192 +138,289 @@ export const BroadcastFormPage: React.FC = () => {
   return (
     <MainLayout>
       <PageHelpButton topic="marketingBroadcasts" />
-      <div className="space-y-6 max-w-3xl">
-        <div className="page-header mb-0">
+      <div className="broadcast-form-page">
+        <header className="broadcast-form-header">
           <div>
-            <h1 className="page-title">{isNew ? t('crm.marketingBroadcasts.form.titleNew') : name || t('crm.marketingBroadcasts.form.titleNew')}</h1>
-            <p className="page-subtitle">
-              {broadcast ? t('crm.marketingBroadcasts.form.subtitleStatus', { status: broadcast.status }) : t('crm.marketingBroadcasts.form.subtitleNew')}
+            <span className="broadcast-form-kicker">{t('crm.marketingBroadcasts.list.title')}</span>
+            <h1>{isNew ? t('crm.marketingBroadcasts.form.titleNew') : name || t('crm.marketingBroadcasts.form.titleNew')}</h1>
+            <p>
+              {broadcast
+                ? t('crm.marketingBroadcasts.form.subtitleStatus', { status: broadcast.status })
+                : t('crm.marketingBroadcasts.form.subtitleNew')}
             </p>
           </div>
-          <Link to="/marketing/broadcasts" className="btn-secondary">{t('crm.marketingBroadcasts.form.back')}</Link>
-        </div>
+          <Link to="/marketing/broadcasts" className="broadcast-form-back">
+            <span aria-hidden="true">←</span>
+            {t('crm.marketingBroadcasts.form.back')}
+          </Link>
+        </header>
 
-        <div className="card p-5 space-y-5">
-          <div>
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">{t('crm.marketingBroadcasts.form.fieldName')}</label>
-            <input
-              className="input w-full"
-              value={name}
-              disabled={!isDraft}
-              onChange={(e) => setName(e.target.value)}
-              placeholder={t('crm.marketingBroadcasts.form.fieldNamePlaceholder')}
-            />
-          </div>
-
-          <div data-tour="broadcast-channel">
-            <p className="section-label">{t('crm.marketingBroadcasts.form.channelLabel')}</p>
-            <div className="grid grid-cols-2 gap-2">
-              {(['email', 'sms'] as BroadcastChannel[]).map((ch) => (
-                <button
-                  key={ch}
-                  disabled={!isDraft}
-                  onClick={() => setChannel(ch)}
-                  className={`text-left rounded-xl border px-3 py-3 transition-all ${
-                    channel === ch ? 'border-[#111827] bg-surface-subtle ring-1 ring-[#111827]' : 'border-border-default hover:border-border-strong'
-                  }`}
-                >
-                  <span className="text-sm font-semibold text-[#111827] uppercase">{ch}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div data-tour="broadcast-audience">
-            <label className="block text-xs font-medium text-text-secondary mb-1.5">{t('crm.marketingBroadcasts.form.audienceLabel')}</label>
-            <select className="input w-full" value={segmentId} disabled={!isDraft} onChange={(e) => setSegmentId(e.target.value)}>
-              <option value="">
-                {t(channel === 'email' ? 'crm.marketingBroadcasts.form.audienceAllEmail' : 'crm.marketingBroadcasts.form.audienceAllPhone')}
-              </option>
-              {segments.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </select>
-            <p className="text-[11px] text-text-tertiary mt-1.5">{t('crm.marketingBroadcasts.form.audienceHint')}</p>
-          </div>
-
-          {channel === 'email' && (
-            <>
-              <div>
-                <label className="block text-xs font-medium text-text-secondary mb-1.5">{t('crm.marketingBroadcasts.form.fromLabel')}</label>
-                <select className="input w-full" value={fromEmailAccountId} disabled={!isDraft} onChange={(e) => setFromEmailAccountId(e.target.value)}>
-                  <option value="">{t('crm.marketingBroadcasts.form.fromPlaceholder')}</option>
-                  {emailAccounts.map((a) => (
-                    <option key={a.id} value={a.id}>{a.name || a.email}</option>
-                  ))}
-                </select>
+        <div className="broadcast-form-layout">
+          <div className="broadcast-form-main">
+            <section className="broadcast-form-card" aria-labelledby="broadcast-setup-title">
+              <div className="broadcast-form-card-heading">
+                <span className="broadcast-form-index">01</span>
+                <div>
+                  <h2 id="broadcast-setup-title">{t('crm.marketingBroadcasts.form.channelLabel')}</h2>
+                  <p>{t('crm.marketingBroadcasts.form.subtitleNew')}</p>
+                </div>
               </div>
-              <div className="flex items-center justify-between py-1">
-                <p className="text-sm font-medium text-[#111827]">{t('crm.marketingBroadcasts.form.trackOpensLabel')}</p>
-                <label className="relative inline-flex items-center cursor-pointer">
-                  <input type="checkbox" className="sr-only peer" checked={trackOpens} disabled={!isDraft} onChange={(e) => setTrackOpens(e.target.checked)} />
-                  <div className="w-10 h-5 bg-border-strong rounded-full peer peer-checked:bg-[#111827] transition-colors" />
-                  <div className="absolute left-0.5 top-0.5 w-4 h-4 rounded-full bg-white transition-transform peer-checked:translate-x-5 shadow-sm" />
+
+              <div className="broadcast-form-fields">
+                <label className="broadcast-field">
+                  <span>{t('crm.marketingBroadcasts.form.fieldName')}</span>
+                  <input
+                    className="input"
+                    value={name}
+                    disabled={!isDraft}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t('crm.marketingBroadcasts.form.fieldNamePlaceholder')}
+                  />
                 </label>
+
+                <div className="broadcast-field" data-tour="broadcast-channel">
+                  <span>{t('crm.marketingBroadcasts.form.channelLabel')}</span>
+                  <div className="broadcast-channel-options">
+                    {(['email', 'sms'] as BroadcastChannel[]).map((ch) => (
+                      <button
+                        key={ch}
+                        type="button"
+                        disabled={!isDraft}
+                        aria-pressed={channel === ch}
+                        onClick={() => setChannel(ch)}
+                        className={`broadcast-channel-option${channel === ch ? ' is-selected' : ''}`}
+                      >
+                        <span className="broadcast-channel-icon" aria-hidden="true">
+                          {ch === 'email' ? (
+                            <svg viewBox="0 0 24 24" fill="none">
+                              <rect x="3.5" y="5" width="17" height="14" rx="3" />
+                              <path d="m5 7 7 5.5L19 7" />
+                            </svg>
+                          ) : (
+                            <svg viewBox="0 0 24 24" fill="none">
+                              <path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-2.5 2v-6.2A7.5 7.5 0 1 1 20 11.5Z" />
+                              <path d="M8 11.5h8" />
+                            </svg>
+                          )}
+                        </span>
+                        <strong>{ch.toUpperCase()}</strong>
+                        <span className="broadcast-channel-check" aria-hidden="true">✓</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="broadcast-field" data-tour="broadcast-audience">
+                  <label htmlFor="broadcast-audience">{t('crm.marketingBroadcasts.form.audienceLabel')}</label>
+                  <select
+                    id="broadcast-audience"
+                    className="input"
+                    value={segmentId}
+                    disabled={!isDraft}
+                    onChange={(e) => setSegmentId(e.target.value)}
+                  >
+                    <option value="">
+                      {t(channel === 'email'
+                        ? 'crm.marketingBroadcasts.form.audienceAllEmail'
+                        : 'crm.marketingBroadcasts.form.audienceAllPhone')}
+                    </option>
+                    {segments.map((segment) => (
+                      <option key={segment.id} value={segment.id}>{segment.name}</option>
+                    ))}
+                  </select>
+                  <small>{t('crm.marketingBroadcasts.form.audienceHint')}</small>
+                </div>
+
+                {channel === 'email' && (
+                  <>
+                    <div className="broadcast-field">
+                      <label htmlFor="broadcast-sender">{t('crm.marketingBroadcasts.form.fromLabel')}</label>
+                      <select
+                        id="broadcast-sender"
+                        className="input"
+                        value={fromEmailAccountId}
+                        disabled={!isDraft}
+                        onChange={(e) => setFromEmailAccountId(e.target.value)}
+                      >
+                        <option value="">{t('crm.marketingBroadcasts.form.fromPlaceholder')}</option>
+                        {emailAccounts.map((account) => (
+                          <option key={account.id} value={account.id}>{account.name || account.email}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <label className="broadcast-track-opens">
+                      <span>
+                        <strong>{t('crm.marketingBroadcasts.form.trackOpensLabel')}</strong>
+                      </span>
+                      <input
+                        type="checkbox"
+                        checked={trackOpens}
+                        disabled={!isDraft}
+                        onChange={(e) => setTrackOpens(e.target.checked)}
+                      />
+                      <span className="broadcast-switch" aria-hidden="true" />
+                    </label>
+                  </>
+                )}
               </div>
-            </>
-          )}
-        </div>
+            </section>
 
-        <div data-tour="broadcast-steps" className="card p-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <p className="section-label mb-0">{t('crm.marketingBroadcasts.form.stepsHeading')}</p>
-            {isDraft && (
-              <button onClick={addStep} className="text-xs font-medium text-[#111827] hover:underline">
-                {t('crm.marketingBroadcasts.form.addStep')}
-              </button>
-            )}
-          </div>
-          <p className="text-[11px] text-text-tertiary -mt-2">{t('crm.marketingBroadcasts.form.stepsHint')}</p>
-
-          {steps.map((step, idx) => (
-            <div key={idx} className="rounded-xl border border-border-default p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold text-[#111827]">{t('crm.marketingBroadcasts.form.stepLabel', { n: idx + 1 })}</span>
-                {isDraft && steps.length > 1 && (
-                  <button onClick={() => removeStep(idx)} className="text-xs text-status-error hover:underline">
-                    {t('crm.marketingBroadcasts.form.removeStep')}
+            <section data-tour="broadcast-steps" className="broadcast-form-card broadcast-steps-card">
+              <div className="broadcast-form-card-heading broadcast-steps-heading">
+                <span className="broadcast-form-index">02</span>
+                <div>
+                  <h2>{t('crm.marketingBroadcasts.form.stepsHeading')}</h2>
+                  <p>{t('crm.marketingBroadcasts.form.stepsHint')}</p>
+                </div>
+                {isDraft && (
+                  <button type="button" onClick={addStep} className="broadcast-add-step">
+                    <span aria-hidden="true">+</span>
+                    {t('crm.marketingBroadcasts.form.addStep')}
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-[120px_1fr] gap-3 items-center">
-                <label className="text-xs text-text-secondary">{t('crm.marketingBroadcasts.form.delayDaysLabel')}</label>
-                <input
-                  type="number"
-                  min={0}
-                  className="input"
-                  value={step.delayDays}
-                  disabled={!isDraft}
-                  onChange={(e) => updateStep(idx, { delayDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
-                />
+
+              <div className="broadcast-steps-list">
+                {steps.map((step, idx) => (
+                  <article className="broadcast-step" key={idx}>
+                    <div className="broadcast-step-rail" aria-hidden="true">
+                      <span>{String(idx + 1).padStart(2, '0')}</span>
+                      {idx < steps.length - 1 && <i />}
+                    </div>
+                    <div className="broadcast-step-content">
+                      <div className="broadcast-step-top">
+                        <h3>{t('crm.marketingBroadcasts.form.stepLabel', { n: idx + 1 })}</h3>
+                        {isDraft && steps.length > 1 && (
+                          <button type="button" onClick={() => removeStep(idx)} className="broadcast-remove-step">
+                            {t('crm.marketingBroadcasts.form.removeStep')}
+                          </button>
+                        )}
+                      </div>
+                      <label className="broadcast-delay">
+                        <span>{t('crm.marketingBroadcasts.form.delayDaysLabel')}</span>
+                        <input
+                          type="number"
+                          min={0}
+                          className="input"
+                          value={step.delayDays}
+                          disabled={!isDraft}
+                          onChange={(e) => updateStep(idx, { delayDays: Math.max(0, parseInt(e.target.value, 10) || 0) })}
+                        />
+                      </label>
+                      {channel === 'email' && (
+                        <input
+                          className="input"
+                          aria-label={t('crm.marketingBroadcasts.form.subjectPlaceholder')}
+                          placeholder={t('crm.marketingBroadcasts.form.subjectPlaceholder')}
+                          value={step.subject || ''}
+                          disabled={!isDraft}
+                          onChange={(e) => updateStep(idx, { subject: e.target.value })}
+                        />
+                      )}
+                      <textarea
+                        className="input broadcast-step-body"
+                        aria-label={t(channel === 'email'
+                          ? 'crm.marketingBroadcasts.form.bodyPlaceholderEmail'
+                          : 'crm.marketingBroadcasts.form.bodyPlaceholderSms')}
+                        placeholder={t(channel === 'email'
+                          ? 'crm.marketingBroadcasts.form.bodyPlaceholderEmail'
+                          : 'crm.marketingBroadcasts.form.bodyPlaceholderSms')}
+                        value={step.body}
+                        disabled={!isDraft}
+                        onChange={(e) => updateStep(idx, { body: e.target.value })}
+                      />
+                    </div>
+                  </article>
+                ))}
               </div>
-              {channel === 'email' && (
-                <input
-                  className="input w-full"
-                  placeholder={t('crm.marketingBroadcasts.form.subjectPlaceholder')}
-                  value={step.subject || ''}
-                  disabled={!isDraft}
-                  onChange={(e) => updateStep(idx, { subject: e.target.value })}
-                />
-              )}
-              <textarea
-                className="input w-full min-h-[100px]"
-                placeholder={t(channel === 'email' ? 'crm.marketingBroadcasts.form.bodyPlaceholderEmail' : 'crm.marketingBroadcasts.form.bodyPlaceholderSms')}
-                value={step.body}
-                disabled={!isDraft}
-                onChange={(e) => updateStep(idx, { body: e.target.value })}
-              />
-            </div>
-          ))}
+            </section>
+          </div>
+
+          <aside className="broadcast-form-aside">
+            {isDraft ? (
+              <section data-tour="broadcast-launch" className="broadcast-launch-card">
+                <div className="broadcast-launch-heading">
+                  <span className="broadcast-form-index">03</span>
+                  <div>
+                    <span>{t('crm.marketingBroadcasts.form.launchHeading')}</span>
+                    <h2>{t('crm.marketingBroadcasts.form.launchHeading')}</h2>
+                  </div>
+                </div>
+
+                <div className="broadcast-send-modes" role="group" aria-label={t('crm.marketingBroadcasts.form.launchHeading')}>
+                  <button
+                    type="button"
+                    aria-pressed={sendMode === 'now'}
+                    onClick={() => setSendMode('now')}
+                    className={sendMode === 'now' ? 'is-selected' : ''}
+                  >
+                    {t('crm.marketingBroadcasts.form.sendNow')}
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={sendMode === 'later'}
+                    onClick={() => setSendMode('later')}
+                    className={sendMode === 'later' ? 'is-selected' : ''}
+                  >
+                    {t('crm.marketingBroadcasts.form.sendLater')}
+                  </button>
+                </div>
+
+                {sendMode === 'later' && (
+                  <label className="broadcast-field broadcast-schedule-field">
+                    <span>{t('crm.marketingBroadcasts.form.sendLater')}</span>
+                    <input
+                      type="datetime-local"
+                      className="input"
+                      value={sendAt}
+                      onChange={(e) => setSendAt(e.target.value)}
+                    />
+                  </label>
+                )}
+
+                <p className="broadcast-draft-hint">
+                  {broadcast
+                    ? t('crm.marketingBroadcasts.form.subtitleStatus', { status: broadcast.status })
+                    : t('crm.marketingBroadcasts.form.draftHint')}
+                </p>
+
+                <div className="broadcast-launch-actions">
+                  <button type="button" onClick={handleSave} disabled={saving} className="broadcast-save-button">
+                    {saving ? t('crm.marketingBroadcasts.form.saving') : t('crm.marketingBroadcasts.form.saveDraft')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSchedule}
+                    disabled={scheduling || !broadcast || (sendMode === 'later' && !sendAt)}
+                    className="broadcast-submit-button"
+                  >
+                    {scheduling
+                      ? t('crm.marketingBroadcasts.form.launching')
+                      : t(sendMode === 'now'
+                        ? 'crm.marketingBroadcasts.form.saveAndSend'
+                        : 'crm.marketingBroadcasts.form.saveAndSchedule')}
+                  </button>
+                </div>
+              </section>
+            ) : (
+              <section className="broadcast-launch-card broadcast-stats-card">
+                <span className="broadcast-form-index">03</span>
+                <h2>{t('crm.marketingBroadcasts.form.launchHeading')}</h2>
+                <p>
+                  {t('crm.marketingBroadcasts.form.statsLine', {
+                    done: broadcast.stats.completed + broadcast.stats.active,
+                    total: broadcast.stats.total,
+                  })}
+                  {broadcast.stats.failed > 0 && (
+                    <span className="broadcast-stats-failed">
+                      {t('crm.marketingBroadcasts.form.statsFailed', { count: broadcast.stats.failed })}
+                    </span>
+                  )}
+                </p>
+              </section>
+            )}
+          </aside>
         </div>
-
-        {isDraft && (
-          <div data-tour="broadcast-launch" className="card p-5 space-y-4">
-            <p className="section-label">{t('crm.marketingBroadcasts.form.launchHeading')}</p>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setSendMode('now')}
-                className={`rounded-xl border px-3 py-2 text-xs font-medium ${sendMode === 'now' ? 'border-[#111827] bg-surface-subtle' : 'border-border-default'}`}
-              >
-                {t('crm.marketingBroadcasts.form.sendNow')}
-              </button>
-              <button
-                onClick={() => setSendMode('later')}
-                className={`rounded-xl border px-3 py-2 text-xs font-medium ${sendMode === 'later' ? 'border-[#111827] bg-surface-subtle' : 'border-border-default'}`}
-              >
-                {t('crm.marketingBroadcasts.form.sendLater')}
-              </button>
-            </div>
-            {sendMode === 'later' && (
-              <input
-                type="datetime-local"
-                className="input"
-                value={sendAt}
-                onChange={(e) => setSendAt(e.target.value)}
-              />
-            )}
-            <div className="flex items-center gap-3 pt-2 border-t border-border-default">
-              <button onClick={handleSave} disabled={saving} className="btn-secondary">
-                {saving ? t('crm.marketingBroadcasts.form.saving') : t('crm.marketingBroadcasts.form.saveDraft')}
-              </button>
-              <button
-                onClick={handleSchedule}
-                disabled={scheduling || !broadcast || (sendMode === 'later' && !sendAt)}
-                className="btn-primary"
-              >
-                {scheduling
-                  ? t('crm.marketingBroadcasts.form.launching')
-                  : t(sendMode === 'now' ? 'crm.marketingBroadcasts.form.saveAndSend' : 'crm.marketingBroadcasts.form.saveAndSchedule')}
-              </button>
-            </div>
-            {!broadcast && (
-              <p className="text-[11px] text-text-tertiary">{t('crm.marketingBroadcasts.form.draftHint')}</p>
-            )}
-          </div>
-        )}
-
-        {broadcast && !isDraft && (
-          <div className="card p-5">
-            <p className="text-sm text-text-secondary">
-              {t('crm.marketingBroadcasts.form.statsLine', { done: broadcast.stats.completed + broadcast.stats.active, total: broadcast.stats.total })}
-              {broadcast.stats.failed > 0 && (
-                <span className="text-status-error">
-                  {t('crm.marketingBroadcasts.form.statsFailed', { count: broadcast.stats.failed })}
-                </span>
-              )}
-            </p>
-          </div>
-        )}
       </div>
     </MainLayout>
   );

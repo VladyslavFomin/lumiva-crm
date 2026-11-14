@@ -33,19 +33,19 @@ export class ProjectTagsController {
   }
 
   @Post()
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateProjectTagDto) {
     return this.service.create(user.tenantId, dto);
   }
 
   @Patch('reorder')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async reorder(@CurrentUser() user: CurrentUserPayload, @Body() dto: ReorderProjectTagsDto) {
     return this.service.reorder(user.tenantId, dto);
   }
 
   @Patch(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,
@@ -55,7 +55,7 @@ export class ProjectTagsController {
   }
 
   @Delete(':id')
-  @RequirePermission('projects', 'write')
+  @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,

@@ -163,6 +163,8 @@ export const SettingsCompanyPage: React.FC = () => {
     requestedTab && VALID_TABS.includes(requestedTab) ? requestedTab : 'general',
   );
   const [data, setData] = useState<CompanySettings | null>(null);
+  // владелец или сотрудник с правом «Менять настройки компании» (сервер считает сам — canEditSettings)
+  const canEditSettings = isOwner || !!data?.canEditSettings;
   const [staff, setStaff] = useState<StaffUser[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -350,7 +352,7 @@ export const SettingsCompanyPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!data || !isOwner) return;
+    if (!data || !canEditSettings) return;
 
     setSaving(true);
     setError(null);
@@ -393,7 +395,7 @@ export const SettingsCompanyPage: React.FC = () => {
   const handleLogoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
-    if (!file || !isOwner) return;
+    if (!file || !canEditSettings) return;
     setUploadingLogo(true);
     setError(null);
     try {
@@ -556,7 +558,7 @@ export const SettingsCompanyPage: React.FC = () => {
           </div>
         </div>
 
-        {!isOwner && (
+        {!canEditSettings && (
           <div className="st-owner-note"><Icon d={D.key} size={14} />{t('crm.settings.company.ownerOnly')}</div>
         )}
 
@@ -596,7 +598,7 @@ export const SettingsCompanyPage: React.FC = () => {
                         {logoUrl ? <img src={logoUrl} alt={t('crm.settings.company.fields.logoAlt') || ''} /> : <Icon d={D.building} size={26} />}
                       </div>
                       <div className="st-logo-actions">
-                        {isOwner && (
+                        {canEditSettings && (
                           <label className="aib ghost sm" style={{ cursor: 'pointer', width: 'fit-content' }}>
                             <Icon d={D.upload} size={13} />
                             {uploadingLogo ? t('crm.settings.company.logoUploading') : t('crm.settings.company.logoUpload')}
@@ -619,7 +621,7 @@ export const SettingsCompanyPage: React.FC = () => {
                         className="ai-input"
                         value={name}
                         onChange={(e) => setName(e.target.value)}
-                        disabled={!isOwner}
+                        disabled={!canEditSettings}
                         placeholder={t('crm.settings.company.fields.namePlaceholder')}
                       />
                     </div>
@@ -631,7 +633,7 @@ export const SettingsCompanyPage: React.FC = () => {
                           className="ai-select"
                           value={uiLanguage}
                           onChange={(e) => setUiLanguage(e.target.value)}
-                          disabled={!isOwner}
+                          disabled={!canEditSettings}
                         >
                           <option value="">{t('crm.settings.company.fields.languageEmpty')}</option>
                           {langOptions.map((o) => (
@@ -649,7 +651,7 @@ export const SettingsCompanyPage: React.FC = () => {
                         className="ai-select"
                         value={primaryCurrency}
                         onChange={(e) => setPrimaryCurrency(e.target.value)}
-                        disabled={!isOwner}
+                        disabled={!canEditSettings}
                       >
                         {CURRENCY_OPTIONS.map((c) => (
                           <option key={c} value={c}>
@@ -668,7 +670,7 @@ export const SettingsCompanyPage: React.FC = () => {
                         onChange={(e) =>
                           setAiWrapperEmailTemplateId(e.target.value)
                         }
-                        disabled={!isOwner || emailTemplatesLoading}
+                        disabled={!canEditSettings || emailTemplatesLoading}
                       >
                         <option value="">
                           {t('crm.settings.company.fields.aiWrapperTemplateEmpty')}
@@ -700,7 +702,7 @@ export const SettingsCompanyPage: React.FC = () => {
                         <LegalRequisitesEditor
                           value={legalRequisites}
                           onChange={setLegalRequisites}
-                          disabled={!isOwner}
+                          disabled={!canEditSettings}
                           hint={t('crm.settings.company.fields.legalRequisitesHint')}
                         />
                       </div>
@@ -710,14 +712,14 @@ export const SettingsCompanyPage: React.FC = () => {
                           className="ai-input"
                           value={documentManagerName}
                           onChange={(e) => setDocumentManagerName(e.target.value)}
-                          disabled={!isOwner}
+                          disabled={!canEditSettings}
                           placeholder={t('crm.settings.company.fields.documentManagerNamePlaceholder')}
                         />
                         <p className="ai-hint">{t('crm.settings.company.fields.documentManagerNameHint')}</p>
                       </div>
                     </div>
 
-                    {isOwner && (
+                    {canEditSettings && (
                       <button type="submit" disabled={saving} className="aib" style={{ marginTop: 18 }}>
                         <Icon d={D.check} size={15} />
                         {saving ? t('crm.settings.company.saving') : t('crm.settings.company.save')}
@@ -763,7 +765,7 @@ export const SettingsCompanyPage: React.FC = () => {
               </form>
             )}
 
-            {tab === 'structure' && <CrmStructureTab isOwner={isOwner} />}
+            {tab === 'structure' && <CrmStructureTab canEdit={canEditSettings} />}
 
             {tab === 'billing' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>

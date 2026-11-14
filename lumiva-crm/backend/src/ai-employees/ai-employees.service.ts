@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import {
   BadRequestException,
   ForbiddenException,
@@ -330,6 +331,7 @@ export class AiEmployeesService {
   private readonly log = new Logger(AiEmployeesService.name);
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(Tenant)
     private readonly tenants: Repository<Tenant>,
     @InjectRepository(AiAgent)
@@ -1368,7 +1370,9 @@ export class AiEmployeesService {
     // блокировки конкретной строки (её и нет — лимит считается по count(*), не по одной записи).
     const agent = await this.agents.manager.transaction(async (manager) => {
       await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [tenantId]);
-      const used = await manager.count(AiAgent, { where: { tenantId, status: Not('disabled') } as any });
+      const used = await manager.count(AiAgent, {
+        where: { tenantId, status: Not('disabled'), departmentId: IsNull() } as any,
+      });
       if (limit != null && used >= limit) {
         throw new BadRequestException({
           code: 'AI_EMPLOYEE_PLAN_LIMIT',
@@ -1533,7 +1537,9 @@ export class AiEmployeesService {
       const limit = getAiEmployeeLimitForPlan(tenant.plan);
       await this.agents.manager.transaction(async (manager) => {
         await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [tenantId]);
-        const used = await manager.count(AiAgent, { where: { tenantId, status: Not('disabled') } as any });
+        const used = await manager.count(AiAgent, {
+          where: { tenantId, status: Not('disabled'), departmentId: IsNull() } as any,
+        });
         if (limit != null && used >= limit) {
           throw new BadRequestException({
             code: 'AI_EMPLOYEE_PLAN_LIMIT',
@@ -2893,6 +2899,7 @@ export class AiEmployeesService {
       return out;
     });
 
+    const leadOutcomesSnap = await this.crmDictionaries.leadOutcomes(tenantId);
     const [
       leadsToday,
       leadsWeek,
@@ -2928,7 +2935,7 @@ export class AiEmployeesService {
         ? baseLeadsQb.clone().andWhere('l.createdAt > :weekAgo', { weekAgo }).getCount()
         : Promise.resolve(0),
       canReadLeads
-        ? baseLeadsQb.clone().andWhere('l.status != :lost', { lost: 'lost' }).getCount()
+        ? baseLeadsQb.clone().andWhere('NOT (l.status IN (:...closed))', { closed: leadOutcomesSnap.closedKeys }).getCount()
         : Promise.resolve(0),
       canReadLeads
         ? baseLeadsQb
@@ -3003,6 +3010,8 @@ export class AiEmployeesService {
         today: leadsToday,
         week: leadsWeek,
         open: openLeads,
+        // статусы компании: ключ, название, смысл (won/lost) — update_lead_status берёт key отсюда
+        statuses: leadOutcomesSnap.items.filter((i) => !i.hidden).map((i) => ({ key: i.key, label: i.label, outcome: i.outcome })),
         recent: recentLeads.map((lead) => ({
           id: lead.id,
           name: lead.name,
@@ -4134,7 +4143,7 @@ export class AiEmployeesService {
       .createQueryBuilder('l')
       .where('l.tenantId = :tenantId', { tenantId })
       .andWhere(this.activeLeadCondition('l'))
-      .andWhere("l.status NOT IN ('won','lost')")
+      .andWhere('NOT (l.status IN (:...closedStatuses))', { closedStatuses: (await this.crmDictionaries.leadOutcomes(tenantId)).closedKeys })
       .andWhere('(l.assignedUserId = :sid OR :sid = ANY(l.assignedUserIds))', { sid: staff.id })
       .orderBy('l.updatedAt', 'ASC')
       .take(40)
@@ -5239,7 +5248,7 @@ CRM actions (only if the matching permission is in "Enabled permissions" below).
 - escalate_to_human: payload { entityType?, entityId?, reason, urgency: "normal"|"urgent" } — call a human: the responsible manager (or the owner) gets a notification and a comment with your reason. USE IT whenever you are unsure, the client is angry, money/discount/exception/legal is involved, or the answer is not in the knowledge base or CRM data. Never guess.
 - assign_self: payload { entityType: "lead"|"project"|"contact"|"company"|"company_task", entityId } — take ownership of a record yourself (you become its responsible employee, will follow it and may talk to the client). Only works if your role is allowed to own that entity type — check "Assignable to" below.
 - create_meeting: payload { entityType: "lead"|"project", entityId, title, startsAt (ISO date-time, UTC — see "Time" above for the local→UTC conversion), endsAt?, meetingUrl?, notes?, attendeeUserIds? (staff ids from snapshot.channels.staff) } — creates a REAL meeting, shown on the CRM calendar. Never invent startsAt or meetingUrl: if you don't have the exact date/time and a link (or location) yet, ask for them first (add_comment on the record, or send_email/send_telegram to the client if you are responsible and allowed) and only call create_meeting once you actually have them. The date/time the client states is their LOCAL time, not UTC — convert it (see "Time" section) before writing startsAt; do not paste the stated digits straight into a "Z" value.
-- update_lead_status: payload { leadId, status: "new"|"in_progress"|"waiting"|"won"|"lost" }. assign_lead: payload { leadId, assignedTo: staff id from snapshot.channels.staff }.
+- update_lead_status: payload { leadId, status: a key from snapshot.leads.statuses[].key (built-in: new, in_progress, waiting, won, lost; a company may add its own — outcome "won"/"lost" marks a closed deal) }. assign_lead: payload { leadId, assignedTo: staff id from snapshot.channels.staff }.
 - send_email: payload { accountId (snapshot.channels.emailAccounts[].id), fromEmail? (one of that account's senders[].fromEmail — the address the email goes out from; omit for the default sender), to: ["email"], subject, textBody, leadId?, templateId? } — really sends a client email. Only use fromEmail values listed in senders[] — any other address is rejected. If snapshot.channels.emailTemplates has a template that fits the situation (matching name/category/description), PREFER templateId over writing the whole email yourself — it keeps tone/branding consistent with what the team already sends; subject/textBody you also pass are used only as a fallback for whatever the template leaves blank. Only free-write when no template fits. "to" MUST contain exactly ONE address, and leadId MUST be that exact lead — never combine several leads' addresses into one "to" array (they would see each other's email address, and it can't be logged against any one record). Use send_email/draft_email only for ONE specific, named lead the task or event is actually about; when the task means "many leads" or "all leads"/"everyone", use send_bulk_email instead (below) — do not fan it out into several send_email actions yourself.
 - send_bulk_email: payload { accountId, fromEmail? (from senders[] of that account), subject, bodyText and/or bodyHtml (or templateId), headline?, targetType: "leads"|"contacts", filterStatus?, filterSource?, filterSearch?, maxRecipients? (default/typical 50-200, cap 500) }. THIS is the tool for "email everyone" / "all leads" / "all contacts matching X" tasks — never try to reach many recipients by looping send_email yourself instead. {{name}} and {{email}} in subject/bodyText/bodyHtml are personalized per recipient automatically; do not personalize with a specific leadId — it targets a whole segment, not one record. ALWAYS requires human approval no matter the autonomy/clientDialogue settings — after proposing it, say the approximate audience size and the filters you used in your reason so the approver can judge it before it goes out.
 - send_telegram: payload { botId, telegramUserId (from snapshot.messages.telegram[]), text, leadId? } — really sends a Telegram message to an existing conversation.

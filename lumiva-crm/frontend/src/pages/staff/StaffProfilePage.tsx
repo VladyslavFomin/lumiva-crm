@@ -1,5 +1,6 @@
 // src/pages/staff/StaffProfilePage.tsx
 
+import { leadStatusesSnapshot, useLeadStatuses } from '../../hooks/useCrmDictionary';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -35,6 +36,7 @@ interface TaskWithProject extends ProjectTask {
 
 export const StaffProfilePage: React.FC = () => {
   const { t } = useTranslation();
+  useLeadStatuses(); // загрузить статусы компании (названия своих статусов)
   const { showAlert, showConfirm } = useAlertModal();
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
@@ -701,7 +703,7 @@ export const StaffProfilePage: React.FC = () => {
                           </div>
                           <div className="text-[11px] text-neutral-500">
                             {l.email || l.phone || t('crm.staff.profile.leads.fallbackContact')} ·{' '}
-                            {l.status}
+                            {leadStatusesSnapshot().label(l.status)}
                           </div>
                         </button>
                       ))}
@@ -793,7 +795,7 @@ export const StaffProfilePage: React.FC = () => {
                         <td className="px-2 py-2 text-neutral-600">
                           {l.email || l.phone || t('crm.staff.profile.common.empty')}
                         </td>
-                        <td className="px-2 py-2 text-neutral-600">{l.status}</td>
+                        <td className="px-2 py-2 text-neutral-600">{leadStatusesSnapshot().label(l.status)}</td>
                         <td className="px-2 py-2 text-neutral-600">{l.channel}</td>
                         <td className="px-2 py-2 text-neutral-500">
                           {new Date(l.createdAt).toLocaleString(locale)}

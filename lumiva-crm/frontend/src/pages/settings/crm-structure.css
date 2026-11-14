@@ -81,3 +81,27 @@
 @media (max-width: 1180px) { .cs-cols { grid-template-columns: 1fr; } .cs-pv { position: static; } }
 @media (max-width: 860px) { .cs-wrap { grid-template-columns: 1fr; } .cs-nav { position: static; } .cs-stage { grid-template-columns: 22px 28px 1fr; } .cs-stage-out, .cs-stage-tools { grid-column: 2 / -1; } }
 .cs-loading { padding: 24px 0; color: #888; font-size: 13px; }
+/* «Настройка CRM»: подразделы сущности и справочники (CrmDictionariesPanels.tsx) */
+.cs-subtabs { display: flex; gap: 18px; border-bottom: 1px solid #e7e7e7; margin: 4px 0 16px; overflow-x: auto; }
+.cs-subtab { border: 0; background: none; padding: 8px 0 9px; font: inherit; font-size: 13px; color: #888; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.cs-subtab:hover { color: #222; }
+.cs-subtab.on { color: #222; font-weight: 500; border-bottom-color: #222; }
+.cs-subtab em { font-style: normal; font-family: var(--ff-mono-ui); font-size: 10px; color: #888; }
+.cs-dict { max-width: none; }
+.cs-dict .cs-stages-hint { margin-top: 0; }
+.cs-stage-wide { grid-template-columns: 26px 30px minmax(0, 1fr) 150px auto; }
+.cs-stage.is-hidden .cs-stage-name { color: #aaa; }
+.cs-stage-simple { grid-template-columns: 26px 30px minmax(0, 1fr) auto; }
+.cs-stage-cur { grid-template-columns: 26px 54px minmax(0, 1fr) auto auto; }
+.cs-cur-code { font-family: var(--ff-mono-ui); font-size: 13px; color: #222; }
+.cs-default { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border: 1px solid #e7e7e7; border-radius: 8px; background: #fff; font: inherit; font-size: 12px; color: #555; cursor: pointer; white-space: nowrap; }
+.cs-default.on { border-color: #222; color: #222; cursor: default; }
+.cs-default:disabled:not(.on) { opacity: .5; cursor: default; }
+.cs-stage-add .cs-stage-out { flex: 0 0 160px; }
+.cs-empty { padding: 18px; border: 1px dashed #d9d9d9; border-radius: 10px; color: #888; font-size: 12.5px; text-align: center; }
+.cs-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.cs-suggest > span { font-size: 11px; color: #888; margin-right: 4px; }
+.cs-chip { border: 1px solid #e7e7e7; border-radius: 999px; background: #fff; padding: 4px 10px; font: inherit; font-size: 11.5px; color: #555; cursor: pointer; }
+.cs-chip:hover { border-color: #222; color: #222; }
+.cs-group .cs-row .cs-pill { margin-left: auto; }
+@media (max-width: 860px) { .cs-stage-wide, .cs-stage-cur { grid-template-columns: 22px 28px 1fr; } .cs-stage-simple { grid-template-columns: 22px 28px 1fr auto; } .cs-stage-add { flex-wrap: wrap; } .cs-stage-add .cs-stage-out { flex: 1 1 140px; } }

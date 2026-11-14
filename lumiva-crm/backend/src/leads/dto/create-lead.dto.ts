@@ -8,6 +8,7 @@ import {
   IsNumberString,
   ValidateNested,
 } from 'class-validator';
+import { MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { LeadTask } from '../lead.entity';
 
@@ -63,7 +64,18 @@ export class CreateLeadDto {
 
   @IsOptional()
   @IsString()
-  status?: string; // new, in_progress, waiting, won, lost
+  status?: string; // ключ статуса компании (встроенный или свой c_…)
+
+  /** Причина проигрыша — ключ справочника lead_lost_reason */
+  @IsOptional()
+  @IsString()
+  @MaxLength(48)
+  lostReason?: string | null;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  lostReasonNote?: string | null;
 
   @IsOptional()
   @IsString()

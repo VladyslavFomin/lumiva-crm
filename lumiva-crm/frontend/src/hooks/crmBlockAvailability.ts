@@ -26,8 +26,8 @@ const BLOCK_RULES: Record<CrmEntity, Record<string, (on: IsEnabled) => boolean>>
     chat: messagingOn,
     calls: (on) => on('phone_system'),
   },
-  project: {},
-  deal: {},
+  project: { media: (on) => on('media') },
+  deal: { media: (on) => on('media') },
 };
 
 export function entityAvailable(entity: CrmEntity, isEnabled: IsEnabled): boolean {

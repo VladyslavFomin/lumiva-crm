@@ -62,6 +62,9 @@ import { extractSaleProductUrl } from '../../utils/saleLinks';
 import { LeadCallsPane } from './LeadCallsPane';
 import { LeadComms, CH_ACCENT, CH_ICON, Ico, type ChannelKey, type CommsActivity, type CommsContacts, type LeadCommsHandle } from './LeadComms';
 import './leadDetail.css';
+import { useLeadStatuses, useLostReasons } from '../../hooks/useCrmDictionary';
+import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
+import { useProjectCurrencyDefinitions } from '../projects/useProjectCurrencyDefinitions';
 
 type CenterTab = 'chat' | 'calls' | 'comments' | 'history';
 
@@ -71,24 +74,7 @@ function resolveLocale(lang: string) {
   return 'ru-RU';
 }
 
-// статусы — ровно те же строки, что в api/leads.ts (LeadStatus); это данные, а не текст интерфейса
-const STATUS_OPTIONS: LeadStatus[] = [
-  'Новый клиент',
-  'В работе',
-  'Ожидает ответа',
-  'Закрыт (успех)',
-  'Закрыт (проигран)',
-];
-const FLOW_STATUSES = STATUS_OPTIONS.slice(0, 3);
-const STATUS_WON: LeadStatus = 'Закрыт (успех)';
-const STATUS_LOST: LeadStatus = 'Закрыт (проигран)';
-const STATUS_DOT: Record<string, string> = {
-  'Новый клиент': '#2563eb',
-  'В работе': '#ea580c',
-  'Ожидает ответа': '#d97706',
-  'Закрыт (успех)': '#16a34a',
-  'Закрыт (проигран)': '#dc2626',
-};
+// статусы — статусы компании (useLeadStatuses): этапы «в работе» слева, «выиграно/проигрыш» справа
 
 const RESERVATION_STATUSES = [
   'draft', 'pending', 'confirmed', 'checked_in', 'in_progress', 'completed',
@@ -104,7 +90,7 @@ function createEmptyLead(): Lead {
     phone: '',
     email: '',
     country: '',
-    status: 'Новый клиент', // человекочитаемый статус
+    status: 'new',
     channel: 'manual',
     source: null,
     customFields: {},
@@ -119,7 +105,7 @@ function createEmptyLead(): Lead {
     assignedToList: [],
     meta: {},
     amount: 0,
-    currency: 'TRY',
+    currency: '', // основная валюта компании подставится после загрузки списка валют
     tasks: [],
     comments: [],
     commentsCount: 0,
@@ -258,6 +244,10 @@ export const LeadFormPage: React.FC = () => {
   const canEditAmount = isNew || canEditAmountPermission;
 
   const { t, i18n } = useTranslation();
+  const ls = useLeadStatuses();
+  const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
+  const lostReasons = useLostReasons();
+  const { currencies: companyCurrencies, loading: currenciesLoading, defaultCode: defaultCurrency } = useProjectCurrencyDefinitions();
   const { showConfirm } = useAlertModal();
   const { isEnabled: isTenantComponentEnabled, loaded: componentsLoaded } = useTenantComponents();
   // «Структура CRM» (Настройки): какие блоки есть в карточке лида; модуль выключен — блока нет в любом случае
@@ -408,16 +398,7 @@ export const LeadFormPage: React.FC = () => {
   const friendlyErr = (e: unknown, fallback: string): string =>
     isForbiddenError(e) ? t('crm.errors.inlineForbidden') : ((e as Error)?.message || fallback);
 
-  const statusLabels = useMemo<Record<string, string>>(
-    () => ({
-      'Новый клиент': t('crm.leads.statusValues.new'),
-      'В работе': t('crm.leads.statusValues.inProgress'),
-      'Ожидает ответа': t('crm.leads.statusValues.waiting'),
-      'Закрыт (успех)': t('crm.leads.statusValues.won'),
-      'Закрыт (проигран)': t('crm.leads.statusValues.lost'),
-    }),
-    [t],
-  );
+  const statusLabel = ls.label;
 
   // Отбрасываем битые записи (не объект / без текста) — чтобы поломанные данные
   // не роняли всю страницу при рендере, а просто не показывались.
@@ -924,10 +905,16 @@ export const LeadFormPage: React.FC = () => {
 
   const canEdit = isNew || lead.canEdit !== false;
 
-  const setStatus = (value: LeadStatus) => {
-    if (!canEdit) return;
-    setLead((prev) => ({ ...prev, status: value }));
-    if (value === STATUS_WON && !isNew && !lead.contactId) {
+  const setStatus = async (value: LeadStatus) => {
+    if (!canEdit || value === lead.status) return;
+    if (ls.isLost(value)) {
+      const ans = await askLostReason({ lostReason: lead.lostReason ?? null, lostReasonNote: lead.lostReasonNote ?? null });
+      if (!ans) return;
+      setLead((prev) => ({ ...prev, status: value, ...ans }));
+      return;
+    }
+    setLead((prev) => ({ ...prev, status: value, lostReason: null, lostReasonNote: null }));
+    if (ls.isWon(value) && !isNew && !lead.contactId) {
       handleOpenConvert(true);
     }
   };
@@ -1032,6 +1019,15 @@ export const LeadFormPage: React.FC = () => {
     setLead((prev) => ({ ...prev, amount: Number.isFinite(value) ? value : 0 }));
   };
 
+  // новый лид — основная валюта компании (по умолчанию в списке валют)
+  useEffect(() => {
+    if (!isNew || currenciesLoading || lead.currency) return;
+    const code = companyCurrencies.length ? defaultCurrency() : 'EUR';
+    setLead((prev) => (prev.currency ? prev : { ...prev, currency: code }));
+    if (!baselineRef.current.currency) setBaseline({ ...baselineRef.current, currency: code });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, currenciesLoading, lead.currency]);
+
   const handleCurrencyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const value = e.target.value;
     setLead((prev) => ({ ...prev, currency: value }));
@@ -1075,7 +1071,9 @@ export const LeadFormPage: React.FC = () => {
           email: lead.email,
           phone: lead.phone,
           country: lead.country,
-          status: lead.status, // русская строка — в api/leads будет замаплена на код
+          status: lead.status,
+          lostReason: lead.lostReason ?? null,
+          lostReasonNote: lead.lostReasonNote ?? null,
           source: lead.channel?.trim() || lead.source || 'manual',
           assignedTo: lead.assignedTo ?? undefined,
           assignedToList: lead.assignedToList ?? undefined,
@@ -1086,7 +1084,7 @@ export const LeadFormPage: React.FC = () => {
           customFields: lead.customFields ?? {},
           meta: lead.meta ?? {},
           amount: lead.amount,
-          currency: lead.currency,
+          currency: lead.currency || undefined,
           tasks: lead.tasks,
         });
         setLead(saved);
@@ -1100,6 +1098,8 @@ export const LeadFormPage: React.FC = () => {
           phone: lead.phone,
           country: lead.country,
           status: lead.status,
+          lostReason: lead.lostReason ?? null,
+          lostReasonNote: lead.lostReasonNote ?? null,
           source: lead.channel?.trim() || lead.source || undefined,
           assignedTo: lead.assignedTo ?? undefined,
           assignedToList: lead.assignedToList ?? undefined,
@@ -1430,7 +1430,19 @@ export const LeadFormPage: React.FC = () => {
   const companyLabel = lead.companyId
     ? companies.find((c) => c.id === lead.companyId)?.name || (lead as any).companyName || null
     : null;
-  const statusIdx = STATUS_OPTIONS.indexOf(lead.status);
+  // этапы «в работе» (по порядку компании) и закрывающие статусы
+  const flowStatuses = ls.optionsFor(lead.status).filter((d) => !d.outcome).map((d) => d.key);
+  const wonStatuses = ls.optionsFor(lead.status).filter((d) => d.outcome === 'won').map((d) => d.key);
+  const lostStatuses = ls.optionsFor(lead.status).filter((d) => d.outcome === 'lost').map((d) => d.key);
+  const statusIdx = flowStatuses.indexOf(lead.status);
+  const isClosedStatus = ls.isClosed(lead.status);
+  // встроенные won/lost без своего названия — короткие «Выиграно»/«Проиграно» на кнопке
+  const closeLabel = (key: string) => {
+    const d = ls.all.find((x) => x.key === key);
+    if (!d?.label && key === 'won') return t('crm.leadCard.status.won');
+    if (!d?.label && key === 'lost') return t('crm.leadCard.status.lost');
+    return ls.label(key);
+  };
   const fmtDuration = (ms: number) => {
     const min = Math.max(1, Math.round(ms / 60000));
     if (min < 60) return t('crm.leadCard.duration.m', { count: min });
@@ -1525,9 +1537,10 @@ export const LeadFormPage: React.FC = () => {
                   <span className="sep" />
                 </>
               )}
-              <span className="ld-tag" style={{ ['--dot' as string]: STATUS_DOT[lead.status] }}>
+              <span className="ld-tag" style={{ ['--dot' as string]: ls.color(lead.status) }}>
                 <i />
-                {statusLabels[lead.status] ?? lead.status}
+                {statusLabel(lead.status)}
+                {ls.isLost(lead.status) && lead.lostReason ? ` · ${lostReasons.label(lead.lostReason)}` : ''}
               </span>
             </div>
           </div>
@@ -1613,28 +1626,32 @@ export const LeadFormPage: React.FC = () => {
           <>
             {/* ── status ─────────────────────────────────────────── */}
             <div data-tour="lead-status" className="ld-steps">
-              <div className="flow">
-                {FLOW_STATUSES.map((s, i) => (
+              <div className="flow" style={{ gridTemplateColumns: `repeat(${Math.max(1, flowStatuses.length)}, minmax(0, 1fr))` }}>
+                {flowStatuses.map((s, i) => (
                   <button
                     key={s}
                     type="button"
                     disabled={!canEdit}
-                    className={cx(lead.status === s && 'on', statusIdx > i && statusIdx < 3 && 'past')}
-                    onClick={() => setStatus(s)}
+                    className={cx(lead.status === s && 'on', !isClosedStatus && statusIdx > i && 'past')}
+                    onClick={() => void setStatus(s)}
                   >
                     <span className="n">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="t">{statusLabels[s]}</span>
+                    <span className="t">{statusLabel(s)}</span>
                     {lead.status === s && statusSince && <span className="since">{t('crm.leadCard.status.since', { v: statusSince })}</span>}
                   </button>
                 ))}
               </div>
               <div className="close">
-                <button type="button" disabled={!canEdit} className={cx('won', lead.status === STATUS_WON && 'on')} onClick={() => setStatus(STATUS_WON)}>
-                  {t('crm.leadCard.status.won')}
-                </button>
-                <button type="button" disabled={!canEdit} className={cx('lost', lead.status === STATUS_LOST && 'on')} onClick={() => setStatus(STATUS_LOST)}>
-                  {t('crm.leadCard.status.lost')}
-                </button>
+                {wonStatuses.map((s) => (
+                  <button key={s} type="button" disabled={!canEdit} className={cx('won', lead.status === s && 'on')} onClick={() => void setStatus(s)}>
+                    {closeLabel(s)}
+                  </button>
+                ))}
+                {lostStatuses.map((s) => (
+                  <button key={s} type="button" disabled={!canEdit} className={cx('lost', lead.status === s && 'on')} onClick={() => void setStatus(s)}>
+                    {closeLabel(s)}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -1760,10 +1777,14 @@ export const LeadFormPage: React.FC = () => {
                     <label className="ld-f">
                       <span className="l">{t('crm.leads.form.fields.currencyLabel')}</span>
                       <select value={lead.currency} onChange={handleCurrencyChange}>
-                        <option value="TRY">TRY · ₺</option>
-                        <option value="EUR">EUR · €</option>
-                        <option value="USD">USD · $</option>
-                        <option value="RUB">RUB · ₽</option>
+                        {/* валюты компании (Настройки → «Настройка CRM» → Деньги); текущая валюта лида — даже если её убрали из списка */}
+                        {(companyCurrencies.length ? companyCurrencies.map((c) => c.code) : ['TRY', 'EUR', 'USD', 'RUB'])
+                          .concat(lead.currency && !companyCurrencies.some((c) => c.code === lead.currency) && companyCurrencies.length ? [lead.currency] : [])
+                          .map((code) => (
+                            <option key={code} value={code}>
+                              {code}
+                            </option>
+                          ))}
                       </select>
                     </label>
                     <label className="ld-f w">
@@ -2244,7 +2265,7 @@ export const LeadFormPage: React.FC = () => {
                                 if (row.kind === 'lead') {
                                   const a = row.activity;
                                   const k = a.type === 'status_changed' ? 'status' : a.type === 'comment' ? 'comment' : a.type;
-                                  const fmtVal = (v?: string | null) => (v && statusLabels[v]) || v;
+                                  const fmtVal = (v?: string | null) => (v ? statusLabel(v) : v);
                                   return (
                                     <li key={`lead-${a.id}`} className={`k-${k}`}>
                                       <span className="dot" />
@@ -2725,6 +2746,7 @@ export const LeadFormPage: React.FC = () => {
           }}
         />
       )}
+      {lostReasonDialog}
     </MainLayout>
   );
 };

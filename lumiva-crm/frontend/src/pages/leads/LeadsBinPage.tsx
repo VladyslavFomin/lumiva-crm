@@ -3,6 +3,7 @@
 // Одна страница с вкладками; /leads/trash и /leads/archive открывают нужную вкладку.
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { Link, useNavigate } from 'react-router-dom';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
@@ -17,13 +18,7 @@ const TRASH_TTL_DAYS = 30;
 const PER_PAGE = 10;
 const DAY_MS = 864e5;
 
-const STATUS_KEYS: Record<LeadStatus, { key: string; cls: string }> = {
-  'Новый клиент': { key: 'new', cls: '' },
-  'Ожидает ответа': { key: 'waiting', cls: 'wait' },
-  'В работе': { key: 'inProgress', cls: 'work' },
-  'Закрыт (успех)': { key: 'won', cls: 'won' },
-  'Закрыт (проигран)': { key: 'lost', cls: 'lost' },
-};
+
 
 const Ic: React.FC<{ d: React.ReactNode; size?: number; sw?: number }> = ({ d, size = 16, sw = 1.6 }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
@@ -71,6 +66,7 @@ const Cb: React.FC<{ v: boolean | 'mix'; onClick: () => void; label: string }> =
 
 export const LeadsBinPage: React.FC<{ tab: Tab }> = ({ tab }) => {
   const { t, i18n } = useTranslation();
+  const ls = useLeadStatuses();
   const navigate = useNavigate();
   const locale = i18n.language?.startsWith('en') ? 'en-US' : i18n.language?.startsWith('tr') ? 'tr-TR' : 'ru-RU';
   const isT = tab === 'trash';
@@ -158,7 +154,8 @@ export const LeadsBinPage: React.FC<{ tab: Tab }> = ({ tab }) => {
 
   const fmtD = (d: Date) => d.toLocaleDateString(locale, { day: '2-digit', month: '2-digit', year: 'numeric' });
   const fmtT = (d: Date) => d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' });
-  const statusLabel = (s: LeadStatus) => (STATUS_KEYS[s] ? t(`crm.leads.statuses.${STATUS_KEYS[s].key}`) : s);
+  const statusLabel = (s: LeadStatus) => ls.label(s);
+  const statusCls = (s: LeadStatus) => (s === 'new' ? '' : ls.isWon(s) ? 'won' : ls.isLost(s) ? 'lost' : s === 'waiting' ? 'wait' : 'work');
 
   const flash = (msg: string, undo?: () => void, err?: boolean) => {
     window.clearTimeout(toastTimer.current);
@@ -259,7 +256,7 @@ export const LeadsBinPage: React.FC<{ tab: Tab }> = ({ tab }) => {
     </button>
   );
 
-  const presentStatuses = (Object.keys(STATUS_KEYS) as LeadStatus[]).filter((s) => rows.some((r) => r.lead.status === s));
+  const presentStatuses = ls.all.map((d) => d.key).filter((s) => rows.some((r) => r.lead.status === s));
 
   return (
     <MainLayout>
@@ -383,7 +380,7 @@ export const LeadsBinPage: React.FC<{ tab: Tab }> = ({ tab }) => {
                 <tbody>
                   {view.map((r) => {
                     const dl = isT ? daysLeft(r) : null;
-                    const sk = STATUS_KEYS[r.lead.status];
+                    const sk = { cls: statusCls(r.lead.status) };
                     return (
                       <tr key={r.id} className={px(sel.has(r.id) && 'on')}>
                         <td className="ck">

@@ -1,4 +1,5 @@
 // src/pages/DashboardPage.tsx
+import { leadStatusesSnapshot, useLeadStatuses } from '../hooks/useCrmDictionary';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
@@ -376,8 +377,8 @@ async function loadDashboardData(t: TranslateFn, locale: string): Promise<Dashbo
     return d >= todayStart && d < todayEnd;
   }).length;
   const totalLeads = myLeads.length;
-  const closedStatuses = ['Клиент', 'Забронирован', 'Оплачен', 'Closed Won', 'Выигран'];
-  const converted = myLeads.filter((l) => closedStatuses.includes((l.status || '').trim())).length;
+  const leadSnap = leadStatusesSnapshot();
+  const converted = myLeads.filter((l) => leadSnap.isWon(l.status)).length;
   const conversion = totalLeads > 0 ? (converted / totalLeads) * 100 : 0;
   const revenueEUR = myProjects.reduce((sum, p: any) => {
     const st = (p.status || '').toString().toLowerCase();
@@ -411,7 +412,7 @@ async function loadDashboardData(t: TranslateFn, locale: string): Promise<Dashbo
       id: l.id,
       name: l.name || t('crm.dashboard.fallbacks.noName'),
       channel: l.channel || t('crm.dashboard.fallbacks.empty'),
-      status: l.status || t('crm.dashboard.fallbacks.empty'),
+      status: l.status ? leadSnap.label(l.status) : t('crm.dashboard.fallbacks.empty'),
       createdAt: new Date(l.createdAt).toLocaleString(locale) }));
 
   const leadsTimelineMap = new Map<string, number>();
@@ -590,6 +591,7 @@ async function loadDashboardData(t: TranslateFn, locale: string): Promise<Dashbo
  * ─────────────────────────────────────────── */
 export const DashboardPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  useLeadStatuses(); // загрузить статусы компании (названия своих статусов)
   const navigate = useNavigate();
   const locale = resolveLocale(i18n.language);
   const [data, setData] = useState<DashboardData | null>(null);
@@ -1080,7 +1082,7 @@ export const DashboardPage: React.FC = () => {
                   <tr key={lead.id} className="hover:bg-neutral-50/80 transition-colors cursor-pointer group" onClick={() => navigate(`/leads/${lead.id}`)}>
                     <td className="px-2 py-1.5 text-[12px] font-medium text-[#222] whitespace-nowrap group-hover:text-[#222]">{lead.name}</td>
                     <td className="px-2 py-1.5 text-[11px] text-neutral-600 whitespace-nowrap">{lead.channel}</td>
-                    <td className="px-2 py-1.5 text-[11px] text-neutral-600 whitespace-nowrap">{lead.status}</td>
+                    <td className="px-2 py-1.5 text-[11px] text-neutral-600 whitespace-nowrap">{leadStatusesSnapshot().label(lead.status)}</td>
                     <td  className="px-2 py-1.5 text-[10px] text-neutral-400 whitespace-nowrap">{lead.createdAt}</td>
                   </tr>
                 ))}
@@ -1408,7 +1410,7 @@ export const DashboardPage: React.FC = () => {
                         <tr key={lead.id} className="bg-neutral-100/70 hover:bg-neutral-200 transition-colors cursor-pointer" onClick={() => { setLeadsModalOpen(false); navigate(`/leads/${lead.id}`); }}>
                           <td className="px-2 py-1.5 text-[#222] font-medium whitespace-nowrap">{lead.name}</td>
                           <td className="px-2 py-1.5 text-neutral-600 whitespace-nowrap">{lead.channel}</td>
-                          <td className="px-2 py-1.5 text-neutral-600 whitespace-nowrap">{lead.status}</td>
+                          <td className="px-2 py-1.5 text-neutral-600 whitespace-nowrap">{leadStatusesSnapshot().label(lead.status)}</td>
                           <td className="px-2 py-1.5 text-neutral-500 whitespace-nowrap">{lead.createdAt}</td>
                         </tr>
                       ))}

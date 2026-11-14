@@ -1,3 +1,4 @@
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Cron } from '@nestjs/schedule';
@@ -26,6 +27,7 @@ export class AiOfficeProgramsService implements OnApplicationBootstrap {
   private running = false;
 
   constructor(
+    private readonly crmDictionaries: CrmDictionariesService,
     @InjectRepository(AiDepartment) private readonly depts: Repository<AiDepartment>,
     private readonly office: AiOfficeService,
     private readonly connectors: AiOfficeConnectorsService,
@@ -178,11 +180,11 @@ export class AiOfficeProgramsService implements OnApplicationBootstrap {
     if (left <= 0) return 0;
     const rows: Array<{ id: string; name: string }> = await this.depts.query(
       `SELECT l.id, l.name FROM leads l
-        WHERE l."tenantId" = $1 AND l.status = 'lost' AND l."updatedAt" < now() - make_interval(days => $2)
+        WHERE l."tenantId" = $1 AND l.status = ANY($4::text[]) AND l."updatedAt" < now() - make_interval(days => $2)
           AND (COALESCE(l.email, '') <> '' OR COALESCE(l.phone, '') <> '')
           AND NOT EXISTS (SELECT 1 FROM ai_office_tasks t WHERE t.tenant_id = $1 AND t.source_ref LIKE 'reactivate:' || l.id || ':%' AND t.created_at > now() - interval '180 days')
         ORDER BY l."updatedAt" DESC LIMIT $3`,
-      [d.tenantId, p.reactivation.afterDays, left],
+      [d.tenantId, p.reactivation.afterDays, left, (await this.crmDictionaries.leadOutcomes(d.tenantId)).lostKeys],
     );
     const lang = await this.office.langOf(d.tenantId, d.id);
     for (const r of rows) {

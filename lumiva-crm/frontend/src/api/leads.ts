@@ -18,31 +18,13 @@ export interface LeadComment {
   likedBy?: string[];
 }
 
-export type LeadStatusCode = 'new' | 'in_progress' | 'waiting' | 'won' | 'lost';
-
-// То, как показываем статусы в UI
-export type LeadStatus =
-  | 'Новый клиент'
-  | 'В работе'
-  | 'Ожидает ответа'
-  | 'Закрыт (успех)'
-  | 'Закрыт (проигран)';
-
-const STATUS_MAP: Record<LeadStatusCode, LeadStatus> = {
-  new: 'Новый клиент',
-  in_progress: 'В работе',
-  waiting: 'Ожидает ответа',
-  won: 'Закрыт (успех)',
-  lost: 'Закрыт (проигран)',
-};
-
-const STATUS_REVERSE: Record<LeadStatus, LeadStatusCode> = {
-  'Новый клиент': 'new',
-  'В работе': 'in_progress',
-  'Ожидает ответа': 'waiting',
-  'Закрыт (успех)': 'won',
-  'Закрыт (проигран)': 'lost',
-};
+/**
+ * Статус лида — ключ статуса компании: встроенные new / in_progress / waiting / won / lost или
+ * свои (c_…), см. Настройки → «Настройка CRM» → Лиды. Название, цвет и смысл (выигрыш/проигрыш)
+ * берутся из useLeadStatuses(), а не из ключа.
+ */
+export type LeadStatusCode = string;
+export type LeadStatus = string;
 
 // DTO с бэка
 export interface LeadDto {
@@ -54,6 +36,8 @@ export interface LeadDto {
   email: string | null;
   country: string | null;
   status: LeadStatusCode;
+  lostReason?: string | null;
+  lostReasonNote?: string | null;
   source: string | null;
   customFields?: Record<string, any> | null;
   utmSource?: string | null;
@@ -107,6 +91,9 @@ export interface Lead {
   email: string;
   country: string;
   status: LeadStatus;
+  /** Причина проигрыша (ключ справочника) и комментарий — только у проигранных. */
+  lostReason?: string | null;
+  lostReasonNote?: string | null;
   /** Источник с бэкенда (woocommerce, manual, …). Для канала смотри также channel. */
   source?: string | null;
   channel: string;
@@ -164,7 +151,7 @@ export interface LeadActivity {
 
 // Маппинг DTO -> UI модель
 function mapLeadDtoToLead(dto: LeadDto): Lead {
-  const status: LeadStatus = STATUS_MAP[dto.status] ?? 'Новый клиент';
+  const status: LeadStatus = dto.status || 'new';
 
   const meta = dto.meta || {};
   const utmSource = dto.utmSource ?? meta.utm_source ?? meta.utmSource ?? null;
@@ -202,6 +189,8 @@ function mapLeadDtoToLead(dto: LeadDto): Lead {
     email: dto.email ?? '',
     country: dto.country ?? '',
     status,
+    lostReason: dto.lostReason ?? null,
+    lostReasonNote: dto.lostReasonNote ?? null,
     source: dto.source ?? null,
     channel,
     customFields: dto.customFields ?? null,
@@ -254,6 +243,8 @@ export interface LeadPayload {
   currency?: string;
   tasks?: LeadTask[];
   comments?: LeadComment[];
+  lostReason?: string | null;
+  lostReasonNote?: string | null;
 }
 
 function buildLeadRequestBody(payload: LeadPayload) {
@@ -281,10 +272,9 @@ function buildLeadRequestBody(payload: LeadPayload) {
   if (payload.tasks !== undefined) body.tasks = payload.tasks;
   if (payload.comments !== undefined) body.comments = payload.comments;
 
-  if (payload.status !== undefined) {
-    const code = STATUS_REVERSE[payload.status] ?? 'new';
-    body.status = code;
-  }
+  if (payload.status !== undefined) body.status = payload.status || 'new';
+  if (payload.lostReason !== undefined) body.lostReason = payload.lostReason;
+  if (payload.lostReasonNote !== undefined) body.lostReasonNote = payload.lostReasonNote;
 
   return body;
 }
@@ -314,7 +304,7 @@ export async function fetchLeadById(id: string): Promise<Lead> {
 
 export async function createLead(payload: LeadPayload): Promise<Lead> {
   const body = buildLeadRequestBody({
-    status: payload.status ?? 'Новый клиент',
+    status: payload.status ?? 'new',
     source: payload.source ?? 'manual',
     ...payload,
   });
@@ -334,9 +324,9 @@ export async function updateLead(
 export async function updateLeadStatus(
   id: string,
   status: LeadStatus,
+  extra?: { lostReason?: string | null; lostReasonNote?: string | null },
 ): Promise<Lead> {
-  const code = STATUS_REVERSE[status] ?? 'new';
-  const dto = await api.patch<LeadDto>(`/leads/${id}`, { status: code });
+  const dto = await api.patch<LeadDto>(`/leads/${id}`, { status, ...(extra || {}) });
   return mapLeadDtoToLead(dto);
 }
 
@@ -451,6 +441,7 @@ export interface LostLeadItem {
   leadId: string;
   leadName: string | null;
   manager: string | null;
+  lostReason?: string | null;
   amount: number;
   currency: string;
   createdAt: string;
@@ -461,6 +452,8 @@ export interface LostLeadsStats {
   totalAmount: number;
   currency: string;
   byManager: LostLeadManagerStat[];
+  /** По причинам проигрыша (ключ справочника; null — без причины). */
+  byReason?: Array<{ reason: string | null; lost: number; amount: number }>;
   items: LostLeadItem[];
 }
 

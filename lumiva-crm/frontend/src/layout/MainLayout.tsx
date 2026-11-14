@@ -81,7 +81,7 @@ interface MainLayoutProps {
 }
 
 type NavChild = { label: string; path: string; matchPaths?: string[]; countBadge?: NavCountBadge };
-type NavSectionId = 'main' | 'clients' | 'communications' | 'bookings' | 'hotels' | 'sales' | 'marketing' | 'tools' | 'management';
+type NavSectionId = 'main' | 'sales' | 'clients' | 'communications' | 'marketing' | 'operations' | 'tools';
 type NavCountBadge = 'leads' | 'projects' | 'chat' | 'approvals';
 type NavItem = {
   label: string;
@@ -93,7 +93,7 @@ type NavItem = {
   matchPaths?: string[];
 };
 
-const NAV_SECTION_ORDER: NavSectionId[] = ['main', 'clients', 'bookings', 'hotels', 'sales', 'communications', 'marketing', 'tools', 'management'];
+const NAV_SECTION_ORDER: NavSectionId[] = ['main', 'sales', 'clients', 'communications', 'marketing', 'operations', 'tools'];
 
 function normalizeLayoutPath(pathname: string): string {
   if (pathname.startsWith('/app/')) return pathname.slice(4);
@@ -1115,7 +1115,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.leads'),
         path: '/app/leads',
         icon: 'leads',
-        section: 'clients',
+        section: 'sales',
         countBadge: 'leads',
         children: [
           { label: t('crm.nav.leadsNew'), path: '/app/leads/new' },
@@ -1149,7 +1149,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.deals'),
         path: '/deals',
         icon: 'deals',
-        section: 'main',
+        section: 'sales',
       },
 
       {
@@ -1187,7 +1187,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.booking'),
         path: '/bookings',
         icon: 'ticket',
-        section: 'bookings',
+        section: 'operations',
         matchPaths: ['/app/bookings'],
         // Разделы зависят от типа бизнеса проекта (ресторан: зал/меню/счета, фитнес: расписание/
         // абонементы, консультации: календарь/пакеты, аренда: выдача/инвентарь) — см. bookingNav.ts.
@@ -1200,7 +1200,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.hotels'),
         path: '/hotels',
         icon: 'hotel',
-        section: 'hotels',
+        section: 'operations',
         matchPaths: ['/app/hotels'],
         children: [
           { label: t('crm.nav.hotelsOverview'), path: '/hotels' },
@@ -1435,7 +1435,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.clientAccounts'),
         path: '/app/client-accounts',
         icon: 'briefcase',
-        section: 'management',
+        section: 'clients',
         matchPaths: ['/app/client-accounts', '/client-accounts'],
         children: [
           { label: t('crm.nav.clientAccounts'), path: '/app/client-accounts' },
@@ -1448,7 +1448,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         label: t('crm.nav.settings'),
         path: '/app/settings',
         icon: 'settings',
-        section: 'management',
+        section: 'tools',
         matchPaths: [
           '/app/settings',
           '/settings',
@@ -1805,18 +1805,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         return t('crm.sidebar.sectionClients');
       case 'communications':
         return t('crm.sidebar.sectionCommunications');
-      case 'bookings':
-        return t('crm.sidebar.sectionBookings');
-      case 'hotels':
-        return t('crm.sidebar.sectionHotels');
       case 'sales':
         return t('crm.sidebar.sectionSales');
       case 'marketing':
         return t('crm.sidebar.sectionMarketing');
+      case 'operations':
+        return t('crm.sidebar.sectionOperations');
       case 'tools':
         return t('crm.sidebar.sectionTools');
-      case 'management':
-        return t('crm.sidebar.sectionManagement');
       default:
         return '';
     }

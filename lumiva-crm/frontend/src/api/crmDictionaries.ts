@@ -1,0 +1,55 @@
+// src/api/crmDictionaries.ts — справочники компании (статусы лидов, причины проигрыша) и правила.
+import { api } from './client';
+
+export type CrmDictionary = 'lead_status' | 'lead_lost_reason';
+
+export interface CrmDictionaryItem {
+  id: string;
+  dictionary: CrmDictionary;
+  /** Хранится в записях (leads.status / leads.lostReason) и не меняется. */
+  key: string;
+  /** Название, которое видит команда; null у встроенного — перевод по умолчанию. */
+  label: string | null;
+  color: string;
+  order: number;
+  isBuiltIn: boolean;
+  /** Смысл статуса: выигрыш / проигрыш / null — в работе. */
+  outcome: 'won' | 'lost' | null;
+  hidden: boolean;
+}
+
+export const fetchCrmDictionary = (dict: CrmDictionary) => api.get<CrmDictionaryItem[]>(`/crm-dictionaries/${dict}`);
+
+export const createCrmDictionaryItem = (dict: CrmDictionary, body: { label: string; color?: string; outcome?: 'won' | 'lost' | null }) =>
+  api.post<CrmDictionaryItem>(`/crm-dictionaries/${dict}`, body);
+
+export const updateCrmDictionaryItem = (
+  dict: CrmDictionary,
+  id: string,
+  body: Partial<{ label: string | null; color: string; outcome: 'won' | 'lost' | null; hidden: boolean }>,
+) => api.patch<CrmDictionaryItem>(`/crm-dictionaries/${dict}/${id}`, body);
+
+export const reorderCrmDictionary = (dict: CrmDictionary, orderedIds: string[]) =>
+  api.patch<CrmDictionaryItem[]>(`/crm-dictionaries/${dict}/reorder`, { orderedIds });
+
+export const crmDictionaryItemUsage = (dict: CrmDictionary, id: string) =>
+  api.get<{ count: number }>(`/crm-dictionaries/${dict}/${id}/usage`);
+
+export const deleteCrmDictionaryItem = (dict: CrmDictionary, id: string, moveTo?: string) =>
+  api.delete<{ moved: number }>(`/crm-dictionaries/${dict}/${id}${moveTo ? `?moveTo=${encodeURIComponent(moveTo)}` : ''}`);
+
+/* ===== правила обязательности ===== */
+
+export interface CrmRules {
+  lead: { lostReasonRequired: boolean; wonAmountRequired: boolean; wonContactRequired: boolean };
+  deal: { wonAmountRequired: boolean };
+}
+
+export const DEFAULT_CRM_RULES: CrmRules = {
+  lead: { lostReasonRequired: false, wonAmountRequired: false, wonContactRequired: false },
+  deal: { wonAmountRequired: false },
+};
+
+export const fetchCrmRules = () => api.get<CrmRules>('/crm-rules');
+export const saveCrmRules = (patch: Partial<{ lead: Partial<CrmRules['lead']>; deal: Partial<CrmRules['deal']> }>) =>
+  api.put<CrmRules>('/crm-rules', patch);

@@ -1,10 +1,20 @@
 /**
- * Настройки → «Структура CRM»: из чего состоят карточки лида, проекта и сделки, есть ли у проектов
- * бюджет (без бюджета аналитика проектов строится по задачам) и этапы воронки сделок.
- * Сохраняется сразу по переключателю (tenants.crmLayout, владелец компании).
+ * Настройки → «Настройка CRM»: по каждой сущности (лиды, сделки, проекты) — карточка (какие блоки
+ * видны, бюджет проектов), статусы/этапы со смыслом «выигрыш/проигрыш», причины проигрыша, метки,
+ * правила обязательности; плюс валюты компании. Всё сохраняется сразу. Менять может владелец или
+ * сотрудник с правом «Менять настройки компании» (canEdit). Ссылка на подраздел: ?tab=structure&ent=lead&sub=statuses.
  */
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router-dom';
+import {
+  CurrenciesPanel,
+  LeadStatusesPanel,
+  LostReasonsPanel,
+  ProjectStatusesPanel,
+  ProjectTagsPanel,
+  RulesPanel,
+} from './CrmDictionariesPanels';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import {
   DEAL_BLOCKS,
@@ -18,17 +28,17 @@ import {
 import { setCrmLayoutCache } from '../../hooks/useCrmLayout';
 import { useTenantComponents } from '../../hooks/useTenantComponents';
 import { blockAvailable, entityAvailable } from '../../hooks/crmBlockAvailability';
-import {
-  createProjectStatus,
-  deleteProjectStatus,
-  fetchProjectStatuses,
-  reorderProjectStatuses,
-  updateProjectStatus,
-  type ProjectStatusDefinition,
-} from '../../api/project-statuses';
 import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
+type NavId = Entity | 'money';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'currencies';
+const SUBS: Record<NavId, Sub[]> = {
+  lead: ['card', 'statuses', 'lostReasons', 'rules'],
+  deal: ['card', 'statuses', 'rules'],
+  project: ['card', 'statuses', 'tags'],
+  money: ['currencies'],
+};
 
 const P = {
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-7 8a7 7 0 0 1 14 0',
@@ -51,6 +61,7 @@ const P = {
   meet: 'M4 7h11v10H4zM15 10l5-3v10l-5-3',
   link: 'M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1',
   file: 'M6 3h9l4 4v14H6zM14 3v5h5',
+  image: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15 9h.01',
   eye: 'M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z',
   bars: 'M5 20V10M12 20V4M19 20v-7',
   utm: 'M4 4h16v16H4zM9 9h6v6H9z',
@@ -69,7 +80,7 @@ const BLOCK_ICON: Record<string, string> = {
   contact: P.user, amount: P.coin, company: P.building, contacts: P.users, projects: P.folder, deals: P.handshake,
   sales: P.cart, bookings: P.calendar, customFields: P.sliders, utm: P.utm, notes: P.note, chat: P.chat, calls: P.phone,
   comments: P.comment, history: P.clock, ai: P.spark, tasks: P.check, meetings: P.meet, budget: P.coin, progress: P.bars,
-  links: P.link, tags: P.tag, files: P.file, watchers: P.eye,
+  links: P.link, tags: P.tag, files: P.file, media: P.image, watchers: P.eye,
 };
 
 /** Группы блоков по сущностям (порядок — как в карточке). */
@@ -83,23 +94,44 @@ const GROUPS: Record<Entity, Array<{ key: string; blocks: string[] }>> = {
   project: [
     { key: 'main', blocks: ['progress', 'tags', 'customFields', 'notes'] },
     { key: 'links', blocks: ['links', 'watchers'] },
-    { key: 'work', blocks: ['tasks', 'files', 'comments', 'history'] },
+    { key: 'work', blocks: ['tasks', 'files', 'media', 'comments', 'history'] },
   ],
   deal: [
     { key: 'main', blocks: ['progress', 'tags', 'customFields', 'notes'] },
     { key: 'links', blocks: ['links', 'watchers'] },
-    { key: 'work', blocks: ['tasks', 'files', 'comments', 'history'] },
+    { key: 'work', blocks: ['tasks', 'files', 'media', 'comments', 'history'] },
   ],
 };
 
-export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => {
+export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const isOwner = canEdit; // ниже — прежние проверки карточки: менять может владелец или право company_settings
+  const [searchParams, setSearchParams] = useSearchParams();
   const { t } = useTranslation();
   const k = (key: string, o?: Record<string, unknown>) => t(`crm.settings.structure.${key}`, o) as string;
   const { showAlert } = useAlertModal();
   const { isEnabled, loaded: compLoaded } = useTenantComponents();
   const [layout, setLayout] = useState<CrmLayout>(DEFAULT_CRM_LAYOUT);
   const [loaded, setLoaded] = useState(false);
-  const [entity, setEntity] = useState<Entity>('lead');
+  const reqEnt = searchParams.get('ent') as NavId | null;
+  const [nav, setNavState] = useState<NavId>(reqEnt && reqEnt in SUBS ? reqEnt : 'lead');
+  const reqSub = searchParams.get('sub') as Sub | null;
+  const [sub, setSubState] = useState<Sub>(reqSub && SUBS[nav].includes(reqSub) ? reqSub : SUBS[nav][0]);
+  const entity: Entity = nav === 'money' ? 'lead' : nav;
+  const syncUrl = (n: NavId, sb: Sub) => {
+    const next = new URLSearchParams(searchParams);
+    next.set('ent', n);
+    next.set('sub', sb);
+    setSearchParams(next, { replace: true });
+  };
+  const setEntity = (n: NavId) => {
+    setNavState(n);
+    setSubState(SUBS[n][0]);
+    syncUrl(n, SUBS[n][0]);
+  };
+  const setSub = (sb: Sub) => {
+    setSubState(sb);
+    syncUrl(nav, sb);
+  };
   const [savedAt, setSavedAt] = useState<number | null>(null);
 
   useEffect(() => {
@@ -135,14 +167,14 @@ export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => 
   const entities = (
     [
       { id: 'lead', icon: P.user },
-      { id: 'project', icon: P.folder },
       { id: 'deal', icon: P.handshake },
+      { id: 'project', icon: P.folder },
     ] as Array<{ id: Entity; icon: string }>
   ).filter((x) => entityAvailable(x.id, isEnabled));
 
   // выбранную сущность выключили в pl1 — переключаемся на первую доступную
   useEffect(() => {
-    if (!compLoaded || !entities.length) return;
+    if (!compLoaded || !entities.length || nav === 'money') return;
     if (!entities.some((x) => x.id === entity)) setEntity(entities[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compLoaded, entities.map((x) => x.id).join(',')]);
@@ -157,7 +189,7 @@ export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => 
     <div className="cs-wrap">
       <aside className="cs-nav">
         {entities.map((x) => (
-          <button key={x.id} type="button" className={`cs-ent${entity === x.id ? ' on' : ''}`} onClick={() => setEntity(x.id)}>
+          <button key={x.id} type="button" className={`cs-ent${nav === x.id ? ' on' : ''}`} onClick={() => setEntity(x.id)}>
             <span className="cs-ent-ic">
               <Ic d={x.icon} s={17} />
             </span>
@@ -167,6 +199,15 @@ export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => 
             </span>
           </button>
         ))}
+        <button type="button" className={`cs-ent${nav === 'money' ? ' on' : ''}`} onClick={() => setEntity('money')}>
+          <span className="cs-ent-ic">
+            <Ic d={P.coin} s={17} />
+          </span>
+          <span className="cs-ent-tx">
+            <b>{k('entity.money')}</b>
+            <small>{k('moneyNav')}</small>
+          </span>
+        </button>
         <p className="cs-nav-hint">{k('navHint')}</p>
         {savedAt ? <div className="cs-saved" key={savedAt}><Ic d={P.check} s={13} /> {k('saved')}</div> : null}
       </aside>
@@ -175,10 +216,30 @@ export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => 
         <div className="cs-main-hd">
           <div>
             <div className="cs-kicker">{k('kicker')}</div>
-            <h2>{k(`title.${entity}`)}</h2>
-            <p>{k(`sub.${entity}`)}</p>
+            <h2>{k(`title.${nav}`)}</h2>
+            <p>{k(`subtitle.${nav}.${sub}`)}</p>
           </div>
         </div>
+
+        {SUBS[nav].length > 1 ? (
+          <div className="cs-subtabs" role="tablist">
+            {SUBS[nav].map((x) => (
+              <button key={x} type="button" role="tab" aria-selected={sub === x} className={`cs-subtab${sub === x ? ' on' : ''}`} onClick={() => setSub(x)}>
+                {k(`subtab.${nav}.${x}`)}
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {nav === 'lead' && sub === 'statuses' ? <LeadStatusesPanel canEdit={canEdit} /> : null}
+        {nav === 'lead' && sub === 'lostReasons' ? <LostReasonsPanel canEdit={canEdit} /> : null}
+        {(nav === 'lead' || nav === 'deal') && sub === 'rules' ? <RulesPanel entity={nav} canEdit={canEdit} /> : null}
+        {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
+        {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
+        {nav === 'money' ? <CurrenciesPanel canEdit={canEdit} /> : null}
+
+        {nav !== 'money' && sub === 'card' ? (
+        <>
 
         {entity === 'project' ? (
           <div className={`cs-budget${budgetOn ? ' on' : ''}`}>
@@ -222,8 +283,8 @@ export const CrmStructureTab: React.FC<{ isOwner: boolean }> = ({ isOwner }) => 
 
           <CardPreview entity={entity} layout={layout} k={k} avail={avail} />
         </div>
-
-        {entity === 'deal' ? <DealStages isOwner={isOwner} k={k} /> : null}
+        </>
+        ) : null}
       </section>
     </div>
   );
@@ -319,7 +380,7 @@ const CardPreview: React.FC<{
             </div>
             <div className="cs-pv-tabs">
               <span>{k('pv.props')}</span>
-              {['tasks', 'comments', 'history'].filter(on).map((b) => (
+              {['tasks', 'media', 'comments', 'history'].filter(on).map((b) => (
                 <span key={b}>{k(`block.${entity}.${b}`)}</span>
               ))}
             </div>
@@ -331,112 +392,6 @@ const CardPreview: React.FC<{
           </>
         )}
       </div>
-    </div>
-  );
-};
-
-/** Этапы воронки сделок: название, цвет, смысл (выигрыш/проигрыш), порядок. */
-const DealStages: React.FC<{ isOwner: boolean; k: (key: string, o?: Record<string, unknown>) => string }> = ({ isOwner, k }) => {
-  const { showAlert } = useAlertModal();
-  const [rows, setRows] = useState<ProjectStatusDefinition[]>([]);
-  const [newName, setNewName] = useState('');
-  const load = () =>
-    fetchProjectStatuses('deal')
-      .then((r) => setRows([...r].sort((a, b) => a.order - b.order)))
-      .catch((e) => showAlert(e?.message || k('loadError'), { variant: 'error' }));
-  useEffect(() => {
-    void load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  const run = async (fn: () => Promise<unknown>) => {
-    try {
-      await fn();
-      await load();
-    } catch (e: any) {
-      showAlert(e?.message || k('saveError'), { variant: 'error' });
-    }
-  };
-  const move = (i: number, d: -1 | 1) => {
-    const j = i + d;
-    if (j < 0 || j >= rows.length) return;
-    const ids = rows.map((r) => r.id);
-    [ids[i], ids[j]] = [ids[j], ids[i]];
-    void run(() => reorderProjectStatuses(ids, 'deal'));
-  };
-  return (
-    <div className="cs-stages">
-      <div className="cs-group-hd">{k('stages.title')}</div>
-      <p className="cs-stages-hint">{k('stages.hint')}</p>
-      <div className="cs-funnel">
-        {rows.map((r, i) => (
-          <div key={r.id} className="cs-stage">
-            <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
-            <input
-              type="color"
-              className="cs-color"
-              value={r.color}
-              disabled={!isOwner}
-              onChange={(e) => setRows((prev) => prev.map((x) => (x.id === r.id ? { ...x, color: e.target.value } : x)))}
-              onBlur={(e) => void run(() => updateProjectStatus(r.id, { color: e.target.value }))}
-              aria-label={k('stages.color')}
-            />
-            <input
-              className="cs-stage-name"
-              defaultValue={r.value}
-              disabled={!isOwner}
-              onBlur={(e) => {
-                const v = e.target.value.trim();
-                if (v && v !== r.value) void run(() => updateProjectStatus(r.id, { value: v }));
-              }}
-            />
-            <select
-              className="cs-stage-out"
-              value={r.outcome || ''}
-              disabled={!isOwner || r.isBuiltIn}
-              title={r.isBuiltIn ? k('stages.builtIn') : undefined}
-              onChange={(e) => void run(() => updateProjectStatus(r.id, { outcome: e.target.value as any }))}
-            >
-              <option value="">{k('stages.open')}</option>
-              <option value="won">{k('stages.won')}</option>
-              <option value="lost">{k('stages.lost')}</option>
-            </select>
-            <span className="cs-stage-tools">
-              <button type="button" className="btn-icon" disabled={!isOwner || i === 0} onClick={() => move(i, -1)} aria-label={k('stages.up')}>
-                <Ic d={P.up} s={13} />
-              </button>
-              <button type="button" className="btn-icon" disabled={!isOwner || i === rows.length - 1} onClick={() => move(i, 1)} aria-label={k('stages.down')}>
-                <Ic d={P.down} s={13} />
-              </button>
-              <button
-                type="button"
-                className="btn-icon btn-icon-danger"
-                disabled={!isOwner || r.isBuiltIn}
-                title={r.isBuiltIn ? k('stages.builtIn') : undefined}
-                onClick={() => void run(() => deleteProjectStatus(r.id))}
-                aria-label={k('stages.delete')}
-              >
-                <Ic d={P.trash} s={13} />
-              </button>
-            </span>
-          </div>
-        ))}
-      </div>
-      {isOwner ? (
-        <form
-          className="cs-stage-add"
-          onSubmit={(e) => {
-            e.preventDefault();
-            const v = newName.trim();
-            if (!v) return;
-            void run(() => createProjectStatus({ value: v, color: '#777777' }, 'deal')).then(() => setNewName(''));
-          }}
-        >
-          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={k('stages.newPlaceholder')} />
-          <button type="submit" className="btn-secondary">
-            <Ic d={P.plus} s={13} /> {k('stages.add')}
-          </button>
-        </form>
-      ) : null}
     </div>
   );
 };

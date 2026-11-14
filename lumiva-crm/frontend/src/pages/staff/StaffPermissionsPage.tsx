@@ -116,7 +116,7 @@ const GROUPS: GroupDef[] = [
     ],
   },
   { id: 'tools', mods: [{ key: 'tools_automation' }, { key: 'custom_objects' }, { key: 'ai_employees' }, { key: 'ai_office' }] },
-  { id: 'admin', mods: [{ key: 'staff' }, { key: 'settings' }] },
+  { id: 'admin', mods: [{ key: 'staff' }, { key: 'settings', children: ['company_settings'] }] },
 ];
 
 const TOTAL_MODULES = GROUPS.reduce((n, g) => n + g.mods.length, 0);

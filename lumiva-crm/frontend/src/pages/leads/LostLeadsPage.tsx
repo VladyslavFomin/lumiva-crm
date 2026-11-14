@@ -4,6 +4,7 @@ import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { PageHero } from '../../components/ui';
 import { useTranslation } from 'react-i18next';
+import { useLostReasons } from '../../hooks/useCrmDictionary';
 import {
   fetchLostLeadsStats,
   type LostLeadsStats,
@@ -91,6 +92,8 @@ export const LostLeadsPage: React.FC = () => {
 
   const managers: LostLeadManagerStat[] = stats?.byManager ?? [];
   const items: LostLeadItem[] = stats?.items ?? [];
+  const byReason = stats?.byReason ?? [];
+  const reasonsDict = useLostReasons();
 
   const chartData = useMemo(
     () => managers.map((m, idx) => ({ ...m, color: LOSS_COLORS[idx % LOSS_COLORS.length] })),
@@ -204,6 +207,31 @@ export const LostLeadsPage: React.FC = () => {
                 </p>
               </div>
             </section>
+
+            {/* По причинам проигрыша (справочник — Настройки → «Настройка CRM» → Лиды) */}
+            {byReason.length > 0 && (reasonsDict.all.length > 0 || byReason.some((r) => r.reason)) && (
+              <section className="rounded-[14px] border border-slate-200 bg-white px-4 py-4 shadow-sm md:px-5 md:py-5">
+                <div className="mb-3 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-lumiva-accent">{t('crm.leads.lost.byReason.title')}</h2>
+                  <span className="text-[11px] text-slate-500">{t('crm.leads.lost.byReason.hint')}</span>
+                </div>
+                <div className="flex flex-col gap-2">
+                  {byReason.map((r) => {
+                    const max = Math.max(1, ...byReason.map((x) => x.lost));
+                    const color = r.reason ? reasonsDict.all.find((d) => d.key === r.reason)?.color || '#9a9a9a' : '#d4d4d4';
+                    return (
+                      <div key={r.reason ?? '__none'} className="grid items-center gap-3 text-[12px]" style={{ gridTemplateColumns: 'minmax(120px, 220px) 1fr 60px' }}>
+                        <span className="truncate text-slate-700">{r.reason ? reasonsDict.label(r.reason) : t('crm.leads.lost.byReason.none')}</span>
+                        <span className="h-2 rounded-full bg-slate-100 overflow-hidden">
+                          <span className="block h-full rounded-full" style={{ width: `${(r.lost / max) * 100}%`, background: color }} />
+                        </span>
+                        <span className="text-right font-mono text-slate-600">{r.lost}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
 
             {/* График + таблица по менеджерам */}
             <section className="grid grid-cols-1 gap-4 xl:grid-cols-2 md:gap-5">
@@ -332,6 +360,9 @@ export const LostLeadsPage: React.FC = () => {
                       <th className="py-1.5 px-3 text-left font-normal">
                         {t('crm.leads.lost.tableLeads.headers.manager')}
                       </th>
+                      <th className="py-1.5 px-3 text-left font-normal">
+                        {t('crm.leads.lost.tableLeads.headers.reason')}
+                      </th>
                       <th className="py-1.5 px-3 text-right font-normal">
                         {t('crm.leads.lost.tableLeads.headers.amount')}
                       </th>
@@ -343,7 +374,7 @@ export const LostLeadsPage: React.FC = () => {
                   <tbody>
                     {items.length === 0 && (
                       <tr>
-                        <td colSpan={4} className="py-3 text-center text-slate-500">
+                        <td colSpan={5} className="py-3 text-center text-slate-500">
                           {t('crm.leads.lost.tableLeads.empty')}
                         </td>
                       </tr>
@@ -359,6 +390,9 @@ export const LostLeadsPage: React.FC = () => {
                         </td>
                         <td className="py-1.5 px-3 text-slate-600">
                           {row.manager || t('crm.leads.lost.tableLeads.managerFallback')}
+                        </td>
+                        <td className="py-1.5 px-3 text-slate-600">
+                          {row.lostReason ? reasonsDict.label(row.lostReason) : '—'}
                         </td>
                         <td className="py-1.5 px-3 text-right text-rose-600 font-mono">
                           {row.amount.toLocaleString(locale, {
