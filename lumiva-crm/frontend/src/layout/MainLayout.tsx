@@ -2071,27 +2071,50 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         </svg>
       </button>
     ) : (
-      <div className={`relative ${closeAfter ? 'mb-3' : 'sticky top-0 z-10 -mx-0.5 px-0.5 pb-3 bg-[#fafafa]'}`}>
-        <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-        <input
-          type="search"
-          value={navQuery}
-          onChange={(e) => setNavQuery(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setNavQuery('');
-            if (e.key === 'Enter' && navSearchResults[0]) {
-              navigate(toLegacyNavPath(navSearchResults[0].path));
-              setNavQuery('');
-              closeAfter?.();
-            }
-          }}
-          placeholder={t('crm.sidebar.searchPlaceholder')}
-          aria-label={t('crm.sidebar.searchPlaceholder')}
-          className="w-full h-9 rounded-lg border border-neutral-200 bg-white pl-8 pr-2.5 text-[13px] text-neutral-800 placeholder:text-neutral-400 outline-none focus:border-neutral-800"
-        />
+      <div className={closeAfter ? 'mb-3' : 'sticky top-0 z-10 -mx-0.5 px-0.5 pb-3 bg-[#fafafa]'}>
+        {/* flex, а не absolute: лупа, текст и кнопка очистки всегда на одной оси */}
+        <label className="group flex h-9 items-center gap-2 rounded-[10px] border border-[#e7e7e7] bg-white pl-2.5 pr-1.5 transition-[border-color,box-shadow] duration-150 focus-within:border-[#222] focus-within:shadow-[0_0_0_3px_rgba(34,34,34,0.06)]">
+          <svg className="shrink-0 text-neutral-400 group-focus-within:text-neutral-700" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path d="m20 20-3.5-3.5" />
+          </svg>
+          <input
+            type="text"
+            inputMode="search"
+            autoComplete="off"
+            spellCheck={false}
+            value={navQuery}
+            onChange={(e) => setNavQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape') setNavQuery('');
+              if (e.key === 'Enter' && navSearchResults[0]) {
+                navigate(toLegacyNavPath(navSearchResults[0].path));
+                setNavQuery('');
+                closeAfter?.();
+              }
+            }}
+            placeholder={t('crm.sidebar.searchPlaceholder')}
+            aria-label={t('crm.sidebar.searchPlaceholder')}
+            className="min-w-0 flex-1 bg-transparent text-[13px] leading-none text-neutral-900 placeholder:text-neutral-400 outline-none border-0 p-0 focus:ring-0"
+          />
+          {navQuery ? (
+            <button
+              type="button"
+              onClick={() => setNavQuery('')}
+              aria-label={t('crm.sidebar.searchClear')}
+              title={t('crm.sidebar.searchClear')}
+              className="lv-press grid h-6 w-6 shrink-0 place-items-center rounded-[7px] border border-[#e7e7e7] bg-white text-neutral-500 transition-colors hover:border-[#cfcfcf] hover:text-neutral-900"
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          ) : !closeAfter ? (
+            <kbd className="shrink-0 rounded-[6px] border border-[#e7e7e7] bg-[#fafafa] px-1.5 py-0.5 font-mono text-[10px] leading-none text-neutral-400">
+              {typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K'}
+            </kbd>
+          ) : null}
+        </label>
       </div>
     );
 

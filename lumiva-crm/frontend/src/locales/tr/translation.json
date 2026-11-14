@@ -234,7 +234,8 @@
       "sectionIntegrations": "Otomasyonlar ve entegrasyonlar",
       "sectionSettings": "Ayarlar",
       "searchPlaceholder": "Menüde ara",
-      "searchEmpty": "Bir şey bulunamadı"
+      "searchEmpty": "Bir şey bulunamadı",
+      "searchClear": "Temizle"
     },
     "help": {
       "buttonLabel": "Talimatlar",

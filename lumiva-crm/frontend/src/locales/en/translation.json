@@ -4722,7 +4722,8 @@
       "sectionIntegrations": "Automations and integrations",
       "sectionSettings": "Settings",
       "searchPlaceholder": "Search the menu",
-      "searchEmpty": "Nothing found"
+      "searchEmpty": "Nothing found",
+      "searchClear": "Clear"
     },
     "help": {
       "buttonLabel": "Instructions",

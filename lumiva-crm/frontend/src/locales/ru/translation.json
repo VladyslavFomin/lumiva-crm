@@ -3977,7 +3977,8 @@
       "sectionIntegrations": "Автоматизации и интеграции",
       "sectionSettings": "Настройки",
       "searchPlaceholder": "Поиск по меню",
-      "searchEmpty": "Ничего не нашлось"
+      "searchEmpty": "Ничего не нашлось",
+      "searchClear": "Очистить"
     },
     "help": {
       "buttonLabel": "Инструкция",
