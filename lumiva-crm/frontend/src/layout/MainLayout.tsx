@@ -80,8 +80,23 @@ interface MainLayoutProps {
   fullBleed?: boolean;
 }
 
-type NavChild = { label: string; path: string; matchPaths?: string[]; countBadge?: NavCountBadge };
-type NavSectionId = 'main' | 'sales' | 'clients' | 'communications' | 'marketing' | 'operations' | 'tools';
+/**
+ * Подпункт меню. С children — это папка третьего уровня (например «Отели → Ресепшн → Касса»):
+ * сама никуда не ведёт, её path — путь первого доступного вложенного пункта (для ключей и поиска).
+ */
+type NavChild = { label: string; path: string; matchPaths?: string[]; countBadge?: NavCountBadge; children?: NavChild[] };
+type NavSectionId =
+  | 'main'
+  | 'sales'
+  | 'clients'
+  | 'work'
+  | 'communications'
+  | 'marketing'
+  | 'operations'
+  | 'ai'
+  | 'integrations'
+  | 'settings'
+  | 'tools';
 type NavCountBadge = 'leads' | 'projects' | 'chat' | 'approvals';
 type NavItem = {
   label: string;
@@ -91,9 +106,28 @@ type NavItem = {
   countBadge?: NavCountBadge;
   children?: NavChild[];
   matchPaths?: string[];
+  /** Пункт-контейнер («Мессенджеры», «Интеграции»): виден, если доступен хоть один вложенный пункт; ведёт на первый из них. */
+  container?: boolean;
 };
 
-const NAV_SECTION_ORDER: NavSectionId[] = ['main', 'sales', 'clients', 'communications', 'marketing', 'operations', 'tools'];
+/** Конечные пункты (без папок) — для подсветки, поиска по меню и заголовка шапки. */
+function navLeaves(children?: NavChild[]): NavChild[] {
+  return (children || []).flatMap((c) => (c.children?.length ? navLeaves(c.children) : [c]));
+}
+
+const NAV_SECTION_ORDER: NavSectionId[] = [
+  'main',
+  'sales',
+  'clients',
+  'work',
+  'communications',
+  'marketing',
+  'operations',
+  'ai',
+  'integrations',
+  'settings',
+  'tools',
+];
 
 function normalizeLayoutPath(pathname: string): string {
   if (pathname.startsWith('/app/')) return pathname.slice(4);
@@ -121,9 +155,9 @@ function matchesNavPath(pathname: string, navPath: string): boolean {
  * Активный подпункт — самый длинный совпавший путь: иначе «Обзор» (/hotels) подсвечивался вместе с
  * любым подразделом (/hotels/reviews, /hotels/analytics…) и попадал в заголовок шапки.
  */
-function bestChildPath(pathname: string, children: Array<{ path: string }> | undefined): string | null {
+function bestChildPath(pathname: string, children: NavChild[] | undefined): string | null {
   let best: string | null = null;
-  for (const c of children || []) {
+  for (const c of navLeaves(children)) {
     if (matchesNavPath(pathname, c.path) && (!best || c.path.split('?')[0].length > best.split('?')[0].length)) best = c.path;
   }
   return best;
@@ -154,7 +188,7 @@ function itemMatchScore(pathname: string, item: NavItem): number {
   const paths = [
     item.path,
     ...(item.matchPaths ?? []),
-    ...(item.children?.flatMap((c) => [c.path, ...(c.matchPaths ?? [])]) ?? []),
+    ...navLeaves(item.children).flatMap((c) => [c.path, ...(c.matchPaths ?? [])]),
   ];
   for (const p of paths) {
     if (!matchesNavPath(pathname, p)) continue;
@@ -1073,23 +1107,13 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
   // хотим этого побочного эффекта у каждого тенанта на каждой странице); дальше — из кэша.
   const bookingBusinessType = useBookingBusinessType(normalizeLayoutPath(location.pathname).startsWith('/bookings'));
 
+// Меню: раздел → пункт → подпункт → (папка → пункт). Видимость каждого конечного пункта — по
+  // модулям тарифа и правам (filterNavChildren), пустые папки и контейнеры скрываются сами.
   const NAV = useMemo(
     (): NavItem[] => [
-      {
-        label: t('crm.nav.dashboard'),
-        path: '/dashboard',
-        icon: 'home',
-        section: 'main',
-        matchPaths: ['/app'],
-      },
-
-      {
-        label: t('crm.nav.biDashboard'),
-        path: '/bi',
-        icon: 'analytics',
-        section: 'main',
-      },
-
+      /* ── Рабочий стол ── */
+      { label: t('crm.nav.dashboard'), path: '/dashboard', icon: 'home', section: 'main', matchPaths: ['/app'] },
+      { label: t('crm.nav.biDashboard'), path: '/bi', icon: 'analytics', section: 'main' },
       {
         label: 'Aura',
         path: '/aura',
@@ -1103,14 +1127,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           ...auraMenu.map((a) => ({ label: a.name, path: a.kiosk ? `/aura/app/${a.id}` : `/aura/view/${a.id}` })),
         ],
       },
+      { label: t('crm.nav.teamCalendar'), path: '/calendar', icon: 'calendar', section: 'main' },
 
-      {
-        label: t('crm.nav.teamCalendar'),
-        path: '/calendar',
-        icon: 'calendar',
-        section: 'main',
-      },
-
+      /* ── Продажи ── */
       {
         label: t('crm.nav.leads'),
         path: '/app/leads',
@@ -1120,53 +1139,45 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         children: [
           { label: t('crm.nav.leadsNew'), path: '/app/leads/new' },
           { label: t('crm.nav.leadsLost'), path: '/app/leads/lost' },
-          { label: t('crm.nav.leadsArchive'), path: '/app/leads/archive' },
-          { label: t('crm.nav.leadsTrash'), path: '/app/leads/trash' },
-          { label: t('crm.nav.leadsAnalytics'), path: '/app/leads/analytics' },
-          { label: t('crm.nav.leadsRoi'), path: '/app/leads/roi' },
+          {
+            label: t('crm.nav.groupAnalytics'),
+            path: '/app/leads/analytics',
+            children: [
+              { label: t('crm.nav.leadsAnalytics'), path: '/app/leads/analytics' },
+              { label: t('crm.nav.leadsRoi'), path: '/app/leads/roi' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupArchiveTrash'),
+            path: '/app/leads/archive',
+            children: [
+              { label: t('crm.nav.leadsArchive'), path: '/app/leads/archive' },
+              { label: t('crm.nav.leadsTrash'), path: '/app/leads/trash' },
+            ],
+          },
         ],
       },
-
-      {
-        label: t('crm.nav.projects'),
-        path: '/projects',
-        icon: 'projects',
-        section: 'main',
-        countBadge: 'projects',
-        matchPaths: ['/app/projects'],
-        children: [
-          { label: t('crm.nav.projectsClosed'), path: '/projects/closed' },
-          { label: t('crm.nav.projectsInProgress'), path: '/projects/in-progress' },
-          { label: t('crm.nav.projectsTasks'), path: '/projects/tasks' },
-          { label: t('crm.nav.projectsOverdue'), path: '/projects/tasks/overdue' },
-          { label: t('crm.nav.projectsArchive'), path: '/projects/archive' },
-          { label: t('crm.nav.projectsTrash'), path: '/projects/trash' },
-          { label: t('crm.nav.projectsAnalytics'), path: '/projects/analytics' },
-        ],
-      },
-
-      {
-        label: t('crm.nav.deals'),
-        path: '/deals',
-        icon: 'deals',
-        section: 'sales',
-      },
-
+      { label: t('crm.nav.deals'), path: '/deals', icon: 'deals', section: 'sales', matchPaths: ['/deals'] },
       {
         label: t('crm.nav.sales'),
         path: '/app/sales',
         icon: 'sales',
         section: 'sales',
         children: [
-          { label: t('crm.nav.sales'), path: '/app/sales' },
-          { label: t('crm.nav.salesAnalytics'), path: '/app/sales/analytics' },
+          { label: t('crm.nav.salesAll'), path: '/app/sales' },
           { label: t('crm.nav.salesPayments'), path: '/app/sales/payments' },
-          { label: t('crm.nav.salesChannels'), path: '/app/sales/channels' },
-          { label: t('crm.nav.salesIntegrations'), path: '/app/sales/integrations' },
-          { label: t('crm.nav.salesImport'), path: '/app/sales/import' },
+          { label: t('crm.nav.salesAnalytics'), path: '/app/sales/analytics' },
+          {
+            label: t('crm.nav.groupSalesSources'),
+            path: '/app/sales/channels',
+            children: [
+              { label: t('crm.nav.salesChannels'), path: '/app/sales/channels' },
+              { label: t('crm.nav.salesIntegrations'), path: '/app/sales/integrations' },
+              { label: t('crm.nav.salesImport'), path: '/app/sales/import' },
+            ],
+          },
         ],
       },
-
       {
         label: t('crm.nav.products'),
         path: '/app/products',
@@ -1177,61 +1188,19 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.nav.productsList'), path: '/app/products' },
           { label: t('crm.nav.productsCategories'), path: '/app/products/categories' },
           { label: t('crm.nav.productsStock'), path: '/app/products/stock' },
-          { label: t('crm.nav.productsAttributes'), path: '/app/products/attributes' },
-          { label: t('crm.nav.productsFieldTypes'), path: '/app/products/field-types' },
+          {
+            label: t('crm.nav.groupProductFields'),
+            path: '/app/products/attributes',
+            children: [
+              { label: t('crm.nav.productsAttributes'), path: '/app/products/attributes' },
+              { label: t('crm.nav.productsFieldTypes'), path: '/app/products/field-types' },
+            ],
+          },
           { label: t('crm.nav.productsAnalytics'), path: '/app/products/analytics' },
         ],
       },
 
-      {
-        label: t('crm.nav.booking'),
-        path: '/bookings',
-        icon: 'ticket',
-        section: 'operations',
-        matchPaths: ['/app/bookings'],
-        // Разделы зависят от типа бизнеса проекта (ресторан: зал/меню/счета, фитнес: расписание/
-        // абонементы, консультации: календарь/пакеты, аренда: выдача/инвентарь) — см. bookingNav.ts.
-        children: bookingNavItems(t, bookingBusinessType)
-          .filter((item) => item.key !== 'roles')
-          .map((item) => ({ label: item.label, path: item.path })),
-      },
-
-      {
-        label: t('crm.nav.hotels'),
-        path: '/hotels',
-        icon: 'hotel',
-        section: 'operations',
-        matchPaths: ['/app/hotels'],
-        children: [
-          { label: t('crm.nav.hotelsOverview'), path: '/hotels' },
-          { label: t('crm.nav.hotelsList'), path: '/hotels/list' },
-          { label: t('crm.nav.hotelsReservations'), path: '/hotels/reservations' },
-          { label: t('crm.hotels.nav.groups'), path: '/hotels/groups' },
-          { label: t('crm.hotels.nav.guests'), path: '/hotels/guests' },
-          { label: t('crm.hotels.nav.loyalty'), path: '/hotels/loyalty' },
-          { label: t('crm.hotels.nav.partners'), path: '/hotels/partners' },
-          { label: t('crm.hotels.nav.inventory'), path: '/hotels/inventory' },
-          { label: t('crm.hotels.nav.tourOperators'), path: '/hotels/tour-operators' },
-          { label: t('crm.nav.hotelsRack'), path: '/hotels/rack' },
-          { label: t('crm.nav.hotelsFrontDesk'), path: '/hotels/frontdesk' },
-          { label: t('crm.nav.hotelsHousekeeping'), path: '/hotels/housekeeping' },
-          { label: t('crm.nav.hotelsGuestCare'), path: '/hotels/guest-care' },
-          { label: t('crm.hotels.nav.precheckin'), path: '/hotels/precheckin' },
-          { label: t('crm.nav.hotelsCashier'), path: '/hotels/cashier' },
-          { label: t('crm.hotels.nav.pos'), path: '/hotels/pos' },
-          { label: t('crm.hotels.nav.stock'), path: '/hotels/stock' },
-          { label: t('crm.nav.hotelsNightAudit'), path: '/hotels/night-audit' },
-          { label: t('crm.hotels.nav.guestRegister'), path: '/hotels/guest-register' },
-          { label: t('crm.nav.hotelsPricing'), path: '/hotels/pricing' },
-          { label: t('crm.nav.hotelsCalendar'), path: '/hotels/calendar' },
-          { label: t('crm.hotels.nav.revenue'), path: '/hotels/revenue' },
-          { label: t('crm.nav.hotelsChannels'), path: '/hotels/channels' },
-          { label: t('crm.nav.hotelsReports'), path: '/hotels/reports' },
-          { label: t('crm.nav.hotelsAnalytics'), path: '/hotels/analytics' },
-          { label: t('crm.nav.hotelsReviews'), path: '/hotels/reviews' },
-        ],
-      },
-
+      /* ── Клиенты ── */
       {
         label: t('crm.nav.contacts'),
         path: '/app/contacts',
@@ -1239,58 +1208,90 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         section: 'clients',
         matchPaths: ['/app/contacts', '/contacts', '/app/companies', '/companies'],
         children: [
+          { label: t('crm.nav.contactsList'), path: '/app/contacts' },
           { label: t('crm.nav.companies'), path: '/app/companies' },
           { label: t('crm.nav.companiesAnalytics'), path: '/app/companies/analytics' },
         ],
       },
+      {
+        label: t('crm.nav.clientAccounts'),
+        path: '/app/client-accounts',
+        icon: 'briefcase',
+        section: 'clients',
+        matchPaths: ['/app/client-accounts', '/client-accounts'],
+        children: [
+          { label: t('crm.nav.clientAccountsList'), path: '/app/client-accounts' },
+          { label: t('crm.nav.clientAccountsOperations'), path: '/app/client-accounts/operations' },
+          { label: t('crm.nav.clientAccountsSites'), path: '/app/client-accounts/sites' },
+        ],
+      },
 
+      /* ── Проекты ── */
+      {
+        label: t('crm.nav.projects'),
+        path: '/projects',
+        icon: 'projects',
+        section: 'work',
+        countBadge: 'projects',
+        matchPaths: ['/app/projects'],
+        children: [
+          { label: t('crm.nav.projectsAll'), path: '/projects' },
+          { label: t('crm.nav.projectsInProgress'), path: '/projects/in-progress' },
+          { label: t('crm.nav.projectsClosed'), path: '/projects/closed' },
+          {
+            label: t('crm.nav.projectsTasks'),
+            path: '/projects/tasks',
+            children: [
+              { label: t('crm.nav.projectsTasksAll'), path: '/projects/tasks' },
+              { label: t('crm.nav.projectsOverdue'), path: '/projects/tasks/overdue' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupArchiveTrash'),
+            path: '/projects/archive',
+            children: [
+              { label: t('crm.nav.projectsArchive'), path: '/projects/archive' },
+              { label: t('crm.nav.projectsTrash'), path: '/projects/trash' },
+            ],
+          },
+          { label: t('crm.nav.projectsAnalytics'), path: '/projects/analytics' },
+        ],
+      },
+
+      /* ── Коммуникации ── */
+      { label: t('crm.nav.chat'), path: '/app/chat', icon: 'chat', section: 'communications', countBadge: 'chat' },
+      {
+        label: t('crm.nav.messengers'),
+        path: '/app/telegram/inbox',
+        icon: 'send',
+        section: 'communications',
+        container: true,
+        matchPaths: ['/app/telegram', '/telegram', '/app/whatsapp', '/whatsapp', '/app/instagram', '/instagram'],
+        children: [
+          {
+            label: 'Telegram',
+            path: '/app/telegram/inbox',
+            children: [
+              { label: t('crm.nav.messengerInbox'), path: '/app/telegram/inbox', matchPaths: ['/app/telegram/inbox', '/telegram/inbox'] },
+              { label: t('crm.nav.telegramBots'), path: '/app/telegram' },
+            ],
+          },
+          { label: 'WhatsApp', path: '/app/whatsapp/inbox', matchPaths: ['/app/whatsapp/inbox', '/whatsapp/inbox', '/app/whatsapp', '/whatsapp'] },
+          { label: 'Instagram', path: '/app/instagram/inbox', matchPaths: ['/app/instagram/inbox', '/instagram/inbox', '/app/instagram', '/instagram'] },
+        ],
+      },
       {
         label: t('crm.nav.mail'),
         path: '/app/email/inbox',
         icon: 'mail',
         section: 'communications',
-        matchPaths: [
-          '/app/email',
-          '/email',
-          '/app/email/inbox',
-          '/email/inbox',
-        ],
+        matchPaths: ['/app/email', '/email', '/app/email/inbox', '/email/inbox'],
         children: [
           { label: t('crm.nav.mailInbox'), path: '/app/email/inbox' },
           { label: t('crm.nav.mailAccounts'), path: '/app/email' },
           { label: t('crm.nav.mailTemplates'), path: '/app/marketing/email-templates' },
         ],
       },
-
-      {
-        label: t('crm.nav.chat'),
-        path: '/app/chat',
-        icon: 'chat',
-        section: 'communications',
-        countBadge: 'chat',
-      },
-
-      {
-        label: t('crm.nav.helpdesk'),
-        path: '/helpdesk',
-        icon: 'lifebuoy',
-        section: 'communications',
-      },
-
-      {
-        label: t('crm.nav.esign'),
-        path: '/esign',
-        icon: 'sign',
-        section: 'communications',
-      },
-
-      {
-        label: t('crm.nav.media'),
-        path: '/media',
-        icon: 'photo',
-        section: 'communications',
-      },
-
       {
         label: t('crm.nav.telephony'),
         path: '/app/telephony',
@@ -1304,35 +1305,148 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.nav.telephonySettings'), path: '/app/telephony/settings', matchPaths: ['/app/telephony/settings', '/telephony/settings', '/app/sms/settings', '/sms/settings'] },
         ],
       },
+      { label: t('crm.nav.helpdesk'), path: '/helpdesk', icon: 'lifebuoy', section: 'communications' },
+      { label: t('crm.nav.esign'), path: '/esign', icon: 'sign', section: 'communications' },
+      { label: t('crm.nav.media'), path: '/media', icon: 'photo', section: 'communications' },
 
+      /* ── Маркетинг ── */
       {
         label: t('crm.nav.marketing'),
-        path: '/app/marketing',
+        path: '/app/marketing/traffic',
         icon: 'marketing',
         section: 'marketing',
+        container: true,
+        matchPaths: ['/app/marketing', '/marketing'],
         children: [
-          { label: t('crm.nav.marketingTraffic'), path: '/app/marketing/traffic' },
-          { label: t('crm.nav.marketingCampaigns'), path: '/app/marketing/campaigns' },
-          { label: t('crm.nav.marketingRoi'), path: '/app/marketing/roi' },
           {
-            label: t('crm.nav.marketingBroadcasts'),
-            path: '/app/marketing/broadcasts',
-            matchPaths: ['/app/marketing/broadcasts', '/marketing/broadcasts'],
+            label: t('crm.nav.groupAnalytics'),
+            path: '/app/marketing/traffic',
+            children: [
+              { label: t('crm.nav.marketingTraffic'), path: '/app/marketing/traffic' },
+              { label: t('crm.nav.marketingCampaigns'), path: '/app/marketing/campaigns' },
+              { label: t('crm.nav.marketingRoi'), path: '/app/marketing/roi' },
+            ],
           },
-          { label: t('crm.nav.marketingUtms'), path: '/app/marketing/utms' },
-          { label: t('crm.nav.marketingUtmLinks'), path: '/app/marketing/utm-links' },
-          { label: t('crm.nav.marketingSegments'), path: '/app/marketing/segments' },
+          {
+            label: t('crm.nav.groupMailing'),
+            path: '/app/marketing/broadcasts',
+            children: [
+              { label: t('crm.nav.marketingBroadcasts'), path: '/app/marketing/broadcasts', matchPaths: ['/app/marketing/broadcasts', '/marketing/broadcasts'] },
+              { label: t('crm.nav.marketingSegments'), path: '/app/marketing/segments' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupUtm'),
+            path: '/app/marketing/utms',
+            children: [
+              { label: t('crm.nav.marketingUtms'), path: '/app/marketing/utms' },
+              { label: t('crm.nav.marketingUtmLinks'), path: '/app/marketing/utm-links' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupWebForms'),
+            path: '/app/web-forms',
+            children: [
+              { label: t('crm.nav.toolsWebForms'), path: '/app/web-forms', matchPaths: ['/app/web-forms', '/web-forms'] },
+              { label: t('crm.nav.toolsWebFormsSettings'), path: '/app/web-forms/settings', matchPaths: ['/app/web-forms/settings', '/web-forms/settings'] },
+            ],
+          },
           { label: t('crm.nav.marketingSeo'), path: '/app/marketing/seo' },
           { label: t('crm.nav.marketingSmm'), path: '/app/marketing/smm' },
-          { label: t('crm.nav.marketingIntegrations'), path: '/app/integrations-hub?tab=marketing' },
         ],
       },
 
+      /* ── Бизнес-модули ── */
+      {
+        label: t('crm.nav.booking'),
+        path: '/bookings',
+        icon: 'ticket',
+        section: 'operations',
+        matchPaths: ['/app/bookings'],
+        // Разделы зависят от типа бизнеса проекта (ресторан: зал/меню/счета, фитнес: расписание/
+        // абонементы, консультации: календарь/пакеты, аренда: выдача/инвентарь) — см. bookingNav.ts.
+        children: bookingNavItems(t, bookingBusinessType)
+          .filter((item) => item.key !== 'roles')
+          .map((item) => ({ label: item.label, path: item.path })),
+      },
+      {
+        label: t('crm.nav.hotels'),
+        path: '/hotels',
+        icon: 'hotel',
+        section: 'operations',
+        matchPaths: ['/app/hotels'],
+        children: [
+          { label: t('crm.nav.hotelsOverview'), path: '/hotels' },
+          {
+            label: t('crm.nav.groupHotelsRooms'),
+            path: '/hotels/list',
+            children: [
+              { label: t('crm.nav.hotelsList'), path: '/hotels/list' },
+              { label: t('crm.nav.hotelsReservations'), path: '/hotels/reservations' },
+              { label: t('crm.hotels.nav.groups'), path: '/hotels/groups' },
+              { label: t('crm.nav.hotelsRack'), path: '/hotels/rack' },
+              { label: t('crm.nav.hotelsCalendar'), path: '/hotels/calendar' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupHotelsFront'),
+            path: '/hotels/frontdesk',
+            children: [
+              { label: t('crm.nav.hotelsFrontDesk'), path: '/hotels/frontdesk' },
+              { label: t('crm.hotels.nav.precheckin'), path: '/hotels/precheckin' },
+              { label: t('crm.nav.hotelsCashier'), path: '/hotels/cashier' },
+              { label: t('crm.nav.hotelsNightAudit'), path: '/hotels/night-audit' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupHotelsGuests'),
+            path: '/hotels/guests',
+            children: [
+              { label: t('crm.hotels.nav.guests'), path: '/hotels/guests' },
+              { label: t('crm.nav.hotelsGuestCare'), path: '/hotels/guest-care' },
+              { label: t('crm.hotels.nav.loyalty'), path: '/hotels/loyalty' },
+              { label: t('crm.hotels.nav.guestRegister'), path: '/hotels/guest-register' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupHotelsOps'),
+            path: '/hotels/housekeeping',
+            children: [
+              { label: t('crm.nav.hotelsHousekeeping'), path: '/hotels/housekeeping' },
+              { label: t('crm.hotels.nav.pos'), path: '/hotels/pos' },
+              { label: t('crm.hotels.nav.stock'), path: '/hotels/stock' },
+              { label: t('crm.hotels.nav.inventory'), path: '/hotels/inventory' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupHotelsSales'),
+            path: '/hotels/pricing',
+            children: [
+              { label: t('crm.nav.hotelsPricing'), path: '/hotels/pricing' },
+              { label: t('crm.hotels.nav.revenue'), path: '/hotels/revenue' },
+              { label: t('crm.nav.hotelsChannels'), path: '/hotels/channels' },
+              { label: t('crm.hotels.nav.tourOperators'), path: '/hotels/tour-operators' },
+              { label: t('crm.hotels.nav.partners'), path: '/hotels/partners' },
+            ],
+          },
+          {
+            label: t('crm.nav.groupHotelsReports'),
+            path: '/hotels/reports',
+            children: [
+              { label: t('crm.nav.hotelsReports'), path: '/hotels/reports' },
+              { label: t('crm.nav.hotelsAnalytics'), path: '/hotels/analytics' },
+              { label: t('crm.nav.hotelsReviews'), path: '/hotels/reviews' },
+            ],
+          },
+        ],
+      },
+
+      /* ── ИИ ── */
       {
         label: t('crm.nav.aiOffice'),
         path: '/app/ai-office',
         icon: 'sparkles',
-        section: 'tools',
+        section: 'ai',
         matchPaths: ['/app/ai-office', '/ai-office'],
         children: [
           { label: t('crm.nav.aiOfficeOffice'), path: '/app/ai-office', matchPaths: ['/app/ai-office', '/ai-office', '/ai-office/departments'] },
@@ -1341,113 +1455,74 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.nav.aiOfficePlan'), path: '/app/ai-office/plan' },
         ],
       },
-
       {
         label: t('crm.nav.aiEmployees'),
         path: '/app/ai-employees',
         icon: 'sparkles',
-        section: 'tools',
-        matchPaths: [
-          '/app/ai-employees',
-          '/ai-employees',
-        ],
+        section: 'ai',
+        matchPaths: ['/app/ai-employees', '/ai-employees'],
         children: [
           { label: t('crm.nav.aiEmployeesDashboard'), path: '/app/ai-employees' },
           { label: t('crm.nav.aiEmployeesChoose'), path: '/app/ai-employees/choose' },
           { label: t('crm.nav.aiEmployeesApprovals'), path: '/app/ai-employees/approvals' },
           { label: t('crm.nav.aiEmployeesKnowledge'), path: '/app/ai-employees/knowledge' },
-          { label: t('crm.nav.aiEmployeesInsights'), path: '/app/ai-employees/insights' },
-          { label: t('crm.nav.aiEmployeesLogs'), path: '/app/ai-employees/logs' },
-          { label: t('crm.nav.aiEmployeesReports'), path: '/app/ai-employees/reports' },
+          {
+            label: t('crm.nav.groupAnalytics'),
+            path: '/app/ai-employees/insights',
+            children: [
+              { label: t('crm.nav.aiEmployeesInsights'), path: '/app/ai-employees/insights' },
+              { label: t('crm.nav.aiEmployeesReports'), path: '/app/ai-employees/reports' },
+              { label: t('crm.nav.aiEmployeesLogs'), path: '/app/ai-employees/logs' },
+            ],
+          },
         ],
       },
 
+      /* ── Автоматизации и интеграции ── */
       {
-        label: t('crm.nav.tools'),
+        label: t('crm.nav.toolsAutomations'),
         path: '/app/automations',
-        icon: 'tools',
-        section: 'tools',
-        matchPaths: [
-          '/app/automations',
-          '/automations',
-          '/app/telegram',
-          '/telegram',
-          '/app/whatsapp',
-          '/whatsapp',
-          '/app/instagram',
-          '/instagram',
-          '/app/migration',
-          '/migration',
-          '/app/integrations-hub',
-          '/integrations-hub',
-          '/app/web-forms',
-          '/web-forms',
-        ],
+        icon: 'bolt',
+        section: 'integrations',
+        matchPaths: ['/app/automations', '/automations'],
         children: [
-          { label: t('crm.nav.toolsAutomations'), path: '/app/automations' },
+          { label: t('crm.nav.automationsList'), path: '/app/automations' },
           {
             label: t('crm.nav.pendingApprovals'),
             path: '/app/automations/pending-approvals',
             matchPaths: ['/app/automations/pending-approvals', '/automations/pending-approvals'],
             countBadge: 'approvals',
           },
-          {
-            label: t('crm.nav.toolsWebForms'),
-            path: '/app/web-forms',
-            matchPaths: ['/app/web-forms', '/web-forms'],
-          },
-          {
-            label: t('crm.nav.toolsWebFormsSettings'),
-            path: '/app/web-forms/settings',
-            matchPaths: ['/app/web-forms/settings', '/web-forms/settings'],
-          },
-          {
-            label: t('crm.nav.integrationsHub'),
-            path: '/app/integrations-hub',
-            matchPaths: ['/app/integrations-hub', '/integrations-hub'],
-          },
-          {
-            label: t('crm.nav.migration'),
-            path: '/app/migration',
-            matchPaths: ['/app/migration', '/migration'],
-          },
-          { label: t('crm.nav.toolsTelegram'), path: '/app/telegram' },
-          {
-            label: t('crm.nav.telegramInbox'),
-            path: '/app/telegram/inbox',
-            matchPaths: ['/app/telegram/inbox', '/telegram/inbox'],
-          },
-          {
-            label: t('crm.nav.whatsappInbox'),
-            path: '/app/whatsapp/inbox',
-            matchPaths: ['/app/whatsapp/inbox', '/whatsapp/inbox'],
-          },
-          {
-            label: t('crm.nav.instagramInbox'),
-            path: '/app/instagram/inbox',
-            matchPaths: ['/app/instagram/inbox', '/instagram/inbox', '/app/instagram', '/instagram'],
-          },
         ],
       },
-
       {
-        label: t('crm.nav.clientAccounts'),
-        path: '/app/client-accounts',
-        icon: 'briefcase',
-        section: 'clients',
-        matchPaths: ['/app/client-accounts', '/client-accounts'],
+        label: t('crm.nav.integrationsHub'),
+        path: '/app/integrations-hub',
+        icon: 'plug',
+        section: 'integrations',
+        container: true,
+        matchPaths: ['/app/integrations-hub', '/integrations-hub', '/app/migration', '/migration'],
         children: [
-          { label: t('crm.nav.clientAccounts'), path: '/app/client-accounts' },
-          { label: 'Финансовые операции', path: '/app/client-accounts/operations' },
-          { label: 'Сайты счетов', path: '/app/client-accounts/sites' },
+          { label: t('crm.nav.integrationsAll'), path: '/app/integrations-hub' },
+          { label: t('crm.nav.marketingIntegrations'), path: '/app/integrations-hub?tab=marketing' },
+          { label: t('crm.nav.migration'), path: '/app/migration', matchPaths: ['/app/migration', '/migration'] },
+          {
+            label: 'API',
+            path: '/app/settings/api',
+            children: [
+              { label: t('crm.nav.settingsApi'), path: '/app/settings/api' },
+              { label: t('crm.nav.apiTokens'), path: '/app/settings/api-tokens' },
+            ],
+          },
         ],
       },
 
+      /* ── Настройки ── */
       {
         label: t('crm.nav.settings'),
         path: '/app/settings',
         icon: 'settings',
-        section: 'tools',
+        section: 'settings',
         matchPaths: [
           '/app/settings',
           '/settings',
@@ -1457,46 +1532,37 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           '/departments',
           '/app/profile',
           '/profile',
-          '/app/staff/permissions',
-          '/staff/permissions',
           '/app/contacts/duplicates',
           '/contacts/duplicates',
-          '/app/settings/audit-log',
-          '/settings/audit-log',
-          '/app/settings/export',
-          '/settings/export',
-          '/app/settings/api-tokens',
-          '/settings/api-tokens',
         ],
         children: [
           { label: t('crm.nav.settingsCompany'), path: '/app/settings' },
-          { label: t('crm.nav.settingsApi'), path: '/app/settings/api' },
-          { label: t('crm.nav.apiTokens'), path: '/app/settings/api-tokens' },
+          { label: t('crm.nav.settingsAccount'), path: '/app/profile/overview', matchPaths: ['/app/profile', '/profile'] },
           {
-            label: t('crm.nav.settingsAccount'),
-            path: '/app/profile/overview',
-            matchPaths: ['/app/profile', '/profile'],
+            label: t('crm.nav.groupTeam'),
+            path: '/app/staff',
+            children: [
+              { label: t('crm.nav.staffList'), path: '/app/staff' },
+              { label: t('crm.nav.staffPermissions'), path: '/app/staff/permissions' },
+              { label: t('crm.nav.departments'), path: '/app/departments' },
+            ],
           },
-          { label: t('crm.nav.staffList'), path: '/app/staff' },
-          { label: t('crm.nav.staffPermissions'), path: '/app/staff/permissions' },
-          { label: t('crm.nav.departments'), path: '/app/departments' },
-          { label: t('crm.nav.deduplication'), path: '/app/contacts/duplicates' },
-          { label: t('crm.nav.auditLog'), path: '/app/settings/audit-log' },
-          { label: t('crm.nav.exportBackup'), path: '/app/settings/export' },
+          {
+            label: t('crm.nav.groupData'),
+            path: '/app/contacts/duplicates',
+            children: [
+              { label: t('crm.nav.deduplication'), path: '/app/contacts/duplicates' },
+              { label: t('crm.nav.auditLog'), path: '/app/settings/audit-log' },
+              { label: t('crm.nav.exportBackup'), path: '/app/settings/export' },
+            ],
+          },
         ],
       },
     ],
     [t, auraMenu, bookingBusinessType],
   );
 
-  const commandPaletteNavItems = useMemo(
-    () =>
-      NAV.flatMap((item) => [
-        { label: item.label, path: item.path },
-        ...(item.children || []).map((c) => ({ label: c.label, path: c.path })),
-      ]),
-    [NAV],
-  );
+
 
   // ⌘K / Ctrl+K — палитра команд (поиск по записям и разделам), ⌘J / Ctrl+J — ИИ-ассистент.
   // Глобальный слушатель, а не привязка к конкретному инпуту — работает с любой точки страницы.
@@ -1752,9 +1818,27 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [routeAllowed, permsLoaded, componentsLoaded, staffLoaded, deptHeadLoaded, location.pathname]);
 
+  /** Фильтр подпунктов по модулям тарифа и правам; пустые папки исчезают, папка ведёт на первый доступный пункт. */
+  const filterNavChildren = (list?: NavChild[]): NavChild[] | undefined =>
+    list
+      ?.map((child) => {
+        if (child.children?.length) {
+          const kids = filterNavChildren(child.children) ?? [];
+          return kids.length ? { ...child, path: kids[0].path, children: kids } : null;
+        }
+        if (!isComponentEnabled(componentKeyForPath(child.path))) return null;
+        return canAccess(permissionForPath(child.path)) ? child : null;
+      })
+      .filter(Boolean) as NavChild[];
+
   const filteredNav = NAV.map((item) => {
+    if (item.container) {
+      const kids = filterNavChildren(item.children) ?? [];
+      if (!kids.length) return null;
+      return { ...item, path: navLeaves(kids)[0].path, children: kids };
+    }
     // Проверка компонента
-    const componentKey = item.path === '/app/automations' ? 'tools' : componentKeyForPath(item.path);
+    const componentKey = item.path === '/app/automations' ? 'tools_automation' : componentKeyForPath(item.path);
     if (!isComponentEnabled(componentKey)) return null;
 
     // Проверка прав доступа
@@ -1762,13 +1846,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (!canAccess(perm)) return null;
 
     // Фильтрация дочерних элементов
-    const children = item.children
-      ?.filter((child) => {
-        const childComponentKey = componentKeyForPath(child.path);
-        if (!isComponentEnabled(childComponentKey)) return false;
-        return canAccess(permissionForPath(child.path));
-      });
-    
+    const children = filterNavChildren(item.children);
+
     // Если у родителя есть дочерние элементы, но все они отфильтрованы, скрываем родителя
     if (
       item.children &&
@@ -1782,6 +1861,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
 
     return { ...item, children };
   }).filter(Boolean) as NavItem[];
+
+  // поиск по меню (командная палитра и поле в сайдбаре) — только по доступным пунктам
+  const commandPaletteNavItems = filteredNav.flatMap((item) => [
+    { label: item.label, path: item.path },
+    ...navLeaves(item.children).map((c) => ({ label: c.label, path: c.path })),
+  ]);
 
   const groupedNav = useMemo(() => {
     const buckets = new Map<NavSectionId, NavItem[]>();
@@ -1809,6 +1894,14 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
         return t('crm.sidebar.sectionMarketing');
       case 'operations':
         return t('crm.sidebar.sectionOperations');
+      case 'work':
+        return t('crm.sidebar.sectionWork');
+      case 'ai':
+        return t('crm.sidebar.sectionAi');
+      case 'integrations':
+        return t('crm.sidebar.sectionIntegrations');
+      case 'settings':
+        return t('crm.sidebar.sectionSettings');
       case 'tools':
         return t('crm.sidebar.sectionTools');
       default:
@@ -1864,6 +1957,168 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     );
   };
 
+  /** Папки третьего уровня: открыта, если внутри активная страница, или если её открыли вручную. */
+  const [navGroupOpen, setNavGroupOpen] = useState<Record<string, boolean>>({});
+  const [navQuery, setNavQuery] = useState('');
+
+  const renderNavChildren = (item: NavItem, closeAfter?: () => void): React.ReactNode => {
+    const activeLeaf = bestChildPath(pathname, item.children);
+    const leafLink = (child: NavChild, nested: boolean) => (
+      <NavLink
+        key={`${child.path}|${child.label}`}
+        to={child.path}
+        onClick={(event) => handleNavClick(event, child.path, closeAfter)}
+        className={() =>
+          [
+            'flex items-center gap-2 rounded-lg transition-colors',
+            nested ? 'text-[12.5px] px-2.5 py-1.5' : 'text-[13px] px-2.5 py-1.5',
+            activeLeaf === child.path ? 'bg-[#f0f0f0] text-neutral-900 font-medium' : 'text-neutral-600 hover:bg-neutral-100',
+          ].join(' ')
+        }
+      >
+        <span className="truncate flex-1">{child.label}</span>
+        {renderChildBadge(child)}
+      </NavLink>
+    );
+    return (
+      <div className="lv-reveal mt-0.5 mb-1.5 ml-[18px] pl-2 border-l border-neutral-200/90 space-y-0.5">
+        {(item.children || []).map((child) => {
+          if (!child.children?.length) return leafLink(child, false);
+          const key = `${item.path}|${child.label}`;
+          const hasActive = navLeaves(child.children).some((c) => c.path === activeLeaf);
+          const open = navGroupOpen[key] ?? hasActive;
+          return (
+            <div key={key}>
+              <button
+                type="button"
+                aria-expanded={open}
+                onClick={() => setNavGroupOpen((prev) => ({ ...prev, [key]: !open }))}
+                className={[
+                  'w-full flex items-center justify-between gap-2 text-[13px] px-2.5 py-1.5 rounded-lg transition-colors',
+                  hasActive && !open ? 'text-neutral-900 font-medium' : 'text-neutral-600',
+                  'hover:bg-neutral-100',
+                ].join(' ')}
+              >
+                <span className="truncate">{child.label}</span>
+                <span className="shrink-0 text-neutral-400">
+                  <NavChevronDown expanded={open} />
+                </span>
+              </button>
+              {open && (
+                <div className="lv-reveal mt-0.5 mb-1 ml-2.5 pl-2 border-l border-neutral-200/90 space-y-0.5">
+                  {child.children.map((leaf) => leafLink(leaf, true))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  /** Результаты поиска по меню: конечные пункты доступных разделов с путём «Раздел › Папка». */
+  const navSearchResults = (() => {
+    const raw = navQuery.trim().toLowerCase();
+    if (!raw) return [];
+    // «телег» находит «Telegram», «вотсап» — «WhatsApp»: запрос ещё и латиницей
+    const RU = 'абвгдеёжзийклмнопрстуфхцчшщъыьэюя';
+    const LAT = ['a', 'b', 'v', 'g', 'd', 'e', 'e', 'zh', 'z', 'i', 'y', 'k', 'l', 'm', 'n', 'o', 'p', 'r', 's', 't', 'u', 'f', 'h', 'ts', 'ch', 'sh', 'sch', '', 'y', '', 'e', 'yu', 'ya'];
+    const lat = raw.replace(/[а-яё]/g, (ch) => LAT[RU.indexOf(ch)] ?? ch);
+    const hit = (text: string) => {
+      const v = text.toLowerCase();
+      return v.includes(raw) || (lat !== raw && v.includes(lat));
+    };
+    const out: Array<{ label: string; trail: string; path: string }> = [];
+    const seen = new Set<string>();
+    const push = (label: string, trail: string, path: string) => {
+      const key = `${path}|${label}`;
+      if (seen.has(key)) return;
+      seen.add(key);
+      out.push({ label, trail, path });
+    };
+    for (const item of filteredNav) {
+      if (!item.children?.length) {
+        if (hit(item.label) || hit(item.path)) push(item.label, navSectionTitle(item.section), item.path);
+        continue;
+      }
+      const parentHit = hit(item.label);
+      for (const child of item.children) {
+        if (child.children?.length) {
+          const groupHit = parentHit || hit(child.label);
+          for (const leaf of child.children) {
+            if (groupHit || hit(leaf.label) || hit(leaf.path)) push(leaf.label, `${item.label} › ${child.label}`, leaf.path);
+          }
+        } else if (parentHit || hit(child.label) || hit(child.path)) {
+          push(child.label, item.label, child.path);
+        }
+      }
+    }
+    return out.slice(0, 40);
+  })();
+
+  const renderNavSearch = (closeAfter?: () => void): React.ReactNode =>
+    sidebarCollapsed && !closeAfter ? (
+      <button
+        type="button"
+        title={t('crm.sidebar.searchPlaceholder')}
+        aria-label={t('crm.sidebar.searchPlaceholder')}
+        onClick={() => setCommandPaletteOpen(true)}
+        className="w-full mb-3 flex justify-center rounded-lg py-2 text-neutral-500 hover:bg-neutral-100"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      </button>
+    ) : (
+      <div className={`relative ${closeAfter ? 'mb-3' : 'sticky top-0 z-10 -mx-0.5 px-0.5 pb-3 bg-[#fafafa]'}`}>
+        <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-400" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+        <input
+          type="search"
+          value={navQuery}
+          onChange={(e) => setNavQuery(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setNavQuery('');
+            if (e.key === 'Enter' && navSearchResults[0]) {
+              navigate(toLegacyNavPath(navSearchResults[0].path));
+              setNavQuery('');
+              closeAfter?.();
+            }
+          }}
+          placeholder={t('crm.sidebar.searchPlaceholder')}
+          aria-label={t('crm.sidebar.searchPlaceholder')}
+          className="w-full h-9 rounded-lg border border-neutral-200 bg-white pl-8 pr-2.5 text-[13px] text-neutral-800 placeholder:text-neutral-400 outline-none focus:border-neutral-800"
+        />
+      </div>
+    );
+
+  /** Вместо меню — найденные пункты (пока в поле поиска есть текст). */
+  const renderNavSearchResults = (closeAfter?: () => void): React.ReactNode => (
+    <div className="space-y-0.5">
+      {navSearchResults.length ? (
+        navSearchResults.map((r) => (
+          <NavLink
+            key={`${r.path}|${r.label}|${r.trail}`}
+            to={r.path}
+            onClick={(event) => {
+              setNavQuery('');
+              handleNavClick(event, r.path, closeAfter);
+            }}
+            className="flex flex-col px-2.5 py-1.5 rounded-lg hover:bg-neutral-100"
+          >
+            <span className="text-[13px] text-neutral-900 truncate">{r.label}</span>
+            <span className="text-[11px] text-neutral-500 truncate">{r.trail}</span>
+          </NavLink>
+        ))
+      ) : (
+        <div className="px-2.5 py-3 text-[12.5px] text-neutral-500">{t('crm.sidebar.searchEmpty')}</div>
+      )}
+    </div>
+  );
+
   const renderChildBadge = (child: NavChild): React.ReactNode => {
     if (child.countBadge !== 'approvals') return null;
     if (pendingApprovalsCount <= 0) return null;
@@ -1906,7 +2161,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
   };
 
   const activeChildPath = bestChildPath(pathname, activeRoot.children);
-  const activeChild = activeRoot.children?.find((child) => child.path === activeChildPath) || null;
+  const activeChild = navLeaves(activeRoot.children).find((child) => child.path === activeChildPath) || null;
 
   const headerSubtitle = activeChild
     ? `${activeRoot.label} · ${activeChild.label}`
@@ -1986,7 +2241,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
             </div>
           ) : (
             <>
-            {groupedNav.map(({ id: sectionId, items: secItems }, sectionIdx) => {
+            {renderNavSearch()}
+            {navQuery.trim() && !sidebarCollapsed ? renderNavSearchResults() : null}
+            {!(navQuery.trim() && !sidebarCollapsed) && groupedNav.map(({ id: sectionId, items: secItems }, sectionIdx) => {
               return (
               <div key={sectionId} className={sectionIdx > 0 ? 'mt-1' : ''}>
                 {!sidebarCollapsed && (
@@ -2057,28 +2314,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
                   )}
                 </NavLink>
 
-                {hasChildren && open && !sidebarCollapsed && (
-                  <div className="lv-reveal mt-0.5 mb-1 ml-2 pl-2 border-l border-neutral-200/90 space-y-0.5">
-                    {item.children!.map((child) => (
-                      <NavLink
-                        key={child.path}
-                        to={child.path}
-                        onClick={(event) => handleNavClick(event, child.path)}
-                        className={() =>
-                          [
-                            'flex items-center gap-2 text-[13px] px-2.5 py-1.5 rounded-lg transition-colors',
-                            bestChildPath(pathname, item.children) === child.path
-                              ? 'bg-[#f0f0f0] text-neutral-900 font-medium'
-                              : 'text-neutral-600 hover:bg-neutral-100',
-                          ].join(' ')
-                        }
-                      >
-                        {child.label}
-                        {renderChildBadge(child)}
-                      </NavLink>
-                    ))}
-                  </div>
-                )}
+                {hasChildren && open && !sidebarCollapsed && renderNavChildren(item)}
               </div>
             );
                   })}
@@ -2087,7 +2323,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
               );
             })}
 
-          {canOpenWorkspace && (
+          {canOpenWorkspace && !(navQuery.trim() && !sidebarCollapsed) && (
             <div className="mt-2 min-w-0 border-t border-neutral-200/90 pt-3">
               <WorkspaceAreaSwitcher
                 compact={sidebarCollapsed}
@@ -2875,7 +3111,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
                   </div>
                 ) : (
                   <>
-                  {groupedNav.map(({ id: sectionId, items: secItems }, sectionIdx) => {
+                  {renderNavSearch(closeMobile)}
+                  {navQuery.trim() ? renderNavSearchResults(closeMobile) : null}
+                  {!navQuery.trim() && groupedNav.map(({ id: sectionId, items: secItems }, sectionIdx) => {
                     return (
                     <div key={sectionId} className={sectionIdx > 0 ? 'mt-1' : ''}>
                       <div
@@ -2937,30 +3175,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
                           )}
                         </NavLink>
 
-                        {hasChildren && open && (
-                          <div className="lv-reveal mt-0.5 mb-1 ml-2 pl-2 border-l border-neutral-200/90 space-y-0.5">
-                            {item.children!.map((child) => (
-                              <NavLink
-                                key={child.path}
-                                to={child.path}
-                                onClick={(event) =>
-                                  handleNavClick(event, child.path, closeMobile)
-                                }
-                                className={() =>
-                                  [
-                                    'flex items-center gap-2 text-[13px] px-2.5 py-1.5 rounded-lg transition-colors',
-                                    bestChildPath(pathname, item.children) === child.path
-                                      ? 'bg-[#f0f0f0] text-neutral-900 font-medium'
-                                      : 'text-neutral-600 hover:bg-neutral-100',
-                                  ].join(' ')
-                                }
-                              >
-                                {child.label}
-                                {renderChildBadge(child)}
-                              </NavLink>
-                            ))}
-                          </div>
-                        )}
+                        {hasChildren && open && renderNavChildren(item, closeMobile)}
                       </div>
                     );
                   })}
@@ -2969,7 +3184,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
                     );
                   })}
 
-                  {canOpenWorkspace && (
+                  {canOpenWorkspace && !navQuery.trim() && (
                     <div className="pt-3 mt-2 border-t border-slate-200">
                       <WorkspaceAreaSwitcher
                         activeAreaId={activeWorkspaceAreaIdForSwitcher}
