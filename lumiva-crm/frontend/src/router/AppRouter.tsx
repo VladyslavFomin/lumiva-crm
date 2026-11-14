@@ -94,7 +94,7 @@ const ProjectsListPage = lazy(() => import('../pages/projects/ProjectsListPage')
 const ProjectsBoardPage = lazy(() => import('../pages/projects/ProjectsBoardPage').then((m) => ({ default: m.ProjectsBoardPage })));
 const ProjectsArchivePage = lazy(() => import('../pages/projects/ProjectsArchivePage').then((m) => ({ default: m.ProjectsArchivePage })));
 const ProjectsTrashPage = lazy(() => import('../pages/projects/ProjectsTrashPage').then((m) => ({ default: m.ProjectsTrashPage })));
-const DealsPage = lazy(() => import('../pages/deals/DealsPage').then((m) => ({ default: m.DealsPage })));
+import { ProjectsKindProvider } from '../pages/projects/projectsKind';
 const ProjectFormPage = lazy(() => import('../pages/projects/ProjectFormPage').then((m) => ({ default: m.ProjectFormPage })));
 const ClosedProjectsPage = lazy(() => import('../pages/projects/ClosedProjectsPage').then((m) => ({ default: m.ClosedProjectsPage })));
 const InProgressProjectsPage = lazy(() => import('../pages/projects/InProgressProjectsPage').then((m) => ({ default: m.InProgressProjectsPage })));
@@ -748,7 +748,19 @@ export const AppRouter: React.FC = () => {
           path="/deals"
           element={
             <ProtectedRoute>
-              <DealsPage />
+              <ProjectsKindProvider kind="deal">
+                <ProjectsBoardPage key="deals-board" />
+              </ProjectsKindProvider>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/deals/table"
+          element={
+            <ProtectedRoute>
+              <ProjectsKindProvider kind="deal">
+                <ProjectsListPage key="deals-table" />
+              </ProjectsKindProvider>
             </ProtectedRoute>
           }
         />

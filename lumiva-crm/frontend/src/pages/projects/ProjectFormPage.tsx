@@ -2056,7 +2056,7 @@ export const ProjectFormPage: React.FC = () => {
                 type="button"
                 className="btn btn-sm"
                 onClick={() =>
-                  navigate(isDeal ? '/deals?view=board' : `/projects/board${tableFromQuery ? `?table=${tableFromQuery}` : ''}`)
+                  navigate(isDeal ? '/deals' : `/projects/board${tableFromQuery ? `?table=${tableFromQuery}` : ''}`)
                 }
               >
                 {isDeal ? t('crm.deals.card.toBoard') : t('crm.projects.detail.actions.toBoard', 'В канбан')}

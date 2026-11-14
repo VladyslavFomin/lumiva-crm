@@ -33,6 +33,7 @@ import {
 import { CustomFieldsManager } from '../../components/CustomFieldsManager';
 import { AutomationPanel } from '../../components/AutomationPanel';
 import { ProjectsViewsBar } from './ProjectsViewsBar';
+import { projectsKindPaths, useProjectsKind } from './projectsKind';
 import type { ProjectTable } from '../../api/projectTables';
 import type { ProjectsRowDensity } from './projectsViewSettings';
 import { useWorkspaceStyleColumnDrag } from '../../components/table/useWorkspaceStyleColumnDrag';
@@ -479,13 +480,20 @@ export const ProjectsListPage: React.FC = () => {
 
   const navigate = useNavigate();
   useAlertModal();
+  // режим: проекты или сделки (/deals/table) — та же таблица, другие данные и адреса
+  const recordKind = useProjectsKind();
+  const isDeal = recordKind === 'deal';
+  const kindPaths = projectsKindPaths(recordKind);
+  // тексты таблицы: у сделок — свои (crm.deals.list.*), иначе проектные
+  const tp = (key: string, o?: any): string =>
+    (isDeal && i18n.exists(`crm.deals.list.${key}`) ? t(`crm.deals.list.${key}`, o) : t(`crm.projects.list.${key}`, o)) as string;
   const [resolvedTables, setResolvedTables] = useState<ProjectTable[]>([]);
-  const tableIdParam = searchParams.get('table');
+  const tableIdParam = isDeal ? null : searchParams.get('table');
   const defaultTable = useMemo(
     () => resolvedTables.find((tbl) => tbl.slug === 'main') || null,
     [resolvedTables],
   );
-  const activeTableId = tableIdParam || defaultTable?.id || '';
+  const activeTableId = isDeal ? '' : tableIdParam || defaultTable?.id || '';
   const [density, setDensity] = useState<ProjectsRowDensity>('comfortable');
 
   // Данные каждой таблицы уже изолированы на бэкенде (?tableId=), клиентской фильтрации не нужно.
@@ -513,21 +521,16 @@ export const ProjectsListPage: React.FC = () => {
   }, [expandedProjectIds, projects]);
 
   const openType = (type: 'table' | 'kanban' | 'calendar') => {
-    const basePath =
-      type === 'table'
-        ? '/projects'
-        : type === 'kanban'
-          ? '/projects/board'
-          : '/projects/calendar';
+    const basePath = type === 'table' ? kindPaths.table : type === 'kanban' ? kindPaths.kanban : kindPaths.calendar;
     navigate(activeTableId ? `${basePath}?table=${activeTableId}` : basePath);
   };
   const changeTable = (tableId: string) => {
     navigate(`/projects?table=${tableId}`);
   };
-  const handleOpen = (id: string) => navigate(`/projects/${id}`);
+  const handleOpen = (id: string) => navigate(kindPaths.item(id));
   const handleCreate = () => {
     const q = activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
-    navigate(`/projects/new${q}`);
+    navigate(`${kindPaths.create}${q}`);
   };
   const statusLabels = useMemo<Record<ProjectStatus, string>>(
     () => ({
@@ -541,7 +544,7 @@ export const ProjectsListPage: React.FC = () => {
     }),
     [t],
   );
-  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses();
+  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? 'deal' : undefined);
   const { currencies: currencyDefs } = useProjectCurrencyDefinitions();
   const statusOptions: Project['status'][] = useMemo(
     () => (statusDefs.length ? statusDefs.map((s) => s.value) : [
@@ -580,7 +583,7 @@ export const ProjectsListPage: React.FC = () => {
   const coreColumnIds = useMemo(() => new Set(['name']), []);
 
   const baseColumns = useMemo((): ProjectListColumn[] => [
-    { id: 'name', label: t('crm.projects.list.headers.name') },
+    { id: 'name', label: tp('headers.name') },
     { id: 'owner', label: t('crm.projects.list.headers.owner') },
     { id: 'status', label: t('crm.projects.list.headers.status') },
     { id: 'progress', label: t('crm.projects.list.headers.progress') },
@@ -606,7 +609,8 @@ export const ProjectsListPage: React.FC = () => {
   const columnAccess = useColumnAccess('projects', staff);
   // «Структура CRM»: проекты без бюджета — колонки «Сумма» нет
   const { layout: crmLayout } = useCrmLayout();
-  const projectBudgetOff = crmLayout.project.budget === false;
+  // у сделок сумма есть всегда; выключенный бюджет — только у проектов
+  const projectBudgetOff = !isDeal && crmLayout.project.budget === false;
   const columns = useMemo((): ProjectListColumn[] => {
     const customCols: ProjectListColumn[] = activeCustomFields.map((field) => ({
       id: `cf:${field.id}`,
@@ -2777,7 +2781,7 @@ export const ProjectsListPage: React.FC = () => {
     setError(null);
 
     Promise.all([
-      fetchProjects({ tableId: tableIdParam ?? undefined }),
+      fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined }),
       fetchLeadsList(),
       fetchCompanies({ limit: 500 }),
       fetchStaff(),
@@ -2857,7 +2861,7 @@ export const ProjectsListPage: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
-    fetchCustomFields('project')
+    fetchCustomFields(isDeal ? 'deal' : 'project')
       .then((items) => {
         if (!alive) return;
         setCustomFields([...items].sort((a, b) => a.order - b.order));
@@ -3486,14 +3490,14 @@ export const ProjectsListPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHelpButton topic="projects" />
+      {!isDeal && <PageHelpButton topic="projects" />}
       <div className="lv-pt w-full pb-8 min-w-0" style={{ marginLeft: -24, marginRight: -24, paddingLeft: 24, paddingRight: 24, width: 'calc(100% + 48px)' }}>
 
         {/* Page Head */}
         <div className="lv-pt-head">
           <div>
-            <h1>{t('crm.projects.list.title')}</h1>
-            <div className="sub">{t('crm.projects.list.subtitle')}</div>
+            <h1>{isDeal ? t('crm.deals.title') : t('crm.projects.list.title')}</h1>
+            <div className="sub">{isDeal ? t('crm.deals.list.subtitle') : t('crm.projects.list.subtitle')}</div>
           </div>
           <div className="lv-pt-head-actions">
             <button type="button" data-tour="projects-automations" className="lv-tb-btn" onClick={() => setAutomationOpen(true)}>
@@ -3502,13 +3506,14 @@ export const ProjectsListPage: React.FC = () => {
             </button>
             <button type="button" data-tour="projects-create" onClick={handleCreate} className="lv-tb-btn" style={{ background: '#222', color: '#fff', borderColor: '#222', borderRadius: 8 }}>
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M12 5v14M5 12h14"/></svg>
-              {t('crm.projects.actions.newProject')}
+              {isDeal ? t('crm.deals.new') : t('crm.projects.actions.newProject')}
             </button>
           </div>
         </div>
 
         {/* View Tabs + Custom views (unified bar) */}
         <ProjectsViewsBar
+          kind={recordKind}
           currentType="table"
           activeTableId={activeTableId}
           onOpenType={openType}
@@ -3545,7 +3550,7 @@ export const ProjectsListPage: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t('crm.projects.list.search', 'Поиск...')}
+                  placeholder={tp('search', 'Поиск...')}
                 />
                 {searchQuery && (
                   <button type="button" onClick={() => setSearchQuery('')} style={{ background: 'none', border: 0, cursor: 'pointer', color: 'var(--fg-3)', fontSize: 14, padding: 0, lineHeight: 1 }}>×</button>
@@ -3806,7 +3811,7 @@ export const ProjectsListPage: React.FC = () => {
               <div className="lv-filter-strip">
                 {searchQuery && (
                   <span className="lv-filter-chip">
-                    <span className="key">{t('crm.projects.list.search', 'Поиск')}:</span>
+                    <span className="key">{tp('search', 'Поиск')}:</span>
                     <span className="val">«{searchQuery}»</span>
                     <button type="button" className="x" onClick={() => setSearchQuery('')}>×</button>
                   </span>
@@ -3900,7 +3905,7 @@ export const ProjectsListPage: React.FC = () => {
                                       <span style={{ fontWeight: 500, fontSize: 12.5, color: 'var(--ink)' }}>{group.label}</span>
                                     )}
                                     <span className="lv-group-meta">
-                                      {t('crm.projects.list.groupSummary', {
+                                      {tp('groupSummary', {
                                         count: group.items.length,
                                         amount: groupAmountLabel,
                                       })}
@@ -3922,7 +3927,7 @@ export const ProjectsListPage: React.FC = () => {
                         <td colSpan={orderedColumns.length + 1} style={{ padding: '32px 14px', textAlign: 'center', fontSize: 12, color: 'var(--fg-3)' }}>
                           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }}>
                             <LottieIcon name="empty-pulse" size={72} />
-                            <span style={{ marginTop: 4 }}>{t('crm.projects.list.empty')}</span>
+                            <span style={{ marginTop: 4 }}>{tp('empty')}</span>
                           </div>
                         </td>
                       </tr>
@@ -4017,10 +4022,10 @@ export const ProjectsListPage: React.FC = () => {
                 </div>
                 <div>
                   <div className="text-[15px] font-semibold text-[#111827]">
-                    {t('crm.projects.list.bulkHint.title')}
+                    {tp('bulkHint.title')}
                   </div>
                   <div className="mt-1 text-[13px] text-text-secondary">
-                    {t('crm.projects.list.bulkHint.subtitle')}
+                    {tp('bulkHint.subtitle')}
                   </div>
                 </div>
               </div>
@@ -4031,11 +4036,11 @@ export const ProjectsListPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-2 rounded-[8px] border border-border-default bg-surface-subtle px-3 py-2">
                   <span>🗄</span>
-                  {t('crm.projects.list.bulkHint.archive')}
+                  {tp('bulkHint.archive')}
                 </div>
                 <div className="flex items-center gap-2 rounded-[8px] border border-red-200 bg-status-error-bg px-3 py-2 text-status-error">
                   <span>🗑</span>
-                  {t('crm.projects.list.bulkHint.delete')}
+                  {tp('bulkHint.delete')}
                 </div>
               </div>
               <div className="mt-6 flex justify-end">
@@ -4168,8 +4173,8 @@ export const ProjectsListPage: React.FC = () => {
 
         {customFieldsOpen && (
           <CustomFieldsManager
-            entityType="project"
-            title={t('crm.projects.list.customFieldsTitle')}
+            entityType={isDeal ? 'deal' : 'project'}
+            title={tp('customFieldsTitle')}
             suggestedKeys={suggestedKeys}
             onClose={() => setCustomFieldsOpen(false)}
             onUpdated={(items) =>

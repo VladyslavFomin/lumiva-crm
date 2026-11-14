@@ -30355,6 +30355,22 @@
         "toBoard": "Huniye",
         "name": "Fırsat adı",
         "description": "Fırsat açıklaması"
+      },
+      "list": {
+        "subtitle": "Liste halinde anlaşmalar: aşama, tutar, kayıt, şirket ve sorumlu",
+        "groupSummary": "{{count}} anlaşma • {{amount}}",
+        "headers": {
+          "name": "Anlaşma adı"
+        },
+        "empty": "Henüz anlaşma yok",
+        "search": "Anlaşma ara…",
+        "customFieldsTitle": "Anlaşma özel alanları",
+        "bulkHint": {
+          "title": "Anlaşmaları toplu düzenleme",
+          "subtitle": "Seçili anlaşmaların aşamalarını hızla değiştirin, arşivleyin veya silin",
+          "archive": "Anlaşmaları arşivle",
+          "delete": "Anlaşmaları sil"
+        }
       }
     },
     "smm2": {

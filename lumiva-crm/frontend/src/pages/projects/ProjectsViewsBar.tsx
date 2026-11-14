@@ -15,6 +15,7 @@ import {
   type ProjectsViewSettings,
   type ProjectsViewType,
 } from './projectsViewSettings';
+import { DEALS_VIEW_KEY, type ProjectsKind } from './projectsKind';
 import { ProjectTableMembersSection } from '../../components/projects/ProjectTableMembersSection';
 
 type Props = {
@@ -25,6 +26,8 @@ type Props = {
   onSettingsChange: (settings: ProjectsViewSettings) => void;
   onTablesChange?: (tables: ProjectTable[]) => void;
   projectCount?: number;
+  /** 'deal' — та же панель у сделок: без «таблиц проектов» и календаря. */
+  kind?: ProjectsKind;
 };
 
 type KanbanFieldKey = NonNullable<ProjectsViewSettings['kanbanCardFields']>[number];
@@ -53,7 +56,12 @@ export const ProjectsViewsBar: React.FC<Props> = ({
   onSettingsChange,
   onTablesChange,
   projectCount,
+  kind = 'project',
 }) => {
+  const isDeal = kind === 'deal';
+  // у сделок таблиц нет — настройки вида храним под отдельным ключом
+  const viewKey = isDeal ? DEALS_VIEW_KEY : activeTableId;
+  const viewTypes = isDeal ? VIEW_TYPES.filter((v) => v !== 'calendar') : VIEW_TYPES;
   const { t } = useTranslation();
   const { showAlert, showConfirm, showPrompt } = useAlertModal();
 
@@ -69,6 +77,12 @@ export const ProjectsViewsBar: React.FC<Props> = ({
 
   useEffect(() => {
     let alive = true;
+    if (isDeal) {
+      setTablesLoading(false);
+      return () => {
+        alive = false;
+      };
+    }
     setTablesLoading(true);
     fetchProjectTables()
       .then((list) => {
@@ -101,10 +115,10 @@ export const ProjectsViewsBar: React.FC<Props> = ({
 
   const settings = useMemo(
     () =>
-      activeTableId
-        ? loadTableViewSettings(activeTableId, currentType)
+      viewKey
+        ? loadTableViewSettings(viewKey, currentType)
         : defaultProjectsViewSettings(currentType),
-    [activeTableId, currentType],
+    [viewKey, currentType],
   );
 
   useEffect(() => {
@@ -120,8 +134,8 @@ export const ProjectsViewsBar: React.FC<Props> = ({
 
 
   const saveSettings = () => {
-    if (activeTableId) {
-      saveTableViewSettings(activeTableId, currentType, settingsDraft);
+    if (viewKey) {
+      saveTableViewSettings(viewKey, currentType, settingsDraft);
     }
     onSettingsChange({ ...defaultProjectsViewSettings(currentType), ...settingsDraft });
     setSettingsOpen(false);
@@ -209,7 +223,12 @@ export const ProjectsViewsBar: React.FC<Props> = ({
   return (
     <>
       <div data-tour="projects-views" className="lv-view-tabs">
-        {tablesLoading && tables.length === 0 ? (
+        {isDeal ? (
+          <button className="lv-view-tab active" type="button">
+            {t('crm.deals.title')}
+            {typeof projectCount === 'number' && <span className="badge">{projectCount}</span>}
+          </button>
+        ) : tablesLoading && tables.length === 0 ? (
           <span className="text-[11px] text-slate-400 px-2">…</span>
         ) : (
           tables.map((table) => (
@@ -245,18 +264,20 @@ export const ProjectsViewsBar: React.FC<Props> = ({
             </div>
           ))
         )}
-        <button
-          type="button"
-          className="lv-view-tabs-add"
-          title={t('crm.projects.viewsBar.menu.newTableTab', 'Новая таблица')}
-          onClick={() => void createTable()}
-        >
-          +
-        </button>
+        {!isDeal && (
+          <button
+            type="button"
+            className="lv-view-tabs-add"
+            title={t('crm.projects.viewsBar.menu.newTableTab', 'Новая таблица')}
+            onClick={() => void createTable()}
+          >
+            +
+          </button>
+        )}
 
         <div className="lv-view-tabs-sep" aria-hidden />
 
-        {VIEW_TYPES.map((type) => (
+        {viewTypes.map((type) => (
           <button
             key={type}
             className={`lv-view-tab${currentType === type ? ' active' : ''}`}
@@ -362,7 +383,7 @@ export const ProjectsViewsBar: React.FC<Props> = ({
                 {t('crm.projects.viewsBar.settings.dictMovedHint')}
               </div>
               <div className="mt-3 flex flex-wrap gap-2">
-                <a className="btn-secondary" href="/settings?tab=structure&ent=project&sub=statuses">
+                <a className="btn-secondary" href={`/settings?tab=structure&ent=${isDeal ? 'deal' : 'project'}&sub=statuses`}>
                   {t('crm.projects.viewsBar.settings.dictMovedStatuses')}
                 </a>
                 <a className="btn-secondary" href="/settings?tab=structure&ent=project&sub=tags">

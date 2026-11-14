@@ -30383,6 +30383,22 @@
         "toBoard": "To pipeline",
         "name": "Deal name",
         "description": "Deal description"
+      },
+      "list": {
+        "subtitle": "Deals as a list: stage, amount, lead, company and owner",
+        "groupSummary": "{{count}} deals • {{amount}}",
+        "headers": {
+          "name": "Deal name"
+        },
+        "empty": "No deals yet",
+        "search": "Search deals…",
+        "customFieldsTitle": "Deal custom fields",
+        "bulkHint": {
+          "title": "Bulk edit deals",
+          "subtitle": "Quickly change stages, archive or delete the selected deals",
+          "archive": "Archive deals",
+          "delete": "Delete deals"
+        }
       }
     },
     "smm2": {

@@ -23,6 +23,7 @@ import {
 } from '../../api/custom-fields';
 import { CustomFieldsManager } from '../../components/CustomFieldsManager';
 import { ProjectsViewsBar } from './ProjectsViewsBar';
+import { projectsKindPaths, useProjectsKind } from './projectsKind';
 import type { ProjectsViewSettings } from './projectsViewSettings';
 import type { ProjectTable } from '../../api/projectTables';
 import { useProjectStatuses, pillStyleFromHex } from './useProjectStatuses';
@@ -89,12 +90,16 @@ export const ProjectsBoardPage: React.FC = () => {
   const [resolvedTables, setResolvedTables] = useState<ProjectTable[]>([]);
 
   const navigate = useNavigate();
-  const tableIdParam = searchParams.get('table');
+  // режим: проекты или сделки (/deals — воронка сделок на том же канбане)
+  const recordKind = useProjectsKind();
+  const isDeal = recordKind === 'deal';
+  const kindPaths = projectsKindPaths(recordKind);
+  const tableIdParam = isDeal ? null : searchParams.get('table');
   const defaultTable = useMemo(
     () => resolvedTables.find((tbl) => tbl.slug === 'main') || null,
     [resolvedTables],
   );
-  const activeTableId = tableIdParam || defaultTable?.id || '';
+  const activeTableId = isDeal ? '' : tableIdParam || defaultTable?.id || '';
 
   // Данные каждой таблицы уже изолированы на бэкенде (?tableId=), клиентской фильтрации не нужно.
   const visibleProjects = projects;
@@ -118,7 +123,7 @@ export const ProjectsBoardPage: React.FC = () => {
     }),
     [t],
   );
-  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses();
+  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? 'deal' : undefined);
   // Цвет метки из справочника; метки вне справочника — нейтральный чип.
   const { tags: tagDefs } = useProjectTagDefinitions();
   const tagChipStyle = (tag: string): React.CSSProperties | undefined => {
@@ -143,16 +148,11 @@ export const ProjectsBoardPage: React.FC = () => {
 
   const createProject = () => {
     const q = activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
-    navigate(`/projects/new${q}`);
+    navigate(`${kindPaths.create}${q}`);
   };
-  const openProject = (id: string) => navigate(`/projects/${id}`);
+  const openProject = (id: string) => navigate(kindPaths.item(id));
   const openType = (type: 'table' | 'kanban' | 'calendar') => {
-    const basePath =
-      type === 'table'
-        ? '/projects'
-        : type === 'kanban'
-          ? '/projects/board'
-          : '/projects/calendar';
+    const basePath = type === 'table' ? kindPaths.table : type === 'kanban' ? kindPaths.kanban : kindPaths.calendar;
     navigate(activeTableId ? `${basePath}?table=${activeTableId}` : basePath);
   };
   const changeTable = (tableId: string) => {
@@ -164,7 +164,7 @@ export const ProjectsBoardPage: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    fetchProjects({ tableId: tableIdParam ?? undefined })
+    fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined })
       .then(async (res) => {
         if (!alive) return;
         setProjects(res.items);
@@ -215,7 +215,7 @@ export const ProjectsBoardPage: React.FC = () => {
 
   useEffect(() => {
     let alive = true;
-    fetchCustomFields('project')
+    fetchCustomFields(isDeal ? 'deal' : 'project')
       .then((items) => {
         if (!alive) return;
         setCustomFields([...items].sort((a, b) => a.order - b.order));
@@ -344,7 +344,8 @@ export const ProjectsBoardPage: React.FC = () => {
   };
   // «Структура CRM»: проекты без бюджета — сумма на карточках не показывается
   const { layout: crmLayout } = useCrmLayout();
-  const projectBudgetOff = crmLayout.project.budget === false;
+  // у сделок сумма есть всегда; выключенный бюджет — только у проектов
+  const projectBudgetOff = !isDeal && crmLayout.project.budget === false;
   const rawCardFields = activeViewSettings.kanbanCardFields || [
     'amount',
     'created',
@@ -401,7 +402,7 @@ export const ProjectsBoardPage: React.FC = () => {
       console.error(e);
       setError(e.message || t('crm.projects.errors.statusUpdateFailed'));
       // перезагрузить с сервера
-      fetchProjects({ tableId: tableIdParam ?? undefined })
+      fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined })
         .then((res) => setProjects(res.items))
         .catch((err) => console.error(err));
     } finally {
@@ -461,15 +462,15 @@ export const ProjectsBoardPage: React.FC = () => {
 
   return (
     <MainLayout>
-      <PageHelpButton topic="projects" />
+      {!isDeal && <PageHelpButton topic="projects" />}
       <div
         className="lv-pt lv-kb w-full pb-8 min-w-0 space-y-5"
         style={{ marginLeft: -24, marginRight: -24, paddingLeft: 24, paddingRight: 24, width: 'calc(100% + 48px)' }}
       >
         <div className="lv-pt-head">
           <div>
-            <h1>{t('crm.projects.board.title')}</h1>
-            <div className="sub">{t('crm.projects.board.subtitle')}</div>
+            <h1>{isDeal ? t('crm.deals.title') : t('crm.projects.board.title')}</h1>
+            <div className="sub">{isDeal ? t('crm.deals.subtitle') : t('crm.projects.board.subtitle')}</div>
           </div>
           <div className="lv-pt-head-actions">
             <button type="button" className="lv-tb-btn" onClick={() => setCustomFieldsOpen(true)}>
@@ -488,12 +489,13 @@ export const ProjectsBoardPage: React.FC = () => {
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M12 5v14M5 12h14" />
               </svg>
-              {t('crm.projects.actions.newProject')}
+              {isDeal ? t('crm.deals.new') : t('crm.projects.actions.newProject')}
             </button>
           </div>
         </div>
 
         <ProjectsViewsBar
+          kind={recordKind}
           currentType="kanban"
           activeTableId={activeTableId}
           onOpenType={openType}
@@ -758,7 +760,7 @@ export const ProjectsBoardPage: React.FC = () => {
         )}
         {customFieldsOpen && (
           <CustomFieldsManager
-            entityType="project"
+            entityType={isDeal ? 'deal' : 'project'}
             title={t('crm.projects.board.customFieldsTitle')}
             suggestedKeys={suggestedKeys}
             onClose={() => setCustomFieldsOpen(false)}
