@@ -342,7 +342,7 @@ export const BiDashboardPage: React.FC = () => {
                 })}
               </div>
             </div>
-            <Link to="/marketing/channels" className="btn btn-sm">{t('crm.bi.marketing.allChannels')}</Link>
+            <Link to="/marketing/traffic" className="btn btn-sm">{t('crm.bi.marketing.allChannels')}</Link>
           </div>
           {data.marketing.channels.length === 0 ? (
             <div style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>{t('crm.bi.marketing.empty')}</div>

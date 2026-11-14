@@ -7324,6 +7324,42 @@
       },
       "common": {
         "empty": "—"
+      },
+      "list": {
+        "subtitle": "Campaigns for the period. Search, filters and sorting work across all campaigns; one page is shown at a time.",
+        "found": "Found: {{count}}",
+        "search": "Search by campaign name",
+        "source": "Source",
+        "sourceAll": "All sources",
+        "medium": "Medium",
+        "mediumAll": "All mediums",
+        "onlySpend": "With spend only",
+        "groupLabel": "Grouping",
+        "group": {
+          "campaign": "By campaign",
+          "full": "With sources"
+        },
+        "reset": "Reset",
+        "noDataSource": "No data source",
+        "moreSources": "and {{count}} more",
+        "empty": "No campaigns for the period",
+        "emptyFiltered": "Nothing matches the filters",
+        "loadError": "Could not load campaigns",
+        "range": "{{from}}–{{to}} of {{total}}",
+        "pageSize": "Rows per page",
+        "perPage": "{{count}} per page",
+        "page": "{{page}} / {{pages}}",
+        "col": {
+          "campaign": "Campaign",
+          "sourceMedium": "Source / medium",
+          "impressions": "Impressions",
+          "clicks": "Clicks",
+          "sessions": "Sessions",
+          "conversions": "Conversions / leads",
+          "cost": "Spend",
+          "value": "Revenue / value",
+          "roas": "ROAS"
+        }
       }
     },
     "marketingIntegrations": {

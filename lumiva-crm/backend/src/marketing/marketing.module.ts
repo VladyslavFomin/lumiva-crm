@@ -1,3 +1,4 @@
+import { CurrencyModule } from '../currency/currency.module';
 import { MarketingRoiService } from './marketing-roi.service';
 import { MarketingAccountClient } from './marketing-account-client.entity';
 import { ClientRevenueMonthly } from './client-revenue-monthly.entity';
@@ -49,6 +50,7 @@ import { LeadsModule } from '../leads/leads.module';
 
 @Module({
   imports: [
+    CurrencyModule,
     TypeOrmModule.forFeature([
       MarketingTraffic,
       MarketingGa4Host,

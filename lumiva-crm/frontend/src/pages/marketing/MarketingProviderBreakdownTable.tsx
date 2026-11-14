@@ -75,9 +75,9 @@ export const MarketingProviderBreakdownTable: React.FC<MarketingProviderBreakdow
             <th className={marketingThNumeric}>{t('crm.marketingTraffic.table.impressions', { defaultValue: 'Показы' })}</th>
             <th className={marketingThNumeric}>{t('crm.marketingTraffic.table.sessions', { defaultValue: 'Сессии' })}</th>
             <th className={marketingThNumeric}>{t('crm.marketingTraffic.table.clicks', { defaultValue: 'Клики' })}</th>
-            <th className={marketingThNumeric}>{t('crm.marketingChannels.kpi.leads')}</th>
+            <th className={marketingThNumeric}>{t('crm.marketingCampaigns.list.col.conversions')}</th>
             <th className={marketingThNumeric}>{t('crm.marketingCampaigns.table.headers.cost')}</th>
-            <th className={marketingThNumeric}>{t('crm.marketingCampaigns.table.headers.revenue')}</th>
+            <th className={marketingThNumeric}>{t('crm.marketingCampaigns.list.col.value')}</th>
           </tr>
         </thead>
         <tbody>
@@ -93,11 +93,13 @@ export const MarketingProviderBreakdownTable: React.FC<MarketingProviderBreakdow
               <td className={`${marketingTd} text-right tabular-nums`}>{formatNumber(p.sessions || 0)}</td>
               <td className={`${marketingTd} text-right tabular-nums`}>{formatNumber(p.clicks || 0)}</td>
               <td className={`${marketingTd} text-right tabular-nums text-violet-800/90`}>
-                {formatNumber(p.leads || 0)}
+                {/* лиды CRM + конверсии площадки (у рекламы и GA4 лидов CRM нет, есть конверсии) */}
+                {formatNumber((p.leads || 0) + (p.conversions || 0))}
               </td>
               <td className={`${marketingTd} text-right tabular-nums`}>{fmtMoneyCell(p.cost || 0, p.currency)}</td>
               <td className={`${marketingTd} text-right tabular-nums text-emerald-800/90`}>
-                {fmtMoneyCell(p.revenue || 0, p.currency)}
+                {/* GA4 — выручка, рекламные кабинеты — ценность конверсий (revenue у них 0) */}
+                {fmtMoneyCell((p.revenue || 0) + (p.conversionValue || 0), p.currency)}
               </td>
             </tr>
           ))}

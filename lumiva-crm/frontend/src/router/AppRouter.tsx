@@ -120,7 +120,6 @@ const UtmsPage = lazy(() => import('../pages/marketing/UtmsPage').then((m) => ({
 const UtmLinksPage = lazy(() => import('../pages/marketing/UtmLinksPage').then((m) => ({ default: m.UtmLinksPage })));
 const SegmentsPage = lazy(() => import('../pages/marketing/SegmentsPage').then((m) => ({ default: m.SegmentsPage })));
 const SmmContentPage = lazy(() => import('../pages/smm/SmmContentPage').then((m) => ({ default: m.SmmContentPage })));
-const ChannelsPage = lazy(() => import('../pages/marketing/ChannelsPage').then((m) => ({ default: m.ChannelsPage })));
 const SeoPage = lazy(() => import('../pages/marketing/SeoPage').then((m) => ({ default: m.SeoPage })));
 const ReviewsPage = lazy(() => import('../pages/marketing/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
 const EmailTemplatesPage = lazy(() => import('../pages/marketing/EmailTemplatesPage').then((m) => ({ default: m.EmailTemplatesPage })));
@@ -1043,11 +1042,7 @@ export const AppRouter: React.FC = () => {
         />
         <Route
           path="/marketing/channels"
-          element={
-            <ProtectedRoute>
-              <ChannelsPage />
-            </ProtectedRoute>
-          }
+          element={<Navigate to="/marketing/traffic" replace />}
         />
         <Route
           path="/marketing/seo"

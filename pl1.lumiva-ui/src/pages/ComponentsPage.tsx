@@ -96,7 +96,6 @@ const COMPONENTS: ComponentDef[] = [
       { key: "marketing_utms", name: "UTM-метки" },
       { key: "marketing_utm_links", name: "Ссылки с метками" },
       { key: "marketing_segments", name: "Сегменты" },
-      { key: "marketing_channels", name: "Каналы и площадки" },
       { key: "marketing_seo", name: "SEO и контент" },
       { key: "marketing_smm", name: "SMM / соцсети" },
       { key: "marketing_integrations", name: "Интеграции маркетинга" },

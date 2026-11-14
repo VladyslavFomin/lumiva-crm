@@ -7305,6 +7305,42 @@
       },
       "common": {
         "empty": "—"
+      },
+      "list": {
+        "subtitle": "Dönemin kampanyaları. Arama, filtreler ve sıralama tüm kampanyalarda çalışır; ekranda bir sayfa gösterilir.",
+        "found": "Bulunan: {{count}}",
+        "search": "Kampanya adına göre ara",
+        "source": "Kaynak",
+        "sourceAll": "Tüm kaynaklar",
+        "medium": "Kanal",
+        "mediumAll": "Tüm kanallar",
+        "onlySpend": "Yalnızca harcamalı",
+        "groupLabel": "Gruplama",
+        "group": {
+          "campaign": "Kampanyaya göre",
+          "full": "Kaynaklarla"
+        },
+        "reset": "Sıfırla",
+        "noDataSource": "Veri kaynağı yok",
+        "moreSources": "ve {{count}} daha",
+        "empty": "Dönemde kampanya yok",
+        "emptyFiltered": "Filtrelere uyan bir şey yok",
+        "loadError": "Kampanyalar yüklenemedi",
+        "range": "{{from}}–{{to}} / {{total}}",
+        "pageSize": "Sayfa başına satır",
+        "perPage": "Sayfada {{count}}",
+        "page": "{{page}} / {{pages}}",
+        "col": {
+          "campaign": "Kampanya",
+          "sourceMedium": "Kaynak / kanal",
+          "impressions": "Gösterimler",
+          "clicks": "Tıklamalar",
+          "sessions": "Oturumlar",
+          "conversions": "Dönüşümler / kayıtlar",
+          "cost": "Harcama",
+          "value": "Gelir / değer",
+          "roas": "ROAS"
+        }
       }
     },
     "marketingIntegrations": {

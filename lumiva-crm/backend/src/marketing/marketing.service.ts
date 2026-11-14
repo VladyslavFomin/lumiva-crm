@@ -25,6 +25,7 @@ import { Lead } from '../leads/lead.entity';
 import { LeadsService } from '../leads/leads.service';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 
+import { CurrencyRatesService } from '../currency/currency-rates.service';
 import { MarketingTraffic } from './marketing-traffic.entity';
 import { MarketingGa4Host } from './marketing-ga4-host.entity';
 import {
@@ -340,6 +341,7 @@ export class MarketingService {
     @InjectRepository(Lead)
     private readonly leadRepo: Repository<Lead>,
     private readonly platformSettings: PlatformSettingsService,
+    private readonly currencyRates: CurrencyRatesService,
     @Inject(forwardRef(() => LeadsService))
     private readonly leadsService: LeadsService,
     private readonly yandexDirect: YandexDirectApiService,
@@ -967,6 +969,156 @@ export class MarketingService {
       dataSourceLabels,
       integrationLabels,
       items,
+    };
+  }
+
+  /**
+   * Список кампаний для страницы «Кампании»: группировка, фильтры, сортировка и постраничная
+   * выдача на сервере — в браузер уходит одна страница (кампаний бывают тысячи, особенно из GA4).
+   * value = выручка + ценность конверсий: у GA4 заполнена выручка, у рекламных кабинетов — ценность
+   * конверсий, у одной строки обычно только одно из двух.
+   */
+  async getCampaignsTable(
+    tenantId: string,
+    p: {
+      from?: string;
+      to?: string;
+      dataSource?: string;
+      q?: string;
+      source?: string;
+      medium?: string;
+      onlySpend?: boolean;
+      group?: 'campaign' | 'full';
+      sort?: string;
+      dir?: 'asc' | 'desc';
+      page?: number;
+      pageSize?: number;
+    },
+  ) {
+    const num = (v: unknown) => Number(v != null && v !== '' ? v : 0) || 0;
+    const base = this.trafficRepo.createQueryBuilder('t').where('t.tenantId = :tenantId', { tenantId });
+    if (p.from) base.andWhere('t.date >= :from', { from: p.from });
+    if (p.to) base.andWhere('t.date <= :to', { to: p.to });
+    this.applyDataSourceFilter(base, p.dataSource);
+
+    // варианты для фильтров источника и канала — по периоду и источнику данных, без остальных фильтров
+    const facetOf = (col: 'source' | 'medium') =>
+      base
+        .clone()
+        .select(`t.${col}`, 'v')
+        .addSelect('COALESCE(SUM(t.sessions), 0) + COALESCE(SUM(t.clicks), 0) + COALESCE(SUM(t.impressions), 0)', 'w')
+        .andWhere(`COALESCE(t.${col}, '') <> ''`)
+        .groupBy(`t.${col}`)
+        .orderBy('w', 'DESC')
+        .limit(80)
+        .getRawMany();
+
+    const qb = base.clone();
+    const q = (p.q ?? '').trim().slice(0, 120);
+    if (q) qb.andWhere(`t.campaign ILIKE :q ESCAPE '\\'`, { q: `%${q.replace(/[\\%_]/g, (c) => `\\${c}`)}%` });
+    if (p.source) qb.andWhere('t.source = :src', { src: p.source });
+    if (p.medium) qb.andWhere('t.medium = :med', { med: p.medium });
+
+    const full = p.group === 'full';
+    const valueSql = 'COALESCE(SUM(t.revenue), 0) + COALESCE(SUM(t."conversionValue"), 0)';
+    const costSql = 'COALESCE(SUM(t.cost), 0)';
+    // для сортировки деньги в евро по курсу — иначе 20 000 TRY «больше» 1 000 EUR
+    const rates = await this.currencyRates.getRates().catch(() => ({} as Record<string, number>));
+    const fxCases = Object.entries(rates)
+      .filter(([c, r]) => /^[A-Z]{3}$/.test(c) && Number(r) > 0)
+      .map(([c, r]) => `WHEN '${c}' THEN ${Number(r)}`)
+      .join(' ');
+    const fx = fxCases ? `(CASE UPPER(COALESCE(t.currency, 'EUR')) ${fxCases} ELSE 1 END)` : '1';
+    const costEurSql = `COALESCE(SUM(t.cost / ${fx}), 0)`;
+    const valueEurSql = `COALESCE(SUM((COALESCE(t.revenue, 0) + COALESCE(t."conversionValue", 0)) / ${fx}), 0)`;
+    const grouped = qb
+      .clone()
+      .select('t.dataSource', 'dataSource')
+      .addSelect('t.campaign', 'campaign')
+      .addSelect(full ? 't.source' : `(ARRAY_AGG(t.source ORDER BY COALESCE(t.sessions,0) + COALESCE(t.clicks,0) DESC))[1]`, 'source')
+      .addSelect(full ? 't.medium' : `(ARRAY_AGG(t.medium ORDER BY COALESCE(t.sessions,0) + COALESCE(t.clicks,0) DESC))[1]`, 'medium')
+      .addSelect(full ? '1' : 'COUNT(DISTINCT t.source)', 'sourcesCount')
+      .addSelect('COALESCE(SUM(t.impressions), 0)', 'impressions')
+      .addSelect('COALESCE(SUM(t.clicks), 0)', 'clicks')
+      .addSelect('COALESCE(SUM(t.sessions), 0)', 'sessions')
+      .addSelect('COALESCE(SUM(t.leads), 0)', 'leads')
+      .addSelect('COALESCE(SUM(t.conversions), 0)', 'conversions')
+      .addSelect(costSql, 'cost')
+      .addSelect(valueSql, 'value')
+      .addSelect(CURRENCY_BY_MONEY_SQL, 'currency')
+      .groupBy('t.dataSource')
+      .addGroupBy('t.campaign');
+    if (full) grouped.addGroupBy('t.source').addGroupBy('t.medium');
+    // пустые комбинации (ни трафика, ни денег) не показываем
+    grouped.having(
+      `COALESCE(SUM(t.sessions), 0) + COALESCE(SUM(t.clicks), 0) + COALESCE(SUM(t.impressions), 0) + ${costSql} + ABS(${valueSql}) > 0`,
+    );
+    if (p.onlySpend) grouped.andHaving(`${costSql} > 0`);
+
+    const SORTS: Record<string, string> = {
+      campaign: 'LOWER(COALESCE(t.campaign, \'\'))',
+      impressions: 'COALESCE(SUM(t.impressions), 0)',
+      clicks: 'COALESCE(SUM(t.clicks), 0)',
+      sessions: 'COALESCE(SUM(t.sessions), 0)',
+      conversions: 'COALESCE(SUM(t.conversions), 0) + COALESCE(SUM(t.leads), 0)',
+      cost: costEurSql,
+      value: valueEurSql,
+      roas: `(${valueSql}) / NULLIF(${costSql}, 0)`,
+    };
+    const sortExpr = SORTS[p.sort || ''] || costEurSql;
+    const dir = p.dir === 'asc' ? 'ASC' : 'DESC';
+    const pageSize = Math.min(Math.max(Number(p.pageSize) || 50, 10), 200);
+    const page = Math.max(Number(p.page) || 1, 1);
+
+    const [countRaw, rowsRaw, sources, mediums] = await Promise.all([
+      this.trafficRepo.manager
+        .createQueryBuilder()
+        .select('COUNT(*)', 'n')
+        .from(`(${grouped.getQuery()})`, 'x')
+        .setParameters(grouped.getParameters())
+        .getRawOne(),
+      grouped
+        .clone()
+        .orderBy(sortExpr, dir, 'NULLS LAST')
+        .addOrderBy('t.campaign', 'ASC')
+        .offset((page - 1) * pageSize)
+        .limit(pageSize)
+        .getRawMany(),
+      facetOf('source'),
+      facetOf('medium'),
+    ]);
+
+    const total = num(countRaw?.n);
+    const rows = (rowsRaw as Record<string, unknown>[]).map((r) => {
+      const cost = num(r.cost);
+      const value = num(r.value);
+      return {
+        dataSource: r.dataSource != null && String(r.dataSource).trim() ? String(r.dataSource) : null,
+        campaign: sanitizeTrafficText(r.campaign != null ? String(r.campaign) : undefined),
+        source: r.source != null && String(r.source).trim() ? String(r.source) : null,
+        medium: r.medium != null && String(r.medium).trim() ? String(r.medium) : null,
+        sourcesCount: num(r.sourcesCount),
+        impressions: num(r.impressions),
+        clicks: num(r.clicks),
+        sessions: num(r.sessions),
+        leads: num(r.leads),
+        conversions: num(r.conversions),
+        cost,
+        value,
+        roas: cost > 0 && value > 0 ? Math.round((value / cost) * 100) / 100 : null,
+        currency: normTrafficCurrency(r.currency as string),
+      };
+    });
+    return {
+      total,
+      page,
+      pageSize,
+      pages: Math.max(1, Math.ceil(total / pageSize)),
+      rows,
+      facets: {
+        sources: (sources as Array<{ v: string }>).map((x) => String(x.v)),
+        mediums: (mediums as Array<{ v: string }>).map((x) => String(x.v)),
+      },
     };
   }
 

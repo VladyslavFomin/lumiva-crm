@@ -161,6 +161,32 @@ export class MarketingController {
     );
   }
 
+  /** Таблица кампаний: фильтры, сортировка, постранично (страница «Кампании»). */
+  @Get('campaigns-table')
+  @UseGuards(JwtAuthGuard)
+  getCampaignsTable(
+    @CurrentUser() user: CurrentUserPayload,
+    @Query() qs: Record<string, string | undefined>,
+  ) {
+    const tenantId = this.requireTenant(user);
+    const str = (v?: string) => (typeof v === 'string' && v.trim() ? v.trim().slice(0, 200) : undefined);
+    const date = (v?: string) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v.trim()) ? v.trim() : undefined);
+    return this.marketing.getCampaignsTable(tenantId, {
+      from: date(qs.from),
+      to: date(qs.to),
+      dataSource: str(qs.dataSource),
+      q: str(qs.q),
+      source: str(qs.source),
+      medium: str(qs.medium),
+      onlySpend: qs.onlySpend === '1' || qs.onlySpend === 'true',
+      group: qs.group === 'full' ? 'full' : 'campaign',
+      sort: str(qs.sort),
+      dir: qs.dir === 'asc' ? 'asc' : 'desc',
+      page: Number(qs.page) || 1,
+      pageSize: Number(qs.pageSize) || 50,
+    });
+  }
+
   @Get('traffic/daily')
   @UseGuards(JwtAuthGuard)
   async getTrafficDaily(

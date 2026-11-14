@@ -1322,7 +1322,6 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           { label: t('crm.nav.marketingUtms'), path: '/app/marketing/utms' },
           { label: t('crm.nav.marketingUtmLinks'), path: '/app/marketing/utm-links' },
           { label: t('crm.nav.marketingSegments'), path: '/app/marketing/segments' },
-          { label: t('crm.nav.marketingChannels'), path: '/app/marketing/channels' },
           { label: t('crm.nav.marketingSeo'), path: '/app/marketing/seo' },
           { label: t('crm.nav.marketingSmm'), path: '/app/marketing/smm' },
           { label: t('crm.nav.marketingIntegrations'), path: '/app/integrations-hub?tab=marketing' },
@@ -1550,7 +1549,6 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (p.startsWith('/marketing/utms')) return 'marketing_utms';
     if (p.startsWith('/marketing/utm-links')) return 'marketing_utm_links';
     if (p.startsWith('/marketing/segments')) return 'marketing_segments';
-    if (p.startsWith('/marketing/channels')) return 'marketing_channels';
     if (p.startsWith('/marketing/seo')) return 'marketing_seo';
     if (p.startsWith('/marketing/smm')) return 'marketing_smm';
     if (p.startsWith('/marketing')) return 'marketing';

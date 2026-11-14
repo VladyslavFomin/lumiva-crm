@@ -1064,3 +1064,57 @@ export async function importRoiRevenue(
     { rows },
   );
 }
+
+/* ===== Таблица кампаний (страница «Кампании»): фильтры, сортировка, постранично на сервере ===== */
+
+export interface CampaignsTableRow {
+  dataSource: string | null;
+  campaign: string | null;
+  source: string | null;
+  medium: string | null;
+  /** Сколько разных источников у кампании (при группировке по кампании). */
+  sourcesCount: number;
+  impressions: number;
+  clicks: number;
+  sessions: number;
+  leads: number;
+  conversions: number;
+  cost: number;
+  /** Выручка (GA4) + ценность конверсий (рекламные кабинеты). */
+  value: number;
+  roas: number | null;
+  currency: string;
+}
+
+export interface CampaignsTableResponse {
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+  rows: CampaignsTableRow[];
+  facets: { sources: string[]; mediums: string[] };
+}
+
+export type CampaignsTableSort = 'campaign' | 'impressions' | 'clicks' | 'sessions' | 'conversions' | 'cost' | 'value' | 'roas';
+
+export async function fetchCampaignsTable(params: {
+  from?: string;
+  to?: string;
+  dataSource?: string;
+  q?: string;
+  source?: string;
+  medium?: string;
+  onlySpend?: boolean;
+  group?: 'campaign' | 'full';
+  sort?: CampaignsTableSort;
+  dir?: 'asc' | 'desc';
+  page?: number;
+  pageSize?: number;
+}): Promise<CampaignsTableResponse> {
+  const qs = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === '' || v === false) continue;
+    qs.set(k, v === true ? '1' : String(v));
+  }
+  return api.get<CampaignsTableResponse>(`/marketing/campaigns-table${qs.toString() ? `?${qs}` : ''}`);
+}

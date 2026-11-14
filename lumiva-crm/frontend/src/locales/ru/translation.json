@@ -16750,6 +16750,42 @@
       },
       "common": {
         "empty": "—"
+      },
+      "list": {
+        "subtitle": "Кампании за период. Поиск, фильтры и сортировка работают по всем кампаниям, на экране — одна страница.",
+        "found": "Найдено: {{count}}",
+        "search": "Поиск по названию кампании",
+        "source": "Источник",
+        "sourceAll": "Все источники",
+        "medium": "Канал",
+        "mediumAll": "Все каналы",
+        "onlySpend": "Только с расходом",
+        "groupLabel": "Группировка",
+        "group": {
+          "campaign": "По кампаниям",
+          "full": "С источниками"
+        },
+        "reset": "Сбросить",
+        "noDataSource": "Без источника данных",
+        "moreSources": "и ещё {{count}}",
+        "empty": "За период кампаний нет",
+        "emptyFiltered": "По фильтрам ничего не найдено",
+        "loadError": "Не удалось загрузить кампании",
+        "range": "{{from}}–{{to}} из {{total}}",
+        "pageSize": "Строк на странице",
+        "perPage": "{{count}} на странице",
+        "page": "{{page}} / {{pages}}",
+        "col": {
+          "campaign": "Кампания",
+          "sourceMedium": "Источник / канал",
+          "impressions": "Показы",
+          "clicks": "Клики",
+          "sessions": "Сессии",
+          "conversions": "Конверсии / лиды",
+          "cost": "Расход",
+          "value": "Выручка / ценность",
+          "roas": "ROAS"
+        }
       }
     },
     "marketingIntegrations": {
