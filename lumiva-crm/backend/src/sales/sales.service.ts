@@ -1505,6 +1505,60 @@ export class SalesService {
     return { sale: saved, created: true };
   }
 
+  /**
+   * Продажа из выигранного лида (автоматизация «Связки»): один раз на лид — повтор вернёт ту же
+   * продажу. Канал — тот же служебный «Сделки CRM», что у продаж из сделок.
+   */
+  async createFromLead(
+    tenantId: string,
+    lead: { id: string; name: string | null; amount: string | number | null; currency: string | null; contactId: string | null; assignedTo?: string | null },
+  ): Promise<{ sale: Sale; created: boolean }> {
+    const existing = await this.saleRepo
+      .createQueryBuilder('s')
+      .where('s.tenantId = :tenantId', { tenantId })
+      .andWhere('s.leadId = :leadId', { leadId: lead.id })
+      .andWhere(`s."customFields"->>'source' = 'lead'`)
+      .getOne();
+    if (existing) return { sale: existing, created: false };
+    const currency = String(lead.currency || 'EUR').trim().toUpperCase().slice(0, 3) || 'EUR';
+    let channel = await this.channelRepo.findOne({ where: { tenantId, integrationId: 'crm_deals', isDeleted: false } as any });
+    if (!channel) {
+      channel = (await this.channelRepo.save(
+        this.channelRepo.create({
+          tenantId,
+          name: 'Сделки CRM',
+          type: 'direct',
+          integrationId: 'crm_deals',
+          integrationName: 'Сделки CRM',
+          currency,
+          isEnabled: true,
+          isDeleted: false,
+        } as any),
+      )) as unknown as SalesChannel;
+    }
+    const sale = this.saleRepo.create({
+      tenantId,
+      leadId: lead.id,
+      contactId: lead.contactId,
+      channelId: channel.id,
+      externalOrderNo: await this.generateOrderCode(),
+      guestName: String(lead.name || 'Lead').slice(0, 255),
+      managerName: lead.assignedTo ?? null,
+      amount: Number(lead.amount || 0),
+      currency,
+      status: 'confirmed',
+      saleDate: new Date(),
+      customFields: { source: 'lead', leadId: lead.id },
+    } as any);
+    const saved = (await this.saleRepo.save(sale)) as unknown as Sale;
+    try {
+      await this.automationsService.triggerAutomation(tenantId, TriggerEvent.SALE_CREATED, { entityType: 'sale', entityId: saved.id, sale: saved });
+    } catch {
+      // автоматизации не должны блокировать создание продажи
+    }
+    return { sale: saved, created: true };
+  }
+
   /** Создаёт заказ из тестовой публичной витрины (корзина товаров → Sale). */
   async createFromStorefront(
     tenantId: string,

@@ -213,6 +213,16 @@ export enum ActionType {
 
   /** Jira — создание задачи по REST API (third_party_link · jira) */
   CREATE_JIRA_ISSUE = 'create_jira_issue',
+
+  // Связки модулей (Настройки → «Настройка CRM» → Связки): запись из записи, без дублей
+  /** Лид → сделка (сумма, валюта, контакт, компания, ответственные) */
+  CREATE_DEAL = 'create_deal',
+  /** Лид или сделка → проект */
+  CREATE_PROJECT = 'create_project',
+  /** Выигранная сделка или лид → продажа */
+  CREATE_SALE = 'create_sale',
+  /** Проект/сделка → папка в Медиа, подключённая к карточке */
+  CREATE_MEDIA_FOLDER = 'create_media_folder',
 }
 
 @Entity('automations')

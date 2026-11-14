@@ -5620,7 +5620,7 @@
       },
       "structure": {
         "tab": "CRM ayarları",
-        "kicker": "CRM yapısı",
+        "kicker": "CRM ayarları",
         "loadError": "Yapı yüklenemedi",
         "saveError": "Kaydedilemedi",
         "saved": "Kaydedildi",
@@ -5628,7 +5628,8 @@
           "lead": "Lead",
           "project": "Proje",
           "deal": "Fırsat",
-          "money": "Para"
+          "money": "Para",
+          "links": "Bağlantılar"
         },
         "blocksOn": "{{total}} bloktan {{on}} açık",
         "moduleOn": "açık",
@@ -5639,7 +5640,8 @@
           "lead": "Potansiyel müşteriler",
           "project": "Projeler",
           "deal": "Anlaşmalar",
-          "money": "Para"
+          "money": "Para",
+          "links": "Bağlantılar"
         },
         "sub": {
           "lead": "Lead kartında yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
@@ -5800,6 +5802,9 @@
           },
           "money": {
             "currencies": "Para birimleri"
+          },
+          "links": {
+            "links": "Bağlantılar"
           }
         },
         "subtitle": {
@@ -5821,8 +5826,12 @@
           },
           "money": {
             "currencies": "Ekibinizin kayıtlarda, anlaşmalarda ve projelerde kullandığı para birimleri. Varsayılan para birimi yeni kayıtlara otomatik gelir."
+          },
+          "links": {
+            "links": "Kayıt değiştiğinde CRM'in kendiliğinden yaptıkları: anlaşma, proje, satış veya Medya klasörü oluşturur. Her bağlantı, ince ayar yapılabilen normal bir otomasyondur."
           }
-        }
+        },
+        "linksNav": "Kayıtlar → anlaşmalar → projeler → satışlar"
       },
       "dict": {
         "up": "Yukarı",
@@ -5900,6 +5909,46 @@
           "cantDeleteDefault": "Varsayılan para birimi silinemez",
           "badCode": "Para birimi kodu üç Latin harftir, örneğin EUR",
           "newPlaceholder": "Kod, örneğin USD"
+        },
+        "links": {
+          "hint": "\"Kazanıldı\" ve \"kaybedildi\" durumun anlamına göre belirlenir, kendi durumlarınız da çalışır. Tekrar çalışması kopya oluşturmaz.",
+          "open": "Otomasyonlarda ayarla",
+          "lastError": "Son hata: {{error}}",
+          "needs": {
+            "deals": "Anlaşmalar modülü gerekir; şirket planında açılır.",
+            "media": "Medya modülü gerekir; şirket planında açılır."
+          },
+          "entity": {
+            "lead": "Kayıt",
+            "deal": "Anlaşma",
+            "project": "Proje",
+            "sale": "Satış",
+            "media": "Medya"
+          },
+          "when": {
+            "lead_won_create_deal": "Kayıt kazanıldı",
+            "lead_won_create_project": "Kayıt kazanıldı",
+            "lead_won_create_sale": "Kayıt kazanıldı",
+            "deal_won_create_sale": "Anlaşma kazanıldı",
+            "deal_won_create_project": "Anlaşma kazanıldı",
+            "project_created_media_folder": "Yeni proje"
+          },
+          "then": {
+            "lead_won_create_deal": "Anlaşma oluşturulur",
+            "lead_won_create_project": "Proje oluşturulur",
+            "lead_won_create_sale": "Satış oluşturulur",
+            "deal_won_create_sale": "Satış oluşturulur",
+            "deal_won_create_project": "Proje oluşturulur",
+            "project_created_media_folder": "Medya klasörü"
+          },
+          "desc": {
+            "lead_won_create_deal": "Kaydın tutarı, para birimi, kişisi, şirketi ve sorumlularıyla bir anlaşma oluşturulur.",
+            "lead_won_create_project": "Ana tabloda bir proje: tutar, kişi, şirket ve sorumlular kayıttan gelir.",
+            "lead_won_create_sale": "\"CRM anlaşmaları\" kanalında kayıt tutarında satış — anlaşma bölümü olmayan şirketler için.",
+            "deal_won_create_sale": "Anlaşma kartındaki \"Satış oluştur\" düğmesiyle aynı, ama otomatik.",
+            "deal_won_create_project": "İşi yürütmek için proje: tutar, kişi ve sorumlular anlaşmadan gelir.",
+            "project_created_media_folder": "Proje adında bir Medya klasörü oluşturulur ve kartına bağlanır."
+          }
         }
       }
     },
@@ -8834,7 +8883,8 @@
             "aiOffice": "YZ departmanları",
             "helpdesk": "Destek",
             "reviews": "Yorumlar",
-            "hotelGuest": "Misafir yolculuğu (oteller)"
+            "hotelGuest": "Misafir yolculuğu (oteller)",
+            "links": "Modül bağlantıları"
           },
           "triggerDesc": {
             "scheduled": "CRON veya aralık",
@@ -9638,7 +9688,11 @@
           "send_notification": "Anlık bildirim",
           "create_jira_issue": "Jira Görevi Oluştur",
           "shopify_payment_received": "Shopify Ödemesi Alındı",
-          "ai_office_task": "YZ departmanına görev"
+          "ai_office_task": "YZ departmanına görev",
+          "create_deal": "Anlaşma oluştur",
+          "create_project": "Proje oluştur",
+          "create_sale": "Satış oluştur",
+          "create_media_folder": "Medya klasörü"
         },
         "openMarketingIntegrationsPage": "Pazarlama · entegrasyonlar",
         "errors": {
@@ -9689,6 +9743,27 @@
             "hotel_guest_after_departure": "çıkıştan {{count}} g sonra · {{time}}",
             "hotel_deposit_due": "ön ödemeden {{count}} g önce · {{time}}"
           }
+        },
+        "links": {
+          "summary": {
+            "create_deal": "Kayıttan anlaşma",
+            "create_project": "Kayıt veya anlaşmadan proje",
+            "create_sale": "Anlaşma veya kayıttan satış",
+            "create_media_folder": "Proje adında klasör"
+          },
+          "hint": {
+            "create_deal": "Kayıt tetikleyicileriyle çalışır. Tutar, para birimi, kişi, şirket ve sorumlular kayıttan alınır.",
+            "create_project": "Kayıt veya anlaşma tetikleyicileriyle çalışır. Proje ana tabloya eklenir.",
+            "create_sale": "Anlaşma veya kayıt tetikleyicileriyle çalışır. Her anlaşma veya kayıt için tek satış; tekrar aynısını döndürür.",
+            "create_media_folder": "Proje veya anlaşma tetikleyicileriyle çalışır. Kartın zaten klasörü varsa bir şey yapmaz."
+          },
+          "nameLabel": "Ad",
+          "namePlaceholder": "Kaynak kayıtla aynı; {{tpl}} kullanılabilir",
+          "copyAmount": "Tutar ve para birimini aktar",
+          "skipIfExists": "Zaten varsa oluşturma",
+          "condOutcome": "Yeni durumun anlamı: won / lost",
+          "condOldOutcome": "Önceki durumun anlamı",
+          "condKind": "Kayıt türü: project / deal"
         }
       },
       "integrationsCatalog": {

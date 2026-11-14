@@ -834,6 +834,9 @@ export const AutomationFormPage: React.FC = () => {
         return action.config.summary || t('crm.automations.form.builder.noConfig');
       }
       if (action.type === 'create_note') return action.config.content || t('crm.automations.form.builder.noConfig');
+      if (['create_deal', 'create_project', 'create_sale', 'create_media_folder'].includes(action.type)) {
+        return action.config.name || t(`crm.automations.form.links.summary.${action.type}`);
+      }
       if (action.type === 'change_status') return action.config.status || t('crm.automations.form.builder.noConfig');
       if (action.type === 'send_report') {
         const rt = (action.config.reportType as string) || 'sales';
@@ -951,6 +954,7 @@ export const AutomationFormPage: React.FC = () => {
       send_zapier: 'zapier', send_bitrix: 'api', send_amocrm: 'api', send_hubspot: 'api',
       send_google_ads: 'globe', send_meta_ads: 'globe',
       send_google_calendar: 'calendar', send_outlook_calendar: 'calendar',
+      create_deal: 'sale', create_project: 'task', create_sale: 'sale', create_media_folder: 'export',
     };
     return IC[map[type] || 'bolt'] ?? IC.bolt;
   };
@@ -1354,9 +1358,17 @@ export const AutomationFormPage: React.FC = () => {
                   {/* ── Conditions tab ── */}
                   {cfgTab === 'conditions' && <>
                     <p className="cfg-field-help">{t('crm.automations.form.builderUi.conditionsIntro')}</p>
+                    {/* подсказки полей: смысл статуса (won/lost) и вид записи (project/deal) — их добавляет сервер */}
+                    <datalist id="lv-cond-fields">
+                      <option value="newStatusOutcome">{t('crm.automations.form.links.condOutcome')}</option>
+                      <option value="oldStatusOutcome">{t('crm.automations.form.links.condOldOutcome')}</option>
+                      <option value="entityKind">{t('crm.automations.form.links.condKind')}</option>
+                      <option value="newStatus" />
+                      <option value="oldStatus" />
+                    </datalist>
                     {((formData.conditions || []) as Condition[]).map((cond, ci) => (
                       <div key={ci} className="cond-row">
-                        <input className="cfg-input" placeholder={t('crm.automations.form.builderUi.conditionFieldPlaceholder')} value={cond.field} onChange={e => { const n=[...(formData.conditions||[])]; n[ci]={...n[ci],field:e.target.value}; handleChange('conditions',n); }} />
+                        <input className="cfg-input" list="lv-cond-fields" placeholder={t('crm.automations.form.builderUi.conditionFieldPlaceholder')} value={cond.field} onChange={e => { const n=[...(formData.conditions||[])]; n[ci]={...n[ci],field:e.target.value}; handleChange('conditions',n); }} />
                         <select className="cfg-select" value={cond.operator} onChange={e => { const n=[...(formData.conditions||[])]; n[ci]={...n[ci],operator:e.target.value as Condition['operator']}; handleChange('conditions',n); }}>
                           <option value="equals">{t('crm.automations.form.builderUi.conditionOp.equals')}</option>
                           <option value="not_equals">{t('crm.automations.form.builderUi.conditionOp.not_equals')}</option>
@@ -2313,6 +2325,31 @@ export const AutomationFormPage: React.FC = () => {
                     </div>
                   )}
 
+                  {/* ── связки: сделка / проект / продажа / папка в Медиа ── */}
+                  {['create_deal', 'create_project', 'create_sale', 'create_media_folder'].includes(selAction.type) && (
+                    <>
+                      <p className="cfg-field-help">{t(`crm.automations.form.links.hint.${selAction.type}`)}</p>
+                      {selAction.type !== 'create_sale' && (
+                        <div className="cfg-field">
+                          <label className="cfg-field-label">{t('crm.automations.form.links.nameLabel')}</label>
+                          <input className="cfg-input" value={selAction.config.name || ''} onChange={e => ua('name', e.target.value)} placeholder={t('crm.automations.form.links.namePlaceholder', { tpl: '{{lead.name}}', interpolation: { escapeValue: false } })} />
+                        </div>
+                      )}
+                      {(selAction.type === 'create_deal' || selAction.type === 'create_project') && (
+                        <div className="cfg-field">
+                          <label className="cfg-check">
+                            <input type="checkbox" checked={selAction.config.copyAmount !== false} onChange={e => ua('copyAmount', e.target.checked)} />
+                            {t('crm.automations.form.links.copyAmount')}
+                          </label>
+                          <label className="cfg-check">
+                            <input type="checkbox" checked={selAction.config.skipIfExists !== false} onChange={e => ua('skipIfExists', e.target.checked)} />
+                            {t('crm.automations.form.links.skipIfExists')}
+                          </label>
+                        </div>
+                      )}
+                    </>
+                  )}
+
                   {/* ── change_status ── */}
                   {selAction.type === 'change_status' && (
                     <div className="cfg-field">
@@ -2492,7 +2529,7 @@ export const AutomationFormPage: React.FC = () => {
                     <p className="cfg-field-help">{t('crm.automations.form.builderUi.stepConditionsIntro')}</p>
                     {((selAction.config._conditions || []) as Condition[]).map((cond: Condition, ci: number) => (
                       <div key={ci} className="cond-row">
-                        <input className="cfg-input" placeholder={t('crm.automations.form.builderUi.conditionFieldPlaceholder')} value={cond.field} onChange={e => { const n=[...(selAction.config._conditions||[])]; n[ci]={...n[ci],field:e.target.value}; ua('_conditions',n); }} />
+                        <input className="cfg-input" list="lv-cond-fields" placeholder={t('crm.automations.form.builderUi.conditionFieldPlaceholder')} value={cond.field} onChange={e => { const n=[...(selAction.config._conditions||[])]; n[ci]={...n[ci],field:e.target.value}; ua('_conditions',n); }} />
                         <select className="cfg-select" value={cond.operator} onChange={e => { const n=[...(selAction.config._conditions||[])]; n[ci]={...n[ci],operator:e.target.value as Condition['operator']}; ua('_conditions',n); }}>
                           <option value="equals">{t('crm.automations.form.builderUi.conditionOp.equals')}</option>
                           <option value="not_equals">{t('crm.automations.form.builderUi.conditionOp.not_equals')}</option>

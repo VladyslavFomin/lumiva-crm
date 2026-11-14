@@ -7,6 +7,7 @@ import {
   Delete,
   Body,
   Param,
+  Put,
   Query,
   UseGuards,
   ParseUUIDPipe,
@@ -22,11 +23,28 @@ import {
 } from '../common/decorators/current-user.decorator';
 import { RequirePermission } from '../rbac/require-permission.decorator';
 import { RbacGuard } from '../rbac/rbac.guard';
+import { RbacService } from '../rbac/rbac.service';
+import { assertCanEditCompanySettings } from '../common/company-settings-access';
 
 @Controller('automations')
 @UseGuards(JwtAuthGuard, RbacGuard)
 export class AutomationsController {
-  constructor(private readonly automationsService: AutomationsService) {}
+  constructor(
+    private readonly automationsService: AutomationsService,
+    private readonly rbac: RbacService,
+  ) {}
+
+  /** «Связки» (Настройка CRM): состояние видят все, включает/выключает владелец или право company_settings. */
+  @Get('link-presets')
+  linkPresets(@CurrentUser() user: CurrentUserPayload) {
+    return this.automationsService.getLinkPresets(user.tenantId);
+  }
+
+  @Put('link-presets/:key')
+  async setLinkPreset(@CurrentUser() user: CurrentUserPayload, @Param('key') key: string, @Body() body: { enabled?: boolean }) {
+    await assertCanEditCompanySettings(this.rbac, user);
+    return this.automationsService.setLinkPreset(user.tenantId, key, body?.enabled !== false);
+  }
 
   @Get()
   @RequirePermission('tools_automation', 'read')

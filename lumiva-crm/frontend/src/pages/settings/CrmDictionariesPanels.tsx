@@ -44,6 +44,7 @@ import {
   type ProjectCurrencyDefinition,
 } from '../../api/project-currencies';
 import '../../components/leads/lostReason.css';
+import { fetchLinkPresets, setLinkPreset, type LinkPresetState } from '../../api/automations';
 
 type K = (key: string, o?: Record<string, unknown>) => string;
 const useK = (): K => {
@@ -709,6 +710,82 @@ export const CurrenciesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
           </button>
         </form>
       ) : null}
+    </div>
+  );
+};
+
+/* ===================== связки модулей (готовые автоматизации) ===================== */
+
+const LINK_FLOW: Record<string, [string, string]> = {
+  lead_won_create_deal: ['lead', 'deal'],
+  lead_won_create_project: ['lead', 'project'],
+  lead_won_create_sale: ['lead', 'sale'],
+  deal_won_create_sale: ['deal', 'sale'],
+  deal_won_create_project: ['deal', 'project'],
+  project_created_media_folder: ['project', 'media'],
+};
+
+export const LinksPanel: React.FC<{ canEdit: boolean; isEnabled: (key: string) => boolean }> = ({ canEdit, isEnabled }) => {
+  const k = useK();
+  const { showAlert } = useAlertModal();
+  const [rows, setRows] = useState<LinkPresetState[] | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  useEffect(() => {
+    fetchLinkPresets()
+      .then(setRows)
+      .catch((e) => {
+        setRows([]);
+        showAlert(e?.message || k('loadError'), { variant: 'error' });
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const toggle = async (key: string, on: boolean) => {
+    setBusy(key);
+    try {
+      const saved = await setLinkPreset(key, on);
+      setRows((prev) => (prev || []).map((r) => (r.key === key ? saved : r)));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+  if (!rows) return <div className="cs-loading">…</div>;
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{k('links.hint')}</p>
+      <div className="cs-group">
+        {rows.map((r) => {
+          const available = !r.needs || isEnabled(r.needs);
+          const [from, to] = LINK_FLOW[r.key] || ['', ''];
+          return (
+            <div key={r.key} className={`cs-row cs-link${r.enabled && available ? '' : ' off'}`}>
+              <span className="cs-row-tx">
+                <b>
+                  {k(`links.when.${r.key}`)} <span className="cs-link-arrow">→</span> {k(`links.then.${r.key}`)}
+                </b>
+                <small>
+                  {!available ? k(`links.needs.${r.needs}`) : k(`links.desc.${r.key}`)}
+                  {r.enabled && r.automationId ? (
+                    <>
+                      {' · '}
+                      <a href={`/automations/${r.automationId}`}>{k('links.open')}</a>
+                    </>
+                  ) : null}
+                </small>
+                {r.enabled && r.lastError ? <small className="cs-link-err">{k('links.lastError', { error: r.lastError })}</small> : null}
+              </span>
+              <span className="cs-pill">{k(`links.entity.${from}`)} → {k(`links.entity.${to}`)}</span>
+              <Switch
+                on={r.enabled && available}
+                disabled={!canEdit || !available || busy === r.key}
+                onChange={(v) => void toggle(r.key, v)}
+                label={k(`links.when.${r.key}`)}
+              />
+            </div>
+          );
+        })}
+      </div>
     </div>
   );
 };

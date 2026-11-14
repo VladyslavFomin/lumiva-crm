@@ -105,3 +105,7 @@
 .cs-chip:hover { border-color: #222; color: #222; }
 .cs-group .cs-row .cs-pill { margin-left: auto; }
 @media (max-width: 860px) { .cs-stage-wide, .cs-stage-cur { grid-template-columns: 22px 28px 1fr; } .cs-stage-simple { grid-template-columns: 22px 28px 1fr auto; } .cs-stage-add { flex-wrap: wrap; } .cs-stage-add .cs-stage-out { flex: 1 1 140px; } }
+.cs-link .cs-row-tx b { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.cs-link-arrow { color: #888; font-weight: 400; }
+.cs-link small a { color: #222; text-decoration: underline; text-underline-offset: 2px; }
+.cs-link-err { color: #9a1f31 !important; }

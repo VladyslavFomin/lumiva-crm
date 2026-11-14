@@ -106,7 +106,11 @@ export type ActionType =
   | 'send_data_export'
   | 'create_custom_object_record'
   | 'create_jira_issue'
-  | 'ai_office_task';
+  | 'ai_office_task'
+  | 'create_deal'
+  | 'create_project'
+  | 'create_sale'
+  | 'create_media_folder';
 
 export interface Condition {
   field: string;
@@ -283,3 +287,19 @@ export async function fetchAutomationUsageStats(
     params: days !== undefined ? { days } : {},
   });
 }
+
+/* ===== «Связки» (Настройки → «Настройка CRM» → Связки) ===== */
+
+export interface LinkPresetState {
+  key: string;
+  /** Нужен включённый модуль: сделки или Медиа. */
+  needs: 'deals' | 'media' | null;
+  enabled: boolean;
+  /** Автоматизация, которую создала связка (можно донастроить в «Автоматизациях»). */
+  automationId: string | null;
+  lastError: string | null;
+}
+
+export const fetchLinkPresets = () => api.get<LinkPresetState[]>('/automations/link-presets');
+export const setLinkPreset = (key: string, enabled: boolean) =>
+  api.put<LinkPresetState>(`/automations/link-presets/${encodeURIComponent(key)}`, { enabled });

@@ -3186,7 +3186,7 @@
       },
       "structure": {
         "tab": "CRM setup",
-        "kicker": "CRM structure",
+        "kicker": "CRM setup",
         "loadError": "Could not load the structure",
         "saveError": "Could not save",
         "saved": "Saved",
@@ -3194,7 +3194,8 @@
           "lead": "Lead",
           "project": "Project",
           "deal": "Deal",
-          "money": "Money"
+          "money": "Money",
+          "links": "Links"
         },
         "blocksOn": "{{on}} of {{total}} blocks",
         "moduleOn": "on",
@@ -3205,7 +3206,8 @@
           "lead": "Leads",
           "project": "Projects",
           "deal": "Deals",
-          "money": "Money"
+          "money": "Money",
+          "links": "Links"
         },
         "sub": {
           "lead": "Keep only what your team uses in the lead card: links, conversations, tasks.",
@@ -3366,6 +3368,9 @@
           },
           "money": {
             "currencies": "Currencies"
+          },
+          "links": {
+            "links": "Links"
           }
         },
         "subtitle": {
@@ -3387,8 +3392,12 @@
           },
           "money": {
             "currencies": "Currencies your team uses for leads, deals and projects. The default currency is pre-filled in new records."
+          },
+          "links": {
+            "links": "What the CRM does on its own when a record changes: creates a deal, project, sale or Media folder. Each link is a regular automation you can fine-tune."
           }
-        }
+        },
+        "linksNav": "Leads → deals → projects → sales"
       },
       "dict": {
         "up": "Move up",
@@ -3466,6 +3475,46 @@
           "cantDeleteDefault": "The default currency cannot be deleted",
           "badCode": "A currency code is three Latin letters, e.g. EUR",
           "newPlaceholder": "Code, e.g. USD"
+        },
+        "links": {
+          "hint": "\"Won\" and \"lost\" follow the status meaning, so your own statuses work too. Running again never creates duplicates.",
+          "open": "fine-tune in Automations",
+          "lastError": "Last error: {{error}}",
+          "needs": {
+            "deals": "Requires the Deals module, enabled in the company plan.",
+            "media": "Requires the Media module, enabled in the company plan."
+          },
+          "entity": {
+            "lead": "Lead",
+            "deal": "Deal",
+            "project": "Project",
+            "sale": "Sale",
+            "media": "Media"
+          },
+          "when": {
+            "lead_won_create_deal": "Lead won",
+            "lead_won_create_project": "Lead won",
+            "lead_won_create_sale": "Lead won",
+            "deal_won_create_sale": "Deal won",
+            "deal_won_create_project": "Deal won",
+            "project_created_media_folder": "New project"
+          },
+          "then": {
+            "lead_won_create_deal": "Deal is created",
+            "lead_won_create_project": "Project is created",
+            "lead_won_create_sale": "Sale is created",
+            "deal_won_create_sale": "Sale is created",
+            "deal_won_create_project": "Project is created",
+            "project_created_media_folder": "Media folder"
+          },
+          "desc": {
+            "lead_won_create_deal": "A deal is created with the lead's amount, currency, contact, company and owners.",
+            "lead_won_create_project": "A project in the main table: amount, contact, company and owners come from the lead.",
+            "lead_won_create_sale": "A sale for the lead's amount in the \"CRM deals\" channel — for companies without deals.",
+            "deal_won_create_sale": "Same as the \"Create sale\" button on the deal card, but automatic.",
+            "deal_won_create_project": "A project to deliver the work: amount, contact and owners come from the deal.",
+            "project_created_media_folder": "A Media folder named after the project is created and linked to its card."
+          }
         }
       }
     },
@@ -11589,7 +11638,8 @@
             "aiOffice": "AI departments",
             "helpdesk": "Support",
             "reviews": "Reviews",
-            "hotelGuest": "Guest journey (hotels)"
+            "hotelGuest": "Guest journey (hotels)",
+            "links": "Module links"
           },
           "triggerDesc": {
             "scheduled": "CRON or interval",
@@ -12399,7 +12449,11 @@
           "send_notification": "Push notification",
           "create_jira_issue": "Create Jira Issue",
           "shopify_payment_received": "Shopify Payment Received",
-          "ai_office_task": "Task for AI department"
+          "ai_office_task": "Task for AI department",
+          "create_deal": "Create deal",
+          "create_project": "Create project",
+          "create_sale": "Create sale",
+          "create_media_folder": "Media folder"
         },
         "openMarketingIntegrationsPage": "Marketing · integrations",
         "errors": {
@@ -12444,6 +12498,27 @@
             "hotel_guest_after_departure": "{{count}} d after departure · {{time}}",
             "hotel_deposit_due": "{{count}} d before deposit due · {{time}}"
           }
+        },
+        "links": {
+          "summary": {
+            "create_deal": "Deal from the lead",
+            "create_project": "Project from the lead or deal",
+            "create_sale": "Sale from the deal or lead",
+            "create_media_folder": "Folder named after the project"
+          },
+          "hint": {
+            "create_deal": "Works with lead triggers. Amount, currency, contact, company and owners come from the lead.",
+            "create_project": "Works with lead or deal triggers. The project goes to the main table.",
+            "create_sale": "Works with deal or lead triggers. One sale per deal or lead; a repeat returns the same one.",
+            "create_media_folder": "Works with project or deal triggers. Does nothing if the card already has a folder."
+          },
+          "nameLabel": "Name",
+          "namePlaceholder": "Same as the source record; you can use {{tpl}}",
+          "copyAmount": "Copy amount and currency",
+          "skipIfExists": "Skip if one already exists",
+          "condOutcome": "New status meaning: won / lost",
+          "condOldOutcome": "Previous status meaning",
+          "condKind": "Record kind: project / deal"
         }
       },
       "integrationsCatalog": {

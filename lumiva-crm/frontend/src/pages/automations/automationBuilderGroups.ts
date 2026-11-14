@@ -209,6 +209,16 @@ export function buildAutomationActionGroups(t: TFunction): AutomationLibGroup[] 
       ],
     },
     {
+      // «Связки» модулей: запись из записи (без дублей); готовые наборы — Настройки → «Настройка CRM» → Связки
+      group: t('crm.automations.form.library.groups.links'),
+      items: [
+        { id: 'create_deal', label: getActionLabel('create_deal', t), icon: 'sale' },
+        { id: 'create_project', label: getActionLabel('create_project', t), icon: 'task' },
+        { id: 'create_sale', label: getActionLabel('create_sale', t), icon: 'sale' },
+        { id: 'create_media_folder', label: getActionLabel('create_media_folder', t), icon: 'export' },
+      ],
+    },
+    {
       group: t('crm.automations.form.library.groups.aiOffice'),
       items: [
         {

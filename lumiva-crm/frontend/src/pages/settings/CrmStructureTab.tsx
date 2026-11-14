@@ -10,6 +10,7 @@ import { useSearchParams } from 'react-router-dom';
 import {
   CurrenciesPanel,
   LeadStatusesPanel,
+  LinksPanel,
   LostReasonsPanel,
   ProjectStatusesPanel,
   ProjectTagsPanel,
@@ -31,13 +32,14 @@ import { blockAvailable, entityAvailable } from '../../hooks/crmBlockAvailabilit
 import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
-type NavId = Entity | 'money';
-type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'currencies';
+type NavId = Entity | 'money' | 'links';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'currencies' | 'links';
 const SUBS: Record<NavId, Sub[]> = {
   lead: ['card', 'statuses', 'lostReasons', 'rules'],
   deal: ['card', 'statuses', 'rules'],
   project: ['card', 'statuses', 'tags'],
   money: ['currencies'],
+  links: ['links'],
 };
 
 const P = {
@@ -116,7 +118,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
   const [nav, setNavState] = useState<NavId>(reqEnt && reqEnt in SUBS ? reqEnt : 'lead');
   const reqSub = searchParams.get('sub') as Sub | null;
   const [sub, setSubState] = useState<Sub>(reqSub && SUBS[nav].includes(reqSub) ? reqSub : SUBS[nav][0]);
-  const entity: Entity = nav === 'money' ? 'lead' : nav;
+  const entity: Entity = nav === 'money' || nav === 'links' ? 'lead' : nav;
   const syncUrl = (n: NavId, sb: Sub) => {
     const next = new URLSearchParams(searchParams);
     next.set('ent', n);
@@ -174,7 +176,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
 
   // выбранную сущность выключили в pl1 — переключаемся на первую доступную
   useEffect(() => {
-    if (!compLoaded || !entities.length || nav === 'money') return;
+    if (!compLoaded || !entities.length || nav === 'money' || nav === 'links') return;
     if (!entities.some((x) => x.id === entity)) setEntity(entities[0].id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [compLoaded, entities.map((x) => x.id).join(',')]);
@@ -208,7 +210,16 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
             <small>{k('moneyNav')}</small>
           </span>
         </button>
-        <p className="cs-nav-hint">{k('navHint')}</p>
+        <button type="button" className={`cs-ent${nav === 'links' ? ' on' : ''}`} onClick={() => setEntity('links')}>
+          <span className="cs-ent-ic">
+            <Ic d={P.link} s={17} />
+          </span>
+          <span className="cs-ent-tx">
+            <b>{k('entity.links')}</b>
+            <small>{k('linksNav')}</small>
+          </span>
+        </button>
+        {nav !== 'money' && nav !== 'links' ? <p className="cs-nav-hint">{k('navHint')}</p> : null}
         {savedAt ? <div className="cs-saved" key={savedAt}><Ic d={P.check} s={13} /> {k('saved')}</div> : null}
       </aside>
 
@@ -237,8 +248,9 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
         {nav === 'money' ? <CurrenciesPanel canEdit={canEdit} /> : null}
+        {nav === 'links' ? <LinksPanel canEdit={canEdit} isEnabled={isEnabled} /> : null}
 
-        {nav !== 'money' && sub === 'card' ? (
+        {nav !== 'money' && nav !== 'links' && sub === 'card' ? (
         <>
 
         {entity === 'project' ? (

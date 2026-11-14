@@ -42,6 +42,67 @@ import { JiraApiService } from '../integrations/jira/jira-api.service';
 import { JiraLinkService } from '../integrations/jira/jira-link.service';
 import { StaffUsersService } from '../staff/staff-users.service';
 
+/**
+ * «Связки» модулей (Настройки → «Настройка CRM» → Связки) — готовые автоматизации «событие → действие».
+ * Условия по смыслу статуса (newStatusOutcome), а не по названию: свои «выиграно» компании тоже работают.
+ */
+const WON = { field: 'newStatusOutcome', operator: 'equals', value: 'won' };
+export const LINK_PRESETS: Array<{
+  key: string;
+  needs?: 'deals' | 'media';
+  trigger: TriggerEvent;
+  conditions: Array<{ field: string; operator: string; value?: any }>;
+  actions: Array<{ type: string; config: Record<string, any> }>;
+  name: { ru: string; en: string; tr: string };
+}> = [
+  {
+    key: 'lead_won_create_deal',
+    needs: 'deals',
+    trigger: TriggerEvent.LEAD_STATUS_CHANGED,
+    conditions: [WON],
+    actions: [{ type: 'create_deal', config: {} }],
+    name: { ru: 'Связка: лид выигран → сделка', en: 'Link: lead won → deal', tr: 'Bağlantı: kayıt kazanıldı → anlaşma' },
+  },
+  {
+    key: 'lead_won_create_project',
+    trigger: TriggerEvent.LEAD_STATUS_CHANGED,
+    conditions: [WON],
+    actions: [{ type: 'create_project', config: {} }],
+    name: { ru: 'Связка: лид выигран → проект', en: 'Link: lead won → project', tr: 'Bağlantı: kayıt kazanıldı → proje' },
+  },
+  {
+    key: 'lead_won_create_sale',
+    trigger: TriggerEvent.LEAD_STATUS_CHANGED,
+    conditions: [WON],
+    actions: [{ type: 'create_sale', config: {} }],
+    name: { ru: 'Связка: лид выигран → продажа', en: 'Link: lead won → sale', tr: 'Bağlantı: kayıt kazanıldı → satış' },
+  },
+  {
+    key: 'deal_won_create_sale',
+    needs: 'deals',
+    trigger: TriggerEvent.PROJECT_STATUS_CHANGED,
+    conditions: [{ field: 'entityKind', operator: 'equals', value: 'deal' }, WON],
+    actions: [{ type: 'create_sale', config: {} }],
+    name: { ru: 'Связка: сделка выиграна → продажа', en: 'Link: deal won → sale', tr: 'Bağlantı: anlaşma kazanıldı → satış' },
+  },
+  {
+    key: 'deal_won_create_project',
+    needs: 'deals',
+    trigger: TriggerEvent.PROJECT_STATUS_CHANGED,
+    conditions: [{ field: 'entityKind', operator: 'equals', value: 'deal' }, WON],
+    actions: [{ type: 'create_project', config: {} }],
+    name: { ru: 'Связка: сделка выиграна → проект', en: 'Link: deal won → project', tr: 'Bağlantı: anlaşma kazanıldı → proje' },
+  },
+  {
+    key: 'project_created_media_folder',
+    needs: 'media',
+    trigger: TriggerEvent.PROJECT_CREATED,
+    conditions: [{ field: 'entityKind', operator: 'equals', value: 'project' }],
+    actions: [{ type: 'create_media_folder', config: {} }],
+    name: { ru: 'Связка: новый проект → папка в Медиа', en: 'Link: new project → Media folder', tr: 'Bağlantı: yeni proje → Medya klasörü' },
+  },
+];
+
 @Injectable()
 export class AutomationsService {
   private readonly logger = new Logger(AutomationsService.name);
@@ -186,6 +247,49 @@ export class AutomationsService {
   /**
    * Создать автоматизацию
    */
+  /* ===================== «Связки» (готовые автоматизации) ===================== */
+
+  /** Список связок и их состояние у компании. Каждая — обычная автоматизация с meta.linkPreset. */
+  async getLinkPresets(tenantId: string) {
+    const rows = await this.automationRepo.find({ where: { tenantId } });
+    return LINK_PRESETS.map((p) => {
+      const a = rows.find((r) => (r.meta as any)?.linkPreset === p.key) || null;
+      return { key: p.key, needs: p.needs ?? null, enabled: !!a?.isActive, automationId: a?.id ?? null, lastError: a?.lastError ?? null };
+    });
+  }
+
+  /** Включить/выключить связку: первый раз создаёт автоматизацию, дальше — только переключает её. */
+  async setLinkPreset(tenantId: string, key: string, enabled: boolean) {
+    const preset = LINK_PRESETS.find((p) => p.key === key);
+    if (!preset) throw new NotFoundException('Unknown link preset');
+    const rows = await this.automationRepo.find({ where: { tenantId } });
+    let a = rows.find((r) => (r.meta as any)?.linkPreset === key) || null;
+    if (a) {
+      a.isActive = !!enabled;
+      await this.automationRepo.save(a);
+    } else if (enabled) {
+      const t = await this.automationRepo.manager.query(`SELECT "uiLanguage" FROM tenants WHERE id = $1`, [tenantId]);
+      const lang = String(t?.[0]?.uiLanguage || 'ru').slice(0, 2) as 'ru' | 'en' | 'tr';
+      a = await this.automationRepo.save(
+        this.automationRepo.create({
+          tenantId,
+          name: preset.name[lang] || preset.name.ru,
+          description: null,
+          triggerEvent: preset.trigger,
+          conditions: preset.conditions,
+          actions: preset.actions,
+          isActive: true,
+          maxExecutions: null,
+          cooldownSeconds: null,
+          meta: { linkPreset: key },
+          executionCount: 0,
+          errorCount: 0,
+        }),
+      );
+    }
+    return (await this.getLinkPresets(tenantId)).find((p) => p.key === key);
+  }
+
   async create(
     tenantId: string,
     dto: CreateAutomationDto,
@@ -348,6 +452,9 @@ export class AutomationsService {
     event: TriggerEvent,
     triggerData: any,
   ): Promise<void> {
+    // смысл статуса (выигрыш/проигрыш) — по настройкам компании; на нём держатся условия «Связок»
+    triggerData = await this.withStatusOutcomes(tenantId, event, triggerData);
+
     // ── Telegram CRM notifications for key events ────────────────────────
     void this.dispatchTelegramNotification(tenantId, event, triggerData).catch(() => undefined);
 
@@ -373,6 +480,64 @@ export class AutomationsService {
     for (const automationStub of automations) {
       await this.runOneGuarded(automationStub.id, event, triggerData);
     }
+  }
+
+  /** Источник для «Связок»: лид и/или сделка из события (из данных события или по entityId). */
+  private async linkSource(
+    tenantId: string,
+    data: any,
+    entityType: string | null,
+    entityId: string | null,
+  ): Promise<{ lead: Lead | null; deal: Project | null }> {
+    const projectRepo = this.automationRepo.manager.getRepository(Project);
+    const leadRepo = this.automationRepo.manager.getRepository(Lead);
+    let deal: Project | null = null;
+    let lead: Lead | null = null;
+    const proj = data?.project?.id
+      ? await projectRepo.findOne({ where: { id: String(data.project.id), tenantId } })
+      : entityType === 'project' && entityId
+        ? await projectRepo.findOne({ where: { id: String(entityId), tenantId } })
+        : null;
+    if (proj && proj.kind === 'deal') deal = proj;
+    const leadId = data?.lead?.id || (entityType === 'lead' ? entityId : null);
+    if (leadId) lead = await leadRepo.findOne({ where: { id: String(leadId), tenantId } });
+    return { lead, deal };
+  }
+
+  /**
+   * Добавляет к событию смены статуса newStatusOutcome / oldStatusOutcome ('won' | 'lost' | null) —
+   * по статусам компании (свои «выиграно»/«проигрыш» тоже), а у проектов/сделок ещё и entityKind.
+   * Условие «Связки» пишется как newStatusOutcome = won, без привязки к названию статуса.
+   */
+  private async withStatusOutcomes(tenantId: string, event: TriggerEvent, data: any): Promise<any> {
+    if (!data || typeof data !== 'object') return data;
+    try {
+      if (event === TriggerEvent.LEAD_STATUS_CHANGED) {
+        const o = await this.crmDictionaries.leadOutcomes(tenantId);
+        const of = (s: unknown) => (o.isWon(String(s ?? '')) ? 'won' : o.isLost(String(s ?? '')) ? 'lost' : null);
+        return { ...data, newStatusOutcome: of(data.newStatus ?? data.lead?.status), oldStatusOutcome: of(data.oldStatus) };
+      }
+      if (event === TriggerEvent.PROJECT_STATUS_CHANGED || event === TriggerEvent.PROJECT_CREATED) {
+        const kind = data.project?.kind === 'deal' ? 'deal' : 'project';
+        const of = async (s: unknown) => {
+          if (s == null || s === '') return null;
+          const rows = await this.automationRepo.manager.query(
+            `SELECT outcome FROM project_status_definitions WHERE "tenantId" = $1 AND kind = $2 AND value = $3 LIMIT 1`,
+            [tenantId, kind, String(s)],
+          );
+          return rows?.[0]?.outcome ?? null;
+        };
+        return {
+          ...data,
+          entityKind: kind,
+          newStatusOutcome: await of(data.newStatus ?? data.project?.status),
+          oldStatusOutcome: event === TriggerEvent.PROJECT_STATUS_CHANGED ? await of(data.oldStatus) : null,
+        };
+      }
+    } catch {
+      /* без обогащения условия по смыслу просто не сработают */
+    }
+    return data;
   }
 
   /**
@@ -2714,6 +2879,98 @@ export class AutomationsService {
           entityId: recId ? String(recId) : null,
         });
         return { aiOfficeTaskId: task.id };
+      }
+
+      // ── Связки модулей: запись из записи, повторный запуск не плодит дубли ──
+      case 'create_deal':
+      case 'create_project': {
+        const kind: 'deal' | 'project' = type === 'create_deal' ? 'deal' : 'project';
+        const src = await this.linkSource(tenantId, triggerData, entityType, entityId);
+        if (!src.lead && !src.deal) {
+          throw new Error(`${type}: нужен триггер по лиду${kind === 'project' ? ' или сделке' : ''}`);
+        }
+        if (kind === 'deal' && !src.lead) throw new Error('create_deal: нужен триггер по лиду');
+        const projectRepo = this.automationRepo.manager.getRepository(Project);
+        if (config.skipIfExists !== false) {
+          const qb = projectRepo
+            .createQueryBuilder('p')
+            .where('p.tenantId = :tenantId', { tenantId })
+            .andWhere('p.kind = :kind', { kind })
+            .andWhere('p.isDeleted = false');
+          if (src.deal) qb.andWhere(`(',' || COALESCE(p."relatedProjectIds", '') || ',') LIKE :rel`, { rel: `%,${src.deal.id},%` });
+          else qb.andWhere('p.leadId = :leadId', { leadId: src.lead!.id });
+          const existing = await qb.getOne();
+          if (existing) return { skipped: true, reason: 'already_exists', projectId: existing.id, kind };
+        }
+        const from: any = src.deal ?? src.lead;
+        const name = config.name
+          ? this.interpolateString(String(config.name), triggerData).slice(0, 255)
+          : String(from?.name || (kind === 'deal' ? 'Сделка' : 'Проект')).slice(0, 255);
+        const owners: string[] = src.deal
+          ? (src.deal.ownerUserIds || (src.deal.ownerUserId ? [src.deal.ownerUserId] : []))
+          : (src.lead!.assignedUserIds?.length ? src.lead!.assignedUserIds : src.lead!.assignedUserId ? [src.lead!.assignedUserId] : []);
+        const { ProjectsService } = await import('../projects/projects.service.js');
+        const projects = this.moduleRef.get(ProjectsService, { strict: false });
+        const created = await projects.createForTenant(
+          tenantId,
+          {
+            name,
+            kind,
+            amount: config.copyAmount === false ? '0' : String(Number(from?.amount) || 0),
+            currency: from?.currency || undefined,
+            status: config.status ? String(config.status) : undefined,
+            leadId: src.deal?.leadId ?? src.lead?.id ?? undefined,
+            contactId: from?.contactId ?? undefined,
+            companyId: from?.companyId ?? undefined,
+            ownerUserIds: owners.length ? owners : undefined,
+            ownerName: src.deal ? src.deal.ownerName ?? undefined : src.lead?.assignedTo ?? undefined,
+            relatedProjectIds: src.deal ? [src.deal.id] : undefined,
+          } as any,
+          { name: 'Автоматизация' },
+        );
+        return { created: true, projectId: created.id, kind };
+      }
+
+      case 'create_sale': {
+        const src = await this.linkSource(tenantId, triggerData, entityType, entityId);
+        const { SalesService } = await import('../sales/sales.service.js');
+        const sales = this.moduleRef.get(SalesService, { strict: false });
+        if (src.deal) {
+          const r = await sales.createFromDeal(tenantId, {
+            id: src.deal.id,
+            name: src.deal.name,
+            amount: src.deal.amount,
+            currency: src.deal.currency,
+            leadId: src.deal.leadId,
+            contactId: src.deal.contactId,
+            ownerName: src.deal.ownerName,
+          });
+          return { saleId: r.sale.id, created: r.created };
+        }
+        if (src.lead) {
+          const r = await sales.createFromLead(tenantId, src.lead);
+          return { saleId: r.sale.id, created: r.created };
+        }
+        throw new Error('create_sale: нужен триггер по сделке или лиду');
+      }
+
+      case 'create_media_folder': {
+        const project = triggerData.project?.id
+          ? triggerData.project
+          : entityType === 'project' && entityId
+            ? await this.automationRepo.manager.getRepository(Project).findOne({ where: { id: String(entityId), tenantId } })
+            : null;
+        if (!project) throw new Error('create_media_folder: нужен триггер по проекту или сделке');
+        const linked = await this.automationRepo.manager.query(
+          `SELECT 1 FROM project_media_folders WHERE "tenantId" = $1 AND "projectId" = $2 LIMIT 1`,
+          [tenantId, project.id],
+        );
+        if (linked?.length) return { skipped: true, reason: 'already_linked', projectId: project.id };
+        const { ProjectMediaService } = await import('../media/project-media.service.js');
+        const media = this.moduleRef.get(ProjectMediaService, { strict: false });
+        const name = config.name ? this.interpolateString(String(config.name), triggerData) : project.name;
+        await media.createForProject(tenantId, null, project.id, name, null);
+        return { created: true, projectId: project.id };
       }
 
       case 'send_notification': {
