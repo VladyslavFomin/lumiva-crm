@@ -6,8 +6,9 @@ import { randomBytes } from 'crypto';
 import { CrmDictionaryItem } from './crm-dictionary-item.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { Lead } from '../leads/lead.entity';
+import { BUILT_IN_LEAD_SOURCES, UNHIDEABLE_LEAD_SOURCES, leadSourceKey, leadSourceRawValues } from './lead-sources';
 
-export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag'] as const;
+export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag', 'lead_source'] as const;
 export type CrmDictionary = (typeof CRM_DICTIONARIES)[number];
 export const isCrmDictionary = (v: unknown): v is CrmDictionary => CRM_DICTIONARIES.includes(v as CrmDictionary);
 
@@ -42,10 +43,12 @@ const FIXED_DICTIONARIES = new Set<string>(['sale_status']);
 const BUILT_INS: Partial<Record<string, Array<{ key: string; color: string; outcome: 'won' | 'lost' | null }>>> = {
   lead_status: BUILT_IN_LEAD_STATUSES,
   sale_status: BUILT_IN_SALE_STATUSES,
+  lead_source: BUILT_IN_LEAD_SOURCES.map((s) => ({ key: s.key, color: s.color, outcome: null })),
 };
 const UNHIDEABLE: Partial<Record<string, Set<string>>> = {
   lead_status: UNHIDEABLE_LEAD_STATUSES,
   sale_status: UNHIDEABLE_SALE_STATUSES,
+  lead_source: UNHIDEABLE_LEAD_SOURCES,
 };
 
 export type CrmRules = {
@@ -234,6 +237,13 @@ export class CrmDictionariesService {
 
   private countUsage(tenantId: string, dict: CrmDictionary, key: string): Promise<number> {
     if (dict === 'sale_status') return Promise.resolve(0); // значения не удаляются
+    if (dict === 'lead_source') {
+      return this.leads
+        .createQueryBuilder('l')
+        .withDeleted()
+        .where('l."tenantId" = :tenantId AND LOWER(l.source) IN (:...raw)', { tenantId, raw: leadSourceRawValues(key).map((x) => x.toLowerCase()) })
+        .getCount();
+    }
     if (dict === 'lead_tag') {
       return this.leads
         .createQueryBuilder('l')
@@ -275,6 +285,10 @@ export class CrmDictionariesService {
           [tenantId, moveTo],
         );
       }
+    } else if (dict === 'lead_source' && used > 0) {
+      // свой источник удалён — лиды остаются без источника (показываются как «Вручную»)
+      await this.leads.query(`UPDATE leads SET source = NULL WHERE "tenantId" = $1 AND source = $2`, [tenantId, row.key]);
+      moved = used;
     } else if (dict === 'lead_tag' && used > 0) {
       // метку просто снимаем со всех лидов
       await this.leads.query(`UPDATE leads SET tags = array_remove(tags, $2) WHERE "tenantId" = $1 AND $2 = ANY(tags)`, [tenantId, row.key]);
@@ -293,6 +307,12 @@ export class CrmDictionariesService {
     if (!Array.isArray(tags) || !tags.length) return [];
     const known = new Set((await this.list(tenantId, 'lead_tag')).map((i) => i.key));
     return [...new Set(tags.map((x) => String(x)))].filter((k) => known.has(k)).slice(0, 30);
+  }
+
+  /** Ключ источника лида по сырому leads.source (встроенный канал, свой c_… или «Другое»). */
+  async leadSourceKeyOf(tenantId: string, raw: string | null | undefined): Promise<string> {
+    const items = await this.list(tenantId, 'lead_source');
+    return leadSourceKey(raw, new Set(items.filter((i) => !i.isBuiltIn).map((i) => i.key)));
   }
 
   /* ===== правила обязательности ===== */

@@ -1,3 +1,4 @@
+import { isIntakeAutoAssigned } from '../crm-dictionaries/lead-intake.subscriber';
 import { ColumnAccessService } from '../column-access/column-access.service';
 import { ColumnAccessInterceptor, ColumnAccessTable } from '../column-access/column-access.interceptor';
 // src/leads/leads.controller.ts
@@ -479,7 +480,10 @@ export class LeadsController {
 
     const created = await this.leadsService.createForTenant(tenantId, dto, user.staffUserId ?? null);
     const actorStaff = await this.getCurrentStaff(user);
-    await this.notifyNewLeadAssignees(tenantId, [], created, actorStaff?.id).catch(() => undefined);
+    // назначенного правилами приёма лидов уведомляет LeadIntakeSubscriber (для всех каналов) — без дубля
+    if (!isIntakeAutoAssigned(created)) {
+      await this.notifyNewLeadAssignees(tenantId, [], created, actorStaff?.id).catch(() => undefined);
+    }
     return created;
   }
 

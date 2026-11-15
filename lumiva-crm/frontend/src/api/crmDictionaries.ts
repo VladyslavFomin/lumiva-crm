@@ -1,7 +1,7 @@
 // src/api/crmDictionaries.ts — справочники компании (статусы лидов, причины проигрыша) и правила.
 import { api } from './client';
 
-export type CrmDictionary = 'lead_status' | 'lead_lost_reason' | 'sale_status' | 'lead_tag';
+export type CrmDictionary = 'lead_status' | 'lead_lost_reason' | 'sale_status' | 'lead_tag' | 'lead_source';
 
 export interface CrmDictionaryItem {
   id: string;
@@ -16,6 +16,8 @@ export interface CrmDictionaryItem {
   /** Смысл статуса: выигрыш / проигрыш / null — в работе. */
   outcome: 'won' | 'lost' | null;
   hidden: boolean;
+  /** Только у встроенных источников: как этот канал может быть записан в leads.source ('web', 'online-chat'…). */
+  aliases?: string[];
 }
 
 export const fetchCrmDictionary = (dict: CrmDictionary) => api.get<CrmDictionaryItem[]>(`/crm-dictionaries/${dict}`);
@@ -53,3 +55,20 @@ export const DEFAULT_CRM_RULES: CrmRules = {
 export const fetchCrmRules = () => api.get<CrmRules>('/crm-rules');
 export const saveCrmRules = (patch: Partial<{ lead: Partial<CrmRules['lead']>; deal: Partial<CrmRules['deal']> }>) =>
   api.put<CrmRules>('/crm-rules', patch);
+
+/* ===== приём новых лидов (статус и ответственный по источнику) ===== */
+
+export type IntakeAssignMode = 'none' | 'user' | 'round_robin' | 'least_loaded';
+export interface IntakeRule {
+  /** Ключ источника или '*' — все остальные источники. */
+  source: string;
+  status: string | null;
+  assign: { mode: IntakeAssignMode; userIds: string[]; departmentId: string | null };
+}
+export interface LeadIntakeConfig {
+  rules: IntakeRule[];
+  offHours: { mode: 'same' | 'user'; userId: string | null };
+}
+
+export const fetchLeadIntake = () => api.get<LeadIntakeConfig>('/lead-intake');
+export const saveLeadIntake = (cfg: LeadIntakeConfig) => api.put<LeadIntakeConfig>('/lead-intake', cfg);

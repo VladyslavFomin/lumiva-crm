@@ -39,7 +39,8 @@ import { getFixedPopoverLayout, type FixedPopoverLayout } from '../../utils/tabl
 import '../projects/ProjectsListPage.css';
 import { LeadsCsvImportModal } from './LeadsCsvImportModal';
 import { LottieIcon } from '../../components/LottieIcon';
-import { useLeadStatuses, useLeadTags } from '../../hooks/useCrmDictionary';
+import { useLeadSources, useLeadStatuses, useLeadTags } from '../../hooks/useCrmDictionary';
+import { LeadSourceSelect } from '../../components/leads/LeadSourceSelect';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import { LeadStatusPill, leadStatusPillStyle } from '../../components/leads/LeadStatusPill';
 import { LeadTagChips } from '../../components/leads/LeadTags';
@@ -92,6 +93,7 @@ export const LeadsListPage: React.FC = () => {
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const leadTags = useLeadTags();
+  const leadSources = useLeadSources();
   const [aiFilters, setAiFilters] = useState<AiSmartSearchFilters | null>(null);
   const [aiFilterDesc, setAiFilterDesc] = useState('');
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -771,7 +773,9 @@ export const LeadsListPage: React.FC = () => {
           ? lead.companyId
             ? companiesMap[lead.companyId]?.name || t('crm.leads.list.grouping.noCompany')
             : t('crm.leads.list.grouping.noCompany')
-          : lead.channel || t('crm.leads.list.grouping.noChannel');
+          : lead.channel || lead.source
+            ? leadSources.label(lead.channel || lead.source)
+            : t('crm.leads.list.grouping.noChannel');
       const bucket = map.get(key) || [];
       bucket.push(lead);
       map.set(key, bucket);
@@ -784,7 +788,7 @@ export const LeadsListPage: React.FC = () => {
         label: key,
         items,
       }));
-  }, [filteredLeads, statusOptions, groupMode, companiesMap, customGroupsOrdered, leadGroupMap, t, locale]);
+  }, [filteredLeads, statusOptions, groupMode, companiesMap, customGroupsOrdered, leadGroupMap, t, locale, leadSources]);
 
   const ghostPreview = useCallback(
     (lead: Lead, colId: string): string => {
@@ -808,7 +812,7 @@ export const LeadsListPage: React.FC = () => {
           );
         }
         case 'channel':
-          return lead.channel || '—';
+          return lead.channel || lead.source ? leadSources.label(lead.channel || lead.source) : '—';
         case 'utm':
           return formatUtm(lead);
         case 'created':
@@ -817,7 +821,7 @@ export const LeadsListPage: React.FC = () => {
           return '—';
       }
     },
-    [companiesMap, contactsMap, locale, formatUtm, staff],
+    [companiesMap, contactsMap, locale, formatUtm, staff, leadSources],
   );
 
   const exportCsv = () => {
@@ -838,7 +842,7 @@ export const LeadsListPage: React.FC = () => {
           case 'contact':
             return ghostPreview(lead, 'contact');
           case 'channel':
-            return lead.channel ?? '';
+            return lead.channel || lead.source ? leadSources.label(lead.channel || lead.source) : '';
           case 'utm':
             return formatUtm(lead);
           case 'utmSource':
@@ -1416,22 +1420,10 @@ export const LeadsListPage: React.FC = () => {
       }
       case 'channel':
         return (
-          <input
-            value={lead.channel}
-            onChange={(e) =>
-              setLeads((prev) =>
-                prev.map((l) =>
-                  l.id === lead.id ? { ...l, channel: e.target.value } : l,
-                ),
-              )
-            }
-            onBlur={(e) =>
-              updateLeadInline(
-                lead.id,
-                { channel: e.target.value },
-                { source: e.target.value || null },
-              )
-            }
+          <LeadSourceSelect
+            value={lead.channel || lead.source}
+            ariaLabel={t('crm.leads.list.columns.channel')}
+            onChange={(key) => updateLeadInline(lead.id, { channel: key }, { source: key })}
             onClick={(e) => e.stopPropagation()}
             className="w-full bg-transparent border-0 outline-none text-[12.5px] text-[#222] focus:shadow-[inset_0_0_0_1.5px_#222222]"
           />

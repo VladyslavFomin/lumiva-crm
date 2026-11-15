@@ -11,7 +11,7 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import type { Lead, LeadStatus, LeadTask } from '../../api/leads';
 import { fetchLeads, updateLeadStatus, fetchLeadAccessGrants } from '../../api/leads';
-import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { useLeadSources, useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { loadDashboardFx, type DashboardFx } from '../../dashboard/dashboardFx';
 import { LeadTagChips } from '../../components/leads/LeadTags';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
@@ -106,6 +106,7 @@ const DroppableLeadColumn: React.FC<{ id: string; className?: string; children: 
 export const LeadsBoardPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const ls = useLeadStatuses();
+  const leadSources = useLeadSources();
   const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
   const { showConfirm, showAlert } = useAlertModal();
   const locale = resolveLocale(i18n.language);
@@ -758,7 +759,7 @@ export const LeadsBoardPage: React.FC = () => {
 
                             {(lead.channel || activeCustomFields.length > 0) && (
                               <div className="kb-chips">
-                                {lead.channel && <span className="kb-chip src">{lead.channel}</span>}
+                                {lead.channel && <span className="kb-chip src">{leadSources.label(lead.channel)}</span>}
                               </div>
                             )}
                             {lead.tags && lead.tags.length > 0 ? <LeadTagChips tags={lead.tags} max={3} className="kb-tags" /> : null}

@@ -31,7 +31,7 @@ export const BUILT_IN_SALE_STATUSES: CrmDictionaryItem[] = [
   { key: 'other', color: '#a78bfa', outcome: null },
 ].map((s, i) => ({ ...s, id: `builtin-sale-${s.key}`, dictionary: 'sale_status' as const, label: null, order: i, isBuiltIn: true, hidden: false }));
 
-const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = { lead_status: BUILT_IN_LEAD_STATUSES, lead_lost_reason: [], sale_status: BUILT_IN_SALE_STATUSES, lead_tag: [] };
+const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = { lead_status: BUILT_IN_LEAD_STATUSES, lead_lost_reason: [], sale_status: BUILT_IN_SALE_STATUSES, lead_tag: [], lead_source: [] };
 
 const tenantKey = () => getSession()?.tenantId ?? 'current';
 const cache = new Map<string, CrmDictionaryItem[]>();
@@ -237,6 +237,75 @@ export function useLostReasons() {
     const byKey = new Map(items.map((i) => [i.key, i]));
     return { all: items, visible: items.filter((i) => !i.hidden), loaded, label: (key?: string | null) => (key ? byKey.get(key)?.label || key : '') };
   }, [items, loaded]);
+}
+
+/**
+ * Источники лидов. В leads.source лежит как ключ справочника, так и старое свободное значение
+ * ('web', 'online-chat'…): встроенный источник знает свои варианты написания (aliases), остальное — «Другое»
+ * (тогда показываем исходное значение как есть).
+ */
+export interface LeadSourcesApi {
+  all: CrmDictionaryItem[];
+  visible: CrmDictionaryItem[];
+  loaded: boolean;
+  keyOf: (raw: string | null | undefined) => string;
+  label: (raw: string | null | undefined) => string;
+  /** Название источника по ключу справочника (для настроек и правил). */
+  labelOfKey: (key: string) => string;
+  color: (raw: string | null | undefined) => string;
+  /** Выбор у конкретного лида: видимые + его текущий, даже если тот скрыт. */
+  optionsFor: (raw: string | null | undefined) => CrmDictionaryItem[];
+}
+
+const normSource = (v: string) => v.trim().toLowerCase().replace(/\s+/g, '_');
+
+function buildLeadSourcesApi(items: CrmDictionaryItem[], loaded: boolean, t: (k: string, o?: any) => string): LeadSourcesApi {
+  const byKey = new Map(items.map((i) => [i.key, i]));
+  const alias = new Map<string, string>();
+  for (const i of items) {
+    if (!i.isBuiltIn) continue;
+    alias.set(i.key, i.key);
+    (i.aliases || []).forEach((a) => alias.set(normSource(a), i.key));
+  }
+  const keyOf = (raw: string | null | undefined) => {
+    const v = String(raw ?? '').trim();
+    if (!v) return 'manual';
+    const it = byKey.get(v);
+    if (it && !it.isBuiltIn) return v;
+    return alias.get(normSource(v)) ?? (loaded || items.length ? 'other' : v);
+  };
+  const labelOfKey = (key: string) => {
+    const it = byKey.get(key);
+    if (it?.label) return it.label;
+    return t(`crm.leads.sources.${key}`, { defaultValue: key }) as string;
+  };
+  const visible = items.filter((i) => !i.hidden);
+  return {
+    all: items,
+    visible,
+    loaded,
+    keyOf,
+    labelOfKey,
+    label: (raw) => {
+      const k = keyOf(raw);
+      const v = String(raw ?? '').trim();
+      if (k === 'other' && v && normSource(v) !== 'other') return v;
+      return labelOfKey(k);
+    },
+    color: (raw) => byKey.get(keyOf(raw))?.color || '#a1a1aa',
+    optionsFor: (raw) => {
+      const k = keyOf(raw);
+      if (visible.some((v) => v.key === k)) return visible;
+      const cur = byKey.get(k);
+      return cur ? [...visible, cur].sort((a, b) => a.order - b.order) : visible;
+    },
+  };
+}
+
+export function useLeadSources(): LeadSourcesApi {
+  const { t } = useTranslation();
+  const { items, loaded } = useCrmDictionary('lead_source');
+  return useMemo(() => buildLeadSourcesApi(items, loaded, t as any), [items, loaded, t]);
 }
 
 /* ===== правила ===== */

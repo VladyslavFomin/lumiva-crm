@@ -11,6 +11,7 @@ import {
   CurrenciesPanel,
   LeadStatusesPanel,
   LeadTagsPanel,
+  LeadSourcesPanel,
   LinksPanel,
   LostReasonsPanel,
   ProjectStatusesPanel,
@@ -18,6 +19,7 @@ import {
   RulesPanel,
   SaleStatusesPanel,
 } from './CrmDictionariesPanels';
+import { LeadIntakePanel } from './LeadIntakePanel';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { ProjectTemplatesPanel } from './ProjectTemplatesPanel';
 import { DocumentSettingsPanel } from './DocumentSettingsPanel';
@@ -37,9 +39,9 @@ import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
 type NavId = Entity | 'sale' | 'docs' | 'money' | 'links';
-type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'templates' | 'docs' | 'currencies' | 'links';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'sources' | 'intake' | 'templates' | 'docs' | 'currencies' | 'links';
 const SUBS: Record<NavId, Sub[]> = {
-  lead: ['card', 'statuses', 'lostReasons', 'tags', 'rules'],
+  lead: ['card', 'statuses', 'lostReasons', 'tags', 'sources', 'intake', 'rules'],
   deal: ['card', 'statuses', 'templates', 'rules'],
   project: ['card', 'statuses', 'tags', 'templates'],
   sale: ['statuses'],
@@ -281,6 +283,8 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'tags' ? <LeadTagsPanel canEdit={canEdit} /> : null}
+        {nav === 'lead' && sub === 'sources' ? <LeadSourcesPanel canEdit={canEdit} /> : null}
+        {nav === 'lead' && sub === 'intake' ? <LeadIntakePanel canEdit={canEdit} /> : null}
         {(nav === 'project' || nav === 'deal') && sub === 'templates' ? <ProjectTemplatesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'sale' ? <SaleStatusesPanel canEdit={canEdit} /> : null}
         {nav === 'docs' ? <DocumentSettingsPanel canEdit={canEdit} /> : null}

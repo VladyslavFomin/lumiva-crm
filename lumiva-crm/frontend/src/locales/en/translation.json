@@ -3398,7 +3398,9 @@
             "statuses": "Statuses",
             "lostReasons": "Loss reasons",
             "tags": "Tags",
-            "rules": "Rules"
+            "rules": "Rules",
+            "sources": "Sources",
+            "intake": "Lead intake"
           },
           "deal": {
             "card": "Card",
@@ -3431,7 +3433,9 @@
             "statuses": "Lead stages: names, colours, order. Your own \"won\" and \"lost\" statuses also count in analytics, ROI and for the AI.",
             "lostReasons": "Why clients leave. The reason is asked when a lead is marked as lost; the breakdown appears in \"Lost leads\".",
             "rules": "What must be filled in before a lead is closed. Rules apply to manual changes; automations and integrations are not blocked.",
-            "tags": "Tags your team puts on leads — e.g. “VIP”, “Repeat”, “Wholesale”. Renaming or recolouring a tag updates every lead at once."
+            "tags": "Tags your team puts on leads — e.g. “VIP”, “Repeat”, “Wholesale”. Renaming or recolouring a tag updates every lead at once.",
+            "sources": "Where leads come from: website, messengers, email, ads. Names and colors show in the card, list and board.",
+            "intake": "What happens to a new lead: which status it gets and who becomes responsible — separately for each source."
           },
           "deal": {
             "card": "A deal is about money: lead, company, amount and pipeline stage. Tasks and files help close it.",
@@ -3598,6 +3602,59 @@
           "newPlaceholder": "New tag, e.g. “VIP”",
           "hideHint": "Hide: don’t offer for new leads",
           "deleteUsed": "Tag “{{name}}” is on {{count}} leads. Delete it and remove it from them?"
+        },
+        "leadSources": {
+          "hint": "Built-in sources are set by the website, messengers, email and other channels — you can rename, recolor and hide them. Your own sources (e.g. “Trade show”, “Partner referral”) are picked in the lead card.",
+          "newPlaceholder": "New source, e.g. “Trade show”",
+          "hideHint": "Hide: don’t offer when choosing a source",
+          "cantHide": "This source can’t be hidden",
+          "builtInDelete": "A built-in source can’t be deleted — rename or hide it instead",
+          "deleteUsed": "Source “{{name}}” is set on {{count}} leads. Delete it? Those leads will get “Manual” as the source.",
+          "aliases": "Older values that count as this source: {{list}}"
+        },
+        "intake": {
+          "hint": "The rule applies when a lead is created from any channel: website, messengers, email, Media, API. A status or assignee set by hand is never changed. A source’s own rule wins over the general one.",
+          "loading": "Loading…",
+          "loadError": "Couldn’t load the settings",
+          "saveError": "Couldn’t save",
+          "saved": "Saved",
+          "allSources": "All sources",
+          "allSourcesHint": "when a source has no rule of its own; imports from files and other CRMs are not included",
+          "remove": "Remove rule",
+          "status": "New lead status",
+          "statusAsIs": "As received (usually “New”)",
+          "assignee": "Assignee",
+          "employee": "Employee",
+          "choose": "Choose…",
+          "pool": "Choose from",
+          "poolUsers": "Selected employees",
+          "poolDept": "Department “{{name}}”",
+          "noStaff": "No active employees",
+          "mode": {
+            "none": "Don’t assign",
+            "user": "A specific employee",
+            "round_robin": "Take turns",
+            "least_loaded": "Fewest open leads"
+          },
+          "explain": {
+            "none": "The lead stays unassigned — the team picks it up by hand.",
+            "user": "Every new lead goes to {{name}}.",
+            "round_robin": "Leads go to employees in turn. Inactive employees are skipped.",
+            "least_loaded": "The lead goes to whoever has the fewest open leads right now; ties are broken by turns."
+          },
+          "problem": {
+            "needUser": "Choose an employee — the rule isn’t saved until you do.",
+            "needPool": "Choose employees or a department — the rule isn’t saved until you do.",
+            "needDuty": "Choose the on-duty employee — this isn’t saved until you do."
+          },
+          "addFor": "Separate rule for a source…",
+          "add": "Add rule",
+          "offHours": "Outside working hours",
+          "offHoursHint": "working hours are set in Company settings → General",
+          "offHoursMode": "Who gets the leads",
+          "offSame": "Distribute as usual",
+          "offUser": "The on-duty employee",
+          "duty": "On duty"
         }
       },
       "docs": {
@@ -14542,7 +14599,8 @@
           "currencyLabel": "Currency",
           "tasksLabel": "Next steps",
           "tasksEmpty": "No steps yet.",
-          "tasksAddPlaceholder": "New step…"
+          "tasksAddPlaceholder": "New step…",
+          "sourceLabel": "Source"
         }
       },
       "list": {
@@ -14936,6 +14994,25 @@
         "filter": "Tag",
         "all": "All tags",
         "saveError": "Could not save tags"
+      },
+      "sources": {
+        "website": "Website",
+        "online_chat": "Online chat",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "instagram": "Instagram",
+        "email": "Email",
+        "sms": "SMS",
+        "phone": "Phone call",
+        "ads": "Ads",
+        "booking": "Booking",
+        "media": "Media",
+        "referral": "Referral",
+        "manual": "Manual",
+        "import": "Import",
+        "api": "API & integrations",
+        "ai": "AI assistant",
+        "other": "Other"
       }
     },
     "companies": {

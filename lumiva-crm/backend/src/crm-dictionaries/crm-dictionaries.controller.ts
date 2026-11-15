@@ -5,6 +5,28 @@ import { CurrentUser, type CurrentUserPayload } from '../common/decorators/curre
 import { RbacService } from '../rbac/rbac.service';
 import { assertCanEditCompanySettings } from '../common/company-settings-access';
 import { CrmDictionariesService, isCrmDictionary, type CrmDictionary } from './crm-dictionaries.service';
+import { BUILT_IN_LEAD_SOURCES } from './lead-sources';
+import { LeadIntakeService } from './lead-intake.service';
+
+const SOURCE_ALIASES = new Map(BUILT_IN_LEAD_SOURCES.map((s) => [s.key, s.aliases]));
+
+/** Приём новых лидов: статус и ответственный по источнику. Читают все (карточка показывает правило), меняет — владелец / право. */
+@Controller('lead-intake')
+@UseGuards(JwtAuthGuard)
+export class LeadIntakeController {
+  constructor(private readonly svc: LeadIntakeService, private readonly rbac: RbacService) {}
+
+  @Get()
+  get(@CurrentUser() u: CurrentUserPayload) {
+    return this.svc.getConfig(u.tenantId);
+  }
+
+  @Put()
+  async put(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, unknown>) {
+    await assertCanEditCompanySettings(this.rbac, u);
+    return this.svc.saveConfig(u.tenantId, body || {});
+  }
+}
 
 const dictOf = (d: string): CrmDictionary => {
   if (!isCrmDictionary(d)) throw new BadRequestException('Unknown dictionary');
@@ -36,8 +58,12 @@ export class CrmDictionariesController {
   constructor(private readonly svc: CrmDictionariesService, private readonly rbac: RbacService) {}
 
   @Get(':dict')
-  list(@CurrentUser() u: CurrentUserPayload, @Param('dict') dict: string) {
-    return this.svc.list(u.tenantId, dictOf(dict));
+  async list(@CurrentUser() u: CurrentUserPayload, @Param('dict') dict: string) {
+    const d = dictOf(dict);
+    const items = await this.svc.list(u.tenantId, d);
+    // источникам — варианты написания в leads.source, чтобы интерфейс сводил старые значения к каналу
+    if (d === 'lead_source') return items.map((i) => ({ ...i, aliases: i.isBuiltIn ? SOURCE_ALIASES.get(i.key) ?? [] : [] }));
+    return items;
   }
 
   @Post(':dict')

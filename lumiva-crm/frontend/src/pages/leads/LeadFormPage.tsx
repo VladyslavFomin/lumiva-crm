@@ -64,7 +64,8 @@ import { extractSaleProductUrl } from '../../utils/saleLinks';
 import { LeadCallsPane } from './LeadCallsPane';
 import { LeadComms, CH_ACCENT, CH_ICON, Ico, type ChannelKey, type CommsActivity, type CommsContacts, type LeadCommsHandle } from './LeadComms';
 import './leadDetail.css';
-import { useLeadStatuses, useLostReasons } from '../../hooks/useCrmDictionary';
+import { useLeadSources, useLeadStatuses, useLostReasons } from '../../hooks/useCrmDictionary';
+import { LeadSourceSelect } from '../../components/leads/LeadSourceSelect';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import { useProjectCurrencyDefinitions } from '../projects/useProjectCurrencyDefinitions';
 
@@ -248,6 +249,7 @@ export const LeadFormPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   useSaleStatuses(); // свои названия статусов продаж в блоке «Продажи» карточки
   const ls = useLeadStatuses();
+  const leadSources = useLeadSources();
   const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
   const lostReasons = useLostReasons();
   const { currencies: companyCurrencies, loading: currenciesLoading, defaultCode: defaultCurrency } = useProjectCurrencyDefinitions();
@@ -1538,7 +1540,7 @@ export const LeadFormPage: React.FC = () => {
                     {t('crm.leadCard.kicker.lead')} · {shortId}
                   </span>
                   <span>· {t('crm.leadCard.kicker.created', { date: createdFmt })}</span>
-                  {lead.channel && <span>· {t('crm.leadCard.kicker.source', { source: lead.channel })}</span>}
+                  {(lead.channel || lead.source) && <span>· {t('crm.leadCard.kicker.source', { source: leadSources.label(lead.channel || lead.source) })}</span>}
                 </>
               )}
             </div>
@@ -1809,8 +1811,8 @@ export const LeadFormPage: React.FC = () => {
                       </select>
                     </label>
                     <label className="ld-f w">
-                      <span className="l">{t('crm.leads.form.fields.channelPlaceholder')}</span>
-                      <input value={lead.channel} onChange={handleChange('channel')} />
+                      <span className="l">{t('crm.leads.form.fields.sourceLabel')}</span>
+                      <LeadSourceSelect value={lead.channel || lead.source} onChange={(key) => setLead((prev) => ({ ...prev, channel: key }))} />
                       <span className="h">{t('crm.leads.form.sections.channelJourneyHint')}</span>
                     </label>
                     {!isNew && (

@@ -6345,7 +6345,9 @@
             "statuses": "Durumlar",
             "lostReasons": "Kaybetme nedenleri",
             "tags": "Etiketler",
-            "rules": "Kurallar"
+            "rules": "Kurallar",
+            "sources": "Kaynaklar",
+            "intake": "Potansiyel müşteri kabulü"
           },
           "deal": {
             "card": "Kart",
@@ -6378,7 +6380,9 @@
             "statuses": "Çalışma aşamaları: adlar, renkler, sıra. Kendi \"kazanıldı\" ve \"kaybedildi\" durumlarınız da analitikte, ROI'de ve yapay zekâda sayılır.",
             "lostReasons": "Müşteriler neden ayrılıyor? Kayıt kaybedildi olarak işaretlendiğinde neden sorulur; dağılım \"Kaybedilenler\" sayfasında görünür.",
             "rules": "Kapatmadan önce doldurulması gerekenler. Kurallar elle yapılan değişikliklerde geçerlidir; otomasyonları ve entegrasyonları durdurmaz.",
-            "tags": "Ekibinizin lead’lere koyduğu etiketler — örn. “VIP”, “Tekrar”, “Toptan”. Ad veya renk değişince tüm lead’lerde hemen güncellenir."
+            "tags": "Ekibinizin lead’lere koyduğu etiketler — örn. “VIP”, “Tekrar”, “Toptan”. Ad veya renk değişince tüm lead’lerde hemen güncellenir.",
+            "sources": "Potansiyel müşterilerin geldiği yerler: web sitesi, mesajlaşma, e-posta, reklam. Adlar ve renkler kartta, listede ve panoda görünür.",
+            "intake": "Yeni bir potansiyel müşteriye ne olur: hangi durumu alır ve kim sorumlu olur — her kaynak için ayrı ayrı."
           },
           "deal": {
             "card": "Anlaşma parayla ilgilidir: potansiyel müşteri, şirket, tutar ve huni aşaması. Görevler ve dosyalar kapatmaya yardım eder.",
@@ -6545,6 +6549,59 @@
           "newPlaceholder": "Yeni etiket, örn. “VIP”",
           "hideHint": "Gizle: yeni lead’lere önerme",
           "deleteUsed": "“{{name}}” etiketi {{count}} lead’de var. Silinip bu lead’lerden kaldırılsın mı?"
+        },
+        "leadSources": {
+          "hint": "Yerleşik kaynakları web sitesi, mesajlaşma uygulamaları, e-posta ve diğer kanallar atar — yeniden adlandırabilir, rengini değiştirebilir ve gizleyebilirsiniz. Kendi kaynaklarınız (ör. “Fuar”, “Partner tavsiyesi”) potansiyel müşteri kartında seçilir.",
+          "newPlaceholder": "Yeni kaynak, ör. “Fuar”",
+          "hideHint": "Gizle: kaynak seçerken önerme",
+          "cantHide": "Bu kaynak gizlenemez",
+          "builtInDelete": "Yerleşik kaynak silinemez — yeniden adlandırın veya gizleyin",
+          "deleteUsed": "“{{name}}” kaynağı {{count}} potansiyel müşteride kullanılıyor. Silinsin mi? Bu kayıtların kaynağı “Manuel” olur.",
+          "aliases": "Bu kaynağa sayılan eski değerler: {{list}}"
+        },
+        "intake": {
+          "hint": "Kural, potansiyel müşteri herhangi bir kanaldan oluşturulduğunda uygulanır: web sitesi, mesajlaşma, e-posta, Medya, API. Elle seçilen durum veya sorumlu değiştirilmez. Kaynağın kendi kuralı genel kuraldan önce gelir.",
+          "loading": "Yükleniyor…",
+          "loadError": "Ayarlar yüklenemedi",
+          "saveError": "Kaydedilemedi",
+          "saved": "Kaydedildi",
+          "allSources": "Tüm kaynaklar",
+          "allSourcesHint": "kaynağın kendi kuralı yoksa; dosyadan ve diğer CRM’lerden içe aktarma dahil değildir",
+          "remove": "Kuralı kaldır",
+          "status": "Yeni kaydın durumu",
+          "statusAsIs": "Geldiği gibi (genellikle “Yeni”)",
+          "assignee": "Sorumlu",
+          "employee": "Çalışan",
+          "choose": "Seçin…",
+          "pool": "Kimler arasından",
+          "poolUsers": "Seçilen çalışanlar",
+          "poolDept": "“{{name}}” departmanı",
+          "noStaff": "Aktif çalışan yok",
+          "mode": {
+            "none": "Atama",
+            "user": "Belirli bir çalışan",
+            "round_robin": "Sırayla",
+            "least_loaded": "En az açık kaydı olana"
+          },
+          "explain": {
+            "none": "Kayıt sorumlusuz kalır — ekip elle dağıtır.",
+            "user": "Tüm yeni kayıtlar {{name}} kişisine gider.",
+            "round_robin": "Kayıtlar çalışanlara sırayla gider. Aktif olmayan çalışanlar atlanır.",
+            "least_loaded": "Kayıt, şu anda en az açık kaydı olan kişiye gider; eşitlikte sırayla."
+          },
+          "problem": {
+            "needUser": "Bir çalışan seçin — seçilene kadar kural kaydedilmez.",
+            "needPool": "Çalışanları veya bir departmanı seçin — seçilene kadar kural kaydedilmez.",
+            "needDuty": "Nöbetçi çalışanı seçin — seçilene kadar ayar kaydedilmez."
+          },
+          "addFor": "Bir kaynak için ayrı kural…",
+          "add": "Kural ekle",
+          "offHours": "Çalışma saatleri dışında",
+          "offHoursHint": "çalışma saatleri Şirket ayarları → Genel bölümünde belirlenir",
+          "offHoursMode": "Kayıtlar kime gitsin",
+          "offSame": "Her zamanki gibi dağıt",
+          "offUser": "Nöbetçi çalışana",
+          "duty": "Nöbetçi"
         }
       },
       "docs": {
@@ -14524,7 +14581,8 @@
           "currencyLabel": "Para birimi",
           "tasksLabel": "Sonraki adımlar",
           "tasksEmpty": "Henüz adım yok.",
-          "tasksAddPlaceholder": "Yeni adım…"
+          "tasksAddPlaceholder": "Yeni adım…",
+          "sourceLabel": "Kaynak"
         }
       },
       "list": {
@@ -14918,6 +14976,25 @@
         "filter": "Etiket",
         "all": "Tüm etiketler",
         "saveError": "Etiketler kaydedilemedi"
+      },
+      "sources": {
+        "website": "Web sitesi",
+        "online_chat": "Canlı sohbet",
+        "whatsapp": "WhatsApp",
+        "telegram": "Telegram",
+        "instagram": "Instagram",
+        "email": "E-posta",
+        "sms": "SMS",
+        "phone": "Telefon",
+        "ads": "Reklam",
+        "booking": "Rezervasyon",
+        "media": "Medya",
+        "referral": "Tavsiye",
+        "manual": "Manuel",
+        "import": "İçe aktarma",
+        "api": "API ve entegrasyonlar",
+        "ai": "Yapay zekâ asistanı",
+        "other": "Diğer"
       }
     },
     "companies": {

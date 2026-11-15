@@ -18,7 +18,7 @@ import {
   type CrmDictionaryItem,
   type CrmRules,
 } from '../../api/crmDictionaries';
-import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadStatuses, useSaleStatuses } from '../../hooks/useCrmDictionary';
+import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadSources, useLeadStatuses, useSaleStatuses } from '../../hooks/useCrmDictionary';
 import {
   createProjectStatus,
   deleteProjectStatus,
@@ -971,6 +971,111 @@ export const LinksPanel: React.FC<{ canEdit: boolean; isEnabled: (key: string) =
           );
         })}
       </div>
+    </div>
+  );
+};
+
+/* ===================== источники лидов ===================== */
+
+export const LeadSourcesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const k = useK();
+  const { showAlert, showConfirm } = useAlertModal();
+  const src = useLeadSources();
+  const rows = src.all;
+  const [newName, setNewName] = useState('');
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      await refreshCrmDictionary('lead_source').catch(() => undefined);
+    }
+  };
+  const remove = async (r: CrmDictionaryItem) => {
+    try {
+      const { count } = await crmDictionaryItemUsage('lead_source', r.id);
+      const name = src.labelOfKey(r.key);
+      const ok = await showConfirm(count > 0 ? k('leadSources.deleteUsed', { name, count }) : k('tags.deleteConfirm', { name }), { danger: true });
+      if (ok) await run(() => deleteCrmDictionaryItem('lead_source', r.id));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    }
+  };
+  const fixed = new Set(['manual', 'other']);
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{k('leadSources.hint')}</p>
+      <div className="cs-funnel">
+        {rows.map((r, i) => (
+          <div key={r.id} className={`cs-stage cs-stage-simple${r.hidden ? ' is-hidden' : ''}`}>
+            <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
+            <input
+              type="color"
+              className="cs-color"
+              value={r.color}
+              disabled={!canEdit}
+              onChange={() => undefined}
+              onBlur={(e) => e.target.value !== r.color && void run(() => updateCrmDictionaryItem('lead_source', r.id, { color: e.target.value }))}
+              aria-label={k('color')}
+            />
+            <input
+              key={`${r.id}:${r.label ?? ''}`}
+              className="cs-stage-name"
+              defaultValue={r.label ?? ''}
+              placeholder={r.isBuiltIn ? src.labelOfKey(r.key) : ''}
+              title={r.isBuiltIn && r.aliases?.length ? k('leadSources.aliases', { list: [r.key, ...r.aliases].join(', ') }) : undefined}
+              disabled={!canEdit}
+              maxLength={80}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v === (r.label ?? '')) return;
+                if (!v && !r.isBuiltIn) return;
+                void run(() => updateCrmDictionaryItem('lead_source', r.id, { label: v || null }));
+              }}
+            />
+            <RowTools
+              k={k}
+              canEdit={canEdit}
+              first={i === 0}
+              last={i === rows.length - 1}
+              onMove={(d) => {
+                const next = swap(rows, i, d);
+                if (next) void run(() => reorderCrmDictionary('lead_source', next.map((x) => x.id)));
+              }}
+              onDelete={r.isBuiltIn ? undefined : () => void remove(r)}
+              deleteTitle={r.isBuiltIn ? k('leadSources.builtInDelete') : undefined}
+              extra={
+                <button
+                  type="button"
+                  className="btn-icon"
+                  disabled={!canEdit || fixed.has(r.key)}
+                  title={fixed.has(r.key) ? k('leadSources.cantHide') : r.hidden ? k('show') : k('leadSources.hideHint')}
+                  onClick={() => void run(() => updateCrmDictionaryItem('lead_source', r.id, { hidden: !r.hidden }))}
+                  aria-label={r.hidden ? k('show') : k('hide')}
+                >
+                  <Ic d={r.hidden ? P.eyeOff : P.eye} />
+                </button>
+              }
+            />
+          </div>
+        ))}
+      </div>
+      {canEdit ? (
+        <form
+          className="cs-stage-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = newName.trim();
+            if (v) void run(() => createCrmDictionaryItem('lead_source', { label: v, color: '#0ea5e9' })).then(() => setNewName(''));
+          }}
+        >
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={k('leadSources.newPlaceholder')} maxLength={80} />
+          <button type="submit" className="btn-secondary">
+            <Ic d={P.plus} /> {k('add')}
+          </button>
+        </form>
+      ) : null}
     </div>
   );
 };

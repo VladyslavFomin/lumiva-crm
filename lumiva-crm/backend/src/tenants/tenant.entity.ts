@@ -142,6 +142,14 @@ export class Tenant {
   @Column({ name: 'crm_rules', type: 'jsonb', nullable: true })
   crmRules: Record<string, any> | null;
 
+  /** Приём новых лидов (Настройки → «Настройка CRM» → Лид → Приём лидов): статус и ответственный по источнику. */
+  @Column({ type: 'jsonb', nullable: true })
+  leadIntake: Record<string, any> | null;
+
+  /** Счётчики очереди «по кругу» для правил приёма лидов { [источник]: n }. Меняется атомарным UPDATE. */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  leadIntakeTurns: Record<string, number> | null;
+
   /** Использовано хранилища компании (байты) */
   @Column({ name: 'storage_used_bytes', type: 'bigint', default: '0' })
   storageUsedBytes: string;

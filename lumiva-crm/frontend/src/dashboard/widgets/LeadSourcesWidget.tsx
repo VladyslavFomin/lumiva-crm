@@ -1,8 +1,9 @@
 // src/dashboard/widgets/LeadSourcesWidget.tsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer } from 'recharts';
 import { getLeadSourcesWeekly, type LeadSourceItem } from '../../api/dashboardWidgets';
+import { useLeadSources } from '../../hooks/useCrmDictionary';
 
 const COLORS = [
   '#222222',
@@ -15,8 +16,19 @@ const COLORS = [
 
 export const LeadSourcesWidget: React.FC = () => {
   const { t } = useTranslation();
-  const [data, setData] = useState<LeadSourceItem[] | null>(null);
+  const [raw, setData] = useState<LeadSourceItem[] | null>(null);
   const [error, setError] = useState(false);
+  const leadSources = useLeadSources();
+  // сырые значения ('web', 'online-chat'…) сводим к источникам компании и показываем их названия
+  const data = useMemo(() => {
+    if (!raw) return raw;
+    const m = new Map<string, number>();
+    for (const r of raw) {
+      const name = leadSources.label(r.source);
+      m.set(name, (m.get(name) || 0) + r.count);
+    }
+    return [...m.entries()].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count);
+  }, [raw, leadSources]);
 
   useEffect(() => {
     let alive = true;
