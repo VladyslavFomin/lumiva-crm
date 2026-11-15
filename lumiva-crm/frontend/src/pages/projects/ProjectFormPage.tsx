@@ -418,6 +418,9 @@ export const ProjectFormPage: React.FC = () => {
   const isDeal = dealRoute || project.kind === 'deal';
   const blocks = (isDeal ? crmLayout.deal : crmLayout.project) as Record<string, boolean>;
   const budgetOn = isDeal || crmLayout.project.budget !== false;
+  // Обычные (полуширинные) поля карточки: категория, валюта (если бюджет включён), 4 поля связей.
+  // При нечётном числе последнее растягиваем на всю ширину — иначе рядом остаётся пустая серая ячейка.
+  const halfOdd = (1 + (budgetOn ? 1 : 0) + (blocks.links !== false ? 4 : 0)) % 2 === 1;
   // «Медиа»: папки медиатеки, подключённые к проекту (модуль Медиа включён в pl1 и блок не выключен в «Структуре CRM»)
   const { isEnabled: componentOn } = useTenantComponents();
   const mediaOn = !isNew && !!project.id && project.id === id && blocks.media !== false && blockAvailable(isDeal ? 'deal' : 'project', 'media', componentOn);
@@ -2323,7 +2326,7 @@ export const ProjectFormPage: React.FC = () => {
                   className="pd-area"
                 />
               </Field>
-              <Field label={t('crm.projects.detail.fields.category')}>
+              <Field label={t('crm.projects.detail.fields.category')} wide={halfOdd && !budgetOn && blocks.links === false}>
                 <select value={project.category || ''} onChange={handleCategoryChange} className="pd-select">
                   <option value="">{t('crm.projects.detail.fields.category')}</option>
                   {PROJECT_CATEGORIES.map((cat) => (
@@ -2334,7 +2337,7 @@ export const ProjectFormPage: React.FC = () => {
                 </select>
               </Field>
               {budgetOn && (
-              <Field label={t('crm.projects.detail.fields.currency')}>
+              <Field label={t('crm.projects.detail.fields.currency')} wide={halfOdd && blocks.links === false}>
                 <select
                   value={project.currency || 'EUR'}
                   onChange={(e) => setProject((prev) => ({ ...prev, currency: e.target.value }))}
@@ -2394,7 +2397,7 @@ export const ProjectFormPage: React.FC = () => {
               </Field>
               )}
               {blocks.links !== false && (
-              <Field label={t('crm.projects.detail.fields.contact')}>
+              <Field label={t('crm.projects.detail.fields.contact')} wide={halfOdd}>
                 <select value={project.contactId || ''} onChange={handleContactChange} className="pd-select">
                   <option value="">{t('crm.projects.detail.fields.contactEmpty', 'Без контакта')}</option>
                   {contacts.map((c) => (
@@ -3455,7 +3458,9 @@ export const ProjectFormPage: React.FC = () => {
                       fontSize: 11,
                       color: FG2,
                       transition: 'all 0.15s',
-                      gridColumn: 'span 2',
+                      // у нового проекта 4 плитки — «Интеграции» во всю ширину; у существующего есть
+                      // «Как шаблон» (5-я), и «Интеграции» встаёт рядом — ровно 3 ряда по 2
+                      gridColumn: isNew ? 'span 2' : undefined,
                     }}
                     onMouseEnter={(e) => {
                       e.currentTarget.style.borderColor = INK;
