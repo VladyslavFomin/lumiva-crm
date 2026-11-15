@@ -7,7 +7,7 @@ import { CrmDictionaryItem } from './crm-dictionary-item.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { Lead } from '../leads/lead.entity';
 
-export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason'] as const;
+export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag'] as const;
 export type CrmDictionary = (typeof CRM_DICTIONARIES)[number];
 export const isCrmDictionary = (v: unknown): v is CrmDictionary => CRM_DICTIONARIES.includes(v as CrmDictionary);
 
@@ -21,6 +21,32 @@ export const BUILT_IN_LEAD_STATUSES: Array<{ key: string; color: string; outcome
 ];
 /** Эти встроенные нельзя скрыть: 'new' — статус входящих заявок, won/lost — их ставит система (КП, интеграции). */
 const UNHIDEABLE_LEAD_STATUSES = new Set(['new', 'won', 'lost']);
+
+/**
+ * Статусы продаж — фиксированный набор (sales.status — enum SaleStatus): на их смысле построены
+ * выручка, BI, аналитика, ИИ и интеграции магазинов. Компания меняет только название, цвет,
+ * порядок и скрывает ненужные; своих статусов продаж нет.
+ */
+export const BUILT_IN_SALE_STATUSES: Array<{ key: string; color: string; outcome: 'won' | 'lost' | null }> = [
+  { key: 'new', color: '#3b82f6', outcome: null },
+  { key: 'pending', color: '#f59e0b', outcome: null },
+  { key: 'confirmed', color: '#10b981', outcome: 'won' },
+  { key: 'cancelled', color: '#94a3b8', outcome: 'lost' },
+  { key: 'refunded', color: '#ef4444', outcome: 'lost' },
+  { key: 'other', color: '#a78bfa', outcome: null },
+];
+/** 'new' — так приходят заказы с сайта и из магазинов, 'confirmed' — выручка. */
+const UNHIDEABLE_SALE_STATUSES = new Set(['new', 'confirmed']);
+/** Справочники, где нельзя добавлять и удалять значения — только встроенные. */
+const FIXED_DICTIONARIES = new Set<string>(['sale_status']);
+const BUILT_INS: Partial<Record<string, Array<{ key: string; color: string; outcome: 'won' | 'lost' | null }>>> = {
+  lead_status: BUILT_IN_LEAD_STATUSES,
+  sale_status: BUILT_IN_SALE_STATUSES,
+};
+const UNHIDEABLE: Partial<Record<string, Set<string>>> = {
+  lead_status: UNHIDEABLE_LEAD_STATUSES,
+  sale_status: UNHIDEABLE_SALE_STATUSES,
+};
 
 export type CrmRules = {
   lead: { lostReasonRequired: boolean; wonAmountRequired: boolean; wonContactRequired: boolean };
@@ -88,11 +114,12 @@ export class CrmDictionariesService {
   }
 
   private async ensureSeeded(tenantId: string, dict: CrmDictionary): Promise<void> {
-    if (dict !== 'lead_status') return;
-    const have = await this.repo.find({ where: { tenantId, dictionary: dict, key: In(BUILT_IN_LEAD_STATUSES.map((s) => s.key)) }, select: ['key'] });
-    if (have.length === BUILT_IN_LEAD_STATUSES.length) return;
+    const builtIns = BUILT_INS[dict];
+    if (!builtIns) return;
+    const have = await this.repo.find({ where: { tenantId, dictionary: dict, key: In(builtIns.map((s) => s.key)) }, select: ['key'] });
+    if (have.length === builtIns.length) return;
     const haveKeys = new Set(have.map((h) => h.key));
-    const rows = BUILT_IN_LEAD_STATUSES.map((s, idx) => ({ ...s, idx }))
+    const rows = builtIns.map((s, idx) => ({ ...s, idx }))
       .filter((s) => !haveKeys.has(s.key))
       .map((s) =>
         this.repo.create({ tenantId, dictionary: dict, key: s.key, color: s.color, outcome: s.outcome, order: s.idx, isBuiltIn: true }),
@@ -125,6 +152,7 @@ export class CrmDictionariesService {
     dict: CrmDictionary,
     body: { label?: string; color?: string; outcome?: string | null },
   ): Promise<CrmDictionaryItem> {
+    if (FIXED_DICTIONARIES.has(dict)) throw new BadRequestException('Здесь нельзя добавить своё значение — переименуйте или скройте встроенное');
     const label = String(body?.label ?? '').trim().slice(0, 80);
     if (!label) throw new BadRequestException('Укажите название');
     const items = await this.list(tenantId, dict);
@@ -160,12 +188,12 @@ export class CrmDictionariesService {
       row.label = label || null; // пустое у встроенного = вернуть название по умолчанию
     }
     if (body.color !== undefined) row.color = normColor(body.color);
-    if (body.outcome !== undefined && dict === 'lead_status') {
+    if (body.outcome !== undefined && dict !== 'lead_lost_reason') {
       if (row.isBuiltIn) throw new BadRequestException('Смысл встроенного статуса не меняется — добавьте свой статус');
       row.outcome = normOutcome(body.outcome);
     }
     if (body.hidden !== undefined) {
-      if (dict === 'lead_status' && UNHIDEABLE_LEAD_STATUSES.has(row.key) && body.hidden) {
+      if (UNHIDEABLE[dict]?.has(row.key) && body.hidden) {
         throw new BadRequestException('Этот статус нельзя скрыть');
       }
       row.hidden = !!body.hidden;
@@ -205,6 +233,14 @@ export class CrmDictionariesService {
   }
 
   private countUsage(tenantId: string, dict: CrmDictionary, key: string): Promise<number> {
+    if (dict === 'sale_status') return Promise.resolve(0); // значения не удаляются
+    if (dict === 'lead_tag') {
+      return this.leads
+        .createQueryBuilder('l')
+        .withDeleted()
+        .where('l."tenantId" = :tenantId AND :key = ANY(l.tags)', { tenantId, key })
+        .getCount();
+    }
     return dict === 'lead_status'
       ? this.leads.count({ where: { tenantId, status: key }, withDeleted: true })
       : this.leads.count({ where: { tenantId, lostReason: key }, withDeleted: true });
@@ -217,7 +253,7 @@ export class CrmDictionariesService {
   async remove(tenantId: string, dict: CrmDictionary, id: string, moveTo?: string): Promise<{ moved: number }> {
     const row = await this.repo.findOne({ where: { id, tenantId, dictionary: dict } });
     if (!row) throw new NotFoundException('Не найдено');
-    if (row.isBuiltIn) throw new BadRequestException('Встроенный статус нельзя удалить — его можно переименовать или скрыть');
+    if (row.isBuiltIn || FIXED_DICTIONARIES.has(dict)) throw new BadRequestException('Встроенный статус нельзя удалить — его можно переименовать или скрыть');
     let moved = 0;
     const used = await this.countUsage(tenantId, dict, row.key);
     if (dict === 'lead_status' && used > 0) {
@@ -239,6 +275,10 @@ export class CrmDictionariesService {
           [tenantId, moveTo],
         );
       }
+    } else if (dict === 'lead_tag' && used > 0) {
+      // метку просто снимаем со всех лидов
+      await this.leads.query(`UPDATE leads SET tags = array_remove(tags, $2) WHERE "tenantId" = $1 AND $2 = ANY(tags)`, [tenantId, row.key]);
+      moved = used;
     } else if (dict === 'lead_lost_reason' && used > 0) {
       await this.leads.query(`UPDATE leads SET "lostReason" = NULL WHERE "tenantId" = $1 AND "lostReason" = $2`, [tenantId, row.key]);
       moved = used;
@@ -246,6 +286,13 @@ export class CrmDictionariesService {
     await this.repo.delete({ id: row.id });
     this.invalidate(tenantId, dict);
     return { moved };
+  }
+
+  /** Метки лида: только существующие у компании ключи, без повторов, порядок как прислали. */
+  async cleanLeadTags(tenantId: string, tags: unknown[]): Promise<string[]> {
+    if (!Array.isArray(tags) || !tags.length) return [];
+    const known = new Set((await this.list(tenantId, 'lead_tag')).map((i) => i.key));
+    return [...new Set(tags.map((x) => String(x)))].filter((k) => known.has(k)).slice(0, 30);
   }
 
   /* ===== правила обязательности ===== */

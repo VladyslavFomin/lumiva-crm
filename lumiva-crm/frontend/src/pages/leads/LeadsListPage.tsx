@@ -39,9 +39,10 @@ import { getFixedPopoverLayout, type FixedPopoverLayout } from '../../utils/tabl
 import '../projects/ProjectsListPage.css';
 import { LeadsCsvImportModal } from './LeadsCsvImportModal';
 import { LottieIcon } from '../../components/LottieIcon';
-import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { useLeadStatuses, useLeadTags } from '../../hooks/useCrmDictionary';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import { LeadStatusPill, leadStatusPillStyle } from '../../components/leads/LeadStatusPill';
+import { LeadTagChips } from '../../components/leads/LeadTags';
 
 type LeadListColumn =
   | { id: string; label: string }
@@ -89,6 +90,8 @@ export const LeadsListPage: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [columnsSearch, setColumnsSearch] = useState('');
   const [selectedCompanyId, setSelectedCompanyId] = useState<string | null>(null);
+  const [selectedTag, setSelectedTag] = useState<string | null>(null);
+  const leadTags = useLeadTags();
   const [aiFilters, setAiFilters] = useState<AiSmartSearchFilters | null>(null);
   const [aiFilterDesc, setAiFilterDesc] = useState('');
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -715,6 +718,9 @@ export const LeadsListPage: React.FC = () => {
     if (selectedCompanyId) {
       result = result.filter((l) => l.companyId === selectedCompanyId);
     }
+    if (selectedTag) {
+      result = result.filter((l) => (l.tags ?? []).includes(selectedTag));
+    }
     if (aiFilters) {
       if (aiFilters.status) result = result.filter(l => l.status === aiFilters.status);
       if (aiFilters.source) result = result.filter(l => l.source?.toLowerCase().includes(aiFilters.source!.toLowerCase()));
@@ -732,7 +738,7 @@ export const LeadsListPage: React.FC = () => {
       if (aiFilters.createdBefore) result = result.filter(l => new Date(l.createdAt) <= new Date(aiFilters.createdBefore!));
     }
     return result;
-  }, [baseFilteredLeads, searchQuery, selectedCompanyId, companiesMap, aiFilters]);
+  }, [baseFilteredLeads, searchQuery, selectedCompanyId, selectedTag, companiesMap, aiFilters]);
 
   const groupedLeads = useMemo(() => {
     if (groupMode === 'none') return [];
@@ -1201,6 +1207,7 @@ export const LeadsListPage: React.FC = () => {
             >
               {lead.name}
             </span>
+            {lead.tags && lead.tags.length > 0 ? <LeadTagChips tags={lead.tags} max={2} className="lv-name-tags" /> : null}
             {groupMode === 'custom' && (
               <select
                 value={leadGroupMap[lead.id] || ''}
@@ -1942,6 +1949,23 @@ export const LeadsListPage: React.FC = () => {
                 </svg>
               </label>
 
+              {leadTags.all.length > 0 && (
+                <label className="lv-tb-select">
+                  <span className="lbl">{t('crm.leads.tags.filter')}:</span>
+                  <select value={selectedTag || ''} onChange={(e) => setSelectedTag(e.target.value || null)} style={{ maxWidth: 160 }}>
+                    <option value="">{t('crm.leads.tags.all')}</option>
+                    {leadTags.all.map((tg) => (
+                      <option key={tg.key} value={tg.key}>
+                        {tg.label || tg.key}
+                      </option>
+                    ))}
+                  </select>
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }} aria-hidden>
+                    <path d="M6 9l6 6 6-6" />
+                  </svg>
+                </label>
+              )}
+
               {groupMode === 'custom' && (
                 <>
                   <div className="lv-toolbar-divider" />
@@ -2094,7 +2118,7 @@ export const LeadsListPage: React.FC = () => {
               </div>
             </div>
 
-            {(searchQuery || selectedCompanyId || aiFilters) && (
+            {(searchQuery || selectedCompanyId || selectedTag || aiFilters) && (
               <div className="lv-filter-strip">
                 {searchQuery && (
                   <span className="lv-filter-chip">
@@ -2108,6 +2132,13 @@ export const LeadsListPage: React.FC = () => {
                     <span className="key">{t('crm.leads.list.filters.companyLabel')}</span>
                     <span className="val">{companiesMap[selectedCompanyId]?.name ?? selectedCompanyId}</span>
                     <button type="button" className="x" onClick={() => setSelectedCompanyId(null)}>×</button>
+                  </span>
+                )}
+                {selectedTag && (
+                  <span className="lv-filter-chip">
+                    <span className="key">{t('crm.leads.tags.filter')}</span>
+                    <span className="val">{leadTags.label(selectedTag)}</span>
+                    <button type="button" className="x" onClick={() => setSelectedTag(null)}>×</button>
                   </span>
                 )}
                 {aiFilters && (

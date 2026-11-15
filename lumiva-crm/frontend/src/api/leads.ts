@@ -38,6 +38,7 @@ export interface LeadDto {
   status: LeadStatusCode;
   lostReason?: string | null;
   lostReasonNote?: string | null;
+  tags?: string[] | null;
   source: string | null;
   customFields?: Record<string, any> | null;
   utmSource?: string | null;
@@ -94,6 +95,8 @@ export interface Lead {
   /** Причина проигрыша (ключ справочника) и комментарий — только у проигранных. */
   lostReason?: string | null;
   lostReasonNote?: string | null;
+  /** Метки — ключи справочника lead_tag (название/цвет — useLeadTags). */
+  tags?: string[];
   /** Источник с бэкенда (woocommerce, manual, …). Для канала смотри также channel. */
   source?: string | null;
   channel: string;
@@ -191,6 +194,7 @@ function mapLeadDtoToLead(dto: LeadDto): Lead {
     status,
     lostReason: dto.lostReason ?? null,
     lostReasonNote: dto.lostReasonNote ?? null,
+    tags: Array.isArray(dto.tags) ? dto.tags : [],
     source: dto.source ?? null,
     channel,
     customFields: dto.customFields ?? null,
@@ -245,6 +249,7 @@ export interface LeadPayload {
   comments?: LeadComment[];
   lostReason?: string | null;
   lostReasonNote?: string | null;
+  tags?: string[];
 }
 
 function buildLeadRequestBody(payload: LeadPayload) {
@@ -275,6 +280,7 @@ function buildLeadRequestBody(payload: LeadPayload) {
   if (payload.status !== undefined) body.status = payload.status || 'new';
   if (payload.lostReason !== undefined) body.lostReason = payload.lostReason;
   if (payload.lostReasonNote !== undefined) body.lostReasonNote = payload.lostReasonNote;
+  if (payload.tags !== undefined) body.tags = payload.tags;
 
   return body;
 }

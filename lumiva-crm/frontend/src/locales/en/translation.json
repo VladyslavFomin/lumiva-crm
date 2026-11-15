@@ -3222,7 +3222,8 @@
           "project": "Project",
           "deal": "Deal",
           "money": "Money",
-          "links": "Links"
+          "links": "Links",
+          "sale": "Sale"
         },
         "blocksOn": "{{on}} of {{total}} blocks",
         "moduleOn": "on",
@@ -3234,7 +3235,8 @@
           "project": "Projects",
           "deal": "Deals",
           "money": "Money",
-          "links": "Links"
+          "links": "Links",
+          "sale": "Sales"
         },
         "sub": {
           "lead": "Keep only what your team uses in the lead card: links, conversations, tasks.",
@@ -3381,6 +3383,7 @@
             "card": "Card",
             "statuses": "Statuses",
             "lostReasons": "Loss reasons",
+            "tags": "Tags",
             "rules": "Rules"
           },
           "deal": {
@@ -3398,6 +3401,9 @@
           },
           "links": {
             "links": "Links"
+          },
+          "sale": {
+            "statuses": "Sale statuses"
           }
         },
         "subtitle": {
@@ -3405,7 +3411,8 @@
             "card": "Keep only what your team uses in the lead card: links, conversations, tasks.",
             "statuses": "Lead stages: names, colours, order. Your own \"won\" and \"lost\" statuses also count in analytics, ROI and for the AI.",
             "lostReasons": "Why clients leave. The reason is asked when a lead is marked as lost; the breakdown appears in \"Lost leads\".",
-            "rules": "What must be filled in before a lead is closed. Rules apply to manual changes; automations and integrations are not blocked."
+            "rules": "What must be filled in before a lead is closed. Rules apply to manual changes; automations and integrations are not blocked.",
+            "tags": "Tags your team puts on leads — e.g. “VIP”, “Repeat”, “Wholesale”. Renaming or recolouring a tag updates every lead at once."
           },
           "deal": {
             "card": "A deal is about money: lead, company, amount and pipeline stage. Tasks and files help close it.",
@@ -3422,9 +3429,13 @@
           },
           "links": {
             "links": "What the CRM does on its own when a record changes: creates a deal, project, sale or Media folder. Each link is a regular automation you can fine-tune."
+          },
+          "sale": {
+            "statuses": "Names, colors and order of sale statuses. Their meaning is fixed — revenue is counted from it."
           }
         },
-        "linksNav": "Leads → deals → projects → sales"
+        "linksNav": "Leads → deals → projects → sales",
+        "saleNav": "Sale statuses"
       },
       "dict": {
         "up": "Move up",
@@ -3542,6 +3553,26 @@
             "deal_won_create_project": "A project to deliver the work: amount, contact and owners come from the deal.",
             "project_created_media_folder": "A Media folder named after the project is created and linked to its card."
           }
+        },
+        "saleStatuses": {
+          "hint": "Rename statuses to fit your process, set colors and hide the ones you don’t use. You can’t add your own sale status: revenue, analytics and shop integrations are built on these six.",
+          "meaningHint": "What the status means for revenue and analytics — fixed",
+          "cantHide": "This status can’t be hidden: orders arrive in it / revenue is counted from it",
+          "meaning": {
+            "new": "new order",
+            "pending": "awaiting",
+            "confirmed": "revenue",
+            "cancelled": "not revenue",
+            "refunded": "refund",
+            "other": "other"
+          }
+        },
+        "leadTags": {
+          "hint": "Tags are set on the lead card and used to filter the list. A hidden tag is not offered for new leads but stays where it is already set.",
+          "empty": "No tags yet — add the first one below.",
+          "newPlaceholder": "New tag, e.g. “VIP”",
+          "hideHint": "Hide: don’t offer for new leads",
+          "deleteUsed": "Tag “{{name}}” is on {{count}} leads. Delete it and remove it from them?"
         }
       }
     },
@@ -14845,6 +14876,15 @@
         "table": {
           "unnamed": "Unnamed"
         }
+      },
+      "tags": {
+        "add": "tag",
+        "remove": "Remove tag “{{name}}”",
+        "none": "No tags yet",
+        "setup": "Set up tags →",
+        "filter": "Tag",
+        "all": "All tags",
+        "saveError": "Could not save tags"
       }
     },
     "companies": {

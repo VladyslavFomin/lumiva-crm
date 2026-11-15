@@ -18,7 +18,7 @@ import {
   type CrmDictionaryItem,
   type CrmRules,
 } from '../../api/crmDictionaries';
-import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadStatuses, useSaleStatuses } from '../../hooks/useCrmDictionary';
 import {
   createProjectStatus,
   deleteProjectStatus,
@@ -252,6 +252,87 @@ export const LeadStatusesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) =
           }}
         />
       ) : null}
+    </div>
+  );
+};
+
+/* ===================== статусы продаж ===================== */
+
+/** Статусы продаж — встроенный набор: свои названия, цвета, порядок и видимость; смысл не меняется. */
+const SALE_UNHIDEABLE = new Set(['new', 'confirmed']);
+
+export const SaleStatusesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const k = useK();
+  const { showAlert } = useAlertModal();
+  const ss = useSaleStatuses();
+  const rows = ss.all;
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      await refreshCrmDictionary('sale_status').catch(() => undefined);
+    }
+  };
+  const move = (i: number, d: -1 | 1) => {
+    const next = swap(rows, i, d);
+    if (next) void run(() => reorderCrmDictionary('sale_status', next.map((r) => r.id)));
+  };
+  const meaning = (key: string) => k(`saleStatuses.meaning.${key}`);
+
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{k('saleStatuses.hint')}</p>
+      <div className="cs-funnel">
+        {rows.map((r, i) => (
+          <div key={r.id} className={`cs-stage cs-stage-wide${r.hidden ? ' is-hidden' : ''}`}>
+            <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
+            <input
+              type="color"
+              className="cs-color"
+              value={r.color}
+              disabled={!canEdit || r.id.startsWith('builtin-')}
+              onChange={() => undefined}
+              onBlur={(e) => e.target.value !== r.color && void run(() => updateCrmDictionaryItem('sale_status', r.id, { color: e.target.value }))}
+              aria-label={k('color')}
+            />
+            <input
+              key={`${r.id}:${r.label ?? ''}`}
+              className="cs-stage-name"
+              defaultValue={r.label ?? ''}
+              placeholder={ss.label(r.key)}
+              disabled={!canEdit || r.id.startsWith('builtin-')}
+              maxLength={80}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v !== (r.label ?? '')) void run(() => updateCrmDictionaryItem('sale_status', r.id, { label: v || null }));
+              }}
+            />
+            <span className="cs-stage-out" style={{ border: 0, background: 'transparent', color: 'var(--fg-3)', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', alignSelf: 'center' }} title={k('saleStatuses.meaningHint')}>
+              {meaning(r.key)}
+            </span>
+            <span className="cs-stage-tools">
+              <button
+                type="button"
+                className="btn-icon"
+                disabled={!canEdit || SALE_UNHIDEABLE.has(r.key)}
+                title={SALE_UNHIDEABLE.has(r.key) ? k('saleStatuses.cantHide') : r.hidden ? k('show') : k('hide')}
+                onClick={() => void run(() => updateCrmDictionaryItem('sale_status', r.id, { hidden: !r.hidden }))}
+                aria-label={r.hidden ? k('show') : k('hide')}
+              >
+                <Ic d={r.hidden ? P.eyeOff : P.eye} />
+              </button>
+              <button type="button" className="btn-icon" disabled={!canEdit || i === 0} onClick={() => move(i, -1)} aria-label={k('up')}>
+                <Ic d={P.up} />
+              </button>
+              <button type="button" className="btn-icon" disabled={!canEdit || i === rows.length - 1} onClick={() => move(i, 1)} aria-label={k('down')}>
+                <Ic d={P.down} />
+              </button>
+            </span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 };
@@ -616,6 +697,110 @@ export const ProjectTagsPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) =>
           }}
         >
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={k('tags.newPlaceholder')} maxLength={64} />
+          <button type="submit" className="btn-secondary">
+            <Ic d={P.plus} /> {k('add')}
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+};
+
+/* ===================== метки лидов ===================== */
+
+export const LeadTagsPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const k = useK();
+  const { showAlert, showConfirm } = useAlertModal();
+  const { items: rows } = useCrmDictionary('lead_tag');
+  const [newName, setNewName] = useState('');
+  const run = async (fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      await refreshCrmDictionary('lead_tag').catch(() => undefined);
+    }
+  };
+  const remove = async (r: CrmDictionaryItem) => {
+    try {
+      const { count } = await crmDictionaryItemUsage('lead_tag', r.id);
+      const ok = await showConfirm(
+        count > 0 ? k('leadTags.deleteUsed', { name: r.label || r.key, count }) : k('tags.deleteConfirm', { name: r.label || r.key }),
+        { danger: true },
+      );
+      if (ok) await run(() => deleteCrmDictionaryItem('lead_tag', r.id));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    }
+  };
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{k('leadTags.hint')}</p>
+      {rows.length ? (
+        <div className="cs-funnel">
+          {rows.map((r, i) => (
+            <div key={r.id} className={`cs-stage cs-stage-simple${r.hidden ? ' is-hidden' : ''}`}>
+              <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
+              <input
+                type="color"
+                className="cs-color"
+                value={r.color}
+                disabled={!canEdit}
+                onChange={() => undefined}
+                onBlur={(e) => e.target.value !== r.color && void run(() => updateCrmDictionaryItem('lead_tag', r.id, { color: e.target.value }))}
+                aria-label={k('color')}
+              />
+              <input
+                key={`${r.id}:${r.label ?? ''}`}
+                className="cs-stage-name"
+                defaultValue={r.label ?? ''}
+                disabled={!canEdit}
+                maxLength={80}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v && v !== (r.label ?? '')) void run(() => updateCrmDictionaryItem('lead_tag', r.id, { label: v }));
+                }}
+              />
+              <RowTools
+                k={k}
+                canEdit={canEdit}
+                first={i === 0}
+                last={i === rows.length - 1}
+                onMove={(d) => {
+                  const next = swap(rows, i, d);
+                  if (next) void run(() => reorderCrmDictionary('lead_tag', next.map((x) => x.id)));
+                }}
+                onDelete={() => void remove(r)}
+                extra={
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    disabled={!canEdit}
+                    title={r.hidden ? k('show') : k('leadTags.hideHint')}
+                    onClick={() => void run(() => updateCrmDictionaryItem('lead_tag', r.id, { hidden: !r.hidden }))}
+                    aria-label={r.hidden ? k('show') : k('hide')}
+                  >
+                    <Ic d={r.hidden ? P.eyeOff : P.eye} />
+                  </button>
+                }
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="cs-empty">{k('leadTags.empty')}</div>
+      )}
+      {canEdit ? (
+        <form
+          className="cs-stage-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = newName.trim();
+            if (v) void run(() => createCrmDictionaryItem('lead_tag', { label: v, color: '#6366f1' })).then(() => setNewName(''));
+          }}
+        >
+          <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={k('leadTags.newPlaceholder')} maxLength={80} />
           <button type="submit" className="btn-secondary">
             <Ic d={P.plus} /> {k('add')}
           </button>

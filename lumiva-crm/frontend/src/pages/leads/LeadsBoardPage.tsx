@@ -13,6 +13,7 @@ import type { Lead, LeadStatus, LeadTask } from '../../api/leads';
 import { fetchLeads, updateLeadStatus, fetchLeadAccessGrants } from '../../api/leads';
 import { useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { loadDashboardFx, type DashboardFx } from '../../dashboard/dashboardFx';
+import { LeadTagChips } from '../../components/leads/LeadTags';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import {
   fetchCustomFields,
@@ -760,6 +761,7 @@ export const LeadsBoardPage: React.FC = () => {
                                 {lead.channel && <span className="kb-chip src">{lead.channel}</span>}
                               </div>
                             )}
+                            {lead.tags && lead.tags.length > 0 ? <LeadTagChips tags={lead.tags} max={3} className="kb-tags" /> : null}
                             {renderCustomPreview(lead)}
 
                             <div className="kb-val">

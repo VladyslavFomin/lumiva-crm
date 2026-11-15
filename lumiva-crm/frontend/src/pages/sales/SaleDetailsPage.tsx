@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { translateSaleStatus } from './saleStatusI18n';
+import { useSaleStatuses } from '../../hooks/useCrmDictionary';
 import {
   fetchSaleDetail,
   fetchSales,
@@ -499,6 +500,7 @@ export const SaleDetailsPage: React.FC = () => {
 
   const pairsMeta = meta ? Object.entries(meta).sort(([a], [b]) => a.localeCompare(b)) : [];
 
+  const saleStatuses = useSaleStatuses();
   const saleStatusSelectLabels = useMemo(
     () =>
       ({
@@ -509,7 +511,8 @@ export const SaleDetailsPage: React.FC = () => {
         refunded: translateSaleStatus(t, i18n, 'refunded'),
         other: translateSaleStatus(t, i18n, 'other'),
       }) as Record<SaleStatus, string>,
-    [t, i18n],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [t, i18n, saleStatuses],
   );
 
   const activeCustomFields = useMemo(() => customFields.filter((field) => field.isActive), [customFields]);

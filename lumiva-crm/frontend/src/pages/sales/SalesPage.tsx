@@ -2,6 +2,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { translateSaleStatus } from './saleStatusI18n';
+import { useSaleStatuses } from '../../hooks/useCrmDictionary';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { getStoredUser } from '../../auth/session';
@@ -142,16 +143,18 @@ export const SalesPage: React.FC = () => {
   const user = getStoredUser();
   const navigate = useNavigate();
   const locale = getLocale();
+  // названия статусов — свои у компании (Настройки → «Настройка CRM» → Продажи)
+  const saleStatuses = useSaleStatuses();
   const statusLabels = useMemo(
     () => ({
-      new: t('crm.sales.status.new'),
-      pending: t('crm.sales.status.pending'),
-      confirmed: t('crm.sales.status.confirmed'),
-      cancelled: t('crm.sales.status.cancelled'),
-      refunded: t('crm.sales.status.refunded'),
-      other: t('crm.sales.status.other'),
+      new: saleStatuses.label('new'),
+      pending: saleStatuses.label('pending'),
+      confirmed: saleStatuses.label('confirmed'),
+      cancelled: saleStatuses.label('cancelled'),
+      refunded: saleStatuses.label('refunded'),
+      other: saleStatuses.label('other'),
     }),
-    [t],
+    [saleStatuses],
   );
 
   const [channels, setChannels] = useState<SalesChannel[]>([]);
@@ -711,13 +714,12 @@ export const SalesPage: React.FC = () => {
     const countFor = (s: SaleStatus) => stats?.byStatus.find((b) => b.status === s)?.count ?? 0;
     return [
       { k: 'all' as const, label: t('crm.sales.filters.statusAll'), n: stats?.totalCount ?? 0 },
-      { k: 'new' as const, label: statusLabels.new, n: countFor('new') },
-      { k: 'pending' as const, label: statusLabels.pending, n: countFor('pending') },
-      { k: 'confirmed' as const, label: statusLabels.confirmed, n: countFor('confirmed') },
-      { k: 'cancelled' as const, label: statusLabels.cancelled, n: countFor('cancelled') },
-      { k: 'refunded' as const, label: statusLabels.refunded, n: countFor('refunded') },
+      // по порядку компании; скрытые статусы — только если такие продажи есть
+      ...saleStatuses.all
+        .filter((it) => it.key !== 'other' && (!it.hidden || countFor(it.key as SaleStatus) > 0))
+        .map((it) => ({ k: it.key as SaleStatus, label: saleStatuses.label(it.key), n: countFor(it.key as SaleStatus) })),
     ];
-  }, [stats, statusLabels, t]);
+  }, [stats, saleStatuses, t]);
 
   const emptyResult = !!list && list.items.length === 0 && !loading;
 

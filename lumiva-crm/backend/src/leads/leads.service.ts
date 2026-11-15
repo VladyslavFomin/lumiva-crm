@@ -303,6 +303,7 @@ export class LeadsService {
       currency: dto.currency || undefined,
       lostReason: dto.lostReason ?? null,
       lostReasonNote: dto.lostReasonNote ?? null,
+      tags: dto.tags ? await this.crmDictionaries.cleanLeadTags(tenantId, dto.tags) : [],
       tasks: dto.tasks ?? null,
       comments: dto.comments ?? null,
     });
@@ -383,6 +384,7 @@ export class LeadsService {
     if (dto.status !== undefined) lead.status = dto.status;
     if (dto.lostReason !== undefined) lead.lostReason = dto.lostReason || null;
     if (dto.lostReasonNote !== undefined) lead.lostReasonNote = dto.lostReasonNote?.trim() || null;
+    if (dto.tags !== undefined) lead.tags = await this.crmDictionaries.cleanLeadTags(tenantId, dto.tags || []);
     if (dto.source !== undefined) lead.source = dto.source;
     if (dto.utmSource !== undefined) lead.utmSource = dto.utmSource;
     if (dto.utmMedium !== undefined) lead.utmMedium = dto.utmMedium;

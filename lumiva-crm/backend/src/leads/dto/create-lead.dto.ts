@@ -1,13 +1,5 @@
 // src/leads/dto/create-lead.dto.ts
-import {
-  IsOptional,
-  IsString,
-  IsUUID,
-  IsObject,
-  IsArray,
-  IsNumberString,
-  ValidateNested,
-} from 'class-validator';
+import { IsOptional, IsString, IsUUID, IsObject, IsArray, IsNumberString, ValidateNested, ArrayMaxSize } from 'class-validator';
 import { MaxLength } from 'class-validator';
 import { Type } from 'class-transformer';
 import type { LeadTask } from '../lead.entity';
@@ -76,6 +68,13 @@ export class CreateLeadDto {
   @IsString()
   @MaxLength(2000)
   lostReasonNote?: string | null;
+
+  /** Метки — ключи справочника lead_tag; неизвестные ключи отбрасываются. */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(30)
+  @IsString({ each: true })
+  tags?: string[];
 
   @IsOptional()
   @IsString()

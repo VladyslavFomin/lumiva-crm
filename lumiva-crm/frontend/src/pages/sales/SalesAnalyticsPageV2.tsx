@@ -37,6 +37,7 @@ import {
 } from '../marketing/marketingDisplayCurrencyStorage';
 import { DateRangePicker, formatRange, fromIsoDate, toIsoDate } from '../../components/ui/DateRangePicker';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
+import { saleStatusesSnapshot, useSaleStatuses } from '../../hooks/useCrmDictionary';
 
 type PresetPeriodId = '30d' | '7d' | 'quarter' | 'ytd' | 'all';
 type PeriodId = PresetPeriodId | `custom:${string}`;
@@ -210,8 +211,16 @@ function canonicalStatusCode(rawCode: string): string {
   return c;
 }
 
+/** Свои названия статусов продаж компании (Настройки → «Настройка CRM» → Продажи). */
+const companySaleLabel = (code: string): string | null => {
+  const it = saleStatusesSnapshot().all.find((i) => i.key === code);
+  return it?.label || null;
+};
+
 function saleStatusLabel(status: unknown, t: TFunction): string {
   const code = canonicalStatusCode(normalizeSaleStatusCode(status));
+  const own = companySaleLabel(code);
+  if (own) return own;
   const key = `${ANALYTICS_V2_NS}.status.${code}`;
   const translated = t(key);
   if (translated && translated !== key) return translated;
@@ -235,7 +244,7 @@ function saleStatusGroup(status: unknown, t: TFunction): string {
 }
 
 function statusOrderedLabels(t: TFunction): string[] {
-  return STATUS_ORDER_CODES.map((code) => t(`${ANALYTICS_V2_NS}.status.${code}`));
+  return STATUS_ORDER_CODES.map((code) => companySaleLabel(code) || t(`${ANALYTICS_V2_NS}.status.${code}`));
 }
 
 function seriesColorForLabel(
@@ -2276,7 +2285,12 @@ export const SalesAnalyticsPage: React.FC<{
   /** Режим «один блок» для главной — тот же расчёт и отрисовка, что на этой странице. */
   embedBlock?: { block: unknown; period?: string; globalFilters?: unknown[] };
 }> = ({ embedBlock }) => {
-  const { t, i18n } = useTranslation();
+  const { t: tBase, i18n } = useTranslation();
+  // Свои названия статусов продаж берутся из справочника: новая ссылка на t после его загрузки
+  // пересчитывает все подписи, посчитанные через useMemo([t]).
+  const saleStatuses = useSaleStatuses();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const t = useMemo(() => ((...args: Parameters<TFunction>) => (tBase as any)(...args)) as TFunction, [tBase, saleStatuses.all]);
   const views = useMemo(() => analyticsViews(t), [t]);
   const [rawSales, setRawSales] = useState<Sale[]>([]);
   const [channels, setChannels] = useState<SalesChannel[]>([]);

@@ -21,7 +21,17 @@ const BUILT_IN_LEAD_STATUSES: CrmDictionaryItem[] = [
   { key: 'lost', color: '#ef4444', outcome: 'lost' as const },
 ].map((s, i) => ({ ...s, id: `builtin-${s.key}`, dictionary: 'lead_status' as const, label: null, order: i, isBuiltIn: true, hidden: false }));
 
-const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = { lead_status: BUILT_IN_LEAD_STATUSES, lead_lost_reason: [] };
+/** Статусы продаж — фиксированный набор (как SaleStatus на бэкенде); компания меняет название/цвет/порядок/видимость. */
+export const BUILT_IN_SALE_STATUSES: CrmDictionaryItem[] = [
+  { key: 'new', color: '#3b82f6', outcome: null },
+  { key: 'pending', color: '#f59e0b', outcome: null },
+  { key: 'confirmed', color: '#10b981', outcome: 'won' as const },
+  { key: 'cancelled', color: '#94a3b8', outcome: 'lost' as const },
+  { key: 'refunded', color: '#ef4444', outcome: 'lost' as const },
+  { key: 'other', color: '#a78bfa', outcome: null },
+].map((s, i) => ({ ...s, id: `builtin-sale-${s.key}`, dictionary: 'sale_status' as const, label: null, order: i, isBuiltIn: true, hidden: false }));
+
+const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = { lead_status: BUILT_IN_LEAD_STATUSES, lead_lost_reason: [], sale_status: BUILT_IN_SALE_STATUSES, lead_tag: [] };
 
 const tenantKey = () => getSession()?.tenantId ?? 'current';
 const cache = new Map<string, CrmDictionaryItem[]>();
@@ -143,6 +153,81 @@ export function leadStatusesSnapshot(): LeadStatusesApi {
   const ck = `${tenantKey()}:lead_status`;
   const items = cache.get(ck);
   return buildLeadStatusesApi(items ?? BUILT_IN_LEAD_STATUSES, !!items, i18n.t.bind(i18n) as any);
+}
+
+export interface SaleStatusesApi {
+  all: CrmDictionaryItem[];
+  visible: CrmDictionaryItem[];
+  loaded: boolean;
+  label: (key: string | null | undefined) => string;
+  color: (key: string | null | undefined) => string;
+  /** Выбор статуса у конкретной продажи: видимые + её текущий, даже если тот скрыт. */
+  optionsFor: (current?: string | null) => CrmDictionaryItem[];
+  /** Цвет изменён компанией (иначе оставляем штатное оформление плашки). */
+  customColor: (key: string | null | undefined) => string | null;
+}
+
+function buildSaleStatusesApi(items: CrmDictionaryItem[], loaded: boolean, t: (k: string, o?: any) => string): SaleStatusesApi {
+  const byKey = new Map(items.map((i) => [i.key, i]));
+  const defColor = new Map(BUILT_IN_SALE_STATUSES.map((b) => [b.key, b.color]));
+  // неизвестные коды (WooCommerce и т.п.) показываются как «Другое»
+  const norm = (key: string | null | undefined) => {
+    const k = (key || '').trim() || 'other';
+    return defColor.has(k) ? k : 'other';
+  };
+  const visible = items.filter((i) => !i.hidden);
+  return {
+    all: items,
+    visible,
+    loaded,
+    label: (key) => {
+      const k = norm(key);
+      return byKey.get(k)?.label || (t(`crm.sales.status.${k}`, { defaultValue: k }) as string);
+    },
+    color: (key) => byKey.get(norm(key))?.color || defColor.get(norm(key)) || '#777777',
+    customColor: (key) => {
+      const k = norm(key);
+      const c = byKey.get(k)?.color;
+      return c && c.toLowerCase() !== (defColor.get(k) || '').toLowerCase() ? c : null;
+    },
+    optionsFor: (current) => {
+      if (!current || visible.some((v) => v.key === current)) return visible;
+      const cur = byKey.get(current);
+      return cur ? [...visible, cur].sort((a, b) => a.order - b.order) : visible;
+    },
+  };
+}
+
+/** Статусы продаж: названия, цвета и порядок — по настройкам компании. */
+export function useSaleStatuses(): SaleStatusesApi {
+  const { t } = useTranslation();
+  const { items, loaded } = useCrmDictionary('sale_status');
+  return useMemo(() => buildSaleStatusesApi(items, loaded, t as any), [items, loaded, t]);
+}
+
+/** Без хука — для функций вне компонентов (компонент сам вызывает useSaleStatuses, чтобы перерисоваться). */
+export function saleStatusesSnapshot(): SaleStatusesApi {
+  const items = cache.get(`${tenantKey()}:sale_status`);
+  return buildSaleStatusesApi(items ?? BUILT_IN_SALE_STATUSES, !!items, i18n.t.bind(i18n) as any);
+}
+
+/** Метки лидов компании: название и цвет по ключу; скрытые не предлагаются, но у лидов видны. */
+export function useLeadTags() {
+  const { items, loaded } = useCrmDictionary('lead_tag');
+  return useMemo(() => {
+    const byKey = new Map(items.map((i) => [i.key, i]));
+    return {
+      all: items,
+      visible: items.filter((i) => !i.hidden),
+      loaded,
+      has: (key: string) => byKey.has(key),
+      label: (key: string) => byKey.get(key)?.label || key,
+      color: (key: string) => byKey.get(key)?.color || '#777777',
+      /** Только известные ключи, в порядке справочника. */
+      sort: (keys: string[] | null | undefined) =>
+        (keys || []).filter((k) => byKey.has(k)).sort((a, b) => byKey.get(a)!.order - byKey.get(b)!.order),
+    };
+  }, [items, loaded]);
 }
 
 /** Причины проигрыша компании: название по ключу. */

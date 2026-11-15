@@ -56,6 +56,8 @@ import type { Project } from '../projects/projectTypes';
 import { fetchSales, type Sale } from '../../api/sales';
 import { fetchReservationsByLead, type Reservation } from '../../api/bookings';
 import { translateSaleStatus } from '../sales/saleStatusI18n';
+import { useSaleStatuses } from '../../hooks/useCrmDictionary';
+import { LeadTagsEditor } from '../../components/leads/LeadTags';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { saleOrderDisplayNumber } from '../../utils/saleOrderDisplay';
 import { extractSaleProductUrl } from '../../utils/saleLinks';
@@ -244,6 +246,7 @@ export const LeadFormPage: React.FC = () => {
   const canEditAmount = isNew || canEditAmountPermission;
 
   const { t, i18n } = useTranslation();
+  useSaleStatuses(); // свои названия статусов продаж в блоке «Продажи» карточки
   const ls = useLeadStatuses();
   const [askLostReason, lostReasonDialog] = useLostReasonPrompt();
   const lostReasons = useLostReasons();
@@ -391,6 +394,21 @@ export const LeadFormPage: React.FC = () => {
     setTimeout(() => {
       setError((current) => (current === msg ? null : current));
     }, 3500);
+  };
+
+  /** Метки: у существующего лида сохраняются сразу, у нового — вместе с лидом. */
+  const saveTags = async (next: string[]) => {
+    const prevTags = lead.tags ?? [];
+    setLead((p) => ({ ...p, tags: next }));
+    if (isNew) return;
+    try {
+      const saved = await updateLead(lead.id, { tags: next });
+      setLead((p) => ({ ...p, tags: saved.tags ?? next }));
+      baselineRef.current = { ...baselineRef.current, tags: saved.tags ?? next };
+    } catch (e: any) {
+      setLead((p) => ({ ...p, tags: prevTags }));
+      showError(e?.message || t('crm.leads.tags.saveError'));
+    }
   };
 
   /** A widget's own fetch 403ing must not surface NestJS's raw "Forbidden resource" — swap in a
@@ -1074,6 +1092,7 @@ export const LeadFormPage: React.FC = () => {
           status: lead.status,
           lostReason: lead.lostReason ?? null,
           lostReasonNote: lead.lostReasonNote ?? null,
+          tags: lead.tags ?? [],
           source: lead.channel?.trim() || lead.source || 'manual',
           assignedTo: lead.assignedTo ?? undefined,
           assignedToList: lead.assignedToList ?? undefined,
@@ -1542,6 +1561,8 @@ export const LeadFormPage: React.FC = () => {
                 {statusLabel(lead.status)}
                 {ls.isLost(lead.status) && lead.lostReason ? ` · ${lostReasons.label(lead.lostReason)}` : ''}
               </span>
+              <span className="sep" />
+              <LeadTagsEditor value={lead.tags} onChange={(next) => void saveTags(next)} />
             </div>
           </div>
           <div data-tour="lead-actions" className="ld-acts">

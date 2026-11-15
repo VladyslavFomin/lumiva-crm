@@ -114,6 +114,10 @@ export class Lead {
   @Column({ type: 'text', nullable: true })
   lostReasonNote: string | null;
 
+  /** Метки — ключи справочника lead_tag (название и цвет — в настройках компании). */
+  @Column({ type: 'text', array: true, default: () => "'{}'" })
+  tags: string[];
+
   @Column({ type: 'varchar', length: 64, nullable: true })
   source: string | null; // form, chat, wc, api, crm...
 

@@ -6169,7 +6169,8 @@
           "project": "Proje",
           "deal": "Fırsat",
           "money": "Para",
-          "links": "Bağlantılar"
+          "links": "Bağlantılar",
+          "sale": "Satış"
         },
         "blocksOn": "{{total}} bloktan {{on}} açık",
         "moduleOn": "açık",
@@ -6181,7 +6182,8 @@
           "project": "Projeler",
           "deal": "Anlaşmalar",
           "money": "Para",
-          "links": "Bağlantılar"
+          "links": "Bağlantılar",
+          "sale": "Satışlar"
         },
         "sub": {
           "lead": "Lead kartında yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
@@ -6328,6 +6330,7 @@
             "card": "Kart",
             "statuses": "Durumlar",
             "lostReasons": "Kaybetme nedenleri",
+            "tags": "Etiketler",
             "rules": "Kurallar"
           },
           "deal": {
@@ -6345,6 +6348,9 @@
           },
           "links": {
             "links": "Bağlantılar"
+          },
+          "sale": {
+            "statuses": "Satış durumları"
           }
         },
         "subtitle": {
@@ -6352,7 +6358,8 @@
             "card": "Kartta yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
             "statuses": "Çalışma aşamaları: adlar, renkler, sıra. Kendi \"kazanıldı\" ve \"kaybedildi\" durumlarınız da analitikte, ROI'de ve yapay zekâda sayılır.",
             "lostReasons": "Müşteriler neden ayrılıyor? Kayıt kaybedildi olarak işaretlendiğinde neden sorulur; dağılım \"Kaybedilenler\" sayfasında görünür.",
-            "rules": "Kapatmadan önce doldurulması gerekenler. Kurallar elle yapılan değişikliklerde geçerlidir; otomasyonları ve entegrasyonları durdurmaz."
+            "rules": "Kapatmadan önce doldurulması gerekenler. Kurallar elle yapılan değişikliklerde geçerlidir; otomasyonları ve entegrasyonları durdurmaz.",
+            "tags": "Ekibinizin lead’lere koyduğu etiketler — örn. “VIP”, “Tekrar”, “Toptan”. Ad veya renk değişince tüm lead’lerde hemen güncellenir."
           },
           "deal": {
             "card": "Anlaşma parayla ilgilidir: potansiyel müşteri, şirket, tutar ve huni aşaması. Görevler ve dosyalar kapatmaya yardım eder.",
@@ -6369,9 +6376,13 @@
           },
           "links": {
             "links": "Kayıt değiştiğinde CRM'in kendiliğinden yaptıkları: anlaşma, proje, satış veya Medya klasörü oluşturur. Her bağlantı, ince ayar yapılabilen normal bir otomasyondur."
+          },
+          "sale": {
+            "statuses": "Satış durumlarının adları, renkleri ve sırası. Anlamları sabittir — gelir buna göre hesaplanır."
           }
         },
-        "linksNav": "Kayıtlar → anlaşmalar → projeler → satışlar"
+        "linksNav": "Kayıtlar → anlaşmalar → projeler → satışlar",
+        "saleNav": "Satış durumları"
       },
       "dict": {
         "up": "Yukarı",
@@ -6489,6 +6500,26 @@
             "deal_won_create_project": "İşi yürütmek için proje: tutar, kişi ve sorumlular anlaşmadan gelir.",
             "project_created_media_folder": "Proje adında bir Medya klasörü oluşturulur ve kartına bağlanır."
           }
+        },
+        "saleStatuses": {
+          "hint": "Durumları sürecinize göre yeniden adlandırın, renk verin ve kullanmadıklarınızı gizleyin. Kendi satış durumunuzu ekleyemezsiniz: gelir, analitik ve mağaza entegrasyonları bu altısı üzerine kuruludur.",
+          "meaningHint": "Durumun gelir ve analitik için anlamı — sabit",
+          "cantHide": "Bu durum gizlenemez: siparişler bununla gelir / gelir bundan hesaplanır",
+          "meaning": {
+            "new": "yeni sipariş",
+            "pending": "beklemede",
+            "confirmed": "gelir",
+            "cancelled": "gelir değil",
+            "refunded": "iade",
+            "other": "diğer"
+          }
+        },
+        "leadTags": {
+          "hint": "Etiketler lead kartında konur ve listeyi filtrelemek için kullanılır. Gizli etiket yeni lead’lere önerilmez ama konduğu yerde kalır.",
+          "empty": "Henüz etiket yok — ilkini aşağıdan ekleyin.",
+          "newPlaceholder": "Yeni etiket, örn. “VIP”",
+          "hideHint": "Gizle: yeni lead’lere önerme",
+          "deleteUsed": "“{{name}}” etiketi {{count}} lead’de var. Silinip bu lead’lerden kaldırılsın mı?"
         }
       }
     },
@@ -14827,6 +14858,15 @@
         "table": {
           "unnamed": "Adsız"
         }
+      },
+      "tags": {
+        "add": "etiket",
+        "remove": "“{{name}}” etiketini kaldır",
+        "none": "Henüz etiket yok",
+        "setup": "Etiketleri ayarla →",
+        "filter": "Etiket",
+        "all": "Tüm etiketler",
+        "saveError": "Etiketler kaydedilemedi"
       }
     },
     "companies": {

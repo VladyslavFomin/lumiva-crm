@@ -1,11 +1,13 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { SaleStatus } from '../../api/sales';
-import { SALE_STATUSES_ORDER, saleStatusPillClass } from './saleStatusUi';
+import { saleStatusPillClass } from './saleStatusUi';
+import { useSaleStatuses } from '../../hooks/useCrmDictionary';
 import './salesStatusPills.css';
 
 type Props = {
   value: SaleStatus;
-  labels: Record<SaleStatus, string>;
+  /** Устарело: названия берутся из настроек компании (useSaleStatuses). */
+  labels?: Partial<Record<SaleStatus, string>>;
   onChange: (next: SaleStatus) => void;
   /** Остановить всплытие (строка таблицы с onClick → navigate) */
   stopPropagationOnControl?: boolean;
@@ -22,6 +24,17 @@ export const SalesStatusPillSelect: React.FC<Props> = ({
   disabled = false,
   className = '',
 }) => {
+  const ss = useSaleStatuses();
+  void labels;
+  // свой цвет компании — поверх штатной плашки
+  const pillStyle = (st: string): React.CSSProperties | undefined => {
+    const c = ss.customColor(st);
+    return c ? { color: c, borderColor: `${c}55`, background: `${c}14` } : undefined;
+  };
+  const dotStyle = (st: string): React.CSSProperties | undefined => {
+    const c = ss.customColor(st);
+    return c ? { background: c } : undefined;
+  };
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -65,10 +78,11 @@ export const SalesStatusPillSelect: React.FC<Props> = ({
         type="button"
         disabled={disabled}
         className={`${saleStatusPillClass(value)} ${disabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+        style={pillStyle(value)}
         onClick={openFromEvent}
       >
-        <span className="dot" />
-        {labels[value] ?? value}
+        <span className="dot" style={dotStyle(value)} />
+        {ss.label(value)}
         <svg
           width="10"
           height="10"
@@ -96,7 +110,7 @@ export const SalesStatusPillSelect: React.FC<Props> = ({
           }}
           onClick={(e) => e.stopPropagation()}
         >
-          {SALE_STATUSES_ORDER.map((st) => (
+          {ss.optionsFor(value).map(({ key }) => key as SaleStatus).map((st) => (
             <button
               key={st}
               type="button"
@@ -108,10 +122,10 @@ export const SalesStatusPillSelect: React.FC<Props> = ({
             >
               <span
                 className={saleStatusPillClass(st)}
-                style={{ pointerEvents: 'none' }}
+                style={{ pointerEvents: 'none', ...pillStyle(st) }}
               >
-                <span className="dot" />
-                {labels[st] ?? st}
+                <span className="dot" style={dotStyle(st)} />
+                {ss.label(st)}
               </span>
             </button>
           ))}
