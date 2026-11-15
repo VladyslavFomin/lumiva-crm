@@ -3389,12 +3389,14 @@
           "deal": {
             "card": "Card",
             "statuses": "Pipeline",
-            "rules": "Rules"
+            "rules": "Rules",
+            "templates": "Templates"
           },
           "project": {
             "card": "Card",
             "statuses": "Statuses",
-            "tags": "Tags"
+            "tags": "Tags",
+            "templates": "Templates"
           },
           "money": {
             "currencies": "Currencies"
@@ -3417,12 +3419,14 @@
           "deal": {
             "card": "A deal is about money: lead, company, amount and pipeline stage. Tasks and files help close it.",
             "statuses": "Deal pipeline stages: name, colour, meaning (won or lost) and order.",
-            "rules": "What must be filled in before a deal is closed."
+            "rules": "What must be filled in before a deal is closed.",
+            "templates": "Ready-made deal blueprints with tasks — so you don’t set up the same thing by hand."
           },
           "project": {
             "card": "A project is about work: tasks, deadlines, files. If your projects have no budget, switch it off and analytics will be based on tasks.",
             "statuses": "Kanban columns and statuses in the projects table.",
-            "tags": "Tags and their colours, shared by projects and deals."
+            "tags": "Tags and their colours, shared by projects and deals.",
+            "templates": "Ready-made project blueprints with tasks — so you don’t set up the same thing by hand."
           },
           "money": {
             "currencies": "Currencies your team uses for leads, deals and projects. The default currency is pre-filled in new records."
@@ -16645,6 +16649,54 @@
         "close": "Close",
         "railLine": "Media · {{folders}} · {{files}}",
         "railHint": "Open the Media tab"
+      },
+      "templates": {
+        "hint": "A template fills in a new project: description, status, amount, tags and tasks due “in N days”. Pick a template at the top of the new project page.",
+        "hintDeal": "A template fills in a new deal: description, stage, amount, tags and tasks due “in N days”. Pick a template at the top of the new deal page.",
+        "empty": "No project templates yet. Create one here, or open a project and click “As template”.",
+        "emptyDeal": "No deal templates yet. Create one here, or open a deal and click “As template”.",
+        "new": "New template",
+        "edit": "Edit",
+        "delete": "Delete template",
+        "deleteConfirm": "Delete template “{{name}}”? Projects already created from it won’t change.",
+        "createFrom": "Create from template",
+        "up": "Up",
+        "down": "Down",
+        "name": "Template name",
+        "status": "Status",
+        "stage": "Stage",
+        "statusDefault": "— default —",
+        "amount": "Amount",
+        "currencyDefault": "company currency",
+        "description": "Description",
+        "tags": "Tags",
+        "tasks": "Tasks",
+        "tasksHint": "assignees are set on the card itself",
+        "taskTitle": "What to do",
+        "priority": {
+          "0": "Normal",
+          "1": "High",
+          "2": "Low"
+        },
+        "dueIn": "due in",
+        "days": "days",
+        "offsetHint": "Days after creation — leave empty for no due date",
+        "checklistPlaceholder": "Checklist: one item per line (optional)",
+        "removeTask": "Remove task",
+        "addTask": "Task",
+        "noTasks": "No tasks",
+        "tasksCount_one": "{{count}} task",
+        "tasksCount_other": "{{count}} tasks",
+        "loadError": "Could not load templates",
+        "saveError": "Could not save the template",
+        "startFrom": "Start from template",
+        "saveAction": "As template",
+        "saveTitle": "Save as template",
+        "saveHint": "Template name",
+        "saveConfirm": "Save",
+        "saved": "Template saved — it will be offered when creating a new one",
+        "noRight": "Templates can be saved by the owner or anyone with the “Change company settings” right",
+        "priorityLabel": "Priority"
       }
     },
     "staff": {

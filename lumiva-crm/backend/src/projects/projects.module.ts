@@ -13,6 +13,9 @@ import { ProjectStatusesService } from './project-statuses.service';
 import { ProjectStatusesController } from './project-statuses.controller';
 import { ProjectTagsService } from './project-tags.service';
 import { ProjectTagsController } from './project-tags.controller';
+import { ProjectTemplate } from './project-template.entity';
+import { ProjectTemplatesService } from './project-templates.service';
+import { ProjectTemplatesController } from './project-templates.controller';
 import { ProjectCurrenciesService } from './project-currencies.service';
 import { ProjectCurrenciesController } from './project-currencies.controller';
 import { User } from '../users/user.entity';
@@ -33,6 +36,7 @@ import { StaffUsersModule } from '../staff/staff-users.module';
       ProjectActivity,
       ProjectStatusDefinition,
       ProjectTagDefinition,
+      ProjectTemplate,
       ProjectCurrencyDefinition,
       User,
       StaffUser,
@@ -49,12 +53,14 @@ import { StaffUsersModule } from '../staff/staff-users.module';
     ProjectsController,
     ProjectStatusesController,
     ProjectTagsController,
+    ProjectTemplatesController,
     ProjectCurrenciesController,
   ],
   providers: [
     ProjectsService,
     ProjectStatusesService,
     ProjectTagsService,
+    ProjectTemplatesService,
     ProjectCurrenciesService,
     ProjectTableAccessGuard,
   ],

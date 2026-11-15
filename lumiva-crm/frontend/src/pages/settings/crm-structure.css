@@ -109,3 +109,34 @@
 .cs-link-arrow { color: #888; font-weight: 400; }
 .cs-link small a { color: #222; text-decoration: underline; text-underline-offset: 2px; }
 .cs-link-err { color: #9a1f31 !important; }
+
+/* шаблоны проектов/сделок */
+.pt-row { grid-template-columns: 26px minmax(0, 1fr) auto; }
+.pt-row-main { display: flex; flex-direction: column; min-width: 0; }
+.pt-row-main b { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pt-row-main small { font-size: 11.5px; color: #888; }
+.pt-new { margin-top: 10px; }
+.pt-editor { border: 1px solid #222; border-radius: 12px; padding: 14px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
+.pt-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.pt-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pt-f > span:first-child { font-family: var(--ff-mono-ui, monospace); font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: #888; }
+.pt-wide { grid-column: 1 / -1; }
+.pt-money { display: flex; gap: 6px; }
+.pt-money input { flex: 1; min-width: 0; }
+.pt-money select { flex: 0 0 140px; }
+.pt-desc, .pt-check { border: 1px solid var(--line-2, #e7e7e7); border-radius: 8px; padding: 7px 9px; font: inherit; font-size: 12.5px; resize: vertical; outline: none; }
+.pt-desc:focus, .pt-check:focus { border-color: #222; }
+.pt-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.pt-tag { --c: #777; display: inline-flex; align-items: center; gap: 5px; height: 26px; padding: 0 9px; border: 1px solid var(--line-2, #e7e7e7); border-radius: 6px; background: #fff; font-size: 12px; cursor: pointer; }
+.pt-tag i { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+.pt-tag.on { border-color: #222; background: #f4f4f4; }
+.pt-tasks-hd { display: flex; align-items: baseline; gap: 8px; margin-top: 6px; }
+.pt-tasks-hd b { font-size: 12.5px; }
+.pt-tasks-hd small { font-size: 11.5px; color: #888; }
+.pt-task { display: flex; flex-direction: column; gap: 4px; padding: 8px; border: 1px solid var(--line-2, #e7e7e7); border-radius: 10px; }
+.pt-task-row { display: grid; grid-template-columns: minmax(0, 1fr) 130px auto auto; gap: 6px; align-items: center; }
+.pt-offset { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; color: #888; white-space: nowrap; }
+.pt-offset input { width: 56px; height: 32px; border: 1px solid var(--line-2, #e7e7e7); border-radius: 8px; padding: 0 6px; font: inherit; font-size: 12.5px; }
+.pt-addtask { align-self: flex-start; }
+.pt-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
+@media (max-width: 860px) { .pt-grid { grid-template-columns: 1fr; } .pt-task-row { grid-template-columns: 1fr 1fr; } .pt-row { grid-template-columns: 22px 1fr; } .pt-row .cs-stage-tools { grid-column: 1 / -1; } }

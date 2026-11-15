@@ -6336,12 +6336,14 @@
           "deal": {
             "card": "Kart",
             "statuses": "Satış hunisi",
-            "rules": "Kurallar"
+            "rules": "Kurallar",
+            "templates": "Şablonlar"
           },
           "project": {
             "card": "Kart",
             "statuses": "Durumlar",
-            "tags": "Etiketler"
+            "tags": "Etiketler",
+            "templates": "Şablonlar"
           },
           "money": {
             "currencies": "Para birimleri"
@@ -6364,12 +6366,14 @@
           "deal": {
             "card": "Anlaşma parayla ilgilidir: potansiyel müşteri, şirket, tutar ve huni aşaması. Görevler ve dosyalar kapatmaya yardım eder.",
             "statuses": "Anlaşma hunisinin aşamaları: ad, renk, anlam (kazanıldı veya kaybedildi) ve sıra.",
-            "rules": "Anlaşmayı kapatmadan önce doldurulması gerekenler."
+            "rules": "Anlaşmayı kapatmadan önce doldurulması gerekenler.",
+            "templates": "Görevleriyle hazır anlaşma kalıpları — aynı şeyi elle kurmamak için."
           },
           "project": {
             "card": "Proje işle ilgilidir: görevler, tarihler, dosyalar. Projelerinizin bütçesi yoksa kapatın; analitik görevlere göre çalışır.",
             "statuses": "Kanban sütunları ve proje tablosundaki durumlar.",
-            "tags": "Etiketler ve renkleri; projeler ve anlaşmalar için ortaktır."
+            "tags": "Etiketler ve renkleri; projeler ve anlaşmalar için ortaktır.",
+            "templates": "Görevleriyle hazır proje kalıpları — aynı şeyi elle kurmamak için."
           },
           "money": {
             "currencies": "Ekibinizin kayıtlarda, anlaşmalarda ve projelerde kullandığı para birimleri. Varsayılan para birimi yeni kayıtlara otomatik gelir."
@@ -16627,6 +16631,54 @@
         "close": "Kapat",
         "railLine": "Medya · {{folders}} · {{files}}",
         "railHint": "Medya sekmesini aç"
+      },
+      "templates": {
+        "hint": "Şablon yeni projeyi doldurur: açıklama, durum, tutar, etiketler ve “N gün sonra” vadeli görevler. Şablonu yeni proje sayfasının üstünden seçin.",
+        "hintDeal": "Şablon yeni anlaşmayı doldurur: açıklama, aşama, tutar, etiketler ve “N gün sonra” vadeli görevler. Şablonu yeni anlaşma sayfasının üstünden seçin.",
+        "empty": "Henüz proje şablonu yok. Burada oluşturun veya bir projeyi açıp “Şablon olarak”a tıklayın.",
+        "emptyDeal": "Henüz anlaşma şablonu yok. Burada oluşturun veya bir anlaşmayı açıp “Şablon olarak”a tıklayın.",
+        "new": "Yeni şablon",
+        "edit": "Düzenle",
+        "delete": "Şablonu sil",
+        "deleteConfirm": "“{{name}}” şablonu silinsin mi? Ondan oluşturulan projeler değişmez.",
+        "createFrom": "Şablondan oluştur",
+        "up": "Yukarı",
+        "down": "Aşağı",
+        "name": "Şablon adı",
+        "status": "Durum",
+        "stage": "Aşama",
+        "statusDefault": "— varsayılan —",
+        "amount": "Tutar",
+        "currencyDefault": "şirket para birimi",
+        "description": "Açıklama",
+        "tags": "Etiketler",
+        "tasks": "Görevler",
+        "tasksHint": "sorumlular kartın içinde atanır",
+        "taskTitle": "Yapılacak",
+        "priority": {
+          "0": "Normal",
+          "1": "Yüksek",
+          "2": "Düşük"
+        },
+        "dueIn": "vade",
+        "days": "gün sonra",
+        "offsetHint": "Oluşturulduktan kaç gün sonra — vadesizse boş bırakın",
+        "checklistPlaceholder": "Kontrol listesi: her satıra bir madde (isteğe bağlı)",
+        "removeTask": "Görevi kaldır",
+        "addTask": "Görev",
+        "noTasks": "Görev yok",
+        "tasksCount_one": "{{count}} görev",
+        "tasksCount_other": "{{count}} görev",
+        "loadError": "Şablonlar yüklenemedi",
+        "saveError": "Şablon kaydedilemedi",
+        "startFrom": "Şablonla başla",
+        "saveAction": "Şablon olarak",
+        "saveTitle": "Şablon olarak kaydet",
+        "saveHint": "Şablon adı",
+        "saveConfirm": "Kaydet",
+        "saved": "Şablon kaydedildi — yenisini oluştururken önerilecek",
+        "noRight": "Şablonları sahip veya “Şirket ayarlarını değiştir” hakkı olan kişi kaydedebilir",
+        "priorityLabel": "Öncelik"
       }
     },
     "staff": {

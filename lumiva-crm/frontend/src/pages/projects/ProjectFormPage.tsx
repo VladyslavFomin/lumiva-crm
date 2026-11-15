@@ -72,6 +72,7 @@ import {
   toggleTaskAssigneeIds,
 } from './taskAssignees';
 import { isTextMentioning, splitTextWithMentions } from './mentions';
+import { applyProjectTemplate, createProjectTemplate, fetchProjectTemplates, templateFromProject, type ProjectTemplate } from '../../api/projectTemplates';
 
 const generateId = (prefix: string) => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -196,13 +197,15 @@ export const ProjectFormPage: React.FC = () => {
   const tableFromQuery = searchParams.get('table');
   const { showConfirm, showPrompt } = useAlertModal();
 
-  const [project, setProject] = useState<Project>(() => {
+  // Пустой проект/сделка. Сделка (в т. ч. из карточки лида: /deals/new?lead=<id>) — kind 'deal' и лид.
+  // Раньше эффект загрузки для «нового» сбрасывал состояние в createEmptyProject() и терял kind/лид.
+  const emptyForRoute = (): Project => {
     const p = createEmptyProject();
     if (!window.location.pathname.startsWith('/deals')) return p;
-    // новая сделка, в т. ч. из карточки лида: /deals/new?lead=<id>
     const leadId = new URLSearchParams(window.location.search).get('lead');
     return { ...p, kind: 'deal', status: 'Новая' as any, leadId: leadId || null };
-  });
+  };
+  const [project, setProject] = useState<Project>(emptyForRoute);
   const [loading, setLoading] = useState<boolean>(!isNew);
   const [saving, setSaving] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
@@ -449,6 +452,52 @@ export const ProjectFormPage: React.FC = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isNew, dealRoute, statusDefs]);
+  // ---- шаблоны проектов/сделок (Настройки → «Настройка CRM» → Шаблоны) ----
+  const [templates, setTemplates] = useState<ProjectTemplate[]>([]);
+  const [appliedTemplateId, setAppliedTemplateId] = useState<string | null>(null);
+  const autoTemplateRef = useRef(false);
+  useEffect(() => {
+    if (!isNew) return;
+    let alive = true;
+    fetchProjectTemplates(dealRoute ? 'deal' : 'project')
+      .then((list) => alive && setTemplates(list))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [isNew, dealRoute]);
+  const applyTemplate = (tpl: ProjectTemplate) => {
+    const res = applyProjectTemplate(project, tpl, statusDefs.map((st) => st.value));
+    setProject(res.project);
+    setTasks(res.tasks);
+    setAppliedTemplateId(tpl.id);
+  };
+  // ?template=<id> — сразу применить (ссылка из настроек «Создать по шаблону»)
+  useEffect(() => {
+    if (!isNew || autoTemplateRef.current || loading || !templates.length || !statusDefs.length) return;
+    const want = new URLSearchParams(window.location.search).get('template');
+    const tpl = want ? templates.find((x) => x.id === want) : null;
+    autoTemplateRef.current = true;
+    if (tpl) applyTemplate(tpl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isNew, loading, templates, statusDefs]);
+  const saveAsTemplate = async () => {
+    const name = await showPrompt({
+      title: t('crm.projects.templates.saveTitle'),
+      label: t('crm.projects.templates.saveHint'),
+      defaultValue: project.name || '',
+      confirmLabel: t('crm.projects.templates.saveConfirm'),
+    });
+    if (!name || !name.trim()) return;
+    try {
+      await createProjectTemplate({ kind: isDeal ? 'deal' : 'project', name: name.trim(), payload: templateFromProject(project, tasks) });
+      showSuccess(t('crm.projects.templates.saved'));
+    } catch (e: any) {
+      const forbidden = e?.status === 403 || /forbidden|403/i.test(String(e?.message || ''));
+      showErrorToast(forbidden ? t('crm.projects.templates.noRight') : e?.message || t('crm.projects.templates.saveError'));
+    }
+  };
+
   // сделку, открытую по старой ссылке /projects/:id, показываем в её разделе
   useEffect(() => {
     if (!isNew && !dealRoute && project.kind === 'deal' && project.id && project.id !== 'new') navigate(`/deals/${project.id}`, { replace: true });
@@ -1084,7 +1133,7 @@ export const ProjectFormPage: React.FC = () => {
     let alive = true;
 
     if (isNew) {
-      const empty = createEmptyProject();
+      const empty = emptyForRoute();
       setProject(empty);
       const normalizedTasks = normalizeTasks(empty.tasks || []);
       setTasks(normalizedTasks);
@@ -1931,6 +1980,23 @@ export const ProjectFormPage: React.FC = () => {
       )}
 
       <div className="pd-wrap">
+        {isNew && templates.length > 0 ? (
+          <div className="pd-tpl-strip" data-tour="project-templates">
+            <span className="pd-tpl-l">{t('crm.projects.templates.startFrom')}</span>
+            {templates.map((tpl) => (
+              <button
+                key={tpl.id}
+                type="button"
+                className={`pd-tpl${appliedTemplateId === tpl.id ? ' on' : ''}`}
+                onClick={() => applyTemplate(tpl)}
+                title={t('crm.projects.templates.tasksCount', { count: tpl.payload?.tasks?.length || 0 })}
+              >
+                {tpl.name}
+                {tpl.payload?.tasks?.length ? <small>{tpl.payload.tasks.length}</small> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
         {/* header */}
         <div className="pd-head">
           <div className="pd-head-main">
@@ -3315,6 +3381,21 @@ export const ProjectFormPage: React.FC = () => {
                       onClick: () => navigate('/automations'),
                       svg: <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" />,
                     },
+                    ...(!isNew
+                      ? [
+                          {
+                            key: 'template',
+                            label: t('crm.projects.templates.saveAction'),
+                            onClick: () => void saveAsTemplate(),
+                            svg: (
+                              <>
+                                <rect x="4" y="3" width="16" height="18" rx="2" />
+                                <path d="M8 8h8M8 12h8M8 16h5" />
+                              </>
+                            ),
+                          },
+                        ]
+                      : []),
                   ].map(({ key, label, onClick, svg }) => (
                     <button
                       key={key}

@@ -19,6 +19,7 @@ import {
   SaleStatusesPanel,
 } from './CrmDictionariesPanels';
 import { useAlertModal } from '../../contexts/AlertModalContext';
+import { ProjectTemplatesPanel } from './ProjectTemplatesPanel';
 import {
   DEAL_BLOCKS,
   DEFAULT_CRM_LAYOUT,
@@ -35,11 +36,11 @@ import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
 type NavId = Entity | 'sale' | 'money' | 'links';
-type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'currencies' | 'links';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'templates' | 'currencies' | 'links';
 const SUBS: Record<NavId, Sub[]> = {
   lead: ['card', 'statuses', 'lostReasons', 'tags', 'rules'],
-  deal: ['card', 'statuses', 'rules'],
-  project: ['card', 'statuses', 'tags'],
+  deal: ['card', 'statuses', 'templates', 'rules'],
+  project: ['card', 'statuses', 'tags', 'templates'],
   sale: ['statuses'],
   money: ['currencies'],
   links: ['links'],
@@ -267,6 +268,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'tags' ? <LeadTagsPanel canEdit={canEdit} /> : null}
+        {(nav === 'project' || nav === 'deal') && sub === 'templates' ? <ProjectTemplatesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'sale' ? <SaleStatusesPanel canEdit={canEdit} /> : null}
         {nav === 'money' ? <CurrenciesPanel canEdit={canEdit} /> : null}
         {nav === 'links' ? <LinksPanel canEdit={canEdit} isEnabled={isEnabled} /> : null}
