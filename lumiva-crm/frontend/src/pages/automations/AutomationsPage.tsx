@@ -23,6 +23,7 @@ import { useAlertModal } from '../../contexts/AlertModalContext';
 import { useTenantComponents } from '../../hooks/useTenantComponents';
 import { GuestJourneyPanel } from './GuestJourneyPanel';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
+import { downloadAutomations, parseAutomationFile, toTransferItem, AutomationFileError } from './automationTransfer';
 
 // ─── Design tokens ─────────────────────────────────────────────────────────
 const INK = '#222';
@@ -267,14 +268,52 @@ export const AutomationsPage: React.FC = () => {
     }
   };
 
+  const importInputRef = React.useRef<HTMLInputElement>(null);
+  const [importing, setImporting] = useState(false);
+
+  const handleExportAll = () => {
+    if (!automations.length) return;
+    downloadAutomations(automations, `lumiva-automations-${new Date().toISOString().slice(0, 10)}`);
+  };
+
+  const handleImportFile = async (file: File) => {
+    setImporting(true);
+    try {
+      const items = parseAutomationFile(await file.text());
+      const created: Automation[] = [];
+      let failed = 0;
+      for (const dto of items) {
+        try {
+          created.push(await createAutomation(dto));
+        } catch {
+          failed += 1;
+        }
+      }
+      if (created.length) setAutomations((prev) => [...created.reverse(), ...prev]);
+      if (!created.length) {
+        showAlert(t('crm.automations.panel.transfer.allFailed'), { title: t('crm.automations.panel.page.import') });
+      } else {
+        showAlert(
+          failed
+            ? t('crm.automations.panel.transfer.importedPartial', { count: created.length, failed })
+            : t('crm.automations.panel.transfer.imported', { count: created.length }),
+          { variant: 'success', title: t('crm.automations.panel.page.import') },
+        );
+      }
+    } catch (err) {
+      const code = err instanceof AutomationFileError ? err.message : 'notJson';
+      showAlert(t(`crm.automations.panel.transfer.errors.${code}`), { title: t('crm.automations.panel.page.import') });
+    } finally {
+      setImporting(false);
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
   const handleDuplicate = async (automation: Automation) => {
     try {
       const created = await createAutomation({
+        ...toTransferItem(automation),
         name: `${automation.name} ${t('crm.automations.panel.copySuffix')}`,
-        description: automation.description ?? undefined,
-        triggerEvent: automation.triggerEvent,
-        conditions: automation.conditions ?? undefined,
-        actions: automation.actions,
         isActive: false,
       });
       setAutomations((prev) => [created, ...prev]);
@@ -397,8 +436,21 @@ export const AutomationsPage: React.FC = () => {
               </p>
             </div>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }} data-tour="auto-actions">
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                style={{ display: 'none' }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) void handleImportFile(f);
+                }}
+              />
               <button
                 type="button"
+                onClick={handleExportAll}
+                disabled={!automations.length}
+                title={t('crm.automations.panel.transfer.exportHint')}
                 style={{
                   fontFamily: FF_DISPLAY,
                   fontSize: 12,
@@ -408,10 +460,31 @@ export const AutomationsPage: React.FC = () => {
                   border: `1px solid ${LINE2}`,
                   background: '#fff',
                   color: FG2,
-                  cursor: 'pointer',
+                  cursor: automations.length ? 'pointer' : 'default',
+                  opacity: automations.length ? 1 : 0.5,
                 }}
               >
-                {t('crm.automations.panel.page.import')}
+                {t('crm.automations.panel.transfer.export')}
+              </button>
+              <button
+                type="button"
+                onClick={() => importInputRef.current?.click()}
+                disabled={importing}
+                title={t('crm.automations.panel.transfer.importHint')}
+                style={{
+                  fontFamily: FF_DISPLAY,
+                  fontSize: 12,
+                  fontWeight: 500,
+                  padding: '7px 16px',
+                  borderRadius: 8,
+                  border: `1px solid ${LINE2}`,
+                  background: '#fff',
+                  color: FG2,
+                  cursor: importing ? 'wait' : 'pointer',
+                  opacity: importing ? 0.6 : 1,
+                }}
+              >
+                {importing ? t('crm.automations.panel.transfer.importing') : t('crm.automations.panel.page.import')}
               </button>
               <button
                 type="button"
@@ -756,6 +829,7 @@ export const AutomationsPage: React.FC = () => {
                             {[
                               { label: t('crm.automations.panel.edit'), onClick: () => { handleOpen(automation.id); setOpenMenuId(null); } },
                               { label: t('crm.automations.panel.actions.duplicate'), onClick: () => { void handleDuplicate(automation); setOpenMenuId(null); } },
+                              { label: t('crm.automations.panel.transfer.exportOne'), onClick: () => { downloadAutomations([automation], automation.name); setOpenMenuId(null); } },
                               {
                                 label: automation.isActive
                                   ? t('crm.automations.panel.table.menuPause')

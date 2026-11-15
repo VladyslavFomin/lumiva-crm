@@ -6604,6 +6604,295 @@
         "quote": "Teklif iste",
         "support": "Destek",
         "brief": "Brif / talep bırak"
+      },
+      "settingsPage": {
+        "tabs": {
+          "general": "Genel",
+          "fields": "Alanlar ve adımlar",
+          "design": "Varsayılan tasarım",
+          "notifications": "Bildirimler",
+          "domains": "Alan adları ve güvenlik",
+          "integrations": "Entegrasyonlar",
+          "access": "Roller ve erişim"
+        },
+        "title": "Web formu ayarları",
+        "sub": "Yeni formlar için varsayılanlar, spam koruması durumu ve form yerleştirmesine izin verilen alan adları.",
+        "general": {
+          "head": "Yeni formlar için varsayılanlar",
+          "style": "Görsel stil",
+          "width": "Varsayılan form genişliği",
+          "radius": "Alan köşe yuvarlaklığı",
+          "consent": "Veri işleme onayı",
+          "consentV": "Lead formlarında zorunlu",
+          "publish": "Oluşturduktan sonra yayın",
+          "publishV": "Taslak — editörde elle yayınlanır"
+        },
+        "fields": {
+          "head": "Kullanılabilir alan türleri",
+          "count": "Kullanılabilir alan türü",
+          "composite": "Bileşik alanlar (ürünler / randevu / otel)",
+          "compositeV": "product_cart, service_booking, hotel_booking — form başına birer tane",
+          "multistep": "Çok adımlı formlar",
+          "supportedPl": "Destekleniyor",
+          "logic": "Göster/gizle koşullu mantığı",
+          "supported": "Destekleniyor"
+        },
+        "design": {
+          "head": "Hazır görsel stiller",
+          "hint": "Form editörünün “Tasarım” sekmesinde uygulanır — bir ön ayar seçin veya görünümü elle ayarlayın."
+        },
+        "notifications": {
+          "head": "Başvuru bildirimleri",
+          "new": "Yeni başvuru",
+          "newV": "CRM’de lead / satış / rezervasyonlara anında düşer",
+          "staff": "Çalışan bildirimleri",
+          "staffV": "Yardım masası ve Otomasyonlarda ayarlanır"
+        },
+        "domains": {
+          "head": "Yerleştirmeye izin verilen alan adları",
+          "hint": "Form oluşturulurken bir siteye bağlanır — yalnızca o sitenin alan adındaki sayfalara yerleştirilebilir. Siteler Pazarlama → SEO’da yönetilir.",
+          "spam": "Spam koruması",
+          "spamV": "Her formda honeypot alanı",
+          "origin": "Origin kontrolü",
+          "originV": "Bağlı sitenin alan adına göre"
+        },
+        "loading": "Yükleniyor…",
+        "noSites": "Henüz site eklenmedi.",
+        "integrations": {
+          "head": "Web formu kullanan siteler",
+          "published": "{{total}} formdan {{published}} yayında",
+          "none": "henüz form yok"
+        },
+        "access": {
+          "head": "Web formlarını kimler yönetebilir",
+          "hint": "“Web formları” ve diğer CRM modüllerine erişim çalışan rolleriyle yönetilir.",
+          "open": "Rolleri ve erişim haklarını aç"
+        }
+      },
+      "listPage": {
+        "kinds": {
+          "lead": {
+            "label": "Başvuru (lead)",
+            "description": "Klasik form — doldurulan alanlar CRM’e lead olarak düşer."
+          },
+          "product_order": {
+            "label": "Ürün siparişi",
+            "description": "Müşteri kataloğunuzdan ürün seçer — sipariş Satışlar’a düşer."
+          },
+          "booking": {
+            "label": "Hizmet randevusu",
+            "description": "Müşteri hizmet ve saat seçer — talep Rezervasyonlar’a düşer."
+          },
+          "hotel_reservation": {
+            "label": "Otel rezervasyonu",
+            "description": "Müşteri otel, oda ve tarih seçer — rezervasyon Rezervasyon sistemine düşer."
+          }
+        },
+        "submit": "Gönder",
+        "deleteTitle": "Silme",
+        "copyName": "{{name}} (kopya)",
+        "kpi": {
+          "total": "Toplam form",
+          "totalSub": "tüm durumlarda",
+          "published": "Yayında",
+          "publishedSub": "müşteri sitelerinde",
+          "draft": "Taslak",
+          "draftSub": "yayın bekliyor",
+          "sites": "Bağlı site",
+          "sitesSub": "benzersiz alan adı"
+        },
+        "all": "Tümü",
+        "search": "Form bul…",
+        "nothing": "Hiçbir şey bulunamadı",
+        "updated": "güncellendi {{date}}",
+        "pick": "Bir form seçin",
+        "templateSuffix": " · şablon “{{name}}”",
+        "meta": {
+          "site": "Site",
+          "formId": "Form ID",
+          "created": "Oluşturuldu",
+          "fieldCount": "Formdaki alanlar"
+        },
+        "duplicate": "Çoğalt",
+        "typesHead": "Form türleri",
+        "typesSub": "Her tür başvuruyu otomatik olarak doğru CRM modülüne yönlendirir.",
+        "createGo": "Oluştur →"
+      },
+      "editorPage": {
+        "fieldTypes": {
+          "text": "Metin",
+          "email": "E-posta",
+          "url": "URL",
+          "tel": "Telefon",
+          "number": "Sayı",
+          "date": "Tarih",
+          "time": "Saat",
+          "datetime": "Tarih ve saat",
+          "textarea": "Uzun metin",
+          "select": "Açılır liste",
+          "radio": "Radyo",
+          "checkbox": "Onay kutusu",
+          "multi_checkbox": "Çoklu seçim",
+          "hidden": "Gizli",
+          "utm": "UTM",
+          "page_url": "Sayfa URL’si",
+          "rating": "Puan",
+          "range": "Kaydırıcı",
+          "html": "Metin bloğu",
+          "divider": "Ayırıcı",
+          "service": "Hizmet",
+          "specialist": "Uzman",
+          "guests": "Misafirler",
+          "promo_code": "Promosyon kodu",
+          "file": "Dosya",
+          "checkbox_consent": "Onay",
+          "messaging": "Mesajlaşma",
+          "product_cart": "Ürünler (sepet)",
+          "service_booking": "Hizmet ve saat",
+          "hotel_booking": "Otel ve tarihler"
+        },
+        "templates": {
+          "contact": {
+            "label": "İletişim formu",
+            "description": "Ad, iletişim bilgileri ve mesajlı klasik talep."
+          },
+          "callback": {
+            "label": "Geri arama",
+            "description": "Uygun saat seçimli hızlı geri arama formu."
+          },
+          "consultation": {
+            "label": "Danışmanlık",
+            "description": "Hizmetler, CRM, yazılım ve pazarlama için danışmanlık talebi."
+          },
+          "quote": {
+            "label": "Teklif talebi",
+            "description": "Şirket ve gereksinimlerle teklif talebi."
+          },
+          "support": {
+            "label": "Teknik destek",
+            "description": "Konu, açıklama ve iletişim kanalıyla destek talebi."
+          },
+          "brief": {
+            "label": "Brif",
+            "description": "Dosyalar ve ayrıntılı görev açıklamasıyla kapsamlı brif."
+          },
+          "quiz": {
+            "label": "Quiz / hizmet seçici",
+            "description": "Hizmet eşleştirme ve lead segmentasyonu için çok adımlı quiz."
+          },
+          "booking": {
+            "label": "Hizmet randevusu",
+            "description": "Uzman, tarih ve saat seçimli hizmet randevusu."
+          },
+          "reservation": {
+            "label": "Rezervasyon",
+            "description": "Tarihler, misafirler, seçenekler ve promosyon koduyla rezervasyon."
+          },
+          "service_request": {
+            "label": "Hizmet talebi",
+            "description": "UTM ve sayfa URL’siyle belirli bir hizmet talebi."
+          },
+          "audit": {
+            "label": "Site / pazarlama denetimi",
+            "description": "Site, reklam, analitik veya UX denetimi talebi."
+          },
+          "fallback": "Hazır bir site formu şablonu."
+        },
+        "presets": {
+          "classic": "Temiz, çok amaçlı form.",
+          "spa": "Randevu ve hizmetler için yumuşak yeşil stil.",
+          "hotel": "Premium rezervasyon stili.",
+          "dark": "Lead formları için yüksek kontrastlı popup."
+        },
+        "kindField": {
+          "product_order": "Ürünler",
+          "booking": "Hizmet ve saat",
+          "hotel_reservation": "Otel ve tarihler"
+        },
+        "missingBlock": "Formda “{{name}}” bloğu yok — o olmadan müşteri hiçbir şey seçemez.",
+        "addBlock": "Blok ekle",
+        "popupBlocked": "Tarayıcı yeni pencereyi engelledi. CRM için açılır pencerelere izin verip tekrar deneyin.",
+        "tabs": {
+          "content": "Genel",
+          "fields": "Alanlar",
+          "steps": "Adımlar",
+          "logic": "Mantık",
+          "booking": "Randevu / rezervasyon"
+        },
+        "step": "Adım",
+        "noStep": "Adımsız / her zaman",
+        "blockText": "Blok metni",
+        "pickCategories": "Hangi ürün kategorileri gösterilsin (boş — tüm yayındakiler)",
+        "noCategories": "Henüz kategori yok",
+        "pickServices": "Hangi hizmetler gösterilsin (boş — tüm aktifler)",
+        "noServices": "Henüz hizmet yok",
+        "pickHotels": "Hangi oteller gösterilsin (boş — tüm aktifler)",
+        "noHotels": "Henüz otel yok",
+        "stepsHead": "Form adımları",
+        "stepsHint": "Quiz, randevu ve rezervasyonlarda alanları adımlara atayın.",
+        "stepN": "Adım {{n}}",
+        "addStep": "Adım ekle",
+        "stepsOff": "Adımlar kapalı; form tek ekranda gösterilir.",
+        "nextText": "“İleri” düğme metni",
+        "backText": "“Geri” düğme metni",
+        "submitText": "Gönder düğmesi metni",
+        "showProgress": "İlerlemeyi göster",
+        "logicHead": "Koşullu mantık",
+        "logicHint": "Kullanıcının yanıtlarına göre alanları gösterin veya gizleyin.",
+        "addRule": "Kural ekle",
+        "ifField": "Alan",
+        "condition": "Koşul",
+        "ops": {
+          "equals": "eşittir",
+          "not_equals": "eşit değildir",
+          "contains": "içerir",
+          "not_empty": "dolu",
+          "empty": "boş"
+        },
+        "value": "Değer",
+        "action": "Eylem",
+        "acts": {
+          "show_field": "alanı göster",
+          "hide_field": "alanı gizle"
+        },
+        "targetField": "Hedef alan",
+        "deleteRule": "Kuralı sil",
+        "noRules": "Henüz kural yok. Form koşullu mantık olmadan çalışır.",
+        "bookingHead": "Randevu / rezervasyon",
+        "bookingHint": "Hizmetleri, uzmanları ve programı ayarlayın. Değerler “Hizmet” ve “Uzman” alanlarıyla eşitlenir.",
+        "servicesFmt": "Hizmetler: value|Ad|fiyat|süre/açıklama",
+        "specialistsFmt": "Uzmanlar: value|Ad|rol|avatar URL",
+        "slotLen": "Slot süresi, dk",
+        "buffer": "Slotlar arası ara, dk",
+        "schedule": "Program / uygunluk kuralları",
+        "preset": "Görsel ön ayar",
+        "optionStyle": "Seçenek stili",
+        "optStyles": {
+          "cards": "Kartlar",
+          "list": "Booking tarzı liste",
+          "compact": "Kompakt düğmeler"
+        },
+        "headerStyle": "Form başlığı",
+        "headerStyles": {
+          "plain": "Sade",
+          "band": "Renkli şerit",
+          "centered": "Ortalı"
+        },
+        "headerBg": "Başlık arka planı",
+        "headerText": "Başlık metni",
+        "popupHead": "Popup / floating ayarları",
+        "popupBtn": "Popup düğme metni",
+        "popupWidth": "Popup genişliği, px",
+        "floatingText": "Floating metni",
+        "floatingPos": "Floating konumu",
+        "pos": {
+          "right-bottom": "Sağ alt",
+          "left-bottom": "Sol alt",
+          "right-center": "Sağ orta",
+          "left-center": "Sol orta"
+        },
+        "delay": "Gösterim gecikmesi, sn",
+        "popupByButton": "Düğmeyle popup"
       }
     },
     "embedFields": {
@@ -9392,6 +9681,21 @@
           "statusPaused": "Duraklatıldı",
           "menuPause": "Duraklat",
           "menuActivate": "Etkinleştir"
+        },
+        "transfer": {
+          "export": "Dışa aktar",
+          "exportOne": "Dosyaya aktar",
+          "exportHint": "Tüm otomasyonları tek dosya olarak indirin — yedek almak veya başka bir şirkete taşımak için",
+          "importHint": "Otomasyonları dışa aktarma dosyasından yükleyin. Kapalı olarak eklenirler — kontrol edip açın",
+          "importing": "İçe aktarılıyor…",
+          "imported_one": "{{count}} otomasyon eklendi. Kapalı — kontrol edip açın.",
+          "imported_other": "{{count}} otomasyon eklendi. Kapalılar — kontrol edip açın.",
+          "importedPartial": "Eklenen: {{count}}, başarısız: {{failed}}. Eklenenler kapalı — kontrol edip açın.",
+          "allFailed": "Hiçbir otomasyon eklenmedi: dosya başka bir sürümden veya bilinmeyen tetikleyiciler içeriyor.",
+          "errors": {
+            "notJson": "Bu bir otomasyon dışa aktarma dosyası değil (.json gerekli).",
+            "empty": "Dosyada otomasyon yok."
+          }
         }
       },
       "form": {
@@ -18315,6 +18619,133 @@
         "bold": "K",
         "italic": "İ",
         "underline": "A"
+      },
+      "inboxPage": {
+        "fwd": {
+          "title": "İletilen ileti",
+          "from": "Kimden",
+          "to": "Kime",
+          "subject": "Konu"
+        },
+        "today": "Bugün",
+        "yesterday": "Dün",
+        "tag": {
+          "lead": "Lead",
+          "deal": "Anlaşma",
+          "company": "Şirket",
+          "contact": "Kişi",
+          "none": "CRM’de yok"
+        },
+        "size": {
+          "b": "B",
+          "kb": "KB",
+          "mb": "MB"
+        },
+        "inv": {
+          "requested": "İstendi",
+          "confirmed": "Onaylandı",
+          "tentative": "Belirsiz",
+          "cancelled": "İptal edildi",
+          "fromEmail": "E-postadan toplantı",
+          "meeting": "Toplantı",
+          "openCal": "Takvimi aç",
+          "openTable": "Tabloyu aç",
+          "start": "Başlangıç",
+          "end": "Bitiş",
+          "place": "Yer",
+          "attendees": "Katılımcı",
+          "status": "Durum",
+          "organizer": "Düzenleyen",
+          "notImported": "Toplantı tanındı ancak tabloya aktarılmadı: {{error}}"
+        },
+        "allMail": "Tüm postalar",
+        "cal": {
+          "imported": "Toplantı tabloya ve takvime aktarıldı.",
+          "notRecognised": "E-posta kontrol edildi ancak toplantı tanınamadı.",
+          "failedOne": "Toplantı aktarılamadı.",
+          "backfill": "Toplantı aktarımı: işlenen {{processed}}, aktarılan {{imported}}, atlanan {{skipped}}, hata {{failed}}.",
+          "failedMany": "Toplantılar aktarılamadı.",
+          "auto": "Toplantılar otomatik güncellendi: {{count}} aktarıldı.",
+          "moving": "Toplantılar aktarılıyor…",
+          "move": "Toplantıları aktar",
+          "movingOne": "Aktarılıyor…",
+          "retry": "Aktarmayı yinele",
+          "toCalendar": "Takvime"
+        },
+        "autoSyncFailed": "E-posta listesi otomatik yenilenemedi.",
+        "kicker": "POSTA · GELEN KUTUSU",
+        "title": "Gelen kutusu",
+        "sub": "Bağlı tüm hesaplardan, CRM kişileri ve anlaşmalarıyla ilişkili e-postalar",
+        "refresh": "Yenile",
+        "bulkTitle": "Toplu gönderim",
+        "bulk": "Gönderim",
+        "settings": "Posta ayarları",
+        "compose": "Yeni e-posta",
+        "search": "Gönderen, konu, metinde ara…",
+        "syncing": "Eşitleniyor…",
+        "sync": "Eşitle",
+        "f": {
+          "allStatuses": "Tüm durumlar",
+          "unread": "Okunmamış",
+          "read": "Okunmuş",
+          "withCrm": "CRM ile ilişkili",
+          "starred": "Yıldızlı",
+          "calendar": "Davetli",
+          "leadless": "Lead’siz",
+          "sender": "Gönderen"
+        },
+        "reset": "Sıfırla",
+        "autoSyncing": "Otomatik eşitleniyor…",
+        "updatedAt": "Güncellendi {{time}}",
+        "autoEvery": "Her 30 sn’de otomatik yenileme",
+        "showFolders": "Klasörleri göster",
+        "account": "Hesap",
+        "hideFolders": "Klasörleri daralt",
+        "mailbox": "Posta kutusu",
+        "allMailboxes": "Tüm posta kutuları",
+        "pickMailbox": "Klasörleri görmek için bir posta kutusu seçin.",
+        "folders": "Klasörler",
+        "myFolders": "Klasörlerim",
+        "newFolder": "Yeni klasör",
+        "loading": "Yükleniyor…",
+        "up": "Yukarı",
+        "down": "Aşağı",
+        "rename": "Yeniden adlandır",
+        "del": "Sil",
+        "dropHere": "Bir e-postayı veya klasörü buraya sürükleyin",
+        "selectAll": "Tümünü seç",
+        "unreadN": "{{count}} okunmamış",
+        "totalN": "toplam {{count}}",
+        "all": "Tümü",
+        "withCrmShort": "CRM ile",
+        "selectedN": "{{count}} seçili",
+        "markRead": "Okundu",
+        "markUnread": "Okunmadı",
+        "toFolder": "Klasöre",
+        "toTrash": "Çöp kutusuna",
+        "clearSel": "Seçimi kaldır",
+        "empty": "E-posta yok",
+        "emptyFolder": "Bu klasör şimdilik boş.",
+        "connect": "E-postaları görmek için bir posta hesabı bağlayın.",
+        "select": "Seç",
+        "star": "Yıldız",
+        "toPrefix": "Kime: {{list}}",
+        "noSubject": "(konu yok)",
+        "pickEmail": "Bir e-posta seçin",
+        "back": "← Geri",
+        "deleteForever": "Kalıcı olarak sil",
+        "reply": "Yanıtla",
+        "replyAll": "Tümünü yanıtla",
+        "forward": "İlet",
+        "openLead": "Lead’i aç",
+        "linked": "Bağlı",
+        "ai": {
+          "head": "AI yanıt seçenekleri",
+          "generating": "Oluşturuluyor…",
+          "hide": "Gizle",
+          "show": "Göster",
+          "suggest": "Yanıt öner"
+        }
       }
     },
     "bi": {

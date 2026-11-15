@@ -6,7 +6,8 @@ import { fetchSites, type Site } from '../../api/sites';
 import { fetchEmbedForms, type EmbedFormRow } from '../../api/embedForms';
 import {
   ADDABLE_FIELD_TYPES,
-  FIELD_TYPE_LABELS,
+  fieldTypeLabel,
+  presetDesc,
   DEFAULT_DESIGN,
   VISUAL_PRESETS,
 } from './WebFormEditorPage';
@@ -16,13 +17,13 @@ import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 
-const TABS = ['Основное', 'Поля и шаги', 'Дизайн по умолчанию', 'Уведомления', 'Домены и безопасность', 'Интеграции', 'Роли и доступ'] as const;
+const TABS = ['general', 'fields', 'design', 'notifications', 'domains', 'integrations', 'access'] as const;
 type TabKey = (typeof TABS)[number];
 
 export const WebFormsSettingsPage: React.FC = () => {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [tab, setTab] = useState<TabKey>('Основное');
+  const [tab, setTab] = useState<TabKey>('general');
   const [sites, setSites] = useState<Site[]>([]);
   const [rows, setRows] = useState<EmbedFormRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -57,53 +58,53 @@ export const WebFormsSettingsPage: React.FC = () => {
         <div className="bk-hero">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.embedForms.kicker')}</div>
-            <h1>Настройки веб-форм</h1>
-            <p className="sub">Значения по умолчанию для новых форм, статус спам-защиты и домены, которым разрешено встраивание.</p>
+            <h1>{t('crm.embedForms.settingsPage.title')}</h1>
+            <p className="sub">{t('crm.embedForms.settingsPage.sub')}</p>
           </div>
         </div>
 
         <div className="bk-tabs" style={{ marginTop: 16 }} data-tour="wfs-tabs">
           {TABS.map((tb) => (
-            <div key={tb} className={cx('bk-tab', tb === tab && 'active')} onClick={() => setTab(tb)}>{tb}</div>
+            <div key={tb} className={cx('bk-tab', tb === tab && 'active')} onClick={() => setTab(tb)}>{t(`crm.embedForms.settingsPage.tabs.${tb}`)}</div>
           ))}
         </div>
 
-        {tab === 'Основное' && (
+        {tab === 'general' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Значения по умолчанию для новых форм</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.general.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '6px 18px 14px' }}>
-              <div className="bk-info-row"><span className="l">Стиль оформления</span><span className="v">{classicPreset?.name || 'Classic'}</span></div>
-              <div className="bk-info-row"><span className="l">Ширина формы по умолчанию</span><span className="v">{String(DEFAULT_DESIGN.formMaxWidthPx)} px</span></div>
-              <div className="bk-info-row"><span className="l">Скругление полей</span><span className="v">{String(DEFAULT_DESIGN.borderRadiusPx)} px</span></div>
-              <div className="bk-info-row"><span className="l">Согласие на обработку данных</span><span className="v"><span className="bk-badge confirmed">Обязательно для лид-форм</span></span></div>
-              <div className="bk-info-row"><span className="l">Публикация после создания</span><span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>Черновик — публикуется вручную в редакторе</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.general.style')}</span><span className="v">{classicPreset?.name || 'Classic'}</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.general.width')}</span><span className="v">{String(DEFAULT_DESIGN.formMaxWidthPx)} px</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.general.radius')}</span><span className="v">{String(DEFAULT_DESIGN.borderRadiusPx)} px</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.general.consent')}</span><span className="v"><span className="bk-badge confirmed">{t('crm.embedForms.settingsPage.general.consentV')}</span></span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.general.publish')}</span><span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>{t('crm.embedForms.settingsPage.general.publishV')}</span></div>
             </div>
           </div>
         )}
 
-        {tab === 'Поля и шаги' && (
+        {tab === 'fields' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Доступные типы полей</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.fields.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '6px 18px 14px' }}>
-              <div className="bk-info-row"><span className="l">Типов полей доступно</span><span className="v">{ADDABLE_FIELD_TYPES.length}</span></div>
-              <div className="bk-info-row"><span className="l">Составные поля (товары / запись / отель)</span><span className="v">product_cart, service_booking, hotel_booking — по одному на форму</span></div>
-              <div className="bk-info-row"><span className="l">Многошаговые формы</span><span className="v"><span className="bk-badge confirmed">Поддерживаются</span></span></div>
-              <div className="bk-info-row"><span className="l">Условная логика показа/скрытия</span><span className="v"><span className="bk-badge confirmed">Поддерживается</span></span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.fields.count')}</span><span className="v">{ADDABLE_FIELD_TYPES.length}</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.fields.composite')}</span><span className="v">{t('crm.embedForms.settingsPage.fields.compositeV')}</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.fields.multistep')}</span><span className="v"><span className="bk-badge confirmed">{t('crm.embedForms.settingsPage.fields.supportedPl')}</span></span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.fields.logic')}</span><span className="v"><span className="bk-badge confirmed">{t('crm.embedForms.settingsPage.fields.supported')}</span></span></div>
               <div style={{ marginTop: 10, display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {ADDABLE_FIELD_TYPES.map((ft) => (
-                  <span key={ft} className="lv-embed-badge">{FIELD_TYPE_LABELS[ft] || ft}</span>
+                  <span key={ft} className="lv-embed-badge">{fieldTypeLabel(t, ft)}</span>
                 ))}
               </div>
             </div>
           </div>
         )}
 
-        {tab === 'Дизайн по умолчанию' && (
+        {tab === 'design' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Готовые визуальные стили</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.design.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '14px 18px' }}>
               <p style={{ fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 14, lineHeight: 1.5 }}>
-                Применяются на вкладке «Дизайн» в редакторе формы — можно выбрать пресет или настроить оформление вручную.
+                {t('crm.embedForms.settingsPage.design.hint')}
               </p>
               <div className="lv-embed-preset-grid">
                 {VISUAL_PRESETS.map((p) => (
@@ -114,7 +115,7 @@ export const WebFormsSettingsPage: React.FC = () => {
                       <span style={{ background: String(p.patch.buttonBackground || '#222') }} />
                     </div>
                     <div className="nm">{p.name}</div>
-                    <div className="desc">{p.description}</div>
+                    <div className="desc">{presetDesc(t, p.key)}</div>
                   </div>
                 ))}
               </div>
@@ -122,27 +123,27 @@ export const WebFormsSettingsPage: React.FC = () => {
           </div>
         )}
 
-        {tab === 'Уведомления' && (
+        {tab === 'notifications' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Уведомления о заявках</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.notifications.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '6px 18px 14px' }}>
-              <div className="bk-info-row"><span className="l">Новая заявка</span><span className="v">Попадает в лиды / продажи / бронирования CRM мгновенно</span></div>
-              <div className="bk-info-row"><span className="l">Уведомления сотрудникам</span><span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>Настраиваются в Хэлпдеске и Автоматизациях</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.notifications.new')}</span><span className="v">{t('crm.embedForms.settingsPage.notifications.newV')}</span></div>
+              <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.notifications.staff')}</span><span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>{t('crm.embedForms.settingsPage.notifications.staffV')}</span></div>
             </div>
           </div>
         )}
 
-        {tab === 'Домены и безопасность' && (
+        {tab === 'domains' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Домены, которым разрешено встраивание</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.domains.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '14px 18px' }}>
               <p style={{ fontSize: 11.5, color: 'var(--fg-3)', marginBottom: 12, lineHeight: 1.5 }}>
-                Форма привязана к сайту при создании — встроить её можно только на страницах домена этого сайта. Список сайтов управляется в Маркетинг → SEO.
+                {t('crm.embedForms.settingsPage.domains.hint')}
               </p>
               {loading ? (
-                <p className="text-sm text-slate-500">Загрузка…</p>
+                <p className="text-sm text-slate-500">{t('crm.embedForms.settingsPage.loading')}</p>
               ) : sites.length === 0 ? (
-                <p style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>Сайты ещё не добавлены.</p>
+                <p style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>{t('crm.embedForms.settingsPage.noSites')}</p>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                   {sites.map((s) => (
@@ -154,26 +155,26 @@ export const WebFormsSettingsPage: React.FC = () => {
                 </div>
               )}
               <div style={{ marginTop: 20, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                <div className="bk-info-row"><span className="l">Защита от спама</span><span className="v"><span className="bk-badge confirmed">Honeypot-поле на каждой форме</span></span></div>
-                <div className="bk-info-row"><span className="l">Проверка origin</span><span className="v"><span className="bk-badge confirmed">По домену привязанного сайта</span></span></div>
+                <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.domains.spam')}</span><span className="v"><span className="bk-badge confirmed">{t('crm.embedForms.settingsPage.domains.spamV')}</span></span></div>
+                <div className="bk-info-row"><span className="l">{t('crm.embedForms.settingsPage.domains.origin')}</span><span className="v"><span className="bk-badge confirmed">{t('crm.embedForms.settingsPage.domains.originV')}</span></span></div>
               </div>
             </div>
           </div>
         )}
 
-        {tab === 'Интеграции' && (
+        {tab === 'integrations' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Сайты, использующие веб-формы</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.integrations.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '6px 18px 14px' }}>
               {loading ? (
-                <p className="text-sm text-slate-500">Загрузка…</p>
+                <p className="text-sm text-slate-500">{t('crm.embedForms.settingsPage.loading')}</p>
               ) : sitesUsage.length === 0 ? (
-                <p style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>Сайты ещё не добавлены.</p>
+                <p style={{ fontSize: 12.5, color: 'var(--fg-3)' }}>{t('crm.embedForms.settingsPage.noSites')}</p>
               ) : (
                 sitesUsage.map(({ site, total, published }) => (
                   <div key={site.id} className="bk-info-row">
                     <span className="l" style={{ fontFamily: 'var(--ff-mono)', color: 'var(--ink)' }}>{site.domain}</span>
-                    <span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>{total ? `${published} из ${total} форм опубликовано` : 'форм пока нет'}</span>
+                    <span className="v" style={{ fontWeight: 400, color: 'var(--fg-3)' }}>{total ? t('crm.embedForms.settingsPage.integrations.published', { published, total }) : t('crm.embedForms.settingsPage.integrations.none')}</span>
                   </div>
                 ))
               )}
@@ -181,15 +182,15 @@ export const WebFormsSettingsPage: React.FC = () => {
           </div>
         )}
 
-        {tab === 'Роли и доступ' && (
+        {tab === 'access' && (
           <div className="bk-panel">
-            <div className="bk-panel-head"><div className="t">Кто может управлять веб-формами</div></div>
+            <div className="bk-panel-head"><div className="t">{t('crm.embedForms.settingsPage.access.head')}</div></div>
             <div className="bk-panel-body" style={{ padding: '14px 18px' }}>
               <p style={{ fontSize: 12.5, color: 'var(--fg-3)', lineHeight: 1.6, marginBottom: 12 }}>
-                Доступ к разделу «Веб-формы» и другим модулям CRM управляется ролями сотрудников.
+                {t('crm.embedForms.settingsPage.access.hint')}
               </p>
               <button type="button" className="btn btn-sm" onClick={() => navigate('/app/staff/permissions')}>
-                Открыть роли и права доступа
+                {t('crm.embedForms.settingsPage.access.open')}
               </button>
             </div>
           </div>

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { fetchSites, type Site } from '../../api/sites';
 import { fetchProductCategories, type ProductCategory } from '../../api/products';
@@ -92,99 +93,52 @@ export const ADDABLE_FIELD_TYPES: EmbedFieldType[] = [
   'messaging',
 ];
 
-export const FIELD_TYPE_LABELS: Record<EmbedFieldType, string> = {
-  text: 'Текст',
-  email: 'E-mail',
-  url: 'URL',
-  tel: 'Телефон',
-  number: 'Число',
-  date: 'Дата',
-  time: 'Время',
-  datetime: 'Дата и время',
-  textarea: 'Большой текст',
-  select: 'Список',
-  radio: 'Radio',
-  checkbox: 'Чекбокс',
-  multi_checkbox: 'Мультивыбор',
-  hidden: 'Hidden',
-  utm: 'UTM',
-  page_url: 'URL страницы',
-  rating: 'Рейтинг',
-  range: 'Слайдер',
-  html: 'Текстовый блок',
-  divider: 'Разделитель',
-  service: 'Услуга',
-  specialist: 'Специалист',
-  guests: 'Гости',
-  promo_code: 'Промокод',
-  file: 'Файл',
-  checkbox_consent: 'Согласие',
-  messaging: 'Мессенджер',
-  product_cart: 'Товары (корзина)',
-  service_booking: 'Услуга и время',
-  hotel_booking: 'Отель и даты',
-};
+/** Подпись типа поля на языке интерфейса — crm.embedForms.editorPage.fieldTypes.<type> */
+export const fieldTypeLabel = (t: TFunction, ft: EmbedFieldType | string): string =>
+  t(`crm.embedForms.editorPage.fieldTypes.${ft}`, { defaultValue: String(ft) });
 
-export const KIND_META: Record<EmbedFormKind, { label: string; description: string; fieldType?: EmbedFieldType; fieldLabel?: string }> = {
-  lead: { label: 'Заявка (лид)', description: 'Классическая форма — заполненные поля попадают в CRM как лид.' },
-  product_order: {
-    label: 'Заказ товаров',
-    description: 'Клиент выбирает товары из вашего каталога — заказ попадает в Продажи.',
-    fieldType: 'product_cart',
-    fieldLabel: 'Товары',
-  },
-  booking: {
-    label: 'Запись на услугу',
-    description: 'Клиент выбирает услугу и время — заявка попадает в Бронирования.',
-    fieldType: 'service_booking',
-    fieldLabel: 'Услуга и время',
-  },
-  hotel_reservation: {
-    label: 'Бронирование отеля',
-    description: 'Клиент выбирает отель, номер и даты — бронь попадает в Систему резервации.',
-    fieldType: 'hotel_booking',
-    fieldLabel: 'Отель и даты',
-  },
+/** Тип поля, без которого форма этого вида не работает; подписи — crm.embedForms.listPage.kinds.<kind>. */
+export const KIND_META: Record<EmbedFormKind, { fieldType?: EmbedFieldType }> = {
+  lead: {},
+  product_order: { fieldType: 'product_cart' },
+  booking: { fieldType: 'service_booking' },
+  hotel_reservation: { fieldType: 'hotel_booking' },
 };
+export const kindText = (t: TFunction, k: EmbedFormKind, part: 'label' | 'description'): string =>
+  t(`crm.embedForms.listPage.kinds.${k}.${part}`);
 
-export const TEMPLATE_LABELS: Record<string, string> = {
-  contact: 'Форма обращения',
-  callback: 'Обратный звонок',
-  consultation: 'Консультация',
-  quote: 'Коммерческое предложение',
-  support: 'Техподдержка',
-  brief: 'Бриф',
-  quiz: 'Квиз / подбор услуги',
-  booking: 'Запись на услугу',
-  reservation: 'Бронирование',
-  service_request: 'Заявка на услугу',
-  audit: 'Аудит сайта / маркетинга',
-};
 
-export const TEMPLATE_META: Record<string, { description: string; badge: string }> = {
-  contact: { badge: 'Lead', description: 'Классическая заявка с именем, контактами и сообщением.' },
-  callback: { badge: 'Call', description: 'Быстрая форма обратного звонка с выбором удобного времени.' },
-  consultation: { badge: 'Sales', description: 'Запрос консультации для услуг, CRM, разработки и маркетинга.' },
-  quote: { badge: 'B2B', description: 'Запрос коммерческого предложения с компанией и ТЗ.' },
-  support: { badge: 'Helpdesk', description: 'Обращение в поддержку с темой, описанием и каналом связи.' },
-  brief: { badge: 'Brief', description: 'Расширенный бриф с файлами и подробным описанием задачи.' },
-  quiz: { badge: 'Quiz', description: 'Многошаговый квиз для подбора услуги и сегментации лида.' },
-  booking: { badge: 'Booking', description: 'Запись на услугу с выбором специалиста, даты и времени.' },
-  reservation: { badge: 'Reserve', description: 'Бронирование с датами, гостями, опциями и промокодом.' },
-  service_request: { badge: 'Service', description: 'Заявка на конкретную услугу с UTM и URL страницы.' },
-  audit: { badge: 'Audit', description: 'Заявка на аудит сайта, рекламы, аналитики или UX.' },
+
+export const TEMPLATE_BADGES: Record<string, string> = {
+  contact: 'Lead',
+  callback: 'Call',
+  consultation: 'Sales',
+  quote: 'B2B',
+  support: 'Helpdesk',
+  brief: 'Brief',
+  quiz: 'Quiz',
+  booking: 'Booking',
+  reservation: 'Reserve',
+  service_request: 'Service',
+  audit: 'Audit',
 };
+/** Название/описание шаблона лид-формы — crm.embedForms.editorPage.templates.<key> */
+export const templateText = (t: TFunction, k: string, part: 'label' | 'description'): string =>
+  t(`crm.embedForms.editorPage.templates.${k}.${part}`, {
+    defaultValue: part === 'label' ? k : t('crm.embedForms.editorPage.templates.fallback'),
+  });
+
+/** Описание пресета — crm.embedForms.editorPage.presets.<key> */
+export const presetDesc = (t: TFunction, key: string): string => t(`crm.embedForms.editorPage.presets.${key}`, { defaultValue: '' });
 
 export const VISUAL_PRESETS: Array<{
   key: string;
   name: string;
-  description: string;
   patch: Record<string, unknown>;
 }> = [
   {
     key: 'classic',
     name: 'Classic',
-    description: 'Чистая универсальная форма.',
     patch: {
       visualPreset: 'classic',
       backgroundColor: '#ffffff',
@@ -201,7 +155,6 @@ export const VISUAL_PRESETS: Array<{
   {
     key: 'spa',
     name: 'Spa / Wellness',
-    description: 'Мягкий зелёный стиль для записи и услуг.',
     patch: {
       visualPreset: 'spa',
       backgroundColor: '#ffffff',
@@ -220,7 +173,6 @@ export const VISUAL_PRESETS: Array<{
   {
     key: 'hotel',
     name: 'Hotel Booking',
-    description: 'Премиальный стиль резервации.',
     patch: {
       visualPreset: 'hotel',
       backgroundColor: '#ffffff',
@@ -238,7 +190,6 @@ export const VISUAL_PRESETS: Array<{
   {
     key: 'dark',
     name: 'Dark Popup',
-    description: 'Контрастный popup для лид-форм.',
     patch: {
       visualPreset: 'dark',
       backgroundColor: '#111827',
@@ -435,7 +386,7 @@ export const WebFormEditorPage: React.FC = () => {
         key = `${keySeed}_${n++}`;
       }
       const id = newFieldId();
-      const defLabel = FIELD_TYPE_LABELS[type] || t(`crm.embedForms.fieldPaletteLabels.${type}`);
+      const defLabel = fieldTypeLabel(t, type);
       const optionTypes: EmbedFieldType[] = ['select', 'radio', 'multi_checkbox', 'service', 'specialist'];
       const next: EmbedFieldConfigItem = {
         id,
@@ -582,7 +533,7 @@ export const WebFormEditorPage: React.FC = () => {
     if (!row) return;
     const previewWindow = window.open('', '_blank');
     if (!previewWindow) {
-      setError('Браузер заблокировал новое окно. Разрешите pop-up для CRM и попробуйте ещё раз.');
+      setError(t('crm.embedForms.editorPage.popupBlocked'));
       return;
     }
     previewWindow.document.write('<!doctype html><title>Preview</title><body style="font-family:system-ui;padding:24px;color:#222">Loading preview...</body>');
@@ -661,15 +612,14 @@ export const WebFormEditorPage: React.FC = () => {
                 <label className="lv-embed-lbl">{t('crm.embedForms.create.kind')}</label>
                 <div className="lv-embed-kind-pick">
                   {EMBED_FORM_KINDS.map((k) => {
-                    const meta = KIND_META[k];
                     return (
                       <div
                         key={k}
                         className={'lv-embed-pick-card' + (createKind === k ? ' is-active' : '')}
                         onClick={() => setCreateKind(k)}
                       >
-                        <div className="nm">{meta.label}</div>
-                        <div className="desc">{meta.description}</div>
+                        <div className="nm">{kindText(t, k, 'label')}</div>
+                        <div className="desc">{kindText(t, k, 'description')}</div>
                       </div>
                     );
                   })}
@@ -680,7 +630,7 @@ export const WebFormEditorPage: React.FC = () => {
                   <label className="lv-embed-lbl">{t('crm.embedForms.create.template')}</label>
                   <div className="lv-embed-tpl-pick">
                     {templateKeys.map((k) => {
-                      const meta = TEMPLATE_META[k] || { badge: 'Form', description: 'Готовый шаблон формы для сайта.' };
+                      const badge = TEMPLATE_BADGES[k] || 'Form';
                       return (
                         <div
                           key={k}
@@ -688,10 +638,10 @@ export const WebFormEditorPage: React.FC = () => {
                           onClick={() => setCreateTemplate(k)}
                         >
                           <div className="lv-embed-tpl-top">
-                            <div style={{ fontSize: 13, fontWeight: 600 }}>{TEMPLATE_LABELS[k] || t(`crm.embedForms.templates.${k}`)}</div>
-                            <span className="lv-embed-tpl-badge">{meta.badge}</span>
+                            <div style={{ fontSize: 13, fontWeight: 600 }}>{templateText(t, k, 'label')}</div>
+                            <span className="lv-embed-tpl-badge">{badge}</span>
                           </div>
-                          <div className="desc">{meta.description}</div>
+                          <div className="desc">{templateText(t, k, 'description')}</div>
                         </div>
                       );
                     })}
@@ -802,11 +752,11 @@ export const WebFormEditorPage: React.FC = () => {
               className={'lv-embed-tab' + (tab === k ? ' is-active' : '')}
             >
               {{
-                content: 'Основное',
-                fields: 'Поля',
-                steps: 'Шаги',
-                logic: 'Логика',
-                booking: 'Запись / бронирование',
+                content: t('crm.embedForms.editorPage.tabs.content'),
+                fields: t('crm.embedForms.editorPage.tabs.fields'),
+                steps: t('crm.embedForms.editorPage.tabs.steps'),
+                logic: t('crm.embedForms.editorPage.tabs.logic'),
+                booking: t('crm.embedForms.editorPage.tabs.booking'),
                 design: t('crm.embedForms.editor.tab.design'),
                 install: t('crm.embedForms.editor.tab.install'),
               }[k]}
@@ -861,7 +811,7 @@ export const WebFormEditorPage: React.FC = () => {
                     className="lv-embed-palette__btn"
                     onClick={() => addFieldOfType(ft)}
                   >
-                    {FIELD_TYPE_LABELS[ft] || t(`crm.embedForms.fieldPaletteShort.${ft}`)}
+                    {fieldTypeLabel(t, ft)}
                     <kbd>{ft}</kbd>
                   </button>
                 ))}
@@ -870,14 +820,14 @@ export const WebFormEditorPage: React.FC = () => {
                 !fieldConfig.fields.some((f) => f.type === KIND_META[row.kind].fieldType) && (
                 <div className="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-center justify-between gap-3">
                   <p className="text-xs text-amber-800">
-                    В форме нет блока «{KIND_META[row.kind].fieldLabel}» — без него клиент не сможет ничего выбрать.
+                    {t('crm.embedForms.editorPage.missingBlock', { name: t(`crm.embedForms.editorPage.kindField.${row.kind}`) })}
                   </p>
                   <button
                     type="button"
                     className="lv-embed-btn text-xs shrink-0"
-                    onClick={() => addKindField(KIND_META[row.kind].fieldType!, KIND_META[row.kind].fieldLabel!)}
+                    onClick={() => addKindField(KIND_META[row.kind].fieldType!, t(`crm.embedForms.editorPage.kindField.${row.kind}`))}
                   >
-                    Добавить блок
+                    {t('crm.embedForms.editorPage.addBlock')}
                   </button>
                 </div>
               )}
@@ -886,7 +836,7 @@ export const WebFormEditorPage: React.FC = () => {
                   <div key={f.id} className="lv-embed-field-card">
                     <div className="lv-embed-field-card__head">
                       <div className="lv-embed-badges">
-                        <span className="lv-embed-badge">{FIELD_TYPE_LABELS[f.type] || f.type}</span>
+                        <span className="lv-embed-badge">{fieldTypeLabel(t, f.type)}</span>
                         <code className="text-[11px] text-slate-500 font-mono">{f.key}</code>
                       </div>
                       <div className="lv-embed-field-card__actions">
@@ -905,9 +855,9 @@ export const WebFormEditorPage: React.FC = () => {
                     </div>
                     {fieldConfig.steps?.length ? (
                       <div>
-                        <span className="lv-embed-lbl">Шаг</span>
+                        <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.step')}</span>
                         <select className="lv-embed-inp max-w-none" value={f.stepId || ''} onChange={(e) => updateField(f.id, { stepId: e.target.value || undefined })}>
-                          <option value="">Без шага / всегда</option>
+                          <option value="">{t('crm.embedForms.editorPage.noStep')}</option>
                           {fieldConfig.steps.map((step) => <option key={step.id} value={step.id}>{step.title}</option>)}
                         </select>
                       </div>
@@ -920,7 +870,7 @@ export const WebFormEditorPage: React.FC = () => {
                     )}
                     {['html', 'divider'].includes(f.type) ? (
                       <div className="sm:col-span-2">
-                        <span className="lv-embed-lbl">Текст блока</span>
+                        <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.blockText')}</span>
                         <textarea className="lv-embed-inp max-w-none min-h-[80px]" value={f.helpText || f.placeholder || ''} onChange={(e) => updateField(f.id, { helpText: e.target.value })} />
                       </div>
                     ) : null}
@@ -946,7 +896,7 @@ export const WebFormEditorPage: React.FC = () => {
                     )}
                     {f.type === 'product_cart' && (
                       <div className="sm:col-span-2 space-y-2">
-                        <span className="lv-embed-lbl">Какие категории товаров показывать (пусто — все опубликованные)</span>
+                        <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.pickCategories')}</span>
                         <div className="flex flex-wrap gap-2">
                           {productCategories.map((c) => {
                             const ids = f.sourceFilter?.categoryIds || [];
@@ -964,13 +914,13 @@ export const WebFormEditorPage: React.FC = () => {
                               </button>
                             );
                           })}
-                          {!productCategories.length && <span className="text-xs text-slate-400">Категорий пока нет</span>}
+                          {!productCategories.length && <span className="text-xs text-slate-400">{t('crm.embedForms.editorPage.noCategories')}</span>}
                         </div>
                       </div>
                     )}
                     {f.type === 'service_booking' && (
                       <div className="sm:col-span-2 space-y-2">
-                        <span className="lv-embed-lbl">Какие услуги показывать (пусто — все активные)</span>
+                        <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.pickServices')}</span>
                         <div className="flex flex-wrap gap-2">
                           {bookingServicesList.map((s) => {
                             const ids = f.sourceFilter?.serviceIds || [];
@@ -988,13 +938,13 @@ export const WebFormEditorPage: React.FC = () => {
                               </button>
                             );
                           })}
-                          {!bookingServicesList.length && <span className="text-xs text-slate-400">Услуг пока нет</span>}
+                          {!bookingServicesList.length && <span className="text-xs text-slate-400">{t('crm.embedForms.editorPage.noServices')}</span>}
                         </div>
                       </div>
                     )}
                     {f.type === 'hotel_booking' && (
                       <div className="sm:col-span-2 space-y-2">
-                        <span className="lv-embed-lbl">Какие отели показывать (пусто — все активные)</span>
+                        <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.pickHotels')}</span>
                         <div className="flex flex-wrap gap-2">
                           {hotelsList.map((h) => {
                             const ids = f.sourceFilter?.hotelIds || [];
@@ -1012,7 +962,7 @@ export const WebFormEditorPage: React.FC = () => {
                               </button>
                             );
                           })}
-                          {!hotelsList.length && <span className="text-xs text-slate-400">Отелей пока нет</span>}
+                          {!hotelsList.length && <span className="text-xs text-slate-400">{t('crm.embedForms.editorPage.noHotels')}</span>}
                         </div>
                       </div>
                     )}
@@ -1041,8 +991,8 @@ export const WebFormEditorPage: React.FC = () => {
               <div className="mb-4 rounded-xl border border-slate-200 bg-slate-50 p-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="text-xs font-semibold text-[#222]">Шаги формы</div>
-                    <p className="text-xs text-slate-500">Для квиза, записи и бронирования назначайте поля на шаги.</p>
+                    <div className="text-xs font-semibold text-[#222]">{t('crm.embedForms.editorPage.stepsHead')}</div>
+                    <p className="text-xs text-slate-500">{t('crm.embedForms.editorPage.stepsHint')}</p>
                   </div>
                   <button
                     type="button"
@@ -1051,12 +1001,12 @@ export const WebFormEditorPage: React.FC = () => {
                       const id = `step_${Date.now().toString(36)}`;
                       setFieldConfig((fc) => ({
                         ...fc,
-                        steps: [...(fc.steps || []), { id, title: `Шаг ${(fc.steps || []).length + 1}` }],
+                        steps: [...(fc.steps || []), { id, title: t('crm.embedForms.editorPage.stepN', { n: (fc.steps || []).length + 1 }) }],
                         settings: { ...(fc.settings || {}), showProgress: true },
                       }));
                     }}
                   >
-                    Добавить шаг
+                    {t('crm.embedForms.editorPage.addStep')}
                   </button>
                 </div>
                 {fieldConfig.steps?.length ? (
@@ -1081,30 +1031,30 @@ export const WebFormEditorPage: React.FC = () => {
                             fields: fc.fields.map((field) => field.stepId === step.id ? { ...field, stepId: undefined } : field),
                           }))}
                         >
-                          Удалить
+                          {t('crm.common.delete')}
                         </button>
                       </div>
                     ))}
                   </div>
                 ) : (
-                  <p className="mt-2 text-xs text-slate-500">Шаги выключены, форма отображается одним экраном.</p>
+                  <p className="mt-2 text-xs text-slate-500">{t('crm.embedForms.editorPage.stepsOff')}</p>
                 )}
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                 <div>
-                  <span className="lv-embed-lbl">Текст кнопки далее</span>
-                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.nextText || 'Далее')} onChange={(e) => setFieldConfigSection('settings', 'nextText', e.target.value)} />
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.nextText')}</span>
+                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.nextText || t('crm.embedFields.formPage.nextBtn'))} onChange={(e) => setFieldConfigSection('settings', 'nextText', e.target.value)} />
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Текст кнопки назад</span>
-                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.backText || 'Назад')} onChange={(e) => setFieldConfigSection('settings', 'backText', e.target.value)} />
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.backText')}</span>
+                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.backText || t('crm.embedFields.formPage.backBtn'))} onChange={(e) => setFieldConfigSection('settings', 'backText', e.target.value)} />
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Текст отправки</span>
-                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.submitText || 'Отправить')} onChange={(e) => setFieldConfigSection('settings', 'submitText', e.target.value)} />
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.submitText')}</span>
+                  <input className="lv-embed-inp max-w-none" value={String(fieldConfig.settings?.submitText || t('crm.embedFields.formPage.submitBtn'))} onChange={(e) => setFieldConfigSection('settings', 'submitText', e.target.value)} />
                 </div>
                 <div className="flex items-end">
-                  <EmbedSwitch id="show-progress" checked={fieldConfig.settings?.showProgress !== false} onChange={(v) => setFieldConfigSection('settings', 'showProgress', v)} label="Показывать прогресс" />
+                  <EmbedSwitch id="show-progress" checked={fieldConfig.settings?.showProgress !== false} onChange={(v) => setFieldConfigSection('settings', 'showProgress', v)} label={t('crm.embedForms.editorPage.showProgress')} />
                 </div>
               </div>
             </div>
@@ -1115,8 +1065,8 @@ export const WebFormEditorPage: React.FC = () => {
           <div className="lv-embed-card space-y-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <h2 className="lv-embed-sec-title">Условная логика</h2>
-                <p className="lv-embed-hint">Показывайте или скрывайте поля по ответам пользователя.</p>
+                <h2 className="lv-embed-sec-title">{t('crm.embedForms.editorPage.logicHead')}</h2>
+                <p className="lv-embed-hint">{t('crm.embedForms.editorPage.logicHint')}</p>
               </div>
               <button
                 type="button"
@@ -1136,7 +1086,7 @@ export const WebFormEditorPage: React.FC = () => {
                   ],
                 }))}
               >
-                Добавить правило
+                {t('crm.embedForms.editorPage.addRule')}
               </button>
             </div>
             <div className="space-y-3">
@@ -1144,34 +1094,34 @@ export const WebFormEditorPage: React.FC = () => {
                 <div key={rule.id} className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
                   <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
                     <div>
-                      <span className="lv-embed-lbl">Если поле</span>
+                      <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.ifField')}</span>
                       <select className="lv-embed-inp max-w-none" value={rule.fieldId} onChange={(e) => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).map((r) => r.id === rule.id ? { ...r, fieldId: e.target.value } : r) }))}>
                         {fieldConfig.fields.map((field) => <option key={field.id} value={field.id}>{field.label}</option>)}
                       </select>
                     </div>
                     <div>
-                      <span className="lv-embed-lbl">Условие</span>
+                      <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.condition')}</span>
                       <select className="lv-embed-inp max-w-none" value={rule.operator} onChange={(e) => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).map((r) => r.id === rule.id ? { ...r, operator: e.target.value as LogicRule['operator'] } : r) }))}>
-                        <option value="equals">равно</option>
-                        <option value="not_equals">не равно</option>
-                        <option value="contains">содержит</option>
-                        <option value="not_empty">заполнено</option>
-                        <option value="empty">пусто</option>
+                        <option value="equals">{t('crm.embedForms.editorPage.ops.equals')}</option>
+                        <option value="not_equals">{t('crm.embedForms.editorPage.ops.not_equals')}</option>
+                        <option value="contains">{t('crm.embedForms.editorPage.ops.contains')}</option>
+                        <option value="not_empty">{t('crm.embedForms.editorPage.ops.not_empty')}</option>
+                        <option value="empty">{t('crm.embedForms.editorPage.ops.empty')}</option>
                       </select>
                     </div>
                     <div>
-                      <span className="lv-embed-lbl">Значение</span>
+                      <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.value')}</span>
                       <input className="lv-embed-inp max-w-none" value={rule.value || ''} onChange={(e) => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).map((r) => r.id === rule.id ? { ...r, value: e.target.value } : r) }))} />
                     </div>
                     <div>
-                      <span className="lv-embed-lbl">Действие</span>
+                      <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.action')}</span>
                       <select className="lv-embed-inp max-w-none" value={rule.action} onChange={(e) => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).map((r) => r.id === rule.id ? { ...r, action: e.target.value as LogicRule['action'] } : r) }))}>
-                        <option value="show_field">показать поле</option>
-                        <option value="hide_field">скрыть поле</option>
+                        <option value="show_field">{t('crm.embedForms.editorPage.acts.show_field')}</option>
+                        <option value="hide_field">{t('crm.embedForms.editorPage.acts.hide_field')}</option>
                       </select>
                     </div>
                     <div>
-                      <span className="lv-embed-lbl">Целевое поле</span>
+                      <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.targetField')}</span>
                       <select className="lv-embed-inp max-w-none" value={rule.targetFieldId} onChange={(e) => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).map((r) => r.id === rule.id ? { ...r, targetFieldId: e.target.value } : r) }))}>
                         {fieldConfig.fields.map((field) => <option key={field.id} value={field.id}>{field.label}</option>)}
                       </select>
@@ -1182,11 +1132,11 @@ export const WebFormEditorPage: React.FC = () => {
                     className="mt-3 inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#f0c8cf] bg-white px-3 py-1.5 text-[12px] font-medium text-[#9a1f31] hover:bg-[#fbecef] hover:border-[#e8b4bb] transition-colors"
                     onClick={() => setFieldConfig((fc) => ({ ...fc, logic: (fc.logic || []).filter((r) => r.id !== rule.id) }))}
                   >
-                    Удалить правило
+                    {t('crm.embedForms.editorPage.deleteRule')}
                   </button>
                 </div>
               ))}
-              {!fieldConfig.logic?.length ? <p className="text-sm text-slate-500">Правил пока нет. Форма работает без условной логики.</p> : null}
+              {!fieldConfig.logic?.length ? <p className="text-sm text-slate-500">{t('crm.embedForms.editorPage.noRules')}</p> : null}
             </div>
           </div>
         )}
@@ -1194,12 +1144,12 @@ export const WebFormEditorPage: React.FC = () => {
         {tab === 'booking' && (
           <div className="lv-embed-card space-y-5">
             <div>
-              <h2 className="lv-embed-sec-title">Запись / бронирование</h2>
-              <p className="lv-embed-hint">Настройте услуги, специалистов и расписание. Значения синхронизируются с полями типа “Услуга” и “Специалист”.</p>
+              <h2 className="lv-embed-sec-title">{t('crm.embedForms.editorPage.bookingHead')}</h2>
+              <p className="lv-embed-hint">{t('crm.embedForms.editorPage.bookingHint')}</p>
             </div>
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               <div>
-                <span className="lv-embed-lbl">Услуги: value|Название|цена|длительность/описание</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.servicesFmt')}</span>
                 <textarea
                   className="lv-embed-inp max-w-none min-h-[180px]"
                   value={String(fieldConfig.booking?.servicesText || 'wellness|Wellness massage|$10.00|60 min\nrelax|Relaxing massage|$15.00|60 min\ndetox|Spa detox|$17.00|60 min')}
@@ -1207,7 +1157,7 @@ export const WebFormEditorPage: React.FC = () => {
                 />
               </div>
               <div>
-                <span className="lv-embed-lbl">Специалисты: value|Имя|роль|аватар URL</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.specialistsFmt')}</span>
                 <textarea
                   className="lv-embed-inp max-w-none min-h-[180px]"
                   value={String(fieldConfig.booking?.specialistsText || 'any|Любой свободный|Автоназначение\nmanager|Hannah Wellson|Cosmetologist\nexpert|Anna Doe|Spa detox therapist')}
@@ -1221,16 +1171,16 @@ export const WebFormEditorPage: React.FC = () => {
                 <input className="lv-embed-inp max-w-none" value={String(fieldConfig.booking?.timezone || 'Europe/Zurich')} onChange={(e) => setFieldConfigSection('booking', 'timezone', e.target.value)} />
               </div>
               <div>
-                <span className="lv-embed-lbl">Длительность слота, мин</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.slotLen')}</span>
                 <input type="number" className="lv-embed-inp max-w-none" value={Number(fieldConfig.booking?.slotMinutes || 30)} onChange={(e) => setFieldConfigSection('booking', 'slotMinutes', Number(e.target.value) || 30)} />
               </div>
               <div>
-                <span className="lv-embed-lbl">Буфер между слотами, мин</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.buffer')}</span>
                 <input type="number" className="lv-embed-inp max-w-none" value={Number(fieldConfig.booking?.bufferMinutes || 0)} onChange={(e) => setFieldConfigSection('booking', 'bufferMinutes', Number(e.target.value) || 0)} />
               </div>
             </div>
             <div>
-              <span className="lv-embed-lbl">Расписание / правила доступности</span>
+              <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.schedule')}</span>
               <textarea className="lv-embed-inp max-w-none min-h-[120px]" value={String(fieldConfig.booking?.scheduleText || 'Пн-Пт 09:00-18:00')} onChange={(e) => setFieldConfigSection('booking', 'scheduleText', e.target.value)} />
             </div>
           </div>
@@ -1242,7 +1192,7 @@ export const WebFormEditorPage: React.FC = () => {
               <h2 className="lv-embed-sec-title mb-1">{t('crm.embedDesign.tuningTitle')}</h2>
               <p className="lv-embed-hint mb-4">{t('crm.embedDesign.tuningHint')}</p>
               <div className="mb-5">
-                <span className="lv-embed-lbl">Визуальный пресет</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.preset')}</span>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                   {VISUAL_PRESETS.map((preset) => {
                     const active = String(design.visualPreset || 'classic') === preset.key;
@@ -1254,7 +1204,7 @@ export const WebFormEditorPage: React.FC = () => {
                         onClick={() => setDesign((prev) => ({ ...prev, ...preset.patch }))}
                       >
                         <div className="font-semibold text-sm">{preset.name}</div>
-                        <div className={`mt-1 text-xs ${active ? 'text-white/70' : 'text-slate-500'}`}>{preset.description}</div>
+                        <div className={`mt-1 text-xs ${active ? 'text-white/70' : 'text-slate-500'}`}>{presetDesc(t, preset.key)}</div>
                       </button>
                     );
                   })}
@@ -1262,19 +1212,19 @@ export const WebFormEditorPage: React.FC = () => {
               </div>
               <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div>
-                  <span className="lv-embed-lbl">Стиль вариантов</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.optionStyle')}</span>
                   <select className="lv-embed-inp max-w-none" value={String(design.optionStyle || 'cards')} onChange={(e) => setDesignK('optionStyle', e.target.value)}>
-                    <option value="cards">Карточки</option>
-                    <option value="list">Список как booking</option>
-                    <option value="compact">Компактные кнопки</option>
+                    <option value="cards">{t('crm.embedForms.editorPage.optStyles.cards')}</option>
+                    <option value="list">{t('crm.embedForms.editorPage.optStyles.list')}</option>
+                    <option value="compact">{t('crm.embedForms.editorPage.optStyles.compact')}</option>
                   </select>
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Шапка формы</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.headerStyle')}</span>
                   <select className="lv-embed-inp max-w-none" value={String(design.headerStyle || 'plain')} onChange={(e) => setDesignK('headerStyle', e.target.value)}>
-                    <option value="plain">Обычная</option>
-                    <option value="band">Цветная плашка</option>
-                    <option value="centered">По центру</option>
+                    <option value="plain">{t('crm.embedForms.editorPage.headerStyles.plain')}</option>
+                    <option value="band">{t('crm.embedForms.editorPage.headerStyles.band')}</option>
+                    <option value="centered">{t('crm.embedForms.editorPage.headerStyles.centered')}</option>
                   </select>
                 </div>
               </div>
@@ -1333,8 +1283,8 @@ export const WebFormEditorPage: React.FC = () => {
                   ['buttonBackground', t('crm.embedDesign.btnBg')],
                   ['buttonTextColor', t('crm.embedDesign.btnText')],
                   ['accentColor', t('crm.embedDesign.accent')],
-                  ['headerBackground', 'Фон шапки'],
-                  ['headerTextColor', 'Текст шапки'],
+                  ['headerBackground', t('crm.embedForms.editorPage.headerBg')],
+                  ['headerTextColor', t('crm.embedForms.editorPage.headerText')],
                 ].map(([key, lab]) => (
                   <EmbedColorField
                     key={key}
@@ -1361,34 +1311,34 @@ export const WebFormEditorPage: React.FC = () => {
           <div className="lv-embed-card space-y-5">
             <p className="text-sm text-[#555] leading-relaxed">{t('crm.embedInstall.hint')}</p>
             <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4">
-              <h2 className="lv-embed-sec-title mb-3">Настройки popup / floating</h2>
+              <h2 className="lv-embed-sec-title mb-3">{t('crm.embedForms.editorPage.popupHead')}</h2>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 <div>
-                  <span className="lv-embed-lbl">Текст popup-кнопки</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.popupBtn')}</span>
                   <input className="lv-embed-inp max-w-none" value={String(fieldConfig.display?.popupButtonText || 'Оставить заявку')} onChange={(e) => setFieldConfigSection('display', 'popupButtonText', e.target.value)} />
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Ширина popup, px</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.popupWidth')}</span>
                   <input type="number" className="lv-embed-inp max-w-none" value={Number(fieldConfig.display?.popupWidthPx || 760)} onChange={(e) => setFieldConfigSection('display', 'popupWidthPx', Number(e.target.value) || 760)} />
                 </div>
                 <div className="flex items-end">
                   <EmbedSwitch id="popup-blur" checked={fieldConfig.display?.popupBlur !== false} onChange={(v) => setFieldConfigSection('display', 'popupBlur', v)} label="Blur background" />
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Floating текст</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.floatingText')}</span>
                   <input className="lv-embed-inp max-w-none" value={String(fieldConfig.display?.floatingLabel || 'Оставить заявку')} onChange={(e) => setFieldConfigSection('display', 'floatingLabel', e.target.value)} />
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Позиция floating</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.floatingPos')}</span>
                   <select className="lv-embed-inp max-w-none" value={String(fieldConfig.display?.floatingPosition || 'right-bottom')} onChange={(e) => setFieldConfigSection('display', 'floatingPosition', e.target.value)}>
-                    <option value="right-bottom">Справа снизу</option>
-                    <option value="left-bottom">Слева снизу</option>
-                    <option value="right-center">Справа по центру</option>
-                    <option value="left-center">Слева по центру</option>
+                    <option value="right-bottom">{t('crm.embedForms.editorPage.pos.right-bottom')}</option>
+                    <option value="left-bottom">{t('crm.embedForms.editorPage.pos.left-bottom')}</option>
+                    <option value="right-center">{t('crm.embedForms.editorPage.pos.right-center')}</option>
+                    <option value="left-center">{t('crm.embedForms.editorPage.pos.left-center')}</option>
                   </select>
                 </div>
                 <div>
-                  <span className="lv-embed-lbl">Задержка показа, сек</span>
+                  <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.delay')}</span>
                   <input type="number" className="lv-embed-inp max-w-none" value={Number(fieldConfig.display?.floatingDelaySec || 0)} onChange={(e) => setFieldConfigSection('display', 'floatingDelaySec', Number(e.target.value) || 0)} />
                 </div>
               </div>
@@ -1409,7 +1359,7 @@ export const WebFormEditorPage: React.FC = () => {
             </div>
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               <div>
-                <span className="lv-embed-lbl">Popup по кнопке</span>
+                <span className="lv-embed-lbl">{t('crm.embedForms.editorPage.popupByButton')}</span>
                 <textarea
                   readOnly
                   className="lv-embed-mono w-full min-h-[130px] resize-y"

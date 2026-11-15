@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import {
   createEmbedForm,
@@ -19,12 +20,9 @@ import { PageHelpButton } from '../../components/help/PageHelpButton';
 
 const cx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 
-const KIND_META: Record<EmbedFormKind, { label: string; description: string }> = {
-  lead: { label: 'Заявка (лид)', description: 'Классическая форма — заполненные поля попадают в CRM как лид.' },
-  product_order: { label: 'Заказ товаров', description: 'Клиент выбирает товары из вашего каталога — заказ попадает в Продажи.' },
-  booking: { label: 'Запись на услугу', description: 'Клиент выбирает услугу и время — заявка попадает в Бронирования.' },
-  hotel_reservation: { label: 'Бронирование отеля', description: 'Клиент выбирает отель, номер и даты — бронь попадает в Систему резервации.' },
-};
+/** Подписи типов форм — crm.embedForms.listPage.kinds.<kind>.{label,description} */
+const kindLabel = (t: TFunction, k: EmbedFormKind) => t(`crm.embedForms.listPage.kinds.${k}.label`);
+const kindDesc = (t: TFunction, k: EmbedFormKind) => t(`crm.embedForms.listPage.kinds.${k}.description`);
 
 const FALLBACK_DESIGN = {
   backgroundColor: '#ffffff',
@@ -42,6 +40,7 @@ const CHOICE_TYPES = new Set(['select', 'radio', 'multi_checkbox', 'service', 's
 const COMPOSITE_TYPES = new Set(['product_cart', 'service_booking', 'hotel_booking']);
 
 function PreviewField({ f, design }: { f: EmbedFieldConfigItem; design: Record<string, unknown> }) {
+  const { t } = useTranslation();
   const d = { ...FALLBACK_DESIGN, ...design } as Record<string, string>;
   if (TEXTISH_TYPES.has(f.type)) {
     return (
@@ -62,7 +61,7 @@ function PreviewField({ f, design }: { f: EmbedFieldConfigItem; design: Record<s
     );
   }
   if (CHOICE_TYPES.has(f.type)) {
-    const opts = (f.options && f.options.length ? f.options : [{ value: 'opt1', label: 'Вариант 1' }, { value: 'opt2', label: 'Вариант 2' }]).slice(0, 3);
+    const opts = (f.options && f.options.length ? f.options : [{ value: 'opt1', label: t('crm.embedForms.selectOpt1') }, { value: 'opt2', label: t('crm.embedForms.selectOpt2') }]).slice(0, 3);
     return (
       <div className="lv-embed-pv-field">
         <div className="lv-embed-pv-label" style={{ color: d.textColor }}>{f.label}</div>
@@ -95,6 +94,7 @@ function PreviewField({ f, design }: { f: EmbedFieldConfigItem; design: Record<s
 }
 
 function MiniPreview({ row }: { row: EmbedFormRow }) {
+  const { t } = useTranslation();
   const d = { ...FALLBACK_DESIGN, ...(row.design || {}) } as Record<string, string>;
   const fields = row.fieldConfig?.fields || [];
   return (
@@ -103,7 +103,7 @@ function MiniPreview({ row }: { row: EmbedFormRow }) {
         <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 14, color: d.textColor }}>{row.name}</div>
         {fields.map((f, i) => <PreviewField key={f.id || i} f={f} design={d} />)}
         <div className="lv-embed-pv-btn" style={{ background: d.buttonBackground, color: d.buttonTextColor }}>
-          Отправить
+          {String((row.fieldConfig as { settings?: { submitText?: string } } | undefined)?.settings?.submitText || '') || t('crm.embedForms.listPage.submit')}
         </div>
       </div>
     </div>
@@ -170,9 +170,9 @@ export const WebFormsListPage: React.FC = () => {
 
   const onDelete = async (id: string) => {
     const ok = await showConfirm(t('crm.embedForms.list.deleteConfirm'), {
-      title: 'Удаление',
-      confirmLabel: 'Удалить',
-      cancelLabel: 'Отмена',
+      title: t('crm.embedForms.listPage.deleteTitle'),
+      confirmLabel: t('crm.common.delete'),
+      cancelLabel: t('crm.common.cancel'),
       danger: true,
     });
     if (!ok) return;
@@ -195,7 +195,7 @@ export const WebFormsListPage: React.FC = () => {
         siteId: row.siteId,
         kind: row.kind,
         templateKey: row.kind === 'lead' ? row.templateKey : undefined,
-        name: `${row.name} (копия)`,
+        name: t('crm.embedForms.listPage.copyName', { name: row.name, interpolation: { escapeValue: false } }),
       });
       await updateEmbedForm(dup.id, {
         fieldConfig: row.fieldConfig as unknown as Record<string, unknown>,
@@ -254,31 +254,31 @@ export const WebFormsListPage: React.FC = () => {
         ) : (
           <React.Fragment>
             <div className="lv-embed-kpis">
-              <div className="lv-embed-kpi"><div className="l">Всего форм</div><div className="v">{kpis.total}</div><div className="d">во всех статусах</div></div>
-              <div className="lv-embed-kpi"><div className="l">Опубликовано</div><div className="v">{kpis.published}</div><div className="d">на сайтах клиентов</div></div>
-              <div className="lv-embed-kpi"><div className="l">Черновиков</div><div className="v">{kpis.draft}</div><div className="d">ждут публикации</div></div>
-              <div className="lv-embed-kpi"><div className="l">Сайтов подключено</div><div className="v">{kpis.sites}</div><div className="d">уникальных доменов</div></div>
+              <div className="lv-embed-kpi"><div className="l">{t('crm.embedForms.listPage.kpi.total')}</div><div className="v">{kpis.total}</div><div className="d">{t('crm.embedForms.listPage.kpi.totalSub')}</div></div>
+              <div className="lv-embed-kpi"><div className="l">{t('crm.embedForms.listPage.kpi.published')}</div><div className="v">{kpis.published}</div><div className="d">{t('crm.embedForms.listPage.kpi.publishedSub')}</div></div>
+              <div className="lv-embed-kpi"><div className="l">{t('crm.embedForms.listPage.kpi.draft')}</div><div className="v">{kpis.draft}</div><div className="d">{t('crm.embedForms.listPage.kpi.draftSub')}</div></div>
+              <div className="lv-embed-kpi"><div className="l">{t('crm.embedForms.listPage.kpi.sites')}</div><div className="v">{kpis.sites}</div><div className="d">{t('crm.embedForms.listPage.kpi.sitesSub')}</div></div>
             </div>
 
             <div className="lv-embed-viewtabs">
               <button type="button" className={cx('lv-embed-viewtab', tab === 'all' && 'is-active')} onClick={() => setTab('all')}>
-                Все<span className="badge">{rows.length}</span>
+                {t('crm.embedForms.listPage.all')}<span className="badge">{rows.length}</span>
               </button>
               {EMBED_FORM_KINDS.map((k) => (
                 <button key={k} type="button" className={cx('lv-embed-viewtab', tab === k && 'is-active')} onClick={() => setTab(k)}>
-                  {KIND_META[k].label}<span className="badge">{rows.filter((r) => r.kind === k).length}</span>
+                  {kindLabel(t, k)}<span className="badge">{rows.filter((r) => r.kind === k).length}</span>
                 </button>
               ))}
               <div className="lv-embed-toolbar-spacer" />
             </div>
             <div className="lv-embed-search">
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"><circle cx="11" cy="11" r="7" /><path d="M21 21l-4.5-4.5" /></svg>
-              <input placeholder="Найти форму…" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input placeholder={t('crm.embedForms.listPage.search')} value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
 
             <div className="lv-embed-layout">
               <div className="lv-embed-list">
-                {filtered.length === 0 && <div className="lv-embed-empty">Ничего не найдено</div>}
+                {filtered.length === 0 && <div className="lv-embed-empty">{t('crm.embedForms.listPage.nothing')}</div>}
                 {filtered.map((r) => (
                   <div key={r.id} className={cx('lv-embed-row', sel && r.id === sel.id && 'is-active')} onClick={() => setSelId(r.id)}>
                     <div className="lv-embed-row-top">
@@ -288,25 +288,25 @@ export const WebFormsListPage: React.FC = () => {
                       </span>
                     </div>
                     <div className="lv-embed-row-meta">
-                      <span className={cx('lv-embed-kindtag', r.kind)}>{KIND_META[r.kind].label}</span>
+                      <span className={cx('lv-embed-kindtag', r.kind)}>{kindLabel(t, r.kind)}</span>
                       <span>{r.site?.domain || r.siteId}</span>
                     </div>
                     <div className="lv-embed-row-foot">
-                      <span>обновлена {fmtDate(r.updatedAt)}</span>
+                      <span>{t('crm.embedForms.listPage.updated', { date: fmtDate(r.updatedAt) })}</span>
                     </div>
                   </div>
                 ))}
               </div>
 
               <div className="lv-embed-detail">
-                {!sel && <div className="lv-embed-empty" style={{ margin: 'auto' }}>Выберите форму</div>}
+                {!sel && <div className="lv-embed-empty" style={{ margin: 'auto' }}>{t('crm.embedForms.listPage.pick')}</div>}
                 {sel && (
                   <React.Fragment>
                     <div className="lv-embed-detail-head">
                       <div>
-                        <span className={cx('lv-embed-kindtag', 'lg', sel.kind)}>{KIND_META[sel.kind].label}</span>
+                        <span className={cx('lv-embed-kindtag', 'lg', sel.kind)}>{kindLabel(t, sel.kind)}</span>
                         <h2>{sel.name}</h2>
-                        <div className="lv-embed-detail-sub">{sel.site?.domain || sel.siteId}{sel.templateKey ? ` · шаблон «${sel.templateKey}»` : ''}</div>
+                        <div className="lv-embed-detail-sub">{sel.site?.domain || sel.siteId}{sel.templateKey ? t('crm.embedForms.listPage.templateSuffix', { name: sel.templateKey }) : ''}</div>
                       </div>
                       <span className={cx('lv-embed-pub', 'lg', sel.published ? 'on' : 'off')}>
                         <span className="dot" />{sel.published ? t('crm.embedForms.list.published') : t('crm.embedForms.list.draft')}
@@ -318,15 +318,15 @@ export const WebFormsListPage: React.FC = () => {
 
                       <div className="lv-embed-side">
                         <div className="lv-embed-meta">
-                          <div className="lv-embed-meta-row"><span className="l">Сайт</span><span className="v">{sel.site?.domain || sel.siteId}</span></div>
-                          <div className="lv-embed-meta-row"><span className="l">ID формы</span><span className="v mono">{sel.publicId}</span></div>
-                          <div className="lv-embed-meta-row"><span className="l">Создана</span><span className="v">{fmtDate(sel.createdAt)}</span></div>
-                          <div className="lv-embed-meta-row"><span className="l">Полей в форме</span><span className="v">{sel.fieldConfig?.fields?.length || 0}</span></div>
+                          <div className="lv-embed-meta-row"><span className="l">{t('crm.embedForms.listPage.meta.site')}</span><span className="v">{sel.site?.domain || sel.siteId}</span></div>
+                          <div className="lv-embed-meta-row"><span className="l">{t('crm.embedForms.listPage.meta.formId')}</span><span className="v mono">{sel.publicId}</span></div>
+                          <div className="lv-embed-meta-row"><span className="l">{t('crm.embedForms.listPage.meta.created')}</span><span className="v">{fmtDate(sel.createdAt)}</span></div>
+                          <div className="lv-embed-meta-row"><span className="l">{t('crm.embedForms.listPage.meta.fieldCount')}</span><span className="v">{sel.fieldConfig?.fields?.length || 0}</span></div>
                         </div>
 
                         <div className="lv-embed-embedrow">
                           <span>&lt;iframe src=".../embed/{sel.publicId}"&gt;</span>
-                          <button type="button" onClick={() => copyEmbed(sel)}>Копировать</button>
+                          <button type="button" onClick={() => copyEmbed(sel)}>{t('crm.common.copy')}</button>
                         </div>
 
                         <div className="lv-embed-detail-actions">
@@ -334,7 +334,7 @@ export const WebFormsListPage: React.FC = () => {
                             {t('crm.embedForms.list.edit')}
                           </button>
                           <button type="button" className="lv-embed-btn" disabled={duplicating === sel.id} onClick={() => onDuplicate(sel)}>
-                            {duplicating === sel.id ? '…' : 'Дублировать'}
+                            {duplicating === sel.id ? '…' : t('crm.embedForms.listPage.duplicate')}
                           </button>
                           <button type="button" className="lv-embed-btn is-danger" disabled={deleting === sel.id} onClick={() => onDelete(sel.id)}>
                             {t('crm.embedForms.list.delete')}
@@ -351,15 +351,15 @@ export const WebFormsListPage: React.FC = () => {
 
         <div className="lv-embed-section">
           <div className="lv-embed-section-head">
-            <h3>Типы форм</h3>
-            <div className="lv-embed-sub">Каждый тип автоматически направляет заявку в нужный модуль CRM.</div>
+            <h3>{t('crm.embedForms.listPage.typesHead')}</h3>
+            <div className="lv-embed-sub">{t('crm.embedForms.listPage.typesSub')}</div>
           </div>
           <div className="lv-embed-kinds-grid">
             {EMBED_FORM_KINDS.map((k) => (
               <a key={k} className="lv-embed-kind-card" href={`/web-forms/new?kind=${k}`} onClick={(e) => { e.preventDefault(); navigate(`/web-forms/new?kind=${k}`); }}>
-                <div className="nm">{KIND_META[k].label}</div>
-                <div className="desc">{KIND_META[k].description}</div>
-                <span className="go">Создать →</span>
+                <div className="nm">{kindLabel(t, k)}</div>
+                <div className="desc">{kindDesc(t, k)}</div>
+                <span className="go">{t('crm.embedForms.listPage.createGo')}</span>
               </a>
             ))}
           </div>

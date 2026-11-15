@@ -3,6 +3,11 @@ import { EmailBulkSendModal } from './EmailBulkSendModal';
 import { postAiEmailReplySuggest } from '../../api/ai';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import i18next from 'i18next';
+
+/** Для функций вне компонента — тексты страницы на текущем языке интерфейса. */
+const tt = (k: string, o?: Record<string, unknown>) => String(i18next.t(`crm.email.inboxPage.${k}`, o as never));
+const uiLocale = () => i18next.language || 'ru';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { CrmShellModal } from '../../components/ui/CrmShellModal';
@@ -111,7 +116,7 @@ function replyInitialHtml(m: EmailMessage): string {
 }
 
 function forwardInitialHtml(m: EmailMessage): string {
-  const meta = `Пересланное письмо<br/>От: ${escapeHtml(m.fromName ? `${m.fromName} <${m.from}>` : m.from)}<br/>Кому: ${escapeHtml((m.to || []).join(', '))}<br/>Тема: ${escapeHtml(m.subject || '—')}`;
+  const meta = `${tt('fwd.title')}<br/>${tt('fwd.from')}: ${escapeHtml(m.fromName ? `${m.fromName} <${m.from}>` : m.from)}<br/>${tt('fwd.to')}: ${escapeHtml((m.to || []).join(', '))}<br/>${tt('fwd.subject')}: ${escapeHtml(m.subject || '—')}`;
   if (m.htmlBody && m.htmlBody.trim()) {
     return `<p></p><p><br></p><hr/><p style="color:#888;font-size:12px">${meta}</p><blockquote style="margin:8px 0;padding-left:12px;border-left:2px solid #e7e7e7;color:#555">${m.htmlBody}</blockquote>`;
   }
@@ -145,13 +150,13 @@ function dayBucket(iso: string): string {
   const now = new Date();
   const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const diffDays = Math.round((startOfDay(now) - startOfDay(d)) / 86_400_000);
-  if (diffDays === 0) return 'Сегодня';
-  if (diffDays === 1) return 'Вчера';
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+  if (diffDays === 0) return tt('today');
+  if (diffDays === 1) return tt('yesterday');
+  return d.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long' });
 }
 
 function shortTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+  return new Date(iso).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 function initialsOf(name: string | null | undefined, addr: string): string {
@@ -168,19 +173,19 @@ function snippetOf(m: EmailMessage): string {
 }
 
 function crmTag(m: EmailMessage): { cls: string; label: string } | null {
-  if (m.leadId) return { cls: 'lead', label: 'Лид' };
-  if (m.saleId) return { cls: 'deal', label: 'Сделка' };
-  if (m.companyId) return { cls: 'deal', label: 'Компания' };
-  if (m.contactId) return { cls: 'deal', label: 'Контакт' };
-  if (m.direction === 'incoming') return { cls: 'none', label: 'Нет в CRM' };
+  if (m.leadId) return { cls: 'lead', label: tt('tag.lead') };
+  if (m.saleId) return { cls: 'deal', label: tt('tag.deal') };
+  if (m.companyId) return { cls: 'deal', label: tt('tag.company') };
+  if (m.contactId) return { cls: 'deal', label: tt('tag.contact') };
+  if (m.direction === 'incoming') return { cls: 'none', label: tt('tag.none') };
   return null;
 }
 
 function fmtSize(bytes: number): string {
   if (!Number.isFinite(bytes)) return '';
-  if (bytes < 1024) return `${bytes} Б`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} КБ`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} МБ`;
+  if (bytes < 1024) return `${bytes} ${tt('size.b')}`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} ${tt('size.kb')}`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} ${tt('size.mb')}`;
 }
 
 function formatInviteDate(raw: string | null | undefined): string {
@@ -193,10 +198,10 @@ function formatInviteDate(raw: string | null | undefined): string {
 }
 
 function inviteStatusLabel(status: string | null | undefined): string {
-  if (status === 'requested') return 'Запрошена';
-  if (status === 'confirmed') return 'Подтверждена';
-  if (status === 'tentative') return 'Предварительно';
-  if (status === 'cancelled') return 'Отменена';
+  if (status === 'requested') return tt('inv.requested');
+  if (status === 'confirmed') return tt('inv.confirmed');
+  if (status === 'tentative') return tt('inv.tentative');
+  if (status === 'cancelled') return tt('inv.cancelled');
   return status || '—';
 }
 
@@ -209,26 +214,26 @@ function CalendarInviteCard({ invite, importError }: { invite: EmailCalendarInvi
   return (
     <div className="em-fs" style={{ border: '1px solid var(--line-2)', borderRadius: 11, padding: 12, background: 'var(--bg-muted)' }}>
       <div className="in-crm" style={{ margin: 0, background: 'transparent', border: 0, padding: 0 }}>
-        <span className="l">Встреча из письма</span>
-        <span className="card"><Ic d={NI.cal} size={13} /><b>{invite.title || 'Встреча'}</b></span>
+        <span className="l">{tt('inv.fromEmail')}</span>
+        <span className="card"><Ic d={NI.cal} size={13} /><b>{invite.title || tt('inv.meeting')}</b></span>
         <span className="sp" />
         {invite.workspaceCalendarPath ? (
-          <Link to={invite.workspaceCalendarPath} className="in-btn sm">Открыть календарь</Link>
+          <Link to={invite.workspaceCalendarPath} className="in-btn sm">{tt('inv.openCal')}</Link>
         ) : null}
         {invite.workspaceTablePath ? (
-          <Link to={invite.workspaceTablePath} className="in-btn sm">Открыть таблицу</Link>
+          <Link to={invite.workspaceTablePath} className="in-btn sm">{tt('inv.openTable')}</Link>
         ) : null}
       </div>
       <div style={{ marginTop: 10, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, fontSize: 11.5, color: 'var(--fg-2)' }}>
-        <div><span style={{ color: 'var(--fg-3)' }}>Начало:</span> {formatInviteDate(invite.startAt)}</div>
-        <div><span style={{ color: 'var(--fg-3)' }}>Окончание:</span> {formatInviteDate(invite.endAt)}</div>
-        <div><span style={{ color: 'var(--fg-3)' }}>Место:</span> {invite.location || '—'}</div>
-        <div><span style={{ color: 'var(--fg-3)' }}>Участников:</span> {(invite.attendeesCount ?? attendees.length) || '—'}</div>
-        <div><span style={{ color: 'var(--fg-3)' }}>Статус:</span> {inviteStatusLabel(invite.status)}</div>
-        <div><span style={{ color: 'var(--fg-3)' }}>Организатор:</span> {invite.organizerName || invite.organizerEmail || '—'}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.start')}:</span> {formatInviteDate(invite.startAt)}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.end')}:</span> {formatInviteDate(invite.endAt)}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.place')}:</span> {invite.location || '—'}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.attendees')}:</span> {(invite.attendeesCount ?? attendees.length) || '—'}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.status')}:</span> {inviteStatusLabel(invite.status)}</div>
+        <div><span style={{ color: 'var(--fg-3)' }}>{tt('inv.organizer')}:</span> {invite.organizerName || invite.organizerEmail || '—'}</div>
       </div>
       {importError ? (
-        <div className="em-hint" style={{ marginTop: 8 }}>Встреча распознана, но не перенесена в таблицу: {importError}</div>
+        <div className="em-hint" style={{ marginTop: 8 }}>{tt('inv.notImported', { error: importError, interpolation: { escapeValue: false } })}</div>
       ) : null}
     </div>
   );
@@ -539,9 +544,9 @@ export const EmailInboxPage: React.FC = () => {
   );
 
   const currentFolderTitle = useMemo(() => {
-    if (!accountId) return 'Все письма';
+    if (!accountId) return t('crm.email.inboxPage.allMail');
     const f = folders.find((x) => x.id === selectedFolderId);
-    return f ? folderLabel(f) : 'Все письма';
+    return f ? folderLabel(f) : t('crm.email.inboxPage.allMail');
   }, [accountId, folders, selectedFolderId, folderLabel]);
 
   const refreshVisibleMessages = useCallback(async () => {
@@ -595,10 +600,10 @@ export const EmailInboxPage: React.FC = () => {
       setMessages((prev) => prev.map((x) => (x.id === updated.id ? { ...x, meta: updated.meta } : x)));
       if (detail?.id === updated.id) setDetail(updated);
       setCalendarImportNotice(
-        updated.meta?.calendarInvite ? 'Встреча перенесена в таблицу и календарь.' : 'Письмо проверено, но встречу не удалось распознать.',
+        updated.meta?.calendarInvite ? t('crm.email.inboxPage.cal.imported') : t('crm.email.inboxPage.cal.notRecognised'),
       );
     } catch (e: any) {
-      setCalendarImportNotice(e?.message || 'Не удалось перенести встречу.');
+      setCalendarImportNotice(e?.message || t('crm.email.inboxPage.cal.failedOne'));
     } finally {
       setCalendarImportingId(null);
     }
@@ -610,7 +615,7 @@ export const EmailInboxPage: React.FC = () => {
     try {
       const result = await backfillEmailCalendarInvites({ accountId: accountId || undefined, limit: 100 });
       setCalendarImportNotice(
-        `Импорт встреч: обработано ${result.processed}, перенесено ${result.imported}, пропущено ${result.skipped}, ошибок ${result.failed}.`,
+        t('crm.email.inboxPage.cal.backfill', { processed: result.processed, imported: result.imported, skipped: result.skipped, failed: result.failed }),
       );
       await loadMessages();
       if (selectedId) {
@@ -618,7 +623,7 @@ export const EmailInboxPage: React.FC = () => {
         if (fresh) setDetail(fresh);
       }
     } catch (e: any) {
-      setCalendarImportNotice(e?.message || 'Не удалось перенести встречи.');
+      setCalendarImportNotice(e?.message || t('crm.email.inboxPage.cal.failedMany'));
     } finally {
       setCalendarBackfillRunning(false);
     }
@@ -630,7 +635,7 @@ export const EmailInboxPage: React.FC = () => {
     const refresh = () => {
       if (document.hidden) return;
       void refreshVisibleMessages().catch(() => {
-        if (alive) setAutoSyncError('Не удалось автообновить список писем.');
+        if (alive) setAutoSyncError(t('crm.email.inboxPage.autoSyncFailed'));
       });
     };
     const timer = window.setInterval(refresh, MAILBOX_REFRESH_MS);
@@ -659,7 +664,7 @@ export const EmailInboxPage: React.FC = () => {
       try {
         const result = await backfillEmailCalendarInvites({ accountId, limit: 100 });
         if (result.imported > 0) {
-          setCalendarImportNotice(`Встречи обновлены автоматически: перенесено ${result.imported}.`);
+          setCalendarImportNotice(t('crm.email.inboxPage.cal.auto', { count: result.imported }));
           await refreshVisibleMessages();
         }
       } catch {
@@ -776,8 +781,8 @@ export const EmailInboxPage: React.FC = () => {
     if (!ids.length) return;
     const ok = await showConfirm(t('crm.email.inbox.deleteMessagesConfirm', { count: ids.length }), {
       title: t('crm.email.inbox.deleteMessagesTitle'),
-      confirmLabel: 'Удалить',
-      cancelLabel: 'Отмена',
+      confirmLabel: t('crm.common.delete'),
+      cancelLabel: t('crm.common.cancel'),
       danger: true,
     });
     if (!ok) return;
@@ -971,8 +976,8 @@ export const EmailInboxPage: React.FC = () => {
   const deleteFolder = async (folder: EmailFolder) => {
     const ok = await showConfirm(t('crm.email.inbox.deleteFolderConfirm'), {
       title: t('crm.email.inbox.deleteFolder'),
-      confirmLabel: 'Удалить',
-      cancelLabel: 'Отмена',
+      confirmLabel: t('crm.common.delete'),
+      cancelLabel: t('crm.common.cancel'),
       danger: true,
     });
     if (!ok) return;
@@ -1043,15 +1048,15 @@ export const EmailInboxPage: React.FC = () => {
           <div>
             <div className="kicker">
               <span className="dot" />
-              ПОЧТА · ВХОДЯЩИЕ
+              {t('crm.email.inboxPage.kicker')}
             </div>
-            <h1>Входящие</h1>
-            <p className="sub">Письма со всех подключённых аккаунтов, связанные с контактами и сделками CRM</p>
+            <h1>{t('crm.email.inboxPage.title')}</h1>
+            <p className="sub">{t('crm.email.inboxPage.sub')}</p>
           </div>
           <div className="em-hero-r">
             <button type="button" className="em-btn" onClick={() => void loadMessages()}>
               <Ic d={NI.refresh} size={14} />
-              Обновить
+              {t('crm.email.inboxPage.refresh')}
             </button>
             <button
               type="button"
@@ -1059,18 +1064,18 @@ export const EmailInboxPage: React.FC = () => {
               disabled={accounts.length === 0}
               onClick={() => setBulkSendOpen(true)}
               data-tour="inbox-bulk"
-              title="Массовая рассылка"
+              title={t('crm.email.inboxPage.bulkTitle')}
             >
               <Ic d={NI.send} size={14} />
-              Рассылка
+              {t('crm.email.inboxPage.bulk')}
             </button>
             <Link to="/email" data-tour="inbox-settings" className="em-btn">
               <Ic d={NI.task} size={14} />
-              Настройки почты
+              {t('crm.email.inboxPage.settings')}
             </Link>
             <button type="button" data-tour="inbox-compose" className="em-btn solid" disabled={accounts.length === 0} onClick={openNewCompose}>
               <Ic d={NI.plus} size={14} />
-              Новое письмо
+              {t('crm.email.inboxPage.compose')}
             </button>
           </div>
         </div>
@@ -1078,33 +1083,33 @@ export const EmailInboxPage: React.FC = () => {
         <div data-tour="inbox-filters" className="in-top">
           <div className="in-search">
             <Ic d={NI.search} size={14} />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Поиск по отправителю, теме, тексту…" />
+            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder={t('crm.email.inboxPage.search')} />
           </div>
           {accountId && (selectedAccount?.hasOAuthTokens || selectedAccount?.imapHost) ? (
             <button type="button" className="in-btn sm" disabled={syncingId === accountId} onClick={() => void handleSync(accountId)}>
               <Ic d={NI.refresh} size={12} />
-              {syncingId === accountId ? 'Синхронизация…' : 'Синхронизировать'}
+              {syncingId === accountId ? t('crm.email.inboxPage.syncing') : t('crm.email.inboxPage.sync')}
             </button>
           ) : null}
           {(accountId ? selectedAccount?.hasOAuthTokens : anyOAuth) ? (
             <button type="button" className="in-btn sm" disabled={calendarBackfillRunning} onClick={() => void handleBackfillCalendarInvites()}>
               <Ic d={NI.cal} size={12} />
-              {calendarBackfillRunning ? 'Переносим встречи…' : 'Перенести встречи'}
+              {calendarBackfillRunning ? t('crm.email.inboxPage.cal.moving') : t('crm.email.inboxPage.cal.move')}
             </button>
           ) : null}
           <select className="em-in" style={{ width: 140 }} value={readFilter} onChange={(e) => setReadFilter(e.target.value as typeof readFilter)}>
-            <option value="all">Все статусы</option>
-            <option value="unread">Непрочитанные</option>
-            <option value="read">Прочитанные</option>
+            <option value="all">{t('crm.email.inboxPage.f.allStatuses')}</option>
+            <option value="unread">{t('crm.email.inboxPage.f.unread')}</option>
+            <option value="read">{t('crm.email.inboxPage.f.read')}</option>
           </select>
           <select className="em-in" style={{ width: 150 }} value={flagFilter} onChange={(e) => setFlagFilter(e.target.value as typeof flagFilter)}>
-            <option value="all">Все письма</option>
-            <option value="withCrm">Связанные с CRM</option>
-            <option value="starred">Со звездой</option>
-            <option value="calendar">С приглашением</option>
-            <option value="leadless">Без лида</option>
+            <option value="all">{t('crm.email.inboxPage.allMail')}</option>
+            <option value="withCrm">{t('crm.email.inboxPage.f.withCrm')}</option>
+            <option value="starred">{t('crm.email.inboxPage.f.starred')}</option>
+            <option value="calendar">{t('crm.email.inboxPage.f.calendar')}</option>
+            <option value="leadless">{t('crm.email.inboxPage.f.leadless')}</option>
           </select>
-          <input className="em-in" style={{ width: 150 }} value={fromFilter} onChange={(e) => setFromFilter(e.target.value)} placeholder="Отправитель" />
+          <input className="em-in" style={{ width: 150 }} value={fromFilter} onChange={(e) => setFromFilter(e.target.value)} placeholder={t('crm.email.inboxPage.f.sender')} />
           <DateRangePicker
             value={{ from: fromIsoDate(dateFrom), to: fromIsoDate(dateTo) }}
             presets={[
@@ -1129,12 +1134,12 @@ export const EmailInboxPage: React.FC = () => {
                 setDateTo('');
               }}
             >
-              Сбросить
+              {t('crm.email.inboxPage.reset')}
             </button>
           ) : null}
           <span className="in-sp" />
           <span style={{ fontFamily: 'var(--ff-mono)', fontSize: 10, color: 'var(--fg-3)' }}>
-            {autoSyncBusy ? 'Автосинхронизация…' : autoRefreshAt ? `Обновлено ${autoRefreshAt}` : 'Автообновление каждые 30 сек'}
+            {autoSyncBusy ? t('crm.email.inboxPage.autoSyncing') : autoRefreshAt ? t('crm.email.inboxPage.updatedAt', { time: autoRefreshAt }) : t('crm.email.inboxPage.autoEvery')}
           </span>
         </div>
 
@@ -1146,7 +1151,7 @@ export const EmailInboxPage: React.FC = () => {
           {isLg ? (
             foldersCollapsed ? (
               <div className="in-nav" style={{ width: 34, flexShrink: 0, padding: 6 }}>
-                <button type="button" className="in-ico sm" onClick={() => setFoldersCollapsed(false)} title="Показать папки" style={{ margin: '0 auto' }}>
+                <button type="button" className="in-ico sm" onClick={() => setFoldersCollapsed(false)} title={t('crm.email.inboxPage.showFolders')} style={{ margin: '0 auto' }}>
                   <span style={{ transform: 'rotate(180deg)', display: 'flex' }}><Ic d={NI.chevL} size={14} /></span>
                 </button>
               </div>
@@ -1154,13 +1159,13 @@ export const EmailInboxPage: React.FC = () => {
               <>
                 <div data-tour="inbox-folders" className="in-nav" style={{ width: folderW, flexShrink: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 4px 8px' }}>
-                    <span className="in-nav-l" style={{ padding: 0 }}>Аккаунт</span>
-                    <button type="button" className="in-ico sm" onClick={() => setFoldersCollapsed(true)} title="Свернуть папки">
+                    <span className="in-nav-l" style={{ padding: 0 }}>{t('crm.email.inboxPage.account')}</span>
+                    <button type="button" className="in-ico sm" onClick={() => setFoldersCollapsed(true)} title={t('crm.email.inboxPage.hideFolders')}>
                       <Ic d={NI.chevL} size={12} />
                     </button>
                   </div>
                   <div className="in-acc-sel">
-                    <span className="l">Почтовый ящик</span>
+                    <span className="l">{t('crm.email.inboxPage.mailbox')}</span>
                     <select
                       value={accountId}
                       onChange={(e) => {
@@ -1168,7 +1173,7 @@ export const EmailInboxPage: React.FC = () => {
                         setSelectedId(null);
                       }}
                     >
-                      <option value="">Все почтовые ящики</option>
+                      <option value="">{t('crm.email.inboxPage.allMailboxes')}</option>
                       {accounts.map((a) => (
                         <option key={a.id} value={a.id}>
                           {a.email}
@@ -1179,10 +1184,10 @@ export const EmailInboxPage: React.FC = () => {
                   </div>
 
                   {!accountId ? (
-                    <p className="em-hint">Выберите почтовый ящик, чтобы увидеть папки.</p>
+                    <p className="em-hint">{t('crm.email.inboxPage.pickMailbox')}</p>
                   ) : (
                   <>
-                  <div className="in-nav-l">Папки</div>
+                  <div className="in-nav-l">{t('crm.email.inboxPage.folders')}</div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     {systemFoldersOrdered.map((f) => (
                       <button
@@ -1199,18 +1204,18 @@ export const EmailInboxPage: React.FC = () => {
                   </div>
 
                   <div className="in-nav-l" style={{ marginTop: 8, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <span>Мои папки</span>
+                    <span>{t('crm.email.inboxPage.myFolders')}</span>
                     <button
                       type="button"
                       onClick={() => setFolderModal({ kind: 'create', parentId: null })}
                       className="in-ico sm"
-                      title="Новая папка"
+                      title={t('crm.email.inboxPage.newFolder')}
                     >
                       <Ic d={NI.plus} size={11} />
                     </button>
                   </div>
                   {folderLoading ? (
-                    <div className="em-hint">Загрузка…</div>
+                    <div className="em-hint">{t('crm.email.inboxPage.loading')}</div>
                   ) : (
                     <div
                       style={{ display: 'flex', flexDirection: 'column', gap: 1 }}
@@ -1239,12 +1244,12 @@ export const EmailInboxPage: React.FC = () => {
                             <span className="t">{f.name}</span>
                           </button>
                           <div className="hidden gap-1 pl-2 group-hover:flex" style={{ marginTop: 1 }}>
-                            <button type="button" className="in-ico sm" title="Вверх" onClick={() => void reorderSibling(f.id, -1)}>↑</button>
-                            <button type="button" className="in-ico sm" title="Вниз" onClick={() => void reorderSibling(f.id, 1)}>↓</button>
-                            <button type="button" className="in-ico sm" title="Переименовать" onClick={() => setFolderModal({ kind: 'rename', folder: f })}>
+                            <button type="button" className="in-ico sm" title={t('crm.email.inboxPage.up')} onClick={() => void reorderSibling(f.id, -1)}>↑</button>
+                            <button type="button" className="in-ico sm" title={t('crm.email.inboxPage.down')} onClick={() => void reorderSibling(f.id, 1)}>↓</button>
+                            <button type="button" className="in-ico sm" title={t('crm.email.inboxPage.rename')} onClick={() => setFolderModal({ kind: 'rename', folder: f })}>
                               <Ic d={NI.draft} size={11} />
                             </button>
-                            <button type="button" className="in-ico sm" title="Удалить" onClick={() => void deleteFolder(f)}>
+                            <button type="button" className="in-ico sm" title={t('crm.common.delete')} onClick={() => void deleteFolder(f)}>
                               <Ic d={NI.trash} size={11} />
                             </button>
                           </div>
@@ -1252,7 +1257,7 @@ export const EmailInboxPage: React.FC = () => {
                       ))}
                     </div>
                   )}
-                  <div className="em-hint" style={{ marginTop: 8 }}>Перетащите письмо или папку сюда</div>
+                  <div className="em-hint" style={{ marginTop: 8 }}>{t('crm.email.inboxPage.dropHere')}</div>
                   </>
                   )}
                 </div>
@@ -1279,25 +1284,25 @@ export const EmailInboxPage: React.FC = () => {
                   e.preventDefault();
                   toggleSelectAll();
                 }}
-                title="Выбрать все"
+                title={t('crm.email.inboxPage.selectAll')}
               />
               <span className="t">{currentFolderTitle}</span>
-              <span className="n">{unreadInList > 0 ? `${unreadInList} непрочитанных` : `${total} всего`}</span>
+              <span className="n">{unreadInList > 0 ? t('crm.email.inboxPage.unreadN', { count: unreadInList }) : t('crm.email.inboxPage.totalN', { count: total })}</span>
               <span className="sp" />
               <div className="in-seg">
-                <button className={flagFilter !== 'withCrm' ? 'on' : ''} onClick={() => setFlagFilter('all')}>Все</button>
-                <button className={flagFilter === 'withCrm' ? 'on' : ''} onClick={() => setFlagFilter('withCrm')}>С CRM</button>
+                <button className={flagFilter !== 'withCrm' ? 'on' : ''} onClick={() => setFlagFilter('all')}>{t('crm.email.inboxPage.all')}</button>
+                <button className={flagFilter === 'withCrm' ? 'on' : ''} onClick={() => setFlagFilter('withCrm')}>{t('crm.email.inboxPage.withCrmShort')}</button>
               </div>
             </div>
 
             {selectedIds.size > 0 ? (
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, padding: '8px 12px', borderBottom: '1px solid var(--line-3)', background: 'var(--bg-muted)' }}>
-                <span style={{ fontSize: 11, color: 'var(--fg-2)', alignSelf: 'center' }}>{selectedIds.size} выбрано</span>
-                <button type="button" className="in-btn sm" onClick={() => void bulkMarkRead()}>Прочитано</button>
-                <button type="button" className="in-btn sm" onClick={() => void bulkMarkUnread()}>Непрочитано</button>
-                <button type="button" className="in-btn sm" onClick={openMoveModalForSelection}>В папку</button>
-                {trashFolderId ? <button type="button" className="in-btn sm" onClick={() => void bulkTrash()}>В корзину</button> : null}
-                <button type="button" className="in-btn sm" style={{ color: '#b0233a' }} onClick={openBulkDeleteMessages}>Удалить</button>
+                <span style={{ fontSize: 11, color: 'var(--fg-2)', alignSelf: 'center' }}>{t('crm.email.inboxPage.selectedN', { count: selectedIds.size })}</span>
+                <button type="button" className="in-btn sm" onClick={() => void bulkMarkRead()}>{t('crm.email.inboxPage.markRead')}</button>
+                <button type="button" className="in-btn sm" onClick={() => void bulkMarkUnread()}>{t('crm.email.inboxPage.markUnread')}</button>
+                <button type="button" className="in-btn sm" onClick={openMoveModalForSelection}>{t('crm.email.inboxPage.toFolder')}</button>
+                {trashFolderId ? <button type="button" className="in-btn sm" onClick={() => void bulkTrash()}>{t('crm.email.inboxPage.toTrash')}</button> : null}
+                <button type="button" className="in-btn sm" style={{ color: '#b0233a' }} onClick={openBulkDeleteMessages}>{t('crm.common.delete')}</button>
                 <button
                   type="button"
                   className="in-btn ghost sm"
@@ -1306,7 +1311,7 @@ export const EmailInboxPage: React.FC = () => {
                     rangeAnchorRef.current = null;
                   }}
                 >
-                  Снять выбор
+                  {t('crm.email.inboxPage.clearSel')}
                 </button>
               </div>
             ) : null}
@@ -1314,8 +1319,8 @@ export const EmailInboxPage: React.FC = () => {
             <div className="in-scroll">
               {!loading && messages.length === 0 ? (
                 <div className="em-empty">
-                  <b>Писем нет</b>
-                  <p>{accountId ? 'В этой папке пока пусто.' : 'Подключите почтовый аккаунт, чтобы увидеть письма.'}</p>
+                  <b>{t('crm.email.inboxPage.empty')}</b>
+                  <p>{accountId ? t('crm.email.inboxPage.emptyFolder') : t('crm.email.inboxPage.connect')}</p>
                 </div>
               ) : null}
               {(() => {
@@ -1341,7 +1346,7 @@ export const EmailInboxPage: React.FC = () => {
                         onClick={() => setSelectedId(m.id)}
                       >
                         <span style={{ marginTop: 2 }} onClick={(e) => e.stopPropagation()}>
-                          <RowCheckbox checked={selectedIds.has(m.id)} onClick={(e) => onToggleRowSelect(m, index, e)} title="Выбрать" />
+                          <RowCheckbox checked={selectedIds.has(m.id)} onClick={(e) => onToggleRowSelect(m, index, e)} title={t('crm.email.inboxPage.select')} />
                         </span>
                         <span className="in-av">{initialsOf(m.fromName, m.direction === 'incoming' ? m.from : (m.to || [])[0] || '')}</span>
                         <div style={{ minWidth: 0 }}>
@@ -1350,15 +1355,15 @@ export const EmailInboxPage: React.FC = () => {
                               type="button"
                               onClick={(e) => void toggleStar(m, e)}
                               style={{ color: m.isStarred ? 'var(--ink)' : 'var(--fg-4)', lineHeight: 1, flexShrink: 0 }}
-                              title="Звезда"
+                              title={t('crm.email.inboxPage.star')}
                             >
                               <Ic d={NI.star} size={12} />
                             </button>
-                            <span className="in-from">{m.direction === 'incoming' ? (m.fromName || m.from) : `Кому: ${(m.to || []).join(', ')}`}</span>
+                            <span className="in-from">{m.direction === 'incoming' ? (m.fromName || m.from) : t('crm.email.inboxPage.toPrefix', { list: (m.to || []).join(', '), interpolation: { escapeValue: false } })}</span>
                             {hasClip && <span className="in-clip"><Ic d={NI.clip} size={12} /></span>}
                             <span className="in-time">{shortTime(m.date)}</span>
                           </div>
-                          <div className="in-subj">{m.subject || '(без темы)'}</div>
+                          <div className="in-subj">{m.subject || t('crm.email.inboxPage.noSubject')}</div>
                           <div className="in-snip">{snippetOf(m)}</div>
                           {tag && (
                             <div className="in-tags">
@@ -1386,14 +1391,14 @@ export const EmailInboxPage: React.FC = () => {
           <div className={cx(!isLg && !selectedId && 'hidden', 'in-read')} style={{ flex: 1, minWidth: 0 }}>
             {!detail ? (
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--fg-3)', fontSize: 13 }}>
-                {selectedId ? 'Загрузка…' : 'Выберите письмо'}
+                {selectedId ? t('crm.email.inboxPage.loading') : t('crm.email.inboxPage.pickEmail')}
               </div>
             ) : (
               <>
                 <div className="in-rh">
                   {!isLg ? (
                     <button type="button" className="in-btn sm" style={{ marginBottom: 10 }} onClick={() => setSelectedId(null)}>
-                      ← Назад
+                      {t('crm.email.inboxPage.back')}
                     </button>
                   ) : null}
                   <div className="in-rh-top">
@@ -1401,21 +1406,21 @@ export const EmailInboxPage: React.FC = () => {
                       type="button"
                       onClick={(e) => void toggleStar(detail, e)}
                       style={{ color: detail.isStarred ? 'var(--ink)' : 'var(--fg-4)', flexShrink: 0 }}
-                      title="Звезда"
+                      title={t('crm.email.inboxPage.star')}
                     >
                       <Ic d={NI.star} size={17} />
                     </button>
-                    <h2>{detail.subject || '(без темы)'}</h2>
+                    <h2>{detail.subject || t('crm.email.inboxPage.noSubject')}</h2>
                     <div className="in-rh-acts">
-                      <button type="button" className="in-ico" title="В папку" onClick={openMoveModalForDetail}>
+                      <button type="button" className="in-ico" title={t('crm.email.inboxPage.toFolder')} onClick={openMoveModalForDetail}>
                         <Ic d={NI.folder} size={14} />
                       </button>
                       {trashFolderId ? (
-                        <button type="button" className="in-ico" title="В корзину" onClick={() => void moveMessageToFolder(detail.id, trashFolderId)}>
+                        <button type="button" className="in-ico" title={t('crm.email.inboxPage.toTrash')} onClick={() => void moveMessageToFolder(detail.id, trashFolderId)}>
                           <Ic d={NI.arch} size={14} />
                         </button>
                       ) : null}
-                      <button type="button" className="in-ico" title="Удалить навсегда" onClick={openDetailDeleteMessage}>
+                      <button type="button" className="in-ico" title={t('crm.email.inboxPage.deleteForever')} onClick={openDetailDeleteMessage}>
                         <Ic d={NI.trash} size={14} />
                       </button>
                     </div>
@@ -1424,7 +1429,7 @@ export const EmailInboxPage: React.FC = () => {
                     <div className="in-rh-who">
                       <span className="av">{initialsOf(detail.fromName, detail.from)}</span>
                       <div style={{ minWidth: 0 }}>
-                        <div className="nm">{detail.direction === 'incoming' ? (detail.fromName || detail.from) : `Кому: ${(detail.to || []).join(', ')}`}</div>
+                        <div className="nm">{detail.direction === 'incoming' ? (detail.fromName || detail.from) : t('crm.email.inboxPage.toPrefix', { list: (detail.to || []).join(', '), interpolation: { escapeValue: false } })}</div>
                         <div className="ad">{detail.direction === 'incoming' ? detail.from : detail.from}</div>
                       </div>
                     </div>
@@ -1435,35 +1440,35 @@ export const EmailInboxPage: React.FC = () => {
                     {detail.direction === 'incoming' ? (
                       <button type="button" className="in-btn solid sm" disabled={accounts.length === 0} onClick={() => openReply()}>
                         <Ic d={NI.reply} size={12} />
-                        Ответить
+                        {t('crm.email.inboxPage.reply')}
                       </button>
                     ) : null}
                     {detail.direction === 'incoming' ? (
                       <button type="button" className="in-btn sm" disabled={accounts.length === 0} onClick={openReplyAll}>
                         <Ic d={NI.replyAll} size={12} />
-                        Всем
+                        {t('crm.email.inboxPage.replyAll')}
                       </button>
                     ) : null}
                     <button type="button" className="in-btn sm" disabled={accounts.length === 0} onClick={openForward}>
                       <Ic d={NI.fwd} size={12} />
-                      Переслать
+                      {t('crm.email.inboxPage.forward')}
                     </button>
                     {!detail.isRead ? (
-                      <button type="button" className="in-btn sm" onClick={() => void handleMarkRead()}>Прочитано</button>
+                      <button type="button" className="in-btn sm" onClick={() => void handleMarkRead()}>{t('crm.email.inboxPage.markRead')}</button>
                     ) : (
-                      <button type="button" className="in-btn sm" onClick={() => void handleMarkUnread()}>Непрочитано</button>
+                      <button type="button" className="in-btn sm" onClick={() => void handleMarkUnread()}>{t('crm.email.inboxPage.markUnread')}</button>
                     )}
                     {detail.meta?.hasCalendarAttachment && (!detail.meta.calendarInvite || detail.meta.calendarInviteImportError) ? (
                       <button type="button" className="in-btn sm" disabled={calendarImportingId === detail.id} onClick={() => void handleImportCalendarInvite(detail.id)}>
                         <Ic d={NI.cal} size={12} />
-                        {calendarImportingId === detail.id ? 'Переносим…' : detail.meta.calendarInviteImportError ? 'Повторить перенос' : 'В календарь'}
+                        {calendarImportingId === detail.id ? t('crm.email.inboxPage.cal.movingOne') : detail.meta.calendarInviteImportError ? t('crm.email.inboxPage.cal.retry') : t('crm.email.inboxPage.cal.toCalendar')}
                       </button>
                     ) : null}
                     <span className="in-sp" />
                     {detail.leadId ? (
                       <Link to={`/leads/${detail.leadId}`} className="in-tag lead" style={{ padding: '5px 10px' }}>
                         <Ic d={NI.bolt} size={12} />
-                        Открыть лид
+                        {t('crm.email.inboxPage.openLead')}
                       </Link>
                     ) : null}
                   </div>
@@ -1472,25 +1477,25 @@ export const EmailInboxPage: React.FC = () => {
                 <div className="in-rbody">
                   {(detail.leadId || detail.contactId || detail.companyId || detail.saleId) && (
                     <div className="in-crm">
-                      <span className="l">Связано</span>
+                      <span className="l">{t('crm.email.inboxPage.linked')}</span>
                       {detail.leadId && (
                         <Link to={`/leads/${detail.leadId}`} className="card">
-                          <Ic d={NI.bolt} size={13} /><b>Лид</b>
+                          <Ic d={NI.bolt} size={13} /><b>{t('crm.email.inboxPage.tag.lead')}</b>
                         </Link>
                       )}
                       {detail.contactId && (
                         <Link to={`/contacts/${detail.contactId}`} className="card">
-                          <Ic d={NI.user} size={13} /><b>Контакт</b>
+                          <Ic d={NI.user} size={13} /><b>{t('crm.email.inboxPage.tag.contact')}</b>
                         </Link>
                       )}
                       {detail.companyId && (
                         <Link to={`/companies/${detail.companyId}`} className="card">
-                          <Ic d={NI.deal} size={13} /><b>Компания</b>
+                          <Ic d={NI.deal} size={13} /><b>{t('crm.email.inboxPage.tag.company')}</b>
                         </Link>
                       )}
                       {detail.saleId && (
                         <Link to={`/sales/${detail.saleId}`} className="card">
-                          <Ic d={NI.deal} size={13} /><b>Сделка</b>
+                          <Ic d={NI.deal} size={13} /><b>{t('crm.email.inboxPage.tag.deal')}</b>
                         </Link>
                       )}
                       <span className="sp" />
@@ -1507,7 +1512,7 @@ export const EmailInboxPage: React.FC = () => {
                     <div className="em-fs" style={{ border: '1px solid var(--line-2)', borderRadius: 11, padding: 12, marginBottom: 16 }}>
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
                         <span style={{ fontFamily: 'var(--ff-mono)', fontSize: 9.5, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--fg-3)' }}>
-                          AI варианты ответа
+                          {t('crm.email.inboxPage.ai.head')}
                         </span>
                         <button
                           type="button"
@@ -1519,7 +1524,7 @@ export const EmailInboxPage: React.FC = () => {
                           className="in-btn ghost sm"
                         >
                           <Ic d={NI.sparkle} size={12} />
-                          {aiReplySuggestLoading ? 'Генерация…' : aiReplySuggestions.length > 0 ? (aiReplySuggestOpen ? 'Скрыть' : 'Показать') : 'Предложить ответ'}
+                          {aiReplySuggestLoading ? t('crm.email.inboxPage.ai.generating') : aiReplySuggestions.length > 0 ? (aiReplySuggestOpen ? t('crm.email.inboxPage.ai.hide') : t('crm.email.inboxPage.ai.show')) : t('crm.email.inboxPage.ai.suggest')}
                         </button>
                       </div>
                       {aiReplySuggestOpen && aiReplySuggestions.length > 0 && (
@@ -1527,7 +1532,7 @@ export const EmailInboxPage: React.FC = () => {
                           {aiReplySuggestions.map((s, i) => (
                             <div key={i} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', border: '1px solid var(--line-2)', borderRadius: 9, padding: '8px 10px', background: '#fff' }}>
                               <p style={{ flex: 1, fontSize: 12, lineHeight: 1.5, color: 'var(--fg-1)', margin: 0 }}>{s}</p>
-                              <button type="button" className="in-btn sm" onClick={() => openReply(s)}>Ответить</button>
+                              <button type="button" className="in-btn sm" onClick={() => openReply(s)}>{t('crm.email.inboxPage.reply')}</button>
                             </div>
                           ))}
                         </div>
@@ -1598,7 +1603,7 @@ export const EmailInboxPage: React.FC = () => {
         onClick={openNewCompose}
         disabled={accounts.length === 0}
         className="fixed bottom-5 right-5 z-40 flex h-12 w-12 items-center justify-center rounded-xl border border-[#222] bg-[#222] text-xl font-light text-white shadow-lg transition hover:bg-black disabled:hidden md:hidden"
-        aria-label="Новое письмо"
+        aria-label={t('crm.email.inboxPage.compose')}
       >
         +
       </button>

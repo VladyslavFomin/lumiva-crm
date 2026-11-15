@@ -3657,6 +3657,295 @@
         "quote": "Request a quote",
         "support": "Support",
         "brief": "Project brief / request"
+      },
+      "settingsPage": {
+        "tabs": {
+          "general": "General",
+          "fields": "Fields and steps",
+          "design": "Default design",
+          "notifications": "Notifications",
+          "domains": "Domains and security",
+          "integrations": "Integrations",
+          "access": "Roles and access"
+        },
+        "title": "Web form settings",
+        "sub": "Defaults for new forms, spam protection status and the domains allowed to embed forms.",
+        "general": {
+          "head": "Defaults for new forms",
+          "style": "Visual style",
+          "width": "Default form width",
+          "radius": "Field corner radius",
+          "consent": "Data processing consent",
+          "consentV": "Required for lead forms",
+          "publish": "Publishing after creation",
+          "publishV": "Draft — published manually in the editor"
+        },
+        "fields": {
+          "head": "Available field types",
+          "count": "Field types available",
+          "composite": "Composite fields (products / booking / hotel)",
+          "compositeV": "product_cart, service_booking, hotel_booking — one of each per form",
+          "multistep": "Multi-step forms",
+          "supportedPl": "Supported",
+          "logic": "Show/hide conditional logic",
+          "supported": "Supported"
+        },
+        "design": {
+          "head": "Ready-made visual styles",
+          "hint": "Applied on the “Design” tab of the form editor — pick a preset or adjust the look by hand."
+        },
+        "notifications": {
+          "head": "Submission notifications",
+          "new": "New submission",
+          "newV": "Lands in CRM leads / sales / bookings instantly",
+          "staff": "Staff notifications",
+          "staffV": "Set up in Helpdesk and Automations"
+        },
+        "domains": {
+          "head": "Domains allowed to embed",
+          "hint": "A form is tied to a site when created — it can be embedded only on pages of that site’s domain. Sites are managed in Marketing → SEO.",
+          "spam": "Spam protection",
+          "spamV": "Honeypot field on every form",
+          "origin": "Origin check",
+          "originV": "By the linked site’s domain"
+        },
+        "loading": "Loading…",
+        "noSites": "No sites added yet.",
+        "integrations": {
+          "head": "Sites using web forms",
+          "published": "{{published}} of {{total}} forms published",
+          "none": "no forms yet"
+        },
+        "access": {
+          "head": "Who can manage web forms",
+          "hint": "Access to “Web forms” and other CRM modules is managed by staff roles.",
+          "open": "Open roles and access rights"
+        }
+      },
+      "listPage": {
+        "kinds": {
+          "lead": {
+            "label": "Request (lead)",
+            "description": "Classic form — the filled-in fields land in the CRM as a lead."
+          },
+          "product_order": {
+            "label": "Product order",
+            "description": "The client picks products from your catalog — the order lands in Sales."
+          },
+          "booking": {
+            "label": "Service booking",
+            "description": "The client picks a service and time — the request lands in Bookings."
+          },
+          "hotel_reservation": {
+            "label": "Hotel reservation",
+            "description": "The client picks a hotel, room and dates — the reservation lands in the Reservation system."
+          }
+        },
+        "submit": "Submit",
+        "deleteTitle": "Delete",
+        "copyName": "{{name}} (copy)",
+        "kpi": {
+          "total": "Total forms",
+          "totalSub": "in all statuses",
+          "published": "Published",
+          "publishedSub": "on client sites",
+          "draft": "Drafts",
+          "draftSub": "awaiting publishing",
+          "sites": "Sites connected",
+          "sitesSub": "unique domains"
+        },
+        "all": "All",
+        "search": "Find a form…",
+        "nothing": "Nothing found",
+        "updated": "updated {{date}}",
+        "pick": "Select a form",
+        "templateSuffix": " · template “{{name}}”",
+        "meta": {
+          "site": "Site",
+          "formId": "Form ID",
+          "created": "Created",
+          "fieldCount": "Fields in form"
+        },
+        "duplicate": "Duplicate",
+        "typesHead": "Form types",
+        "typesSub": "Each type routes the submission to the right CRM module automatically.",
+        "createGo": "Create →"
+      },
+      "editorPage": {
+        "fieldTypes": {
+          "text": "Text",
+          "email": "E-mail",
+          "url": "URL",
+          "tel": "Phone",
+          "number": "Number",
+          "date": "Date",
+          "time": "Time",
+          "datetime": "Date and time",
+          "textarea": "Long text",
+          "select": "Dropdown",
+          "radio": "Radio",
+          "checkbox": "Checkbox",
+          "multi_checkbox": "Multiple choice",
+          "hidden": "Hidden",
+          "utm": "UTM",
+          "page_url": "Page URL",
+          "rating": "Rating",
+          "range": "Slider",
+          "html": "Text block",
+          "divider": "Divider",
+          "service": "Service",
+          "specialist": "Specialist",
+          "guests": "Guests",
+          "promo_code": "Promo code",
+          "file": "File",
+          "checkbox_consent": "Consent",
+          "messaging": "Messenger",
+          "product_cart": "Products (cart)",
+          "service_booking": "Service and time",
+          "hotel_booking": "Hotel and dates"
+        },
+        "templates": {
+          "contact": {
+            "label": "Contact form",
+            "description": "A classic request with name, contacts and message."
+          },
+          "callback": {
+            "label": "Callback",
+            "description": "A quick callback form with a convenient time picker."
+          },
+          "consultation": {
+            "label": "Consultation",
+            "description": "A consultation request for services, CRM, development and marketing."
+          },
+          "quote": {
+            "label": "Quote request",
+            "description": "A quote request with company and requirements."
+          },
+          "support": {
+            "label": "Support",
+            "description": "A support request with topic, description and contact channel."
+          },
+          "brief": {
+            "label": "Brief",
+            "description": "An extended brief with files and a detailed task description."
+          },
+          "quiz": {
+            "label": "Quiz / service finder",
+            "description": "A multi-step quiz to match a service and segment the lead."
+          },
+          "booking": {
+            "label": "Service booking",
+            "description": "Service booking with specialist, date and time selection."
+          },
+          "reservation": {
+            "label": "Reservation",
+            "description": "A reservation with dates, guests, options and promo code."
+          },
+          "service_request": {
+            "label": "Service request",
+            "description": "A request for a specific service with UTM and page URL."
+          },
+          "audit": {
+            "label": "Website / marketing audit",
+            "description": "A request to audit a website, ads, analytics or UX."
+          },
+          "fallback": "A ready-made website form template."
+        },
+        "presets": {
+          "classic": "A clean all-purpose form.",
+          "spa": "A soft green style for bookings and services.",
+          "hotel": "A premium reservation style.",
+          "dark": "A high-contrast popup for lead forms."
+        },
+        "kindField": {
+          "product_order": "Products",
+          "booking": "Service and time",
+          "hotel_reservation": "Hotel and dates"
+        },
+        "missingBlock": "The form has no “{{name}}” block — without it the client cannot choose anything.",
+        "addBlock": "Add block",
+        "popupBlocked": "The browser blocked the new window. Allow pop-ups for the CRM and try again.",
+        "tabs": {
+          "content": "General",
+          "fields": "Fields",
+          "steps": "Steps",
+          "logic": "Logic",
+          "booking": "Booking / reservation"
+        },
+        "step": "Step",
+        "noStep": "No step / always",
+        "blockText": "Block text",
+        "pickCategories": "Which product categories to show (empty — all published)",
+        "noCategories": "No categories yet",
+        "pickServices": "Which services to show (empty — all active)",
+        "noServices": "No services yet",
+        "pickHotels": "Which hotels to show (empty — all active)",
+        "noHotels": "No hotels yet",
+        "stepsHead": "Form steps",
+        "stepsHint": "For quizzes, bookings and reservations, assign fields to steps.",
+        "stepN": "Step {{n}}",
+        "addStep": "Add step",
+        "stepsOff": "Steps are off; the form is shown on one screen.",
+        "nextText": "“Next” button text",
+        "backText": "“Back” button text",
+        "submitText": "Submit button text",
+        "showProgress": "Show progress",
+        "logicHead": "Conditional logic",
+        "logicHint": "Show or hide fields based on the user’s answers.",
+        "addRule": "Add rule",
+        "ifField": "If field",
+        "condition": "Condition",
+        "ops": {
+          "equals": "equals",
+          "not_equals": "does not equal",
+          "contains": "contains",
+          "not_empty": "is filled",
+          "empty": "is empty"
+        },
+        "value": "Value",
+        "action": "Action",
+        "acts": {
+          "show_field": "show field",
+          "hide_field": "hide field"
+        },
+        "targetField": "Target field",
+        "deleteRule": "Delete rule",
+        "noRules": "No rules yet. The form works without conditional logic.",
+        "bookingHead": "Booking / reservation",
+        "bookingHint": "Set up services, specialists and the schedule. Values sync with the “Service” and “Specialist” fields.",
+        "servicesFmt": "Services: value|Name|price|duration/description",
+        "specialistsFmt": "Specialists: value|Name|role|avatar URL",
+        "slotLen": "Slot length, min",
+        "buffer": "Buffer between slots, min",
+        "schedule": "Schedule / availability rules",
+        "preset": "Visual preset",
+        "optionStyle": "Option style",
+        "optStyles": {
+          "cards": "Cards",
+          "list": "Booking-style list",
+          "compact": "Compact buttons"
+        },
+        "headerStyle": "Form header",
+        "headerStyles": {
+          "plain": "Plain",
+          "band": "Color band",
+          "centered": "Centered"
+        },
+        "headerBg": "Header background",
+        "headerText": "Header text",
+        "popupHead": "Popup / floating settings",
+        "popupBtn": "Popup button text",
+        "popupWidth": "Popup width, px",
+        "floatingText": "Floating text",
+        "floatingPos": "Floating position",
+        "pos": {
+          "right-bottom": "Bottom right",
+          "left-bottom": "Bottom left",
+          "right-center": "Middle right",
+          "left-center": "Middle left"
+        },
+        "delay": "Display delay, sec",
+        "popupByButton": "Popup on button"
       }
     },
     "embedFields": {
@@ -12147,6 +12436,21 @@
           "statusPaused": "Paused",
           "menuPause": "Pause",
           "menuActivate": "Activate"
+        },
+        "transfer": {
+          "export": "Export",
+          "exportOne": "Export to file",
+          "exportHint": "Download all automations as one file — to keep a copy or move them to another company",
+          "importHint": "Load automations from an export file. They are added switched off — review and turn them on",
+          "importing": "Importing…",
+          "imported_one": "{{count}} automation added. It is switched off — review and turn it on.",
+          "imported_other": "{{count}} automations added. They are switched off — review and turn them on.",
+          "importedPartial": "Added: {{count}}, failed: {{failed}}. The added ones are switched off — review and turn them on.",
+          "allFailed": "No automations were added: the file is from another version or has unknown triggers.",
+          "errors": {
+            "notJson": "This is not an automations export file (a .json is needed).",
+            "empty": "The file has no automations."
+          }
         }
       },
       "form": {
@@ -18333,6 +18637,133 @@
         "bold": "B",
         "italic": "I",
         "underline": "U"
+      },
+      "inboxPage": {
+        "fwd": {
+          "title": "Forwarded message",
+          "from": "From",
+          "to": "To",
+          "subject": "Subject"
+        },
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "tag": {
+          "lead": "Lead",
+          "deal": "Deal",
+          "company": "Company",
+          "contact": "Contact",
+          "none": "Not in CRM"
+        },
+        "size": {
+          "b": "B",
+          "kb": "KB",
+          "mb": "MB"
+        },
+        "inv": {
+          "requested": "Requested",
+          "confirmed": "Confirmed",
+          "tentative": "Tentative",
+          "cancelled": "Cancelled",
+          "fromEmail": "Meeting from email",
+          "meeting": "Meeting",
+          "openCal": "Open calendar",
+          "openTable": "Open table",
+          "start": "Start",
+          "end": "End",
+          "place": "Location",
+          "attendees": "Attendees",
+          "status": "Status",
+          "organizer": "Organizer",
+          "notImported": "The meeting was recognised but not moved to the table: {{error}}"
+        },
+        "allMail": "All mail",
+        "cal": {
+          "imported": "The meeting was moved to the table and calendar.",
+          "notRecognised": "The email was checked but no meeting could be recognised.",
+          "failedOne": "Could not move the meeting.",
+          "backfill": "Meeting import: processed {{processed}}, moved {{imported}}, skipped {{skipped}}, errors {{failed}}.",
+          "failedMany": "Could not move the meetings.",
+          "auto": "Meetings updated automatically: {{count}} moved.",
+          "moving": "Moving meetings…",
+          "move": "Move meetings",
+          "movingOne": "Moving…",
+          "retry": "Retry move",
+          "toCalendar": "To calendar"
+        },
+        "autoSyncFailed": "Could not auto-refresh the email list.",
+        "kicker": "MAIL · INBOX",
+        "title": "Inbox",
+        "sub": "Emails from all connected accounts, linked to CRM contacts and deals",
+        "refresh": "Refresh",
+        "bulkTitle": "Bulk mailing",
+        "bulk": "Mailing",
+        "settings": "Mail settings",
+        "compose": "New email",
+        "search": "Search by sender, subject, text…",
+        "syncing": "Syncing…",
+        "sync": "Sync",
+        "f": {
+          "allStatuses": "All statuses",
+          "unread": "Unread",
+          "read": "Read",
+          "withCrm": "Linked to CRM",
+          "starred": "Starred",
+          "calendar": "With invitation",
+          "leadless": "Without lead",
+          "sender": "Sender"
+        },
+        "reset": "Reset",
+        "autoSyncing": "Auto-syncing…",
+        "updatedAt": "Updated {{time}}",
+        "autoEvery": "Auto-refresh every 30 sec",
+        "showFolders": "Show folders",
+        "account": "Account",
+        "hideFolders": "Collapse folders",
+        "mailbox": "Mailbox",
+        "allMailboxes": "All mailboxes",
+        "pickMailbox": "Select a mailbox to see its folders.",
+        "folders": "Folders",
+        "myFolders": "My folders",
+        "newFolder": "New folder",
+        "loading": "Loading…",
+        "up": "Up",
+        "down": "Down",
+        "rename": "Rename",
+        "del": "Delete",
+        "dropHere": "Drag an email or folder here",
+        "selectAll": "Select all",
+        "unreadN": "{{count}} unread",
+        "totalN": "{{count}} total",
+        "all": "All",
+        "withCrmShort": "With CRM",
+        "selectedN": "{{count}} selected",
+        "markRead": "Read",
+        "markUnread": "Unread",
+        "toFolder": "To folder",
+        "toTrash": "To trash",
+        "clearSel": "Clear selection",
+        "empty": "No emails",
+        "emptyFolder": "This folder is empty for now.",
+        "connect": "Connect a mail account to see emails.",
+        "select": "Select",
+        "star": "Star",
+        "toPrefix": "To: {{list}}",
+        "noSubject": "(no subject)",
+        "pickEmail": "Select an email",
+        "back": "← Back",
+        "deleteForever": "Delete forever",
+        "reply": "Reply",
+        "replyAll": "Reply all",
+        "forward": "Forward",
+        "openLead": "Open lead",
+        "linked": "Linked",
+        "ai": {
+          "head": "AI reply options",
+          "generating": "Generating…",
+          "hide": "Hide",
+          "show": "Show",
+          "suggest": "Suggest a reply"
+        }
       }
     },
     "bi": {

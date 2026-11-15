@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { Lead, LeadStatus, LeadTask } from '../../api/leads';
 import { fetchLeads, updateLeadStatus, fetchLeadAccessGrants } from '../../api/leads';
 import { useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { loadDashboardFx, type DashboardFx } from '../../dashboard/dashboardFx';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import {
   fetchCustomFields,
@@ -38,11 +39,17 @@ function resolveLocale(lang: string) {
 
 // Колонки канбана — статусы компании (Настройки → «Настройка CRM» → Лиды), см. useLeadStatuses().
 
-function currencySymbol(currency: string): string {
-  if (currency === 'TRY') return '₺';
-  if (currency === 'USD') return '$';
-  if (currency === 'RUB') return '₽';
-  return '€';
+/** Символ любой валюты (₺, €, $, ₽, £…); без валюты в данных принято считать EUR. */
+function currencySymbol(currency?: string | null): string {
+  const code = (currency || 'EUR').toUpperCase();
+  try {
+    const part = new Intl.NumberFormat('en', { style: 'currency', currency: code, currencyDisplay: 'narrowSymbol' })
+      .formatToParts(0)
+      .find((p) => p.type === 'currency');
+    return part?.value || code;
+  } catch {
+    return code;
+  }
 }
 
 function initialsFromName(name: string): string {
@@ -135,6 +142,21 @@ export const LeadsBoardPage: React.FC = () => {
   const isListTab = path === '/leads' || path === '/leads/list';
   const isKanbanTab = path === '/leads/board';
   const isCalendarTab = path === '/leads/calendar';
+
+  // Суммы колонок и сводки — в одной валюте (валюта отчёта / основная валюта компании) по курсу,
+  // а не числа разных валют, сложенные как есть.
+  const [fx, setFx] = useState<DashboardFx | null>(null);
+  useEffect(() => {
+    let alive = true;
+    loadDashboardFx()
+      .then((v) => alive && setFx(v))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  const toDisplay = (l: Lead) => (fx ? fx.convert(l.amount, l.currency) : Number(l.amount) || 0);
+  const sumCur = currencySymbol(fx?.currency);
 
   // загрузка лидов с бэка
   useEffect(() => {
@@ -249,20 +271,21 @@ export const LeadsBoardPage: React.FC = () => {
   const summary = useMemo(() => {
     const now = new Date();
     const openLeads = filteredLeads.filter((l) => !ls.isClosed(l.status));
-    const openSum = openLeads.reduce((s, l) => s + l.amount, 0);
+    const openSum = openLeads.reduce((s, l) => s + toDisplay(l), 0);
     const wonThisMonth = filteredLeads.filter(
       (l) =>
         ls.isWon(l.status) &&
         new Date(l.updatedAt).getMonth() === now.getMonth() &&
         new Date(l.updatedAt).getFullYear() === now.getFullYear(),
     );
-    const wonSum = wonThisMonth.reduce((s, l) => s + l.amount, 0);
+    const wonSum = wonThisMonth.reduce((s, l) => s + toDisplay(l), 0);
     const wonTotal = filteredLeads.filter((l) => ls.isWon(l.status)).length;
     const lostTotal = filteredLeads.filter((l) => ls.isLost(l.status)).length;
     const conversion = wonTotal + lostTotal > 0 ? Math.round((wonTotal / (wonTotal + lostTotal)) * 100) : 0;
     const overdue = filteredLeads.filter((l) => (l.tasks ?? []).some((task) => !task.done && isTaskOverdue(task))).length;
     return { openSum, wonSum, wonCount: wonThisMonth.length, conversion, overdue };
-  }, [filteredLeads, ls]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filteredLeads, ls, fx]);
 
   const renderCustomPreview = (lead: Lead) => {
     if (!activeCustomFields.length) return null;
@@ -601,7 +624,7 @@ export const LeadsBoardPage: React.FC = () => {
               <div className="k">{t('crm.leads.board.summary.open')}</div>
               <div className="v">
                 {money(summary.openSum)}
-                <span className="cur">₺</span>
+                <span className="cur">{sumCur}</span>
               </div>
               <div className="d">
                 {t('crm.leads.board.summary.openHint', { count: boardLeads.filter((l) => !ls.isClosed(l.status)).length })}
@@ -611,7 +634,7 @@ export const LeadsBoardPage: React.FC = () => {
               <div className="k">{t('crm.leads.board.summary.wonThisMonth')}</div>
               <div className="v">
                 {money(summary.wonSum)}
-                <span className="cur">₺</span>
+                <span className="cur">{sumCur}</span>
               </div>
               <div className="d">{t('crm.leads.board.summary.wonThisMonthHint', { count: summary.wonCount })}</div>
             </div>
@@ -683,7 +706,7 @@ export const LeadsBoardPage: React.FC = () => {
               return columns.map((col) => {
                 const colLeads = col.id === 'new' ? [...leadsByStatus(col.id), ...boardLeads.filter((l) => !known.has(l.status))] : leadsByStatus(col.id);
                 const accent = ls.color(col.id);
-                const sum = colLeads.reduce((s, l) => s + l.amount, 0);
+                const sum = colLeads.reduce((s, l) => s + toDisplay(l), 0);
                 return (
                   <DroppableLeadColumn key={col.id} id={col.id} className="kb-col">
                     <div className="kb-col-head">
@@ -694,9 +717,9 @@ export const LeadsBoardPage: React.FC = () => {
                       </div>
                       <div className="kb-col-meta">
                         <span>
-                          <b>{money(sum)}</b> ₺
+                          <b>{money(sum)}</b> {sumCur}
                         </span>
-                        {colLeads.length > 0 && <span>· ~{money(sum / colLeads.length)} ₺</span>}
+                        {colLeads.length > 0 && <span>· ~{money(sum / colLeads.length)} {sumCur}</span>}
                       </div>
                       <div className="kb-meter">
                         <i style={{ width: `${Math.round((colLeads.length / maxColCount) * 100)}%`, background: accent }} />
