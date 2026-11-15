@@ -15359,7 +15359,7 @@
           "totalCount": "toplam {{count}}",
           "potential": "Potansiyel",
           "potentialHint": "açık anlaşmalarda",
-          "potentialHint2": "kapanan projelerden"
+          "potentialHint2": "projeler, anlaşmalar ve satışlar"
         },
         "companyFields": {
           "title": "Şirket",
@@ -15416,7 +15416,7 @@
         },
         "analyticsTab": {
           "title": "Şirket analitiği",
-          "sub": "Bu şirketle ilişkili lid ve projelere göre hesaplanır.",
+          "sub": "Şirkete bağlı potansiyel müşteriler, projeler, anlaşmalar ve satışlara göre hesaplanır.",
           "peopleInBase": "veritabanındaki kişi",
           "allTime": "tüm zamanlar",
           "byProjects": "projelere göre",
@@ -15426,8 +15426,8 @@
           "success": "Kazanıldı",
           "failure": "Kaybedildi",
           "moneyFunnel": "Para hunisi",
-          "moneyFunnelSub": "Lidlere göre değil, projelere (anlaşmalara) göre.",
-          "allProjects": "Tüm projeler",
+          "moneyFunnelSub": "Projeler, anlaşmalar ve satışlara göre, potansiyel müşterilere göre değil.",
+          "allProjects": "Toplam",
           "potentialInOpen": "Açık anlaşmalarda potansiyel {{amount}} {{currency}}",
           "projectsByStatus": "Duruma göre projeler",
           "projectsSum": "Toplam proje {{amount}} {{currency}} · kapanan {{closedAmount}} {{currency}}"
@@ -31717,6 +31717,31 @@
         "moveTitle": "Hunide anlaşmalar var",
         "moveText": "Hunideki anlaşmalar: {{count}}. Nereye taşınsın? Yeni hunide olmayan aşama, onun ilk aşamasına dönüşür (kazanılanlar onun “kazanıldı” aşamasına).",
         "moveConfirm": "Taşı ve sil"
+      },
+      "related": {
+        "tab": "Anlaşmalar",
+        "total": "Anlaşma",
+        "openCount": "açık: {{count}}",
+        "open": "Açık",
+        "won": "Kazanılan",
+        "lost": "Kaybedilen",
+        "dealsCount": "anlaşma: {{count}}",
+        "title": "Müşterinin anlaşmaları",
+        "sub": "Bu müşteriye veya potansiyel müşterilerine bağlı anlaşmalar, tüm hunilerde",
+        "new": "Yeni anlaşma",
+        "emptyTitle": "Henüz anlaşma yok",
+        "emptyDesc": "Bir anlaşma oluşturun veya mevcut bir anlaşmayı kartından bu müşteriye bağlayın.",
+        "colDeal": "Anlaşma",
+        "colPipeline": "Huni",
+        "colStage": "Aşama",
+        "colAmount": "Tutar",
+        "colOwner": "Sorumlu",
+        "colUpdated": "Güncellendi",
+        "outcome": {
+          "won": "Kazanıldı",
+          "lost": "Kaybedildi",
+          "open": "Açık"
+        }
       }
     },
     "smm2": {

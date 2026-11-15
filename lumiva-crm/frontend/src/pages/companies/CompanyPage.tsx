@@ -2,6 +2,8 @@
 // Редизайн по мокапу Claude Design (company-page.html / components/company-page.jsx) —
 // объединяет старые CompanyFormPage + CompanyDetailsPage в одну страницу с вкладками.
 // Основное всегда редактируемое (нет отдельного "режима" — это реальная CRM, не демо).
+import { RelatedDealsTab } from '../contacts/RelatedDealsTab';
+import { useTenantComponents } from '../../hooks/useTenantComponents';
 import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
@@ -28,7 +30,7 @@ import { fetchStaff, type StaffUser } from '../../api/staff';
 import { fetchLeads, isLeadInTrash, type Lead } from '../../api/leads';
 import { fetchProjects } from '../../api/projects';
 import type { Project } from '../projects/projectTypes';
-import { cl, initials, money, Ic, LIC, Own, Tags, KV, sumByCurrency, fmtByCurrency } from '../contacts/CrmListShared';
+import { cl, initials, money, Ic, LIC, Own, Tags, KV, sumByCurrency, fmtByCurrency, fmtRecordDate } from '../contacts/CrmListShared';
 import {
   F,
   In,
@@ -106,6 +108,10 @@ export const CompanyPage: React.FC = () => {
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [leads, setLeads] = useState<Lead[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
+  // сделки клиента (модуль «Сделки», если включён)
+  const [allDeals, setAllDeals] = useState<Project[]>([]);
+  const { isEnabled: isComponentOn } = useTenantComponents();
+  const dealsOn = isComponentOn('deals');
   const [tasks, setTasks] = useState<CompanyTask[]>([]);
   const [taskSource, setTaskSource] = useState<'all' | TaskSource>('all');
   const [analytics, setAnalytics] = useState<CompanyAnalytics | null>(null);
@@ -135,6 +141,17 @@ export const CompanyPage: React.FC = () => {
       .then((r) => setStaff(r.filter((s) => s.isActive)))
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (!id || !dealsOn) return;
+    let alive = true;
+    fetchProjects({ kind: 'deal', limit: 1000 })
+      .then((r) => alive && setAllDeals(r.items))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [id, dealsOn]);
 
   useEffect(() => {
     if (!id) return;
@@ -180,6 +197,11 @@ export const CompanyPage: React.FC = () => {
   const set = <K extends keyof FormState>(k: K, v: FormState[K]) => setForm((p) => ({ ...p, [k]: v }));
 
   const companyLeads = useMemo(() => (id ? leads.filter((l) => l.companyId === id && !isLeadInTrash(l)) : []), [leads, id]);
+  const clientDeals = useMemo(() => {
+    if (!id) return [];
+    const leadIds = new Set(companyLeads.map((l) => l.id));
+    return allDeals.filter((d) => d.companyId === id || (!!d.leadId && leadIds.has(d.leadId)));
+  }, [allDeals, companyLeads, id]);
   const companyProjects = useMemo(() => (id ? projects.filter((p) => p.companyId === id) : []), [projects, id]);
 
   // Деньги (выручка/потенциал/потери) считаются по проектам, не по лидам — лиды остаются
@@ -216,6 +238,7 @@ export const CompanyPage: React.FC = () => {
     { id: 'contacts', l: t('crm.companies.card.tabs.contacts'), n: contacts.length },
     { id: 'leads', l: t('crm.contacts.card.tabs.leads'), n: companyLeads.length },
     { id: 'projects', l: t('crm.contacts.card.tabs.projects'), n: companyProjects.length },
+    ...(dealsOn ? [{ id: 'deals', l: t('crm.deals.related.tab'), n: clientDeals.length }] : []),
     { id: 'tasks', l: t('crm.companies.card.tabs.tasks'), n: activeTasks.length },
     { id: 'analytics', l: t('crm.companies.card.tabs.analytics') },
   ];
@@ -633,6 +656,8 @@ export const CompanyPage: React.FC = () => {
             </>
           )}
 
+          {tab === 'deals' && dealsOn && <RelatedDealsTab deals={clientDeals} newDealQuery={''} />}
+
           {tab === 'projects' && (
             <>
               {analytics && (
@@ -710,7 +735,7 @@ export const CompanyPage: React.FC = () => {
                           <Own name={p.owner} />
                         </td>
                         <td>
-                          <span className="cf-mono">{p.updatedAt ? new Date(p.updatedAt).toLocaleDateString(dateLoc) : '—'}</span>
+                          <span className="cf-mono">{fmtRecordDate(p.updatedAt, dateLoc)}</span>
                         </td>
                       </tr>
                     ))}

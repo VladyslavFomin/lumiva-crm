@@ -150,3 +150,22 @@ export class DealPipelinesService {
     return { moved };
   }
 }
+
+/**
+ * Исход сделки (won/lost/null) по этапу её воронки и название воронки — для аналитики модулей,
+ * которые не зависят от ProjectsModule (компании, контакты). q — любой объект с .query (repo/manager).
+ */
+export async function loadDealOutcomes(q: { query: (sql: string, params?: unknown[]) => Promise<any> }, tenantId: string) {
+  const [pipes, stages]: [Array<{ id: string; name: string; statusKind: string }>, Array<{ kind: string; value: string; outcome: 'won' | 'lost' | null }>] =
+    await Promise.all([
+      q.query(`SELECT id, name, "statusKind" FROM crm_deal_pipelines WHERE "tenantId" = $1`, [tenantId]),
+      q.query(`SELECT kind, value, outcome FROM project_status_definitions WHERE "tenantId" = $1 AND (kind = 'deal' OR kind LIKE 'deal\\_%')`, [tenantId]),
+    ]);
+  const kindOf = new Map(pipes.map((p) => [p.id, p.statusKind]));
+  const outcome = new Map(stages.map((s) => [`${s.kind}|${s.value}`, s.outcome ?? null]));
+  return {
+    outcomeOf: (d: { pipelineId?: string | null; status: string }): 'won' | 'lost' | null =>
+      outcome.get(`${(d.pipelineId && kindOf.get(d.pipelineId)) || MAIN_DEAL_KIND}|${d.status}`) ?? null,
+    pipelineName: (pid: string | null | undefined) => (pid ? pipes.find((p) => p.id === pid)?.name ?? null : null),
+  };
+}

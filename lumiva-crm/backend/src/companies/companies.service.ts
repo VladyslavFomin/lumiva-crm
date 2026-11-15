@@ -1,4 +1,5 @@
 // src/companies/companies.service.ts
+import { loadDealOutcomes } from '../projects/deal-pipelines.service';
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { Injectable, NotFoundException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -240,6 +241,21 @@ export class CompaniesService {
       .orderBy('project.created_at', 'DESC')
       .getMany();
 
+    // Сделки компании (модуль «Сделки»)
+    const deals = await this.projectRepo
+      .createQueryBuilder('project')
+      .where('project.tenant_id = :tenantId', { tenantId })
+      .andWhere("project.kind = 'deal'")
+      .andWhere('project.is_deleted = false')
+      .andWhere(
+        leadIds.length > 0
+          ? '(project.company_id = :companyId OR project.lead_id IN (:...leadIds))'
+          : 'project.company_id = :companyId',
+        { companyId: id, leadIds },
+      )
+      .orderBy('project.created_at', 'DESC')
+      .getMany();
+
     // Задачи компании
     const tasks = await this.taskRepo.find({
       where: { tenantId, companyId: id },
@@ -251,6 +267,7 @@ export class CompaniesService {
       contacts,
       leads: allLeads,
       projects,
+      deals,
       tasks,
     };
   }
@@ -533,6 +550,21 @@ export class CompaniesService {
       );
     const allProjects = await projectsQb.getMany();
 
+    // Сделки компании (модуль «Сделки») — те же связи, что у проектов; исход — по этапу своей воронки
+    const allDeals = await this.projectRepo
+      .createQueryBuilder('project')
+      .where('project.tenant_id = :tenantId', { tenantId })
+      .andWhere("project.kind = 'deal'")
+      .andWhere('project.is_deleted = false')
+      .andWhere(
+        leadIds.length > 0
+          ? '(project.company_id = :companyId OR project.lead_id IN (:...leadIds))'
+          : 'project.company_id = :companyId',
+        { companyId, leadIds },
+      )
+      .getMany();
+    const dealOut = await loadDealOutcomes(this.projectRepo, tenantId);
+
     // Дата закрытия проекта = последний переход в «Закрыт»/«Выиграно» по истории изменений;
     // если перехода в истории нет (создан сразу выигранным, импорт) — дата последнего изменения.
     const closedAt = new Map<string, Date>();
@@ -561,6 +593,51 @@ export class CompaniesService {
     const wonProjects = allProjects.filter(
       (p) => PROJECT_WON_STATUSES.includes(p.status) && inPeriod(closedAt.get(p.id) ?? p.updatedAt),
     );
+    // Дата выигрыша/проигрыша сделки — последний переход в её текущий этап по истории (иначе дата изменения)
+    const dealClosedAt = new Map<string, Date>();
+    const closedDeals = allDeals.filter((d) => dealOut.outcomeOf(d) !== null);
+    if (since && closedDeals.length) {
+      const rows: Array<{ project_id: string; closed_at: Date }> = await this.projectRepo.query(
+        `SELECT a.project_id, MAX(a.created_at) AS closed_at
+           FROM crm_project_activities a JOIN crm_projects p ON p.id = a.project_id
+          WHERE a.project_id = ANY($1::uuid[])
+            AND (
+              (a.action = 'status_change' AND a.payload->>'to' = p.status)
+              OR EXISTS (
+                SELECT 1 FROM jsonb_array_elements(CASE WHEN jsonb_typeof(a.payload->'changes') = 'array' THEN a.payload->'changes' ELSE '[]'::jsonb END) c
+                 WHERE c->>'field' = 'status' AND c->>'to' = p.status
+              )
+            )
+          GROUP BY a.project_id`,
+        [closedDeals.map((d) => d.id)],
+      );
+      rows.forEach((r) => dealClosedAt.set(r.project_id, new Date(r.closed_at)));
+    }
+    const dealsInPeriod = allDeals.filter((d) => inPeriod(d.createdAt));
+    const wonDeals = allDeals.filter((d) => dealOut.outcomeOf(d) === 'won' && inPeriod(dealClosedAt.get(d.id) ?? d.updatedAt));
+    const lostDeals = allDeals.filter((d) => dealOut.outcomeOf(d) === 'lost' && inPeriod(dealClosedAt.get(d.id) ?? d.updatedAt));
+    const openDeals = allDeals.filter((d) => dealOut.outcomeOf(d) === null);
+    const byPipe = new Map<string, { pipeline: string | null; open: number; won: number; lost: number }>();
+    for (const d of allDeals) {
+      const key = d.pipelineId ?? 'main';
+      const b = byPipe.get(key) ?? { pipeline: dealOut.pipelineName(d.pipelineId), open: 0, won: 0, lost: 0 };
+      const o = dealOut.outcomeOf(d);
+      if (o === 'won') b.won++;
+      else if (o === 'lost') b.lost++;
+      else b.open++;
+      byPipe.set(key, b);
+    }
+    const dealsStats = {
+      total: dealsInPeriod.length,
+      open: openDeals.length,
+      won: wonDeals.length,
+      lost: lostDeals.length,
+      wonAmountByCurrency: sumProjectsByCurrency(wonDeals),
+      pipelineAmountByCurrency: sumProjectsByCurrency(openDeals),
+      lostAmountByCurrency: sumProjectsByCurrency(lostDeals),
+      // pipeline: null — основная воронка
+      byPipeline: [...byPipe.values()],
+    };
     const periodLeads = allLeads.filter((l) => inPeriod(l.createdAt));
     const leadOutcomes = await this.crmDictionaries.leadOutcomes(tenantId);
 
@@ -613,7 +690,8 @@ export class CompaniesService {
     // Продажи (модуль «Продажи») — тоже выручка компании: привязаны через контакт или лид
     // компании. Продажа, привязанная к проекту этой компании, пропускается — сумма проекта уже
     // учтена выше, иначе одна сделка посчиталась бы дважды.
-    const projectIds = allProjects.map((p) => p.id);
+    // продажа, созданная из сделки (sales.projectId = id сделки), тоже не считается второй раз
+    const projectIds = [...allProjects.map((p) => p.id), ...allDeals.map((d) => d.id)];
     let sales: Sale[] = [];
     if (contactIds.length > 0 || leadIds.length > 0) {
       const salesQb = this.saleRepo
@@ -677,10 +755,12 @@ export class CompaniesService {
     const projectsRevenueConverted = conv(projectsStats.closedAmountByCurrency);
     const salesRevenueConverted = conv(salesStats.revenueByCurrency);
     const salesPipelineConverted = conv(salesStats.pipelineByCurrency);
-    const totalRevenueConverted = Math.round((projectsRevenueConverted + salesRevenueConverted) * 100) / 100;
+    const dealsRevenueConverted = conv(dealsStats.wonAmountByCurrency);
+    const dealsPipelineConverted = conv(dealsStats.pipelineAmountByCurrency);
+    const totalRevenueConverted = Math.round((projectsRevenueConverted + salesRevenueConverted + dealsRevenueConverted) * 100) / 100;
     const pipelineRevenueConverted =
-      Math.round((conv(projectsStats.pipelineAmountByCurrency) + salesPipelineConverted) * 100) / 100;
-    const lostRevenueConverted = conv(projectsStats.lostAmountByCurrency);
+      Math.round((conv(projectsStats.pipelineAmountByCurrency) + salesPipelineConverted + dealsPipelineConverted) * 100) / 100;
+    const lostRevenueConverted = Math.round((conv(projectsStats.lostAmountByCurrency) + conv(dealsStats.lostAmountByCurrency)) * 100) / 100;
     const totalAmountConverted = conv(projectsStats.totalAmountByCurrency);
     const avgProjectValueConverted = projects.length
       ? Math.round((totalAmountConverted / projects.length) * 100) / 100
@@ -696,6 +776,7 @@ export class CompaniesService {
       },
       leads: leadsStats,
       projects: projectsStats,
+      deals: dealsStats,
       sales: salesStats,
       metrics: {
         conversionRate: Math.round(conversionRate * 100) / 100,
@@ -711,6 +792,8 @@ export class CompaniesService {
         projectsRevenueConverted,
         salesRevenueConverted,
         salesPipelineConverted,
+        dealsRevenueConverted,
+        dealsPipelineConverted,
         potentialRevenueConverted: pipelineRevenueConverted,
         pipelineRevenueConverted,
         lostRevenueConverted,

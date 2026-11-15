@@ -326,3 +326,10 @@ export const Pg: React.FC<{ page: number; pages: number; set: (p: number) => voi
     </button>
   </div>
 );
+
+/** projects API отдаёт updatedAt уже строкой («15.11.2026, 20:44:39») — показываем дату как есть. */
+export const fmtRecordDate = (v: string | null | undefined, loc: string) => {
+  if (!v) return '—';
+  const d = new Date(v);
+  return Number.isNaN(d.getTime()) ? String(v).split(',')[0] : d.toLocaleDateString(loc);
+};

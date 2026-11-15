@@ -1,6 +1,7 @@
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { DealPipelinesService } from '../projects/deal-pipelines.service';
 import { MediaService } from '../media/media.service';
+import { ProjectMediaService } from '../media/project-media.service';
 import { hiddenValueKeys, stripValues } from '../custom-objects/workspace-column-access';
 import { pickDefaultKey } from './ai-keys.util';
 import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
@@ -1822,6 +1823,22 @@ export class AiToolsService {
         case 'crm_media_links': {
           const g = await gate('media' as PermissionKey); if (g) return g;
           return JSON.stringify(await this.toolMediaLinks(ctx, args));
+        }
+        case 'crm_media_create_folder': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaCreateFolder(ctx, args));
+        }
+        case 'crm_media_create_link': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaCreateLink(ctx, args));
+        }
+        case 'crm_media_update_link': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaUpdateLink(ctx, args));
+        }
+        case 'crm_media_attach_folder': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaAttachFolder(ctx, args));
         }
         case 'crm_list_sales': {
           const g = await gate('sales'); if (g) return g;
@@ -5746,6 +5763,118 @@ export class AiToolsService {
       out.stats = { period, kpi: st.kpi, funnel: st.funnel, topFiles: (st.topFiles || []).slice(0, 10).map((f: any) => ({ name: f?.name, downloads: f?.periodDownloads })) };
     }
     return out;
+  }
+
+  private async toolMediaCreateFolder(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const acc = await this.mediaAcc(ctx);
+    const name = String(args.name || '').trim();
+    if (!name) return { ok: false, error: 'name_required' };
+    const body: { name: string; parentId?: string; hotelId?: string; collectionId?: string } = { name };
+    if (args.parentFolderId) body.parentId = String(args.parentFolderId);
+    else if (args.section) {
+      const ov = await this.mediaSvc().overview(ctx.tenantId, acc);
+      const q = String(args.section).trim().toLowerCase();
+      const c = ov.collections.find((x: any) => String(x.name).toLowerCase() === q);
+      const h = ov.hotels.find((x: any) => String(x.name).toLowerCase() === q);
+      if (c) body.collectionId = c.id;
+      else if (h) body.hotelId = h.id;
+      else return { ok: false, error: 'unknown_section', allowed: [...ov.collections.map((x: any) => x.name), ...ov.hotels.map((x: any) => x.name)] };
+    }
+    try {
+      const f = await this.mediaSvc().createFolder(ctx.tenantId, ctx.userId || null, body, acc);
+      return { ok: true, folder: { id: f.id, name: f.name, parentId: f.parentId } };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || 'create_folder_failed' };
+    }
+  }
+
+  private daysToIso(days: unknown): string | null | undefined {
+    if (days === undefined || days === null || days === '') return undefined;
+    const n = Math.round(Number(days));
+    if (!Number.isFinite(n) || n <= 0) return null;
+    return new Date(Date.now() + Math.min(n, 3650) * 86_400_000).toISOString();
+  }
+
+  private async toolMediaCreateLink(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    if (args.userConfirmed !== true) {
+      return { ok: false, error: 'confirmation_required', hint: 'Ссылка откроет файлы людям вне компании — озвучь, что откроется, и дождись согласия пользователя (userConfirmed: true).' };
+    }
+    const acc = await this.mediaAcc(ctx);
+    const ids = (v: unknown) => (Array.isArray(v) ? v.map(String) : []);
+    try {
+      const link: any = await this.mediaSvc().createLink(
+        ctx.tenantId,
+        ctx.userId || null,
+        {
+          name: String(args.name || '').trim() || undefined,
+          folderIds: ids(args.folderIds),
+          fileIds: ids(args.fileIds),
+          gate: args.formBeforeDownload === undefined ? undefined : !!args.formBeforeDownload,
+          expiresAt: this.daysToIso(args.expiresInDays) ?? undefined,
+          password: args.password ? String(args.password) : undefined,
+          title: args.title ? String(args.title) : undefined,
+          lang: args.lang ? String(args.lang) : undefined,
+          autoFolders: false,
+        },
+        acc,
+      );
+      return { ok: true, link: { id: link?.id, name: link?.name, url: link?.url, expiresAt: link?.expiresAt, formBeforeDownload: link?.gate, hasPassword: link?.hasPassword } };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || 'create_link_failed' };
+    }
+  }
+
+  private async toolMediaUpdateLink(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const acc = await this.mediaAcc(ctx);
+    const id = String(args.linkId || '').trim();
+    const links = await this.mediaSvc().listLinks(ctx.tenantId, acc);
+    const cur: any = links.find((l: any) => l.id === id);
+    if (!cur) return { ok: false, error: 'link_not_found' };
+    const opens = args.enabled === true || (Array.isArray(args.addFolderIds) && args.addFolderIds.length) || (Array.isArray(args.addFileIds) && args.addFileIds.length);
+    if (opens && args.userConfirmed !== true) {
+      return { ok: false, error: 'confirmation_required', hint: 'Это откроет файлы наружу — озвучь и дождись согласия (userConfirmed: true).' };
+    }
+    const patch: Record<string, unknown> = {};
+    if (args.enabled !== undefined) patch.enabled = !!args.enabled;
+    if (args.name) patch.name = String(args.name);
+    if (args.formBeforeDownload !== undefined) patch.gate = !!args.formBeforeDownload;
+    if (args.expiresInDays !== undefined) patch.expiresAt = this.daysToIso(args.expiresInDays) ?? null;
+    if (Array.isArray(args.addFolderIds) && args.addFolderIds.length) patch.folderIds = [...new Set([...(cur.folderIds || []), ...args.addFolderIds.map(String)])];
+    if (Array.isArray(args.addFileIds) && args.addFileIds.length) patch.fileIds = [...new Set([...(cur.fileIds || []), ...args.addFileIds.map(String)])];
+    if (!Object.keys(patch).length) return { ok: false, error: 'no_fields_to_update' };
+    try {
+      const l: any = await this.mediaSvc().updateLink(ctx.tenantId, id, patch as any, acc);
+      return { ok: true, link: { id: l?.id ?? id, name: l?.name, url: l?.url, enabled: l?.enabled, expiresAt: l?.expiresAt, folders: (l?.folderIds || []).length, files: (l?.fileIds || []).length } };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || 'update_link_failed' };
+    }
+  }
+
+  private async toolMediaAttachFolder(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const recordId = String(args.recordId || '').trim();
+    const folderId = String(args.folderId || '').trim();
+    if (!recordId || !folderId) return { ok: false, error: 'folderId_and_recordId_required' };
+    const perm = await this.checkPermission(ctx, 'projects');
+    if (!perm.ok) return perm;
+    const rec = await this.projectsService.findOneForTenant(ctx.tenantId, recordId);
+    if ((await this.projectAccessForCtx(ctx, rec)) !== 'write') return this.projectAccessDenied('write');
+    const acc = await this.mediaAcc(ctx);
+    try {
+      const pm = this.moduleRef.get(ProjectMediaService, { strict: false });
+      const r: any = await pm.link(ctx.tenantId, ctx.userId || null, rec.id, folderId, args.mode === 'read' ? 'read' : 'edit', acc);
+      const f = (r?.folders || []).find((x: any) => x.folderId === folderId);
+      return { ok: true, record: { id: rec.id, kind: rec.kind, name: rec.name }, folder: f ? { id: f.folderId, name: f.name, mode: f.mode } : { id: folderId } };
+    } catch (e: any) {
+      return { ok: false, error: e?.message || 'attach_failed' };
+    }
   }
 
   private serializeProject(p: Project) {

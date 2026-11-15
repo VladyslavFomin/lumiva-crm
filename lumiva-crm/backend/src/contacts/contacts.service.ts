@@ -146,11 +146,27 @@ export class ContactsService {
       .orderBy('project.created_at', 'DESC')
       .getMany();
 
+    // Сделки контакта (модуль «Сделки»)
+    const deals = await this.projectRepo
+      .createQueryBuilder('project')
+      .where('project.tenant_id = :tenantId', { tenantId })
+      .andWhere("project.kind = 'deal'")
+      .andWhere('project.is_deleted = false')
+      .andWhere(
+        leadIds.length > 0
+          ? '(project.contact_id = :contactId OR project.lead_id IN (:...leadIds))'
+          : 'project.contact_id = :contactId',
+        { contactId: id, leadIds },
+      )
+      .orderBy('project.created_at', 'DESC')
+      .getMany();
+
     return {
       contact,
       company,
       leads,
       projects,
+      deals,
     };
   }
 

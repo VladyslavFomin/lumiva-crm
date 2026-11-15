@@ -15377,7 +15377,7 @@
           "totalCount": "{{count}} total",
           "potential": "Potential",
           "potentialHint": "in open deals",
-          "potentialHint2": "from closed projects"
+          "potentialHint2": "projects, deals and sales"
         },
         "companyFields": {
           "title": "Company",
@@ -15434,7 +15434,7 @@
         },
         "analyticsTab": {
           "title": "Company analytics",
-          "sub": "Calculated from leads and projects linked to this company.",
+          "sub": "Based on leads, projects, deals and sales linked to the company.",
           "peopleInBase": "people in the database",
           "allTime": "all time",
           "byProjects": "by projects",
@@ -15444,8 +15444,8 @@
           "success": "Won",
           "failure": "Lost",
           "moneyFunnel": "Money funnel",
-          "moneyFunnelSub": "By projects (deals), not by leads.",
-          "allProjects": "All projects",
+          "moneyFunnelSub": "By projects, deals and sales, not leads.",
+          "allProjects": "Total",
           "potentialInOpen": "Potential in open deals {{amount}} {{currency}}",
           "projectsByStatus": "Projects by status",
           "projectsSum": "Total projects {{amount}} {{currency}} · closed {{closedAmount}} {{currency}}"
@@ -31745,6 +31745,31 @@
         "moveTitle": "The pipeline has deals",
         "moveText": "Deals in the pipeline: {{count}}. Where should they go? A stage that doesn’t exist in the new pipeline becomes its first stage (won deals go to its “won”).",
         "moveConfirm": "Move and delete"
+      },
+      "related": {
+        "tab": "Deals",
+        "total": "Deals",
+        "openCount": "open: {{count}}",
+        "open": "Open",
+        "won": "Won",
+        "lost": "Lost",
+        "dealsCount": "deals: {{count}}",
+        "title": "Client deals",
+        "sub": "Deals linked to this client or their leads, across all pipelines",
+        "new": "New deal",
+        "emptyTitle": "No deals yet",
+        "emptyDesc": "Create a deal or link an existing one to this client in its card.",
+        "colDeal": "Deal",
+        "colPipeline": "Pipeline",
+        "colStage": "Stage",
+        "colAmount": "Amount",
+        "colOwner": "Owner",
+        "colUpdated": "Updated",
+        "outcome": {
+          "won": "Won",
+          "lost": "Lost",
+          "open": "Open"
+        }
       }
     },
     "smm2": {

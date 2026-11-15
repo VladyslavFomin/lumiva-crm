@@ -2004,4 +2004,71 @@ export const CRM_DEALS_MEDIA_AI_TOOL_DEFINITIONS: unknown[] = [
       },
     },
   },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_create_folder',
+      description: 'Создать папку в Медиа: внутри другой папки (parentFolderId) или на верхнем уровне раздела/отеля (section — название из crm_media_overview; без него — «без раздела»).',
+      parameters: {
+        type: 'object',
+        properties: { name: { type: 'string' }, parentFolderId: { type: 'string' }, section: { type: 'string' } },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_create_link',
+      description: 'Создать ссылку для клиента (медиакит) на папки и/или файлы Медиа. Ссылка открывает файлы людям вне компании — сначала озвучь пользователю название, что именно откроется, нужна ли форма перед скачиванием и срок, дождись согласия и передай userConfirmed: true. В ответе — адрес ссылки.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string', description: 'Название ссылки (для команды)' },
+          folderIds: { type: 'array', items: { type: 'string' } },
+          fileIds: { type: 'array', items: { type: 'string' } },
+          formBeforeDownload: { type: 'boolean', description: 'Перед скачиванием клиент заполняет форму (создаётся лид)' },
+          expiresInDays: { type: 'integer', description: 'Сколько дней ссылка действует; без него — бессрочно' },
+          password: { type: 'string', description: 'Пароль на ссылку (минимум 4 символа), если пользователь просит' },
+          title: { type: 'string', description: 'Заголовок страницы для клиента' },
+          lang: { type: 'string', enum: ['ru', 'en', 'tr'] },
+          userConfirmed: { type: 'boolean' },
+        },
+        required: ['name', 'userConfirmed'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_update_link',
+      description: 'Изменить ссылку Медиа: выключить/включить (enabled), продлить или снять срок (expiresInDays, 0 — бессрочно), переименовать, добавить папки/файлы (addFolderIds/addFileIds), форма перед скачиванием. Включение ссылки и добавление файлов открывают их наружу — сначала озвучь и дождись согласия (userConfirmed: true).',
+      parameters: {
+        type: 'object',
+        properties: {
+          linkId: { type: 'string' },
+          enabled: { type: 'boolean' },
+          name: { type: 'string' },
+          expiresInDays: { type: 'integer' },
+          formBeforeDownload: { type: 'boolean' },
+          addFolderIds: { type: 'array', items: { type: 'string' } },
+          addFileIds: { type: 'array', items: { type: 'string' } },
+          userConfirmed: { type: 'boolean' },
+        },
+        required: ['linkId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_attach_folder',
+      description: 'Подключить папку Медиа к проекту или сделке (вкладка «Медиа» в карточке): folderId из crm_media_overview, recordId — id проекта или сделки, mode edit (команда проекта может добавлять файлы) или read (только смотреть).',
+      parameters: {
+        type: 'object',
+        properties: { folderId: { type: 'string' }, recordId: { type: 'string' }, mode: { type: 'string', enum: ['edit', 'read'] } },
+        required: ['folderId', 'recordId'],
+      },
+    },
+  },
 ];
