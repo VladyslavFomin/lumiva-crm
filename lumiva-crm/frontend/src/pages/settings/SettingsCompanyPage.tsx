@@ -11,6 +11,7 @@ import {
   uploadCompanyLogo,
   notifyTenantBrandingUpdated,
   type CompanySettings,
+  type WorkingHours,
 } from '../../api/settings';
 import { LegalRequisitesEditor } from '../../legal/LegalRequisitesEditor';
 import type { LegalRequisiteItem } from '../../legal/legalRequisites';
@@ -47,6 +48,7 @@ import { API_BASE } from '../../api/client';
 import './settings-design.css';
 import { CrmStructureTab } from './CrmStructureTab';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
+import { CompanyTimeFields, DEFAULT_WORKING_HOURS } from './CompanyTimeFields';
 
 type TabId = 'general' | 'structure' | 'billing' | 'sessions' | 'invites' | 'storage';
 
@@ -181,6 +183,8 @@ export const SettingsCompanyPage: React.FC = () => {
   const [logoUrl, setLogoUrl] = useState('');
   const [uiLanguage, setUiLanguage] = useState<string | ''>('');
   const [primaryCurrency, setPrimaryCurrency] = useState<string>('EUR');
+  const [timezone, setTimezone] = useState<string>('');
+  const [workingHours, setWorkingHours] = useState<WorkingHours>(DEFAULT_WORKING_HOURS);
   const [aiWrapperEmailTemplateId, setAiWrapperEmailTemplateId] =
     useState<string>('');
   const [documentRequisites, setDocumentRequisites] = useState('');
@@ -239,6 +243,8 @@ export const SettingsCompanyPage: React.FC = () => {
         );
         setUiLanguage(settings.uiLanguage || '');
         setPrimaryCurrency(settings.primaryCurrency || 'EUR');
+        setTimezone(settings.timezone || '');
+        setWorkingHours(settings.workingHours ?? DEFAULT_WORKING_HOURS);
         setAiWrapperEmailTemplateId(settings.aiWrapperEmailTemplateId ?? '');
         setDocumentRequisites(settings.documentRequisites ?? '');
         setDocumentManagerName(settings.documentManagerName ?? '');
@@ -365,6 +371,8 @@ export const SettingsCompanyPage: React.FC = () => {
         logoUrl: logoUrl.trim() || null,
         uiLanguage: uiLanguage || null,
         primaryCurrency,
+        timezone: timezone || null,
+        workingHours,
         aiWrapperEmailTemplateId: aiWrapperEmailTemplateId.trim()
           ? aiWrapperEmailTemplateId.trim()
           : null,
@@ -663,6 +671,15 @@ export const SettingsCompanyPage: React.FC = () => {
                       </select>
                       <p className="ai-hint">{t('crm.settings.company.fields.primaryCurrencyHint')}</p>
                     </div>
+
+                    <CompanyTimeFields
+                      timezone={timezone}
+                      onTimezone={setTimezone}
+                      autoTimezone={uiLanguage === 'tr' ? 'Europe/Istanbul' : 'Europe/Moscow'}
+                      hours={workingHours}
+                      onHours={setWorkingHours}
+                      disabled={!canEditSettings}
+                    />
 
                     <div className="ai-field" style={{ margin: 0 }}>
                       <label className="ai-label">{t('crm.settings.company.fields.aiWrapperTemplate')}</label>

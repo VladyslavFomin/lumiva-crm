@@ -6138,6 +6138,18 @@
           "documentManagerName": "Varsayılan sorumlu kişi",
           "documentManagerNamePlaceholder": "Belgeleri varsayılan olarak kim imzalıyor",
           "documentManagerNameHint": "Belgelerdeki {MANAGER} anahtarı — belirtilmezse, belgeyi düzenleyen kişinin adı kullanılır."
+        },
+        "time": {
+          "timezone": "Şirket saat dilimi",
+          "auto": "Otomatik — {{tz}} ({{off}})",
+          "now": "Şirkette şu an {{time}} ({{tz}}).",
+          "working": "mesai saati",
+          "offHours": "mesai dışı",
+          "hours": "Çalışma saatleri",
+          "from": "Başlangıç",
+          "to": "Bitiş",
+          "dayOff": "tatil",
+          "hoursHint": "Toplantı hatırlatmaları ve rapor e-postaları bu saat dilimini kullanır; çalışma saatleri yeni lead’lerin kime verileceğini belirler. Gece vardiyası (örn. 22:00–06:00) desteklenir."
         }
       },
       "app": {

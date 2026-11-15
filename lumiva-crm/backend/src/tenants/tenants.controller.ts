@@ -40,7 +40,7 @@ import { assertCanEditCompanySettings, canEditCompanySettings } from '../common/
 /** Поля PATCH /tenants/settings, которые компания меняет сама (остальное — только pl1). */
 const TENANT_EDITABLE_SETTINGS = [
   'name', 'logoUrl', 'uiLanguage', 'primaryCurrency', 'aiWrapperEmailTemplateId',
-  'documentRequisites', 'documentManagerName', 'legalRequisites',
+  'documentRequisites', 'documentManagerName', 'legalRequisites', 'timezone', 'workingHours',
 ] as const;
 
 @Controller('tenants')

@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { MailService } from '../mail/mail.service';
 import { TenantMailService } from '../mail/tenant-mail.service';
+import { CompanyTimeService } from '../company-time/company-time.service';
 import { MAIL_BORDER, MAIL_MUTED, escapeMailHtml, renderMailShell } from '../mail/mail-template.util';
 import { CustomObjectsService } from './custom-objects.service';
 
@@ -21,6 +22,7 @@ export class AnalyticsReportMailService {
   constructor(
     private readonly mail: MailService,
     private readonly tenantMail: TenantMailService,
+    private readonly companyTime: CompanyTimeService,
     private readonly objects: CustomObjectsService,
   ) {}
 
@@ -89,11 +91,12 @@ export class AnalyticsReportMailService {
     const currency = String(body.currency || '').slice(0, 8);
     const link = typeof body.link === 'string' && /^https:\/\//.test(body.link) ? body.link.slice(0, 500) : '';
 
+    const tz = await this.companyTime.timezone(tenantId).catch(() => 'Europe/Istanbul');
     const metaLine = [
       tabName && `Вкладка: <b>${escapeMailHtml(tabName)}</b>`,
       periodLabel && `Период: <b>${escapeMailHtml(periodLabel)}</b>`,
       currency && `Валюта: <b>${escapeMailHtml(currency)}</b>`,
-      `Сформировано: ${escapeMailHtml(new Date().toLocaleString('ru-RU', { timeZone: 'Europe/Istanbul' }))}`,
+      `Сформировано: ${escapeMailHtml(new Date().toLocaleString('ru-RU', { timeZone: tz }))}`,
     ]
       .filter(Boolean)
       .join(' · ');

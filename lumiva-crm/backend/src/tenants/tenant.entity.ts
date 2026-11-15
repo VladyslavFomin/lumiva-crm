@@ -59,6 +59,14 @@ export class Tenant {
   @Column({ type: 'varchar', length: 8, nullable: true, default: 'EUR' })
   primaryCurrency: string | null;
 
+  /** Часовой пояс компании (IANA). null — по языку интерфейса (см. company-time.ts). */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  timezone: string | null;
+
+  /** Рабочие часы компании { days: 7 × { on, from, to } } (Пн…Вс). null — Пн–Пт 09:00–18:00. */
+  @Column({ type: 'jsonb', nullable: true })
+  workingHours: { days: Array<{ on: boolean; from: string; to: string }> } | null;
+
   /**
    * API включён/выключен
    */

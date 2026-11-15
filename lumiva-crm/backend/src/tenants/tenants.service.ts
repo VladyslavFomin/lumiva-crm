@@ -45,6 +45,8 @@ import {
 } from '../common/uploads-root.util';
 import { stat } from 'fs/promises';
 import type { AutomationsService as AutomationsServiceType } from '../automations/automations.service';
+import { companyTimezone, DEFAULT_WORKING_HOURS, isValidTimezone, sanitizeWorkingHours } from '../company-time/company-time';
+import { CompanyTimeService } from '../company-time/company-time.service';
 
 function numStorageBytes(v: string | bigint | null | undefined): number {
   if (v === undefined || v === null) return 0;
@@ -67,6 +69,7 @@ export class TenantsService {
     private readonly mail: MailService,
     private readonly tenantLogs: TenantLogsService,
     private readonly moduleRef: ModuleRef,
+    private readonly companyTime: CompanyTimeService,
   ) {}
 
   private applyPlanEntitlements(tenant: Tenant) {
@@ -129,6 +132,9 @@ export class TenantsService {
       logoUrl: toRelativeUploadsUrl(tenant.logoUrl) ?? tenant.logoUrl ?? null,
       uiLanguage: tenant.uiLanguage,
       primaryCurrency: tenant.primaryCurrency || 'EUR',
+      timezone: tenant.timezone ?? null,
+      effectiveTimezone: companyTimezone(tenant),
+      workingHours: tenant.workingHours ?? DEFAULT_WORKING_HOURS,
       status: tenant.status,
       plan: tenant.plan,
       apiEnabled: tenant.apiEnabled,
@@ -248,6 +254,20 @@ export class TenantsService {
       tenant.primaryCurrency = (patch.primaryCurrency || 'EUR').toUpperCase();
     }
 
+    if ((patch as any).timezone !== undefined) {
+      const tz = (patch as any).timezone;
+      if (tz !== null && tz !== '' && !isValidTimezone(tz)) throw new BadRequestException('Неизвестный часовой пояс');
+      tenant.timezone = tz || null;
+    }
+
+    if ((patch as any).workingHours !== undefined) {
+      try {
+        tenant.workingHours = sanitizeWorkingHours((patch as any).workingHours);
+      } catch (e: any) {
+        throw new BadRequestException(e?.message || 'Неверные рабочие часы');
+      }
+    }
+
     if (patch.plan !== undefined) {
       tenant.plan = patch.plan;
       // Осознанный выбор тарифа — если тенант был на триале, он больше не актуален (иначе
@@ -299,6 +319,7 @@ export class TenantsService {
     }
 
     await this.repo.save(tenant);
+    this.companyTime.invalidate(tenantId);
 
     return this.mapCompanySettings(tenant);
   }

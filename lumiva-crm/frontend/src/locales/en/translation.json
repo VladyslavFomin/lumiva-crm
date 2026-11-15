@@ -3191,6 +3191,18 @@
           "documentManagerName": "Default responsible person",
           "documentManagerNamePlaceholder": "Who signs documents by default",
           "documentManagerNameHint": "The {MANAGER} key in documents — if not set, the name of whoever issues the document is used."
+        },
+        "time": {
+          "timezone": "Company time zone",
+          "auto": "Automatic — {{tz}} ({{off}})",
+          "now": "Company time now: {{time}} ({{tz}}).",
+          "working": "working hours",
+          "offHours": "off hours",
+          "hours": "Working hours",
+          "from": "From",
+          "to": "To",
+          "dayOff": "day off",
+          "hoursHint": "Meeting reminders and report emails use this time zone; working hours decide who gets new leads. Overnight shifts (e.g. 22:00–06:00) are supported."
         }
       },
       "app": {

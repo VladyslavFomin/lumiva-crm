@@ -7,10 +7,7 @@ import { EmailService } from '../email/email.service';
 import { StaffUser } from '../staff/staff-user.entity';
 import { TenantsService } from '../tenants/tenants.service';
 
-// Совпадает с приоритетом рынков (Турция, затем Россия) и дефолтом booking-project.entity.ts.
-function timezoneForTenant(uiLanguage: string | null | undefined): string {
-  return uiLanguage === 'tr' ? 'Europe/Istanbul' : 'Europe/Moscow';
-}
+import { companyTimezone } from '../company-time/company-time';
 
 type LeadMeeting = {
   id: string;
@@ -123,7 +120,7 @@ export class LeadsMeetingsReminderService {
     let tz = 'Europe/Moscow';
     try {
       const tenant = await this.tenantsService.findOne(tenantId);
-      tz = timezoneForTenant(tenant?.uiLanguage);
+      tz = companyTimezone(tenant); // пояс из настроек компании, иначе по языку интерфейса
     } catch (error: any) {
       this.logger.warn(`Failed to resolve timezone for tenant ${tenantId}: ${error?.message || 'unknown error'}`);
     }

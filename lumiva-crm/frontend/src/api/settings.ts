@@ -28,6 +28,10 @@ export interface CompanySettings {
   uiLanguage: string | null;
   /** Основная валюта тенанта — суммы в отчётах компаний конвертируются в неё по курсу. */
   primaryCurrency: string | null;
+  /** Часовой пояс компании (null — по языку интерфейса, см. effectiveTimezone). */
+  timezone?: string | null;
+  effectiveTimezone?: string;
+  workingHours?: WorkingHours;
   status: string;
   plan: string;
   apiEnabled?: boolean;
@@ -66,6 +70,9 @@ export async function fetchCompanySettings(options?: {
   return api.get<CompanySettings>('/tenants/settings', options);
 }
 
+/** Рабочие часы компании: 7 дней, Пн…Вс. */
+export type WorkingHours = { days: Array<{ on: boolean; from: string; to: string }> };
+
 /**
  * Обновить настройки компании
  */
@@ -74,6 +81,8 @@ export async function updateCompanySettings(payload: {
   logoUrl?: string | null;
   uiLanguage?: string | null;
   primaryCurrency?: string | null;
+  timezone?: string | null;
+  workingHours?: WorkingHours | null;
   aiWrapperEmailTemplateId?: string | null;
   documentRequisites?: string | null;
   documentManagerName?: string | null;

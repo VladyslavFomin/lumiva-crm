@@ -11,6 +11,7 @@ import {
   ValidateIf,
   IsUUID,
   IsArray,
+  IsObject,
 } from 'class-validator';
 
 export class UpdateTenantSettingsDto {
@@ -37,6 +38,17 @@ export class UpdateTenantSettingsDto {
   @IsString()
   @MaxLength(8)
   primaryCurrency?: string | null;
+
+  /** Часовой пояс компании (IANA), null — по языку интерфейса. Проверяется в TenantsService. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(64)
+  timezone?: string | null;
+
+  /** Рабочие часы { days: 7 × { on, from, to } }; проверяются в TenantsService (sanitizeWorkingHours). */
+  @IsOptional()
+  @IsObject()
+  workingHours?: { days: Array<{ on: boolean; from: string; to: string }> } | null;
 
   @IsOptional()
   @IsString()

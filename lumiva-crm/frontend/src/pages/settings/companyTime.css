@@ -1,0 +1,16 @@
+/* Настройки компании → часовой пояс и рабочие часы */
+.ct-wrap { display: contents; }
+.ct-state { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 5px; font-size: 11px; background: #f1f1f1; color: #666; }
+.ct-state.on { background: #e8f6ee; color: #16794a; }
+.ct-days { display: flex; flex-direction: column; gap: 6px; }
+.ct-day { display: grid; grid-template-columns: 90px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 34px; }
+.ct-day-n { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; text-transform: capitalize; cursor: pointer; }
+.ct-day.off .ct-day-n span { color: #999; }
+.ct-day-t { display: inline-flex; align-items: center; gap: 6px; color: #999; }
+.ct-day-t input { height: 32px; border: 1px solid var(--line-2, #e7e7e7); border-radius: 8px; padding: 0 8px; font: inherit; font-size: 13px; background: #fff; }
+.ct-day-t input:focus { outline: none; border-color: #222; }
+.ct-day-off { font-size: 12px; color: #aaa; }
+.ct-hours { grid-column: 1 / -1; }
+.ct-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 6px 24px; }
+.ct-day { grid-template-columns: 70px auto; justify-content: start; }
+.ct-day-t input { width: 118px; }
