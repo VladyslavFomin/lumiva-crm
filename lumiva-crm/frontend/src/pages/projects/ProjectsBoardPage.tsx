@@ -1,4 +1,5 @@
 import { useCrmLayout } from '../../hooks/useCrmLayout';
+import { DealPipelineTabs, useDealPipelineSelection } from './useDealPipelines';
 import React, { useEffect, useMemo, useState, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { DndContext, DragOverlay, useDraggable, useDroppable, type DragEndEvent } from '@dnd-kit/core';
@@ -93,6 +94,8 @@ export const ProjectsBoardPage: React.FC = () => {
   // режим: проекты или сделки (/deals — воронка сделок на том же канбане)
   const recordKind = useProjectsKind();
   const isDeal = recordKind === 'deal';
+  // воронка сделок (доп. воронки — Настройка CRM → Сделка → Воронки)
+  const pipeSel = useDealPipelineSelection(isDeal);
   const kindPaths = projectsKindPaths(recordKind);
   const tableIdParam = isDeal ? null : searchParams.get('table');
   const defaultTable = useMemo(
@@ -123,7 +126,7 @@ export const ProjectsBoardPage: React.FC = () => {
     }),
     [t],
   );
-  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? 'deal' : undefined);
+  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? pipeSel.statusKind : undefined);
   // Цвет метки из справочника; метки вне справочника — нейтральный чип.
   const { tags: tagDefs } = useProjectTagDefinitions();
   const tagChipStyle = (tag: string): React.CSSProperties | undefined => {
@@ -147,7 +150,9 @@ export const ProjectsBoardPage: React.FC = () => {
   };
 
   const createProject = () => {
-    const q = activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
+    const q = isDeal
+      ? pipeSel.param !== 'main' ? `?pipeline=${encodeURIComponent(pipeSel.param)}` : ''
+      : activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
     navigate(`${kindPaths.create}${q}`);
   };
   const openProject = (id: string) => navigate(kindPaths.item(id));
@@ -164,7 +169,7 @@ export const ProjectsBoardPage: React.FC = () => {
     setLoading(true);
     setError(null);
 
-    fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined })
+    fetchProjects(isDeal ? { kind: 'deal', pipeline: pipeSel.param } : { tableId: tableIdParam ?? undefined })
       .then(async (res) => {
         if (!alive) return;
         setProjects(res.items);
@@ -198,7 +203,7 @@ export const ProjectsBoardPage: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [tableIdParam]);
+  }, [tableIdParam, pipeSel.param]);
 
   useEffect(() => {
     let alive = true;
@@ -402,7 +407,7 @@ export const ProjectsBoardPage: React.FC = () => {
       console.error(e);
       setError(e.message || t('crm.projects.errors.statusUpdateFailed'));
       // перезагрузить с сервера
-      fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined })
+      fetchProjects(isDeal ? { kind: 'deal', pipeline: pipeSel.param } : { tableId: tableIdParam ?? undefined })
         .then((res) => setProjects(res.items))
         .catch((err) => console.error(err));
     } finally {
@@ -494,6 +499,7 @@ export const ProjectsBoardPage: React.FC = () => {
           </div>
         </div>
 
+        {isDeal ? <DealPipelineTabs sel={pipeSel} /> : null}
         <ProjectsViewsBar
           kind={recordKind}
           currentType="kanban"

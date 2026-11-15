@@ -39,7 +39,7 @@ export function pillStyleFromHex(hex: string): {
   return { background, color, borderColor, dot: `#${valid}` };
 }
 
-export function useProjectStatuses(kind?: 'project' | 'deal') {
+export function useProjectStatuses(kind?: string) {
   const [statuses, setStatuses] = useState<ProjectStatusDefinition[]>([]);
   const [loading, setLoading] = useState(true);
 

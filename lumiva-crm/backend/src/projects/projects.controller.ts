@@ -1,4 +1,5 @@
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
+import { DealPipelinesService } from './deal-pipelines.service';
 import { ModuleRef } from '@nestjs/core';
 import { ProjectStatusesService } from './project-statuses.service';
 import { ColumnAccessService } from '../column-access/column-access.service';
@@ -67,6 +68,7 @@ export class ProjectsController {
 
     private readonly rbac: RbacService,
     private readonly statuses: ProjectStatusesService,
+    private readonly pipelines: DealPipelinesService,
     private readonly moduleRef: ModuleRef,
     private readonly crmDictionaries: CrmDictionariesService,
   ) {}
@@ -85,7 +87,7 @@ export class ProjectsController {
       const staff = await this.getCurrentStaff(user);
       if (!staff || !this.canWriteProject(deal, staff)) throw new ForbiddenException('Недостаточно прав для этой сделки');
     }
-    const outcome = await this.statuses.outcomeOf(tenantId, 'deal', deal.status);
+    const outcome = await this.statuses.outcomeOf(tenantId, await this.projectsService.statusKindOf(tenantId, deal), deal.status);
     if (outcome !== 'won') throw new BadRequestException('Сначала переведите сделку в выигранный статус');
     const { SalesService } = require('../sales/sales.service');
     const sales = this.moduleRef.get(SalesService, { strict: false });
@@ -246,9 +248,13 @@ export class ProjectsController {
     @Query('offset') offset?: string,
     @Query('tableId') tableId?: string,
     @Query('kind') kindParam?: string,
+    @Query('pipeline') pipelineParam?: string,
   ) {
     const { tenantId, role } = user;
     const isDeals = kindParam === 'deal';
+    // воронка сделок: 'main' или id своей воронки (чужой/неверный id → 400)
+    const pipeline = isDeals && pipelineParam ? pipelineParam : undefined;
+    if (pipeline && pipeline !== 'main') await this.pipelines.statusKindFor(tenantId, pipeline);
 
     const main = await this.projectTablesService.ensureDefaultTable(tenantId);
     // сделки — отдельный раздел без «таблиц проектов»: видимость как у основной таблицы
@@ -257,6 +263,7 @@ export class ProjectsController {
     const raw = await this.projectsService.findAllForTenant({
       tenantId,
       kind: isDeals ? 'deal' : 'project',
+      pipeline,
       tableId: effectiveTableId,
       status: status as any,
       leadId,
@@ -505,9 +512,9 @@ export class ProjectsController {
   }
 
   /** Правила компании для сделок (Настройка CRM → Правила): «выиграна» только с суммой. Только ручные изменения. */
-  private async assertDealRules(tenantId: string, project: { kind?: string | null; status: string; amount?: any }, nextStatus: unknown, nextAmount: unknown) {
+  private async assertDealRules(tenantId: string, project: { kind?: string | null; status: string; amount?: any; pipelineId?: string | null }, nextStatus: unknown, nextAmount: unknown) {
     if (project.kind !== 'deal' || typeof nextStatus !== 'string' || nextStatus === project.status) return;
-    if ((await this.statuses.outcomeOf(tenantId, 'deal', nextStatus)) !== 'won') return;
+    if ((await this.statuses.outcomeOf(tenantId, await this.projectsService.statusKindOf(tenantId, project), nextStatus)) !== 'won') return;
     const rules = await this.crmDictionaries.getRules(tenantId);
     const amount = nextAmount !== undefined ? nextAmount : project.amount;
     if (rules.deal.wonAmountRequired && !(Number(amount) > 0)) {

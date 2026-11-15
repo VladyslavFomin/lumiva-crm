@@ -1,0 +1,13 @@
+/* переключатель воронок сделок (доска, таблица) — md/design-system.md: монохромный акцент */
+.dp-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 10px; }
+.dp-tab { display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-2, #e7e7e7); background: #fff; font-family: var(--ff-text); font-size: 12.5px; font-weight: 500; color: #555; cursor: pointer; transition: background var(--dur-fast, .15s) var(--ease-out, ease-out), border-color var(--dur-fast, .15s) var(--ease-out, ease-out), color var(--dur-fast, .15s) var(--ease-out, ease-out); }
+.dp-tab:hover { border-color: #222; color: #222; }
+.dp-tab.on { background: #222; border-color: #222; color: #fff; }
+.dp-tab:active { transform: scale(.97); }
+.dp-n { font-family: var(--ff-mono-ui); font-size: 10.5px; opacity: .7; }
+.dp-actions { display: flex; gap: 6px; margin: -2px 0 8px; }
+.dp-danger { color: #b42318; }
+.dp-move { width: min(420px, calc(100vw - 32px)); padding: 20px; display: grid; gap: 12px; }
+.dp-move h3 { margin: 0; font-family: var(--ff-heading); font-size: 17px; color: #222; }
+.dp-move p { margin: 0; font-size: 13px; color: #555; line-height: 1.5; }
+.dp-move-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }

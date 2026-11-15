@@ -520,7 +520,8 @@ export const RulesPanel: React.FC<{ entity: 'lead' | 'deal'; canEdit: boolean }>
 
 /* ===================== статусы проектов / этапы сделок ===================== */
 
-export const ProjectStatusesPanel: React.FC<{ kind: 'project' | 'deal'; canEdit: boolean }> = ({ kind, canEdit }) => {
+/** kind: 'project', 'deal' (основная воронка) или statusKind доп. воронки. */
+export const ProjectStatusesPanel: React.FC<{ kind: string; canEdit: boolean; hideHint?: boolean }> = ({ kind, canEdit, hideHint }) => {
   const k = useK();
   const { showAlert } = useAlertModal();
   const [rows, setRows] = useState<ProjectStatusDefinition[]>([]);
@@ -546,7 +547,7 @@ export const ProjectStatusesPanel: React.FC<{ kind: 'project' | 'deal'; canEdit:
   const renameLocked = (r: ProjectStatusDefinition) => kind === 'project' && r.isBuiltIn;
   return (
     <div className="cs-dict">
-      <p className="cs-stages-hint">{k(kind === 'deal' ? 'stages.hintDeal' : 'stages.hintProject')}</p>
+      {hideHint ? null : <p className="cs-stages-hint">{k(kind !== 'project' ? 'stages.hintDeal' : 'stages.hintProject')}</p>}
       <div className="cs-funnel">
         {rows.map((r, i) => (
           <div key={r.id} className="cs-stage">

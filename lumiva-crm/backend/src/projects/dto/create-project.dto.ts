@@ -1,4 +1,5 @@
 import {
+  ValidateIf,
   IsString,
   IsOptional,
   IsNumberString,
@@ -87,6 +88,12 @@ export class CreateProjectDto {
   @IsOptional()
   @IsIn(['project', 'deal'])
   kind?: 'project' | 'deal';
+
+  /** Воронка сделки (crm_deal_pipelines.id); null/не задано — основная. У проектов игнорируется. */
+  @IsOptional()
+  @ValidateIf((_o, v) => v !== null)
+  @IsUUID()
+  pipelineId?: string | null;
 
   @IsOptional()
   @IsUUID()

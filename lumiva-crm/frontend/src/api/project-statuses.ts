@@ -29,8 +29,9 @@ export interface UpdateProjectStatusDto {
   outcome?: 'won' | 'lost' | '';
 }
 
-export type StatusKind = 'project' | 'deal';
-const kq = (kind?: StatusKind) => (kind === 'deal' ? '?kind=deal' : '');
+/** 'project', 'deal' (основная воронка) или 'deal_xxxxxxxx' — этапы доп. воронки. */
+export type StatusKind = string;
+const kq = (kind?: StatusKind) => (kind && kind !== 'project' ? `?kind=${encodeURIComponent(kind)}` : '');
 
 export async function fetchProjectStatuses(kind?: StatusKind): Promise<ProjectStatusDefinition[]> {
   return api.get<ProjectStatusDefinition[]>(`/project-statuses${kq(kind)}`);

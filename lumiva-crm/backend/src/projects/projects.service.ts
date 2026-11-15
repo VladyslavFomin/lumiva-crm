@@ -1,7 +1,8 @@
 // backend/src/projects/projects.service.ts
+import { DealPipelinesService } from './deal-pipelines.service';
 import { Injectable, NotFoundException, BadRequestException, Inject, forwardRef } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, ILike, In } from 'typeorm';
+import { Repository, ILike, In, IsNull } from 'typeorm';
 import { Project, ProjectStatus } from './project.entity';
 import { ProjectActivity } from './project-activity.entity';
 import { CreateProjectDto } from './dto/create-project.dto';
@@ -57,6 +58,7 @@ export class ProjectsService {
     @Inject(forwardRef(() => AutomationsService))
     private readonly automationsService: AutomationsService,
     private readonly statusesService: ProjectStatusesService,
+    private readonly pipelines: DealPipelinesService,
     private readonly tablesService: ProjectTablesService,
     private readonly notifications: NotificationsService,
     private readonly staffUsersService: StaffUsersService,
@@ -138,11 +140,17 @@ export class ProjectsService {
     );
   }
 
-  private async assertValidStatus(tenantId: string, status: string, kind: 'project' | 'deal' = 'project'): Promise<void> {
+  /** kind — набор статусов: 'project', 'deal' или этапы доп. воронки ('deal_…'). */
+  private async assertValidStatus(tenantId: string, status: string, kind: string = 'project'): Promise<void> {
     const ok = await this.statusesService.isValidValue(tenantId, status, kind);
     if (!ok) {
-      throw new BadRequestException(`Unknown ${kind === 'deal' ? 'deal' : 'project'} status: "${status}"`);
+      throw new BadRequestException(`Unknown ${kind === 'project' ? 'project' : 'deal'} status: "${status}"`);
     }
+  }
+
+  /** Набор статусов записи: у проекта — 'project', у сделки — этапы её воронки. */
+  async statusKindOf(tenantId: string, p: { kind?: string | null; pipelineId?: string | null }): Promise<string> {
+    return p.kind === 'deal' ? this.pipelines.statusKindFor(tenantId, p.pipelineId ?? null) : 'project';
   }
 
   async createActivity(params: {
@@ -179,6 +187,8 @@ export class ProjectsService {
     tableId?: string;
     /** 'project' (по умолчанию) — только проекты, 'deal' — только сделки, 'all' — всё вместе. */
     kind?: 'project' | 'deal' | 'all';
+    /** Только сделки этой воронки: 'main' — основная, иначе id; не задано — все воронки. */
+    pipeline?: string;
     status?: ProjectStatus;
     leadId?: string;
     companyId?: string;
@@ -204,6 +214,7 @@ export class ProjectsService {
       includeArchived = false,
       onlyArchived = false,
       onlyDeleted = false,
+      pipeline,
     } = options;
 
     const where: any = {
@@ -215,6 +226,7 @@ export class ProjectsService {
     }
     // сделки живут в той же таблице, но в списки проектов не попадают (и наоборот)
     if (kind !== 'all') where.kind = kind;
+    if (kind === 'deal' && pipeline) where.pipelineId = pipeline === 'main' ? IsNull() : pipeline;
 
     if (onlyDeleted) {
       where.isDeleted = true;
@@ -278,9 +290,11 @@ export class ProjectsService {
         kind = 'deal';
       }
     }
-    const defaultStatus = kind === 'deal' ? (await this.statusesService.findAll(tenantId, 'deal'))[0]?.value ?? 'Новая' : 'Новый';
+    const pipelineId = kind === 'deal' ? dto.pipelineId || null : null;
+    const statusKind = kind === 'deal' ? await this.pipelines.statusKindFor(tenantId, pipelineId) : 'project';
+    const defaultStatus = kind === 'deal' ? (await this.statusesService.findAll(tenantId, statusKind))[0]?.value ?? 'Новая' : 'Новый';
     if (!dto.status) dto.status = defaultStatus as any;
-    await this.assertValidStatus(tenantId, dto.status ?? defaultStatus, kind);
+    await this.assertValidStatus(tenantId, dto.status ?? defaultStatus, statusKind);
     const tagsArray =
       dto.tags && dto.tags.trim().length
         ? dto.tags
@@ -317,6 +331,7 @@ export class ProjectsService {
     const tableId = kind === 'deal' ? null : dto.tableId || (await this.tablesService.ensureDefaultTable(tenantId)).id;
     const project = this.repo.create({
       kind,
+      pipelineId,
       tenantId,
       tableId,
       name: dto.name,
@@ -384,8 +399,19 @@ export class ProjectsService {
     delete (dto as any).kind;
     if (project.kind === 'deal') delete (dto as any).tableId;
 
+    // смена воронки сделки: этап должен быть из новой воронки — иначе её первый этап
+    if (project.kind === 'deal' && dto.pipelineId !== undefined && (dto.pipelineId || null) !== (project.pipelineId || null)) {
+      const nextKind = await this.pipelines.statusKindFor(tenantId, dto.pipelineId || null);
+      const wanted = dto.status ?? project.status;
+      if (!(await this.statusesService.isValidValue(tenantId, wanted, nextKind))) {
+        dto.status = ((await this.statusesService.findAll(tenantId, nextKind))[0]?.value ?? wanted) as any;
+      }
+      project.pipelineId = dto.pipelineId || null;
+    }
+    delete (dto as any).pipelineId;
+
     if (dto.status !== undefined && dto.status !== project.status) {
-      await this.assertValidStatus(tenantId, dto.status, project.kind === 'deal' ? 'deal' : 'project');
+      await this.assertValidStatus(tenantId, dto.status, await this.statusKindOf(tenantId, project));
     }
 
     // ---- Теги: строка → массив ----
@@ -660,7 +686,7 @@ export class ProjectsService {
     actor?: { userId?: string; email?: string; name?: string },
   ) {
     const project = await this.findOneForTenant(tenantId, id);
-    await this.assertValidStatus(tenantId, status, project.kind === 'deal' ? 'deal' : 'project');
+    await this.assertValidStatus(tenantId, status, await this.statusKindOf(tenantId, project));
     const before = project.status;
     project.status = status;
     const saved = await this.repo.save(project);

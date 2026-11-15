@@ -1,7 +1,9 @@
 // src/pages/projects/ProjectFormPage.tsx
 
+import { useDealPipelines } from './useDealPipelines';
 import { useTaskPriorities, useTaskTypes } from '../../hooks/useCrmDictionary';
 import { createProjectMediaFolder, createProjectMediaSubfolder } from '../../api/projectMedia';
+import { moveDealToPipeline } from '../../api/projects';
 import { CommentMetaLine } from '../../components/ai/aiComments';
 import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import { AiRecordChat } from '../../components/ai/AiRecordChat';
@@ -204,8 +206,11 @@ export const ProjectFormPage: React.FC = () => {
   const emptyForRoute = (): Project => {
     const p = createEmptyProject();
     if (!window.location.pathname.startsWith('/deals')) return p;
-    const leadId = new URLSearchParams(window.location.search).get('lead');
-    return { ...p, kind: 'deal', status: 'Новая' as any, leadId: leadId || null };
+    const qs = new URLSearchParams(window.location.search);
+    const leadId = qs.get('lead');
+    // ?pipeline=<id> — новая сделка из выбранной на доске воронки
+    const pipelineId = qs.get('pipeline');
+    return { ...p, kind: 'deal', status: 'Новая' as any, leadId: leadId || null, pipelineId: pipelineId && pipelineId !== 'main' ? pipelineId : null };
   };
   const [project, setProject] = useState<Project>(emptyForRoute);
   const [loading, setLoading] = useState<boolean>(!isNew);
@@ -415,7 +420,33 @@ export const ProjectFormPage: React.FC = () => {
     }),
     [t],
   );
-  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(dealRoute ? 'deal' : 'project');
+  // этапы сделки — из её воронки (основная или доп., Настройка CRM → Сделка → Воронки)
+  const dealPipes = useDealPipelines(dealRoute);
+  const dealStatusKind = dealRoute ? dealPipes.statusKindOf(project.pipelineId) : 'project';
+  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(dealStatusKind);
+  // новая сделка / смена воронки: этап должен быть из этой воронки — иначе её первый этап
+  const [pipelineTouched, setPipelineTouched] = useState(false);
+  useEffect(() => {
+    if (!dealRoute || !statusDefs.length || (statusDefs[0] as any).kind !== dealStatusKind) return;
+    if (!(isNew || pipelineTouched)) return;
+    if (!statusDefs.some((s) => s.value === project.status)) setProject((prev) => ({ ...prev, status: statusDefs[0].value as ProjectStatus }));
+    setPipelineTouched(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusDefs, dealStatusKind]);
+  const changePipeline = async (pid: string | null) => {
+    if ((project.pipelineId ?? null) === pid) return;
+    if (isNew || !project.id || project.id === 'new') {
+      setPipelineTouched(true);
+      setProject((prev) => ({ ...prev, pipelineId: pid }));
+      return;
+    }
+    try {
+      const updated = await moveDealToPipeline(project.id, pid);
+      setProject((prev) => ({ ...prev, pipelineId: updated.pipelineId ?? null, status: updated.status }));
+    } catch (e: any) {
+      setError(e.message || t('crm.projects.detail.errors.saveFailed'));
+    }
+  };
   // «Структура CRM»: какие блоки показывать в карточке и есть ли у проектов бюджет
   const { layout: crmLayout } = useCrmLayout();
   const isDeal = dealRoute || project.kind === 'deal';
@@ -2048,6 +2079,21 @@ export const ProjectFormPage: React.FC = () => {
                 options={statusPillOptions}
                 onChange={handleStatusChange}
               />
+              {dealRoute && dealPipes.pipelines.length > 1 ? (
+                <select
+                  className="pd-pipeline"
+                  value={project.pipelineId ?? ''}
+                  onChange={(e) => void changePipeline(e.target.value || null)}
+                  aria-label={t('crm.deals.pipelines.label')}
+                  title={t('crm.deals.pipelines.label')}
+                >
+                  {dealPipes.pipelines.map((p) => (
+                    <option key={p.id ?? 'main'} value={p.id ?? ''}>
+                      {dealPipes.nameOf(p)}
+                    </option>
+                  ))}
+                </select>
+              ) : null}
             </div>
             <div className="pd-sub">
               {project.category && <span>{categoryLabels[project.category] ?? project.category}</span>}

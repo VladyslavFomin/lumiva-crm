@@ -8,8 +8,14 @@ import { CreateProjectStatusDto } from './dto/create-project-status.dto';
 import { UpdateProjectStatusDto } from './dto/update-project-status.dto';
 import { ReorderProjectStatusesDto } from './dto/reorder-project-statuses.dto';
 
-export type StatusKind = 'project' | 'deal';
-export const normStatusKind = (k: unknown): StatusKind => (k === 'deal' ? 'deal' : 'project');
+/** Набор статусов: 'project', 'deal' (основная воронка сделок) или 'deal_xxxxxxxx' (доп. воронка). */
+export type StatusKind = string;
+export const normStatusKind = (k: unknown): StatusKind => {
+  const v = String(k ?? '');
+  if (v === 'deal' || /^deal_[0-9a-f]{8}$/.test(v)) return v;
+  return 'project';
+};
+const isDealKind = (k: string) => k === 'deal' || k.startsWith('deal_');
 
 type SeedStatus = { value: string; color: string; outcome?: 'won' | 'lost' };
 
@@ -47,7 +53,7 @@ export class ProjectStatusesService {
   private async ensureSeeded(tenantId: string, kind: StatusKind = 'project'): Promise<void> {
     const count = await this.repo.count({ where: { tenantId, kind } });
     if (count > 0) return;
-    const seed = kind === 'deal' ? BUILT_IN_DEAL_STATUSES : BUILT_IN_PROJECT_STATUSES;
+    const seed = isDealKind(kind) ? BUILT_IN_DEAL_STATUSES : BUILT_IN_PROJECT_STATUSES;
     const rows = seed.map((s, idx) =>
       this.repo.create({
         tenantId,
@@ -116,7 +122,7 @@ export class ProjectStatusesService {
     if (dto.value !== undefined && dto.value.trim() !== row.value) {
       // встроенные статусы проектов сравниваются строкой («Выиграно», «Закрыт» — аналитика компаний,
       // проектов, ИИ) — переименование сломало бы их; у сделок логика идёт по outcome, там можно
-      if (row.isBuiltIn && row.kind !== 'deal') {
+      if (row.isBuiltIn && !isDealKind(row.kind)) {
         throw new BadRequestException('Встроенный статус проекта не переименовывается — можно сменить цвет и порядок или добавить свой');
       }
       const value = dto.value.trim();
@@ -130,14 +136,20 @@ export class ProjectStatusesService {
       const saved = await this.repo.save(row);
       // Project.status хранит literal-строку, а не ссылку на этот id — переносим существующие
       // проекты на новое имя, иначе они "потеряются" (не будут матчиться ни на одну колонку/статус).
-      await this.projectRepo
+      // сделки: этапы своей воронки (основная — pipeline_id IS NULL)
+      const qb = this.projectRepo
         .createQueryBuilder()
         .update(Project)
         .set({ status: value as any })
         .where('tenantId = :tenantId', { tenantId })
-        .andWhere('kind = :kind', { kind: row.kind })
-        .andWhere('status = :oldValue', { oldValue })
-        .execute();
+        .andWhere('kind = :kind', { kind: isDealKind(row.kind) ? 'deal' : row.kind })
+        .andWhere('status = :oldValue', { oldValue });
+      if (row.kind === 'deal') qb.andWhere('pipelineId IS NULL');
+      else if (row.kind.startsWith('deal_')) {
+        const pid = await this.projectRepo.manager.query(`SELECT id FROM crm_deal_pipelines WHERE "tenantId" = $1 AND "statusKind" = $2`, [tenantId, row.kind]);
+        qb.andWhere('pipelineId = :pid', { pid: pid?.[0]?.id ?? '00000000-0000-0000-0000-000000000000' });
+      }
+      await qb.execute();
       if (dto.color !== undefined) saved.color = dto.color;
       if (dto.order !== undefined) saved.order = dto.order;
       return this.repo.save(saved);

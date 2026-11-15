@@ -1,4 +1,7 @@
 // backend/src/projects/projects.module.ts
+import { DealPipeline } from './deal-pipeline.entity';
+import { DealPipelinesService } from './deal-pipelines.service';
+import { DealPipelinesController } from './deal-pipelines.controller';
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
@@ -42,6 +45,7 @@ import { StaffUsersModule } from '../staff/staff-users.module';
       StaffUser,
       Lead,
       ProjectTable,
+      DealPipeline,
     ]),
     forwardRef(() => AutomationsModule),
     RbacModule,
@@ -55,6 +59,7 @@ import { StaffUsersModule } from '../staff/staff-users.module';
     ProjectTagsController,
     ProjectTemplatesController,
     ProjectCurrenciesController,
+    DealPipelinesController,
   ],
   providers: [
     ProjectsService,
@@ -63,7 +68,8 @@ import { StaffUsersModule } from '../staff/staff-users.module';
     ProjectTemplatesService,
     ProjectCurrenciesService,
     ProjectTableAccessGuard,
+    DealPipelinesService,
   ],
-  exports: [ProjectsService, ProjectStatusesService],
+  exports: [ProjectsService, ProjectStatusesService, DealPipelinesService],
 })
 export class ProjectsModule {}

@@ -3053,7 +3053,8 @@
           "project_tags": "Project tags",
           "currencies": "Company currencies",
           "project_templates": "Project and deal templates",
-          "document_settings": "Documents"
+          "document_settings": "Documents",
+          "deal_pipelines": "Deal pipelines"
         },
         "fields": {
           "label": "Name",
@@ -3466,7 +3467,7 @@
           },
           "deal": {
             "card": "Card",
-            "statuses": "Pipeline",
+            "statuses": "Pipelines",
             "rules": "Rules",
             "templates": "Templates"
           },
@@ -31722,6 +31723,26 @@
           "archive": "Archive deals",
           "delete": "Delete deals"
         }
+      },
+      "pipelines": {
+        "main": "Main",
+        "switch": "Deal pipelines",
+        "label": "Pipeline",
+        "saveError": "Couldn’t save",
+        "add": "Add pipeline",
+        "addTitle": "New pipeline",
+        "addHint": "A name, e.g. “Wholesale” or “Retail”. Stages are copied from the main pipeline — you can change them.",
+        "rename": "Rename",
+        "renameTitle": "Rename pipeline",
+        "name": "Name",
+        "delete": "Delete pipeline",
+        "deleteConfirm": "Delete pipeline “{{name}}”? Its stages will be deleted too.",
+        "hint": "You can have several pipelines — e.g. for wholesale and retail. Switch between them with tabs on the deals board and table; a deal’s pipeline can be changed in its card.",
+        "stagesHintMain": "Stages of the main pipeline. Your own “won” and “lost” count in analytics and module links.",
+        "stagesHintOwn": "Stages of the “{{name}}” pipeline. Your own “won” and “lost” count in analytics and module links.",
+        "moveTitle": "The pipeline has deals",
+        "moveText": "Deals in the pipeline: {{count}}. Where should they go? A stage that doesn’t exist in the new pipeline becomes its first stage (won deals go to its “won”).",
+        "moveConfirm": "Move and delete"
       }
     },
     "smm2": {

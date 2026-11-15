@@ -1,5 +1,6 @@
 // src/pages/projects/ProjectsListPage.tsx
 
+import { DealPipelineTabs, useDealPipelineSelection } from './useDealPipelines';
 import { useTaskPriorities } from '../../hooks/useCrmDictionary';
 import { rotateMonFirst, weekOffset } from '../../utils/companyFormat';
 import { useCrmLayout } from '../../hooks/useCrmLayout';
@@ -480,6 +481,8 @@ export const ProjectsListPage: React.FC = () => {
   // режим: проекты или сделки (/deals/table) — та же таблица, другие данные и адреса
   const recordKind = useProjectsKind();
   const isDeal = recordKind === 'deal';
+  // воронка сделок (доп. воронки — Настройка CRM → Сделка → Воронки)
+  const pipeSel = useDealPipelineSelection(isDeal);
   const kindPaths = projectsKindPaths(recordKind);
   // тексты таблицы: у сделок — свои (crm.deals.list.*), иначе проектные
   const tp = (key: string, o?: any): string =>
@@ -526,7 +529,9 @@ export const ProjectsListPage: React.FC = () => {
   };
   const handleOpen = (id: string) => navigate(kindPaths.item(id));
   const handleCreate = () => {
-    const q = activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
+    const q = isDeal
+      ? pipeSel.param !== 'main' ? `?pipeline=${encodeURIComponent(pipeSel.param)}` : ''
+      : activeTableId ? `?table=${encodeURIComponent(activeTableId)}` : '';
     navigate(`${kindPaths.create}${q}`);
   };
   const statusLabels = useMemo<Record<ProjectStatus, string>>(
@@ -541,7 +546,7 @@ export const ProjectsListPage: React.FC = () => {
     }),
     [t],
   );
-  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? 'deal' : undefined);
+  const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(isDeal ? pipeSel.statusKind : undefined);
   const { currencies: currencyDefs } = useProjectCurrencyDefinitions();
   const statusOptions: Project['status'][] = useMemo(
     () => (statusDefs.length ? statusDefs.map((s) => s.value) : [
@@ -2781,7 +2786,7 @@ export const ProjectsListPage: React.FC = () => {
     setError(null);
 
     Promise.all([
-      fetchProjects(isDeal ? { kind: 'deal' } : { tableId: tableIdParam ?? undefined }),
+      fetchProjects(isDeal ? { kind: 'deal', pipeline: pipeSel.param } : { tableId: tableIdParam ?? undefined }),
       fetchLeadsList(),
       fetchCompanies({ limit: 500 }),
       fetchStaff(),
@@ -2857,7 +2862,7 @@ export const ProjectsListPage: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [selectedCompanyId, tableIdParam]);
+  }, [selectedCompanyId, tableIdParam, pipeSel.param]);
 
   useEffect(() => {
     let alive = true;
@@ -3512,6 +3517,7 @@ export const ProjectsListPage: React.FC = () => {
         </div>
 
         {/* View Tabs + Custom views (unified bar) */}
+        {isDeal ? <DealPipelineTabs sel={pipeSel} /> : null}
         <ProjectsViewsBar
           kind={recordKind}
           currentType="table"

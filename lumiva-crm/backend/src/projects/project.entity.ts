@@ -76,6 +76,10 @@ export class Project {
   @Column({ type: 'varchar', length: 16, default: 'project' })
   kind: ProjectKind;
 
+  /** Воронка сделки (crm_deal_pipelines). null — основная воронка. У проектов всегда null. */
+  @Column({ name: 'pipeline_id', type: 'uuid', nullable: true })
+  pipelineId: string | null;
+
   @Column({ name: 'table_id', type: 'uuid', nullable: true })
   tableId: string | null;
 

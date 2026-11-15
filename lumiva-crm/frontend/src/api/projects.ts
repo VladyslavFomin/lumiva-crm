@@ -35,6 +35,7 @@ const normalizeTasks = (tasks?: ProjectTask[] | null) =>
 interface ApiProject {
   id: string;
   kind?: 'project' | 'deal';
+  pipelineId?: string | null;
   tenantId: string;
   leadId: string | null;
   companyId?: string | null;
@@ -110,6 +111,7 @@ function mapProject(p: ApiProject): Project {
   return {
     id: p.id,
     kind: p.kind === 'deal' ? 'deal' : 'project',
+    pipelineId: p.pipelineId ?? null,
     name: p.name,
     description: p.description ?? '',
     amount: Number(p.amount || 0),
@@ -240,6 +242,8 @@ export async function fetchProjects(params?: {
   tableId?: string;
   /** 'deal' — список сделок (без параметра — проекты). */
   kind?: 'project' | 'deal';
+  /** Сделки одной воронки: 'main' — основная, иначе id. */
+  pipeline?: string;
   limit?: number;
 }) {
   const qs = new URLSearchParams();
@@ -250,6 +254,7 @@ export async function fetchProjects(params?: {
   if (params?.deleted) qs.set('deleted', 'true');
   if (params?.tableId) qs.set('tableId', params.tableId);
   if (params?.kind === 'deal') qs.set('kind', 'deal');
+  if (params?.kind === 'deal' && params.pipeline) qs.set('pipeline', params.pipeline);
   if (params?.limit) qs.set('limit', String(params.limit));
 
   const query = qs.toString() ? `?${qs.toString()}` : '';
@@ -273,7 +278,7 @@ export async function createProject(p: Project, options?: { tableId?: string }):
   const dto = projectToDto(p);
   const res = await api.post<ApiProject>('/projects', {
     ...dto,
-    ...(p.kind === 'deal' ? { kind: 'deal' } : options?.tableId ? { tableId: options.tableId } : {}),
+    ...(p.kind === 'deal' ? { kind: 'deal', pipelineId: p.pipelineId ?? null } : options?.tableId ? { tableId: options.tableId } : {}),
   });
   return mapProject(res);
 }
@@ -288,7 +293,13 @@ export async function updateProject(
   },
 ): Promise<Project> {
   const dto = projectToDto(p, options);
-  const res = await api.patch<ApiProject>(`/projects/${p.id}`, dto);
+  const res = await api.patch<ApiProject>(`/projects/${p.id}`, p.kind === 'deal' && p.pipelineId !== undefined ? { ...dto, pipelineId: p.pipelineId ?? null } : dto);
+  return mapProject(res);
+}
+
+/** Перенести сделку в другую воронку (null — основная). Этап сервер подберёт из новой воронки. */
+export async function moveDealToPipeline(id: string, pipelineId: string | null): Promise<Project> {
+  const res = await api.patch<ApiProject>(`/projects/${id}`, { pipelineId });
   return mapProject(res);
 }
 

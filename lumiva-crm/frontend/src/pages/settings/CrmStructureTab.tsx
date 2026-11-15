@@ -4,6 +4,7 @@
  * правила обязательности; плюс валюты компании. Всё сохраняется сразу. Менять может владелец или
  * сотрудник с правом «Менять настройки компании» (canEdit). Ссылка на подраздел: ?tab=structure&ent=lead&sub=statuses.
  */
+import { DealPipelinesPanel } from './DealPipelinesPanel';
 import { SalesChannelsPage } from '../sales/SalesChannelsPage';
 import { ProductCategoriesPage } from '../products/ProductCategoriesPage';
 import { MediaFormTab } from '../media/MediaFormTab';
@@ -299,7 +300,8 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {nav === 'lead' && sub === 'statuses' ? <LeadStatusesPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'lostReasons' ? <LostReasonsPanel canEdit={canEdit} /> : null}
         {(nav === 'lead' || nav === 'deal') && sub === 'rules' ? <RulesPanel entity={nav} canEdit={canEdit} /> : null}
-        {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
+        {nav === 'project' && sub === 'statuses' ? <ProjectStatusesPanel kind="project" canEdit={canEdit} /> : null}
+        {nav === 'deal' && sub === 'statuses' ? <DealPipelinesPanel canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tasks' ? <TaskDictionariesPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'tags' ? <LeadTagsPanel canEdit={canEdit} /> : null}

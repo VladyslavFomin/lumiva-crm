@@ -42,6 +42,8 @@ export interface Project {
   id: string;
   /** 'project' — проект (задачи, работа); 'deal' — сделка (сумма, воронка). */
   kind?: ProjectKind;
+  /** Воронка сделки; null — основная. */
+  pipelineId?: string | null;
   name: string;
   description: string;
   amount: number;            // число для удобства

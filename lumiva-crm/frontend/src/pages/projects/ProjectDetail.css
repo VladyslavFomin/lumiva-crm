@@ -230,3 +230,6 @@
 .pd-tpl:hover { border-color: var(--ink); }
 .pd-tpl.on { border-color: var(--ink); background: var(--ink); color: #fff; }
 .pd-tpl small { font-size: 10px; opacity: .6; }
+/* выбор воронки сделки рядом со статусом */
+.pd-pipeline { height: 32px; padding: 0 28px 0 10px; border: 1px solid var(--line-2, #e7e7e7); border-radius: 999px; background-color: #fff; font-family: var(--ff-text); font-size: 12.5px; font-weight: 500; color: #222; cursor: pointer; }
+.pd-pipeline:focus { outline: none; border-color: #222; }

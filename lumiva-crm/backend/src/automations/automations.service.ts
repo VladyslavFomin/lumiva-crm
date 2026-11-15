@@ -518,7 +518,15 @@ export class AutomationsService {
         return { ...data, newStatusOutcome: of(data.newStatus ?? data.lead?.status), oldStatusOutcome: of(data.oldStatus) };
       }
       if (event === TriggerEvent.PROJECT_STATUS_CHANGED || event === TriggerEvent.PROJECT_CREATED) {
-        const kind = data.project?.kind === 'deal' ? 'deal' : 'project';
+        // сделки — по этапам своей воронки (основная — 'deal', доп. — statusKind воронки)
+        let kind = 'project';
+        if (data.project?.kind === 'deal') {
+          kind = 'deal';
+          if (data.project?.pipelineId) {
+            const pr = await this.automationRepo.manager.query(`SELECT "statusKind" FROM crm_deal_pipelines WHERE id = $1 AND "tenantId" = $2`, [data.project.pipelineId, tenantId]);
+            kind = pr?.[0]?.statusKind || 'deal';
+          }
+        }
         const of = async (s: unknown) => {
           if (s == null || s === '') return null;
           const rows = await this.automationRepo.manager.query(

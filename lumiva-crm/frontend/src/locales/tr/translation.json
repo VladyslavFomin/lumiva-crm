@@ -6000,7 +6000,8 @@
           "project_tags": "Proje etiketleri",
           "currencies": "Şirket para birimleri",
           "project_templates": "Proje ve anlaşma şablonları",
-          "document_settings": "Belgeler"
+          "document_settings": "Belgeler",
+          "deal_pipelines": "Anlaşma hunileri"
         },
         "fields": {
           "label": "Ad",
@@ -6413,7 +6414,7 @@
           },
           "deal": {
             "card": "Kart",
-            "statuses": "Satış hunisi",
+            "statuses": "Huniler",
             "rules": "Kurallar",
             "templates": "Şablonlar"
           },
@@ -31694,6 +31695,26 @@
           "archive": "Anlaşmaları arşivle",
           "delete": "Anlaşmaları sil"
         }
+      },
+      "pipelines": {
+        "main": "Ana",
+        "switch": "Anlaşma hunileri",
+        "label": "Huni",
+        "saveError": "Kaydedilemedi",
+        "add": "Huni ekle",
+        "addTitle": "Yeni huni",
+        "addHint": "Bir ad, ör. “Toptan” veya “Perakende”. Aşamalar ana huniden kopyalanır — değiştirebilirsiniz.",
+        "rename": "Yeniden adlandır",
+        "renameTitle": "Huniyi yeniden adlandır",
+        "name": "Ad",
+        "delete": "Huniyi sil",
+        "deleteConfirm": "“{{name}}” hunisi silinsin mi? Aşamaları da silinir.",
+        "hint": "Birden fazla huniniz olabilir — ör. toptan ve perakende için. Anlaşma panosunda ve tablosunda sekmelerle geçiş yapılır; anlaşmanın hunisi kartında değiştirilebilir.",
+        "stagesHintMain": "Ana huninin aşamaları. Kendi “kazanıldı” ve “kaybedildi” aşamalarınız analitikte ve modül bağlantılarında sayılır.",
+        "stagesHintOwn": "“{{name}}” hunisinin aşamaları. Kendi “kazanıldı” ve “kaybedildi” aşamalarınız analitikte ve modül bağlantılarında sayılır.",
+        "moveTitle": "Hunide anlaşmalar var",
+        "moveText": "Hunideki anlaşmalar: {{count}}. Nereye taşınsın? Yeni hunide olmayan aşama, onun ilk aşamasına dönüşür (kazanılanlar onun “kazanıldı” aşamasına).",
+        "moveConfirm": "Taşı ve sil"
       }
     },
     "smm2": {
