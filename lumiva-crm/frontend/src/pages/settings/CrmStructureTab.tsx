@@ -20,6 +20,7 @@ import {
 } from './CrmDictionariesPanels';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { ProjectTemplatesPanel } from './ProjectTemplatesPanel';
+import { DocumentSettingsPanel } from './DocumentSettingsPanel';
 import {
   DEAL_BLOCKS,
   DEFAULT_CRM_LAYOUT,
@@ -35,13 +36,14 @@ import { blockAvailable, entityAvailable } from '../../hooks/crmBlockAvailabilit
 import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
-type NavId = Entity | 'sale' | 'money' | 'links';
-type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'templates' | 'currencies' | 'links';
+type NavId = Entity | 'sale' | 'docs' | 'money' | 'links';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'templates' | 'docs' | 'currencies' | 'links';
 const SUBS: Record<NavId, Sub[]> = {
   lead: ['card', 'statuses', 'lostReasons', 'tags', 'rules'],
   deal: ['card', 'statuses', 'templates', 'rules'],
   project: ['card', 'statuses', 'tags', 'templates'],
   sale: ['statuses'],
+  docs: ['docs'],
   money: ['currencies'],
   links: ['links'],
 };
@@ -122,7 +124,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
   const [nav, setNavState] = useState<NavId>(reqEnt && reqEnt in SUBS ? reqEnt : 'lead');
   const reqSub = searchParams.get('sub') as Sub | null;
   const [sub, setSubState] = useState<Sub>(reqSub && SUBS[nav].includes(reqSub) ? reqSub : SUBS[nav][0]);
-  const isAux = (n: NavId) => n === 'money' || n === 'links' || n === 'sale';
+  const isAux = (n: NavId) => n === 'money' || n === 'links' || n === 'sale' || n === 'docs';
   const entity: Entity = isAux(nav) ? 'lead' : (nav as Entity);
   const syncUrl = (n: NavId, sb: Sub) => {
     const next = new URLSearchParams(searchParams);
@@ -181,8 +183,8 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
 
   // выбранную сущность выключили в pl1 — переключаемся на первую доступную
   useEffect(() => {
-    if (!compLoaded || nav === 'sale') {
-      if (compLoaded && !isEnabled('sales')) setEntity(entities[0]?.id ?? 'money');
+    if (!compLoaded || nav === 'sale' || nav === 'docs') {
+      if (compLoaded && ((nav === 'sale' && !isEnabled('sales')) || (nav === 'docs' && !isEnabled('esign')))) setEntity(entities[0]?.id ?? 'money');
       return;
     }
     if (!entities.length || isAux(nav)) return;
@@ -218,6 +220,17 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
             <span className="cs-ent-tx">
               <b>{k('entity.sale')}</b>
               <small>{k('saleNav')}</small>
+            </span>
+          </button>
+        ) : null}
+        {isEnabled('esign') ? (
+          <button type="button" className={`cs-ent${nav === 'docs' ? ' on' : ''}`} onClick={() => setEntity('docs')}>
+            <span className="cs-ent-ic">
+              <Ic d={P.file} s={17} />
+            </span>
+            <span className="cs-ent-tx">
+              <b>{k('entity.docs')}</b>
+              <small>{k('docsNav')}</small>
             </span>
           </button>
         ) : null}
@@ -270,6 +283,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {nav === 'lead' && sub === 'tags' ? <LeadTagsPanel canEdit={canEdit} /> : null}
         {(nav === 'project' || nav === 'deal') && sub === 'templates' ? <ProjectTemplatesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'sale' ? <SaleStatusesPanel canEdit={canEdit} /> : null}
+        {nav === 'docs' ? <DocumentSettingsPanel canEdit={canEdit} /> : null}
         {nav === 'money' ? <CurrenciesPanel canEdit={canEdit} /> : null}
         {nav === 'links' ? <LinksPanel canEdit={canEdit} isEnabled={isEnabled} /> : null}
 

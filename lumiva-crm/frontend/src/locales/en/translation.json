@@ -3223,7 +3223,8 @@
           "deal": "Deal",
           "money": "Money",
           "links": "Links",
-          "sale": "Sale"
+          "sale": "Sale",
+          "docs": "Documents"
         },
         "blocksOn": "{{on}} of {{total}} blocks",
         "moduleOn": "on",
@@ -3236,7 +3237,8 @@
           "deal": "Deals",
           "money": "Money",
           "links": "Links",
-          "sale": "Sales"
+          "sale": "Sales",
+          "docs": "Documents"
         },
         "sub": {
           "lead": "Keep only what your team uses in the lead card: links, conversations, tasks.",
@@ -3406,6 +3408,9 @@
           },
           "sale": {
             "statuses": "Sale statuses"
+          },
+          "docs": {
+            "docs": "Documents"
           }
         },
         "subtitle": {
@@ -3436,10 +3441,14 @@
           },
           "sale": {
             "statuses": "Names, colors and order of sale statuses. Their meaning is fixed — revenue is counted from it."
+          },
+          "docs": {
+            "docs": "Contract and quote number format, default quote tax and validity."
           }
         },
         "linksNav": "Leads → deals → projects → sales",
-        "saleNav": "Sale statuses"
+        "saleNav": "Sale statuses",
+        "docsNav": "Numbers & quotes"
       },
       "dict": {
         "up": "Move up",
@@ -3578,6 +3587,32 @@
           "hideHint": "Hide: don’t offer for new leads",
           "deleteUsed": "Tag “{{name}}” is on {{count}} leads. Delete it and remove it from them?"
         }
+      },
+      "docs": {
+        "hint": "How contracts and quotes are numbered (the {CONTRACT_NO} key in document templates) and what to fill into quotes by default.",
+        "numberTitle": "Document numbering",
+        "format": "Number format",
+        "tokensHint": "click to append",
+        "token": {
+          "N": "Sequence number",
+          "YYYY": "Year, 4 digits",
+          "YY": "Year, 2 digits",
+          "MM": "Month"
+        },
+        "needN": "The format must contain {N} — the sequence number",
+        "padDigits": "Digits in number",
+        "nextNumber": "Next number",
+        "lowering": "Lower than {{n}} — numbers would repeat ones already issued. Change the format or use at least {{n}}.",
+        "preview": "Next document gets",
+        "resetYearly": "Restart numbering every year",
+        "resetYearlyHint": "On January 1 the number starts from 1 again. Add {YYYY} to the format so numbers from different years don’t clash.",
+        "quoteTitle": "Quotes",
+        "tax": "Default tax, %",
+        "validDays": "Valid for, days",
+        "quoteHint": "Filled in when issuing a quote; can be changed on each document. Empty — don’t fill in.",
+        "saved": "Document settings saved",
+        "saveError": "Could not save settings",
+        "loadError": "Could not load document settings"
       }
     },
     "embedForms": {

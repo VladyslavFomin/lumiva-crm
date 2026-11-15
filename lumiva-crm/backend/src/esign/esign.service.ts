@@ -52,6 +52,17 @@ function parseAmount(raw: string | undefined | null): string | null {
   return Number.isFinite(n) ? n.toFixed(2) : null;
 }
 
+/** Номер документа по формату компании: {N} — порядковый номер с нулями до pad, {YYYY}/{YY}/{MM} — дата выдачи. */
+export function formatDocNumber(format: string, pad: number, seq: number, at: Date): string {
+  const n = String(seq).padStart(Math.max(1, Math.min(10, pad || 1)), '0');
+  const yyyy = String(at.getFullYear());
+  return (format || '{N}')
+    .replace(/\{YYYY\}/g, yyyy)
+    .replace(/\{YY\}/g, yyyy.slice(-2))
+    .replace(/\{MM\}/g, String(at.getMonth() + 1).padStart(2, '0'))
+    .replace(/\{N\}/g, n);
+}
+
 @Injectable()
 export class EsignService {
   constructor(
@@ -231,24 +242,103 @@ export class EsignService {
   }
 
   /** Read-only peek at the number the *next* document consuming {CONTRACT_NO} will get —
-   * for UI display only, doesn't reserve it (concurrent issues can still race past a preview). */
+   * for UI display only, doesn't reserve it (concurrent issues can still race past a preview).
+   * The stored nextContractSeq is the LAST used number (see entity), so the next one is +1. */
   async previewNextContractNumber(tenantId: string): Promise<string> {
     const row = await this.sequenceRepo.findOne({ where: { tenantId } });
-    return String(row?.nextContractSeq ?? 401).padStart(7, '0');
+    const now = new Date();
+    const seq = !row ? 401 : row.resetYearly && row.seqYear !== null && row.seqYear !== now.getFullYear() ? 1 : row.nextContractSeq + 1;
+    return formatDocNumber(row?.numberFormat || '{N}', row?.padDigits ?? 7, seq, now);
   }
 
   /** Atomically claims the next {CONTRACT_NO} for this tenant — single UPDATE...RETURNING (or
-   * INSERT on first use), safe under concurrent issuance since Postgres serializes per-row. */
+   * INSERT on first use), safe under concurrent issuance since Postgres serializes per-row.
+   * With resetYearly the counter restarts at 1 in a new calendar year. */
   private async consumeNextContractNumber(tenantId: string): Promise<string> {
-    const rows: Array<{ nextContractSeq: number }> = await this.sequenceRepo.manager.query(
-      `INSERT INTO "esign_sequence_counters" ("id", "tenantId", "nextContractSeq", "createdAt", "updatedAt")
-       VALUES (gen_random_uuid(), $1, 401, now(), now())
-       ON CONFLICT ("tenantId") DO UPDATE SET "nextContractSeq" = "esign_sequence_counters"."nextContractSeq" + 1, "updatedAt" = now()
-       RETURNING "nextContractSeq"`,
+    const now = new Date();
+    const year = now.getFullYear();
+    const rows: Array<{ nextContractSeq: number; numberFormat: string; padDigits: number }> = await this.sequenceRepo.manager.query(
+      `INSERT INTO "esign_sequence_counters" ("id", "tenantId", "nextContractSeq", "seqYear", "createdAt", "updatedAt")
+       VALUES (gen_random_uuid(), $1, 401, $2, now(), now())
+       ON CONFLICT ("tenantId") DO UPDATE SET
+         "nextContractSeq" = CASE
+           WHEN "esign_sequence_counters"."resetYearly" AND "esign_sequence_counters"."seqYear" IS DISTINCT FROM $2 THEN 1
+           ELSE "esign_sequence_counters"."nextContractSeq" + 1 END,
+         "seqYear" = $2,
+         "updatedAt" = now()
+       RETURNING "nextContractSeq", "numberFormat", "padDigits"`,
+      [tenantId, year],
+    );
+    const r = rows[0];
+    return formatDocNumber(r?.numberFormat || '{N}', r?.padDigits ?? 7, r?.nextContractSeq ?? 401, now);
+  }
+
+  /* ===== настройки документов (Настройки → «Настройка CRM» → Документы) ===== */
+
+  async getDocumentSettings(tenantId: string) {
+    const row = await this.sequenceRepo.findOne({ where: { tenantId } });
+    const now = new Date();
+    const nextNumber = !row ? 401 : row.resetYearly && row.seqYear !== null && row.seqYear !== now.getFullYear() ? 1 : row.nextContractSeq + 1;
+    return {
+      numberFormat: row?.numberFormat || '{N}',
+      padDigits: row?.padDigits ?? 7,
+      resetYearly: !!row?.resetYearly,
+      nextNumber,
+      preview: formatDocNumber(row?.numberFormat || '{N}', row?.padDigits ?? 7, nextNumber, now),
+      defaultTaxPercent: row?.defaultTaxPercent != null ? Number(row.defaultTaxPercent) : null,
+      quoteValidDays: row?.quoteValidDays ?? null,
+    };
+  }
+
+  async saveDocumentSettings(tenantId: string, body: Record<string, unknown>) {
+    const cur = await this.getDocumentSettings(tenantId);
+    const patch: Record<string, unknown> = {};
+    if (body.numberFormat !== undefined) {
+      const f = String(body.numberFormat ?? '').trim().slice(0, 64);
+      if (!f.includes('{N}')) throw new BadRequestException('В формате номера должен быть {N} — порядковый номер');
+      if (/[<>]/.test(f)) throw new BadRequestException('Недопустимые символы в формате номера');
+      patch.numberFormat = f;
+    }
+    if (body.padDigits !== undefined) {
+      const n = Math.round(Number(body.padDigits));
+      if (!Number.isFinite(n) || n < 1 || n > 10) throw new BadRequestException('Цифр в номере: от 1 до 10');
+      patch.padDigits = n;
+    }
+    if (body.resetYearly !== undefined) patch.resetYearly = !!body.resetYearly;
+    if (body.defaultTaxPercent !== undefined) {
+      if (body.defaultTaxPercent === null || body.defaultTaxPercent === '') patch.defaultTaxPercent = null;
+      else {
+        const n = Number(String(body.defaultTaxPercent).replace(',', '.'));
+        if (!Number.isFinite(n) || n < 0 || n > 100) throw new BadRequestException('Налог: от 0 до 100%');
+        patch.defaultTaxPercent = n.toFixed(2);
+      }
+    }
+    if (body.quoteValidDays !== undefined) {
+      if (body.quoteValidDays === null || body.quoteValidDays === '') patch.quoteValidDays = null;
+      else {
+        const n = Math.round(Number(body.quoteValidDays));
+        if (!Number.isFinite(n) || n < 1 || n > 365) throw new BadRequestException('Срок действия КП: от 1 до 365 дней');
+        patch.quoteValidDays = n;
+      }
+    }
+    if (body.nextNumber !== undefined) {
+      const n = Math.round(Number(body.nextNumber));
+      if (!Number.isFinite(n) || n < 1 || n > 99_999_999) throw new BadRequestException('Следующий номер: от 1');
+      // Уменьшить номер можно только вместе со сменой формата — иначе номера повторятся.
+      const formatChanged = patch.numberFormat !== undefined && patch.numberFormat !== cur.numberFormat;
+      if (n < cur.nextNumber && !formatChanged) {
+        throw new BadRequestException(`Номер ${n} меньше уже выданных — иначе номера повторятся. Укажите не меньше ${cur.nextNumber} или поменяйте формат.`);
+      }
+      patch.nextContractSeq = n - 1; // храним последний выданный
+      patch.seqYear = new Date().getFullYear();
+    }
+    await this.sequenceRepo.manager.query(
+      `INSERT INTO "esign_sequence_counters" ("id", "tenantId", "nextContractSeq", "createdAt", "updatedAt") VALUES (gen_random_uuid(), $1, 400, now(), now())
+       ON CONFLICT ("tenantId") DO NOTHING`,
       [tenantId],
     );
-    const used = rows[0]?.nextContractSeq ?? 401;
-    return String(used).padStart(7, '0');
+    if (Object.keys(patch).length) await this.sequenceRepo.update({ tenantId }, patch as any);
+    return this.getDocumentSettings(tenantId);
   }
 
   /** Candidate amounts for {AMOUNT} pulled from every place real money is tied to this contact

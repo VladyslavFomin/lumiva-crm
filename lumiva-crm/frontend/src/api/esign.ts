@@ -137,6 +137,20 @@ export function fetchEsignAutoValues(contactId: string | null): Promise<Record<s
   return api.get(`/esign/documents/auto-values${q}`);
 }
 
+/** Настройки документов компании (Настройки → «Настройка CRM» → Документы). */
+export interface EsignDocumentSettings {
+  numberFormat: string;
+  padDigits: number;
+  resetYearly: boolean;
+  nextNumber: number;
+  preview: string;
+  defaultTaxPercent: number | null;
+  quoteValidDays: number | null;
+}
+export const fetchEsignDocumentSettings = () => api.get<EsignDocumentSettings>('/esign/documents/settings');
+export const saveEsignDocumentSettings = (patch: Partial<Omit<EsignDocumentSettings, 'preview'>>) =>
+  api.put<EsignDocumentSettings>('/esign/documents/settings', patch);
+
 export function fetchEsignNextContractNo(): Promise<{ preview: string }> {
   return api.get('/esign/documents/next-contract-no');
 }

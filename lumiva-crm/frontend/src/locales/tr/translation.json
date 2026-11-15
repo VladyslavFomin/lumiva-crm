@@ -6170,7 +6170,8 @@
           "deal": "Fırsat",
           "money": "Para",
           "links": "Bağlantılar",
-          "sale": "Satış"
+          "sale": "Satış",
+          "docs": "Belgeler"
         },
         "blocksOn": "{{total}} bloktan {{on}} açık",
         "moduleOn": "açık",
@@ -6183,7 +6184,8 @@
           "deal": "Anlaşmalar",
           "money": "Para",
           "links": "Bağlantılar",
-          "sale": "Satışlar"
+          "sale": "Satışlar",
+          "docs": "Belgeler"
         },
         "sub": {
           "lead": "Lead kartında yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
@@ -6353,6 +6355,9 @@
           },
           "sale": {
             "statuses": "Satış durumları"
+          },
+          "docs": {
+            "docs": "Belgeler"
           }
         },
         "subtitle": {
@@ -6383,10 +6388,14 @@
           },
           "sale": {
             "statuses": "Satış durumlarının adları, renkleri ve sırası. Anlamları sabittir — gelir buna göre hesaplanır."
+          },
+          "docs": {
+            "docs": "Sözleşme ve teklif numara biçimi, varsayılan teklif vergisi ve geçerliliği."
           }
         },
         "linksNav": "Kayıtlar → anlaşmalar → projeler → satışlar",
-        "saleNav": "Satış durumları"
+        "saleNav": "Satış durumları",
+        "docsNav": "Numaralar ve teklifler"
       },
       "dict": {
         "up": "Yukarı",
@@ -6525,6 +6534,32 @@
           "hideHint": "Gizle: yeni lead’lere önerme",
           "deleteUsed": "“{{name}}” etiketi {{count}} lead’de var. Silinip bu lead’lerden kaldırılsın mı?"
         }
+      },
+      "docs": {
+        "hint": "Sözleşme ve tekliflerin nasıl numaralandığı (belge şablonlarındaki {CONTRACT_NO} anahtarı) ve tekliflere varsayılan olarak ne yazılacağı.",
+        "numberTitle": "Belge numaralandırma",
+        "format": "Numara biçimi",
+        "tokensHint": "sona eklemek için tıklayın",
+        "token": {
+          "N": "Sıra numarası",
+          "YYYY": "Yıl, 4 hane",
+          "YY": "Yıl, 2 hane",
+          "MM": "Ay"
+        },
+        "needN": "Biçimde {N} — sıra numarası — olmalı",
+        "padDigits": "Numaradaki hane",
+        "nextNumber": "Sonraki numara",
+        "lowering": "{{n}}’den küçük — numaralar daha önce verilenlerle çakışır. Biçimi değiştirin veya en az {{n}} girin.",
+        "preview": "Sonraki belge alacak",
+        "resetYearly": "Numaralandırmayı her yıl yeniden başlat",
+        "resetYearlyHint": "1 Ocak’ta numara yeniden 1’den başlar. Farklı yılların numaraları çakışmasın diye biçime {YYYY} ekleyin.",
+        "quoteTitle": "Teklifler",
+        "tax": "Varsayılan vergi (KDV), %",
+        "validDays": "Geçerlilik, gün",
+        "quoteHint": "Teklif oluşturulurken doldurulur; her belgede değiştirilebilir. Boş — doldurulmaz.",
+        "saved": "Belge ayarları kaydedildi",
+        "saveError": "Ayarlar kaydedilemedi",
+        "loadError": "Belge ayarları yüklenemedi"
       }
     },
     "embedForms": {

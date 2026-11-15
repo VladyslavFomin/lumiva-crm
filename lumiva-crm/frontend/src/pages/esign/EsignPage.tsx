@@ -20,6 +20,8 @@ import {
   updateEsignTemplate,
   deleteEsignTemplate,
   fetchEsignNextContractNo,
+  fetchEsignDocumentSettings,
+  type EsignDocumentSettings,
   fetchEsignAmountSuggestions,
   fetchEsignLeadOptions,
   type EsignDocumentRow,
@@ -1179,6 +1181,25 @@ const IssueTab: React.FC<{
   }, [usesQuoteKeys, contact?.id]);
 
   const [nextContractNo, setNextContractNo] = useState('');
+  // налог и срок действия КП по умолчанию — из настроек документов компании
+  const [docSettings, setDocSettings] = useState<EsignDocumentSettings | null>(null);
+  useEffect(() => {
+    fetchEsignDocumentSettings().then(setDocSettings).catch(() => undefined);
+  }, []);
+  const taxMissing = extraFields.TAX_PERCENT === undefined;
+  const validMissing = extraFields.VALID_UNTIL === undefined;
+  useEffect(() => {
+    if (!usesQuoteKeys || !docSettings || (!taxMissing && !validMissing)) return;
+    const patch: Record<string, string> = {};
+    if (taxMissing && docSettings.defaultTaxPercent != null) patch.TAX_PERCENT = String(docSettings.defaultTaxPercent);
+    if (validMissing && docSettings.quoteValidDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + docSettings.quoteValidDays);
+      patch.VALID_UNTIL = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    if (Object.keys(patch).length) setExtraFields((f) => ({ ...patch, ...f }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usesQuoteKeys, docSettings, taxMissing, validMissing]);
   useEffect(() => {
     if (!usesContractNo) return;
     fetchEsignNextContractNo()

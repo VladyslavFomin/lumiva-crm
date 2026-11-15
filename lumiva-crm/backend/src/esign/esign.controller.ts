@@ -1,5 +1,5 @@
 // src/esign/esign.controller.ts
-import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors, Put } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
@@ -29,6 +29,18 @@ export class EsignController {
   @Get('auto-values')
   autoValues(@CurrentUser() user: CurrentUserPayload, @Query('contactId') contactId?: string) {
     return this.esign.getAutoValues(user.tenantId, contactId || null, (user.userId ?? (user as any).id ?? (user as any).sub) || null);
+  }
+
+  /** Настройки документов: формат номера, следующий номер, налог и срок КП по умолчанию. */
+  @Get('settings')
+  getSettings(@CurrentUser() user: CurrentUserPayload) {
+    return this.esign.getDocumentSettings(user.tenantId);
+  }
+
+  @Put('settings')
+  @RequirePermission('company_settings', 'write')
+  saveSettings(@CurrentUser() user: CurrentUserPayload, @Body() body: Record<string, unknown>) {
+    return this.esign.saveDocumentSettings(user.tenantId, body || {});
   }
 
   @Get('next-contract-no')
