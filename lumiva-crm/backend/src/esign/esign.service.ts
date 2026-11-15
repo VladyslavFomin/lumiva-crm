@@ -1,4 +1,6 @@
 // src/esign/esign.service.ts
+import { effectiveDateFormat, formatCompanyToday } from '../company-time/company-format';
+import { companyTimezone } from '../company-time/company-time';
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { BadRequestException, Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -237,7 +239,7 @@ export class EsignService {
     values.ORG_NAME = tenant?.name || '';
     values.ORG_TAX = buildLegalRequisitesText(tenant?.legalRequisites) || tenant?.documentRequisites || '';
     values.MANAGER = tenant?.documentManagerName || user?.name || '';
-    values.TODAY = new Date().toLocaleDateString('ru-RU');
+    values.TODAY = formatCompanyToday(effectiveDateFormat(tenant), companyTimezone(tenant));
     return values;
   }
 
@@ -287,6 +289,7 @@ export class EsignService {
       preview: formatDocNumber(row?.numberFormat || '{N}', row?.padDigits ?? 7, nextNumber, now),
       defaultTaxPercent: row?.defaultTaxPercent != null ? Number(row.defaultTaxPercent) : null,
       quoteValidDays: row?.quoteValidDays ?? null,
+      totalRounding: (row?.totalRounding === 'whole' ? 'whole' : null) as 'whole' | null,
     };
   }
 
@@ -320,6 +323,10 @@ export class EsignService {
         if (!Number.isFinite(n) || n < 1 || n > 365) throw new BadRequestException('Срок действия КП: от 1 до 365 дней');
         patch.quoteValidDays = n;
       }
+    }
+    if (body.totalRounding !== undefined) {
+      if (body.totalRounding !== null && body.totalRounding !== '' && body.totalRounding !== 'whole') throw new BadRequestException('Округление: whole или пусто');
+      patch.totalRounding = body.totalRounding || null;
     }
     if (body.nextNumber !== undefined) {
       const n = Math.round(Number(body.nextNumber));
@@ -505,11 +512,14 @@ export class EsignService {
       auto.CONTRACT_NO = await this.consumeNextContractNumber(tenantId);
     }
     const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
+    const docSettings = await this.getDocumentSettings(tenantId);
     const quoteParams = {
       discountPercent: parsePercent(input.extraFields?.DISCOUNT_PERCENT),
       taxPercent: parsePercent(input.extraFields?.TAX_PERCENT),
       validUntil: input.extraFields?.VALID_UNTIL?.trim() || null,
       lang: tenant?.uiLanguage || null,
+      dateFormat: effectiveDateFormat(tenant),
+      rounding: docSettings.totalRounding,
     };
     const { values: itemValues, quoteError } = computeItemValues(resolvedItems, quoteParams);
     const isQuote = needed.some((k) => ESIGN_QUOTE_KEY_SET.has(k));

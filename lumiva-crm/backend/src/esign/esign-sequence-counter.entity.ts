@@ -40,6 +40,10 @@ export class EsignSequenceCounter {
   @Column({ type: 'int', nullable: true })
   quoteValidDays: number | null;
 
+  /** Округление итога КП: 'whole' — до целых, null — до копеек. */
+  @Column({ type: 'varchar', length: 8, nullable: true })
+  totalRounding: string | null;
+
   @CreateDateColumn({ type: 'timestamptz' })
   createdAt: Date;
 

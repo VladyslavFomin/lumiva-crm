@@ -3,6 +3,7 @@
  * Шаблон подставляет в новый проект/сделку описание, статус, сумму, валюту, метки и задачи
  * (срок — «через N дней» от создания, чек-лист). Менять — владелец или право «Менять настройки компании».
  */
+import { useTaskPriorities } from '../../hooks/useCrmDictionary';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
@@ -23,7 +24,6 @@ import { fetchProjectStatuses, type ProjectStatusDefinition } from '../../api/pr
 import { fetchProjectTagDefinitions, type ProjectTagDefinition } from '../../api/project-tags';
 import { fetchProjectCurrencyDefinitions, type ProjectCurrencyDefinition } from '../../api/project-currencies';
 
-const PRIORITIES = ['Обычный', 'Высокий', 'Низкий'] as const;
 
 const TaskRow: React.FC<{
   task: ProjectTemplateTask;
@@ -34,7 +34,8 @@ const TaskRow: React.FC<{
   last: boolean;
   k: (key: string, o?: Record<string, unknown>) => string;
   priorityLabel: (p: string) => string;
-}> = ({ task, onChange, onRemove, onMove, first, last, k, priorityLabel }) => (
+  priorityKeys: string[];
+}> = ({ task, onChange, onRemove, onMove, first, last, k, priorityLabel, priorityKeys }) => (
   <div className="pt-task">
     <div className="pt-task-row">
       <input
@@ -45,7 +46,7 @@ const TaskRow: React.FC<{
         onChange={(e) => onChange({ ...task, title: e.target.value })}
       />
       <select className="cs-stage-out" value={task.priority} onChange={(e) => onChange({ ...task, priority: e.target.value })} aria-label={k('priorityLabel')}>
-        {PRIORITIES.map((p) => (
+        {(priorityKeys.includes(task.priority) ? priorityKeys : [...priorityKeys, task.priority]).map((p) => (
           <option key={p} value={p}>
             {priorityLabel(p)}
           </option>
@@ -99,7 +100,10 @@ const Editor: React.FC<{
   const [name, setName] = useState(initial.name);
   const [p, setP] = useState<ProjectTemplatePayload>(initial.payload);
   const [busy, setBusy] = useState(false);
-  const priorityLabel = (pr: string) => t(`crm.projects.templates.priority.${PRIORITIES.indexOf(pr as any)}`, { defaultValue: pr });
+  // приоритеты — по справочнику компании (названия, порядок, скрытые не предлагаются)
+  const taskPrio = useTaskPriorities();
+  const priorityLabel = (pr: string) => taskPrio.label(pr);
+  const priorityKeys = taskPrio.visible.map((x) => x.key);
   const setTask = (i: number, task: ProjectTemplateTask) => setP((x) => ({ ...x, tasks: x.tasks.map((tt, j) => (j === i ? task : tt)) }));
   const moveTask = (i: number, d: -1 | 1) =>
     setP((x) => {
@@ -120,6 +124,7 @@ const Editor: React.FC<{
         setBusy(true);
         const clean: ProjectTemplatePayload = {
           ...p,
+          media: p.media?.folder ? { folder: true, subfolders: p.media.subfolders.map((x) => x.trim()).filter(Boolean) } : { folder: false, subfolders: [] },
           tasks: p.tasks
             .map((tt) => ({ ...tt, title: tt.title.trim(), checklist: tt.checklist.map((c) => c.trim()).filter(Boolean) }))
             .filter((tt) => tt.title),
@@ -189,6 +194,32 @@ const Editor: React.FC<{
         ) : null}
       </div>
 
+      <div className="pt-media">
+        <label className="pt-media-on">
+          <input
+            type="checkbox"
+            checked={!!p.media?.folder}
+            onChange={(e) => setP((x) => ({ ...x, media: { folder: e.target.checked, subfolders: x.media?.subfolders || [] } }))}
+          />
+          <span>
+            <b>{k('mediaFolder')}</b>
+            <small>{k('mediaFolderHint')}</small>
+          </span>
+        </label>
+        {p.media?.folder ? (
+          <label className="pt-f pt-wide">
+            <span>{k('mediaSubfolders')}</span>
+            <textarea
+              className="pt-desc"
+              rows={Math.min(6, Math.max(2, (p.media?.subfolders.length || 0) + 1))}
+              value={(p.media?.subfolders || []).join('\n')}
+              placeholder={k('mediaSubfoldersPlaceholder')}
+              onChange={(e) => setP((x) => ({ ...x, media: { folder: true, subfolders: e.target.value.split('\n') } }))}
+            />
+          </label>
+        ) : null}
+      </div>
+
       <div className="pt-tasks-hd">
         <b>{k('tasks')}</b>
         <small>{k('tasksHint')}</small>
@@ -200,6 +231,7 @@ const Editor: React.FC<{
             task={task}
             k={k}
             priorityLabel={priorityLabel}
+            priorityKeys={priorityKeys}
             first={i === 0}
             last={i === p.tasks.length - 1}
             onChange={(tt) => setTask(i, tt)}

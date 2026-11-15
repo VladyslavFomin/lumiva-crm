@@ -31,6 +31,12 @@ export function cleanTemplatePayload(raw: unknown): ProjectTemplatePayload {
     category: str(r.category, 128) || null,
     tags: (Array.isArray(r.tags) ? r.tags : []).map((x: unknown) => str(x, 64)).filter(Boolean).slice(0, 30),
     tasks,
+    media: {
+      folder: !!r.media?.folder,
+      subfolders: r.media?.folder
+        ? [...new Set((Array.isArray(r.media?.subfolders) ? r.media.subfolders : []).map((x: unknown) => str(x, 120)).filter(Boolean))].slice(0, 30) as string[]
+        : [],
+    },
   };
 }
 

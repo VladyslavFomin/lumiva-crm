@@ -1,4 +1,5 @@
 // backend/src/tenants/tenants.controller.ts
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import {
   BadRequestException,
   Body,
@@ -40,7 +41,7 @@ import { assertCanEditCompanySettings, canEditCompanySettings } from '../common/
 /** Поля PATCH /tenants/settings, которые компания меняет сама (остальное — только pl1). */
 const TENANT_EDITABLE_SETTINGS = [
   'name', 'logoUrl', 'uiLanguage', 'primaryCurrency', 'aiWrapperEmailTemplateId',
-  'documentRequisites', 'documentManagerName', 'legalRequisites', 'timezone', 'workingHours',
+  'documentRequisites', 'documentManagerName', 'legalRequisites', 'timezone', 'workingHours', 'weekStart', 'dateFormat',
 ] as const;
 
 @Controller('tenants')
@@ -118,6 +119,7 @@ export class TenantsController {
   }
 
   @UseGuards(JwtAuthGuard)
+  @AuditSettings('crm_layout')
   @Put('crm-layout')
   async putCrmLayout(@CurrentUser() user: CurrentUserPayload, @Body() body: Record<string, unknown>) {
     if (!user?.tenantId) throw new BadRequestException('No tenant in auth payload');
@@ -128,6 +130,7 @@ export class TenantsController {
   // ---- Обновить настройки компании (владелец или право 'company_settings') ----
   // Guard здесь обязателен: без него req.user пуст и любой запрос падал 400 (2026-11-06…11-14).
   @UseGuards(JwtAuthGuard)
+  @AuditSettings('company_general')
   @Patch('settings')
   async updateSettings(
     @CurrentUser() user: CurrentUserPayload,
@@ -149,6 +152,7 @@ export class TenantsController {
 
   /** Загрузка логотипа (multipart field "file"), только owner */
   @UseGuards(JwtAuthGuard)
+  @AuditSettings('company_logo')
   @Post('settings/logo')
   @UseInterceptors(
     FileInterceptor('file', {

@@ -1,7 +1,7 @@
 // src/api/crmDictionaries.ts — справочники компании (статусы лидов, причины проигрыша) и правила.
 import { api } from './client';
 
-export type CrmDictionary = 'lead_status' | 'lead_lost_reason' | 'sale_status' | 'lead_tag' | 'lead_source';
+export type CrmDictionary = 'lead_status' | 'lead_lost_reason' | 'sale_status' | 'lead_tag' | 'lead_source' | 'task_priority' | 'task_type';
 
 export interface CrmDictionaryItem {
   id: string;

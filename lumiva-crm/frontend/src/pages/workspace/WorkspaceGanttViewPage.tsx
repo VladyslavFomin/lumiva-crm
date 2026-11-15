@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { weekOffset } from '../../utils/companyFormat';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { MainLayout } from '../../layout/MainLayout';
@@ -31,8 +32,8 @@ function ymdToTime(p: LocalYMD): number {
 
 function startOfWeekMonday(d: Date): Date {
   const x = new Date(d);
-  const day = (x.getDay() + 6) % 7;
-  x.setDate(x.getDate() - day);
+  // начало недели — по настройкам компании (имя функции историческое)
+  x.setDate(x.getDate() - weekOffset(x));
   x.setHours(0, 0, 0, 0);
   return x;
 }

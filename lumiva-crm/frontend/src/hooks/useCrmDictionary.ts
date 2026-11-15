@@ -31,7 +31,22 @@ export const BUILT_IN_SALE_STATUSES: CrmDictionaryItem[] = [
   { key: 'other', color: '#a78bfa', outcome: null },
 ].map((s, i) => ({ ...s, id: `builtin-sale-${s.key}`, dictionary: 'sale_status' as const, label: null, order: i, isBuiltIn: true, hidden: false }));
 
-const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = { lead_status: BUILT_IN_LEAD_STATUSES, lead_lost_reason: [], sale_status: BUILT_IN_SALE_STATUSES, lead_tag: [], lead_source: [] };
+/** Приоритеты задач: ключ = значение в задачах ('Высокий'/'Обычный'/'Низкий'); компания меняет название, цвет, порядок. */
+export const BUILT_IN_TASK_PRIORITIES: CrmDictionaryItem[] = [
+  { key: 'Высокий', color: '#ef4444' },
+  { key: 'Обычный', color: '#94a3b8' },
+  { key: 'Низкий', color: '#3b82f6' },
+].map((s, i) => ({ ...s, id: `builtin-tp-${i}`, dictionary: 'task_priority' as const, label: null, order: i, isBuiltIn: true, hidden: false, outcome: null }));
+
+const FALLBACK: Record<CrmDictionary, CrmDictionaryItem[]> = {
+  lead_status: BUILT_IN_LEAD_STATUSES,
+  lead_lost_reason: [],
+  sale_status: BUILT_IN_SALE_STATUSES,
+  lead_tag: [],
+  lead_source: [],
+  task_priority: BUILT_IN_TASK_PRIORITIES,
+  task_type: [],
+};
 
 const tenantKey = () => getSession()?.tenantId ?? 'current';
 const cache = new Map<string, CrmDictionaryItem[]>();
@@ -306,6 +321,58 @@ export function useLeadSources(): LeadSourcesApi {
   const { t } = useTranslation();
   const { items, loaded } = useCrmDictionary('lead_source');
   return useMemo(() => buildLeadSourcesApi(items, loaded, t as any), [items, loaded, t]);
+}
+
+const TASK_PRIORITY_I18N: Record<string, string> = { Высокий: 'high', Обычный: 'normal', Низкий: 'low' };
+
+/** Приоритеты задач компании: название, цвет и порядок; выбор у задачи — видимые + её текущий. */
+export function useTaskPriorities() {
+  const { t } = useTranslation();
+  const { items, loaded } = useCrmDictionary('task_priority');
+  return useMemo(() => {
+    const byKey = new Map(items.map((i) => [i.key, i]));
+    const visible = items.filter((i) => !i.hidden);
+    const label = (key: string | null | undefined) => {
+      const k = key || 'Обычный';
+      const it = byKey.get(k);
+      if (it?.label) return it.label;
+      return TASK_PRIORITY_I18N[k] ? (t(`crm.projects.detail.tasks.priority.${TASK_PRIORITY_I18N[k]}`) as string) : k;
+    };
+    return {
+      all: items,
+      visible,
+      loaded,
+      label,
+      color: (key: string | null | undefined) => byKey.get(key || 'Обычный')?.color || '#94a3b8',
+      optionsFor: (current?: string | null) => {
+        if (!current || visible.some((v) => v.key === current)) return visible;
+        const cur = byKey.get(current);
+        return cur ? [...visible, cur].sort((a, b) => a.order - b.order) : visible;
+      },
+    };
+  }, [items, loaded, t]);
+}
+
+/** Типы задач компании (свои значения): название и цвет по ключу; неизвестный ключ — не показывается. */
+export function useTaskTypes() {
+  const { items, loaded } = useCrmDictionary('task_type');
+  return useMemo(() => {
+    const byKey = new Map(items.map((i) => [i.key, i]));
+    const visible = items.filter((i) => !i.hidden);
+    return {
+      all: items,
+      visible,
+      loaded,
+      has: (key: string | null | undefined) => !!key && byKey.has(key),
+      label: (key: string | null | undefined) => (key ? byKey.get(key)?.label || '' : ''),
+      color: (key: string | null | undefined) => (key ? byKey.get(key)?.color : null) || '#94a3b8',
+      optionsFor: (current?: string | null) => {
+        if (!current || visible.some((v) => v.key === current)) return visible;
+        const cur = byKey.get(current);
+        return cur ? [...visible, cur] : visible;
+      },
+    };
+  }, [items, loaded]);
 }
 
 /* ===== правила ===== */

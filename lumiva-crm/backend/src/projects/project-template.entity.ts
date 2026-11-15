@@ -17,6 +17,8 @@ export interface ProjectTemplatePayload {
   category: string | null;
   tags: string[];
   tasks: ProjectTemplateTask[];
+  /** Папка проекта в Медиа: создать при создании проекта по шаблону + подпапки внутри. */
+  media?: { folder: boolean; subfolders: string[] };
 }
 
 /** Шаблоны проектов и сделок компании (Настройки → «Настройка CRM» → Проект/Сделка → Шаблоны). */

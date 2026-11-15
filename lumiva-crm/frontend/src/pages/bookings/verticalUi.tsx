@@ -1,4 +1,5 @@
 import React from 'react';
+import { startOfCompanyWeek } from '../../utils/companyFormat';
 import { useTranslation } from 'react-i18next';
 import { Ic, BK_ICON } from './BookingIcons';
 
@@ -27,12 +28,8 @@ export const addDays = (d: Date, n: number) => {
   x.setDate(x.getDate() + n);
   return x;
 };
-export const startOfWeek = (d: Date) => {
-  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-  const wd = (x.getDay() + 6) % 7; // пн = 0
-  x.setDate(x.getDate() - wd);
-  return x;
-};
+/** Начало недели по настройкам компании (по умолчанию понедельник). */
+export const startOfWeek = (d: Date) => startOfCompanyWeek(d);
 
 export const BkModal: React.FC<{ open: boolean; title: React.ReactNode; onClose: () => void; wide?: boolean; footer?: React.ReactNode; children: React.ReactNode }> = ({
   open,

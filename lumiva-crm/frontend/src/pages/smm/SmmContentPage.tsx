@@ -3,6 +3,7 @@
  * Один движок для всех сетей (бэкенд content/*): Обзор · Контент-план · Согласование · Посты · Каналы · Аналитика.
  * Всё на реальных данных: посты/варианты, каналы со статистикой (content_channel_stats), журнал (/content/activity).
  */
+import { weekOffset } from '../../utils/companyFormat';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -904,12 +905,12 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
     const out: Date[] = [];
     if (mode === 'week') {
       const s = new Date(anchor);
-      s.setDate(s.getDate() - ((s.getDay() + 6) % 7));
+      s.setDate(s.getDate() - weekOffset(s));
       for (let i = 0; i < 7; i++) out.push(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i));
     } else {
       const f = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
       const s = new Date(f);
-      s.setDate(f.getDate() - ((f.getDay() + 6) % 7));
+      s.setDate(f.getDate() - weekOffset(f));
       for (let i = 0; i < 42; i++) out.push(new Date(s.getFullYear(), s.getMonth(), s.getDate() + i));
     }
     return out;

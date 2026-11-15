@@ -1,5 +1,7 @@
 // src/pages/projects/ProjectsListPage.tsx
 
+import { useTaskPriorities } from '../../hooks/useCrmDictionary';
+import { rotateMonFirst, weekOffset } from '../../utils/companyFormat';
 import { useCrmLayout } from '../../hooks/useCrmLayout';
 import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import { AiAssigneeChips } from '../../components/ai/AiAssigneeChips';
@@ -307,11 +309,6 @@ const TASK_STATUS_OPTIONS: ProjectTask['status'][] = [
   'Отложено',
   'Готово',
 ];
-const TASK_PRIORITY_OPTIONS: ProjectTask['priority'][] = [
-  'Обычный',
-  'Высокий',
-  'Низкий',
-];
 
 const generateId = (prefix: string) => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
@@ -572,13 +569,16 @@ export const ProjectsListPage: React.FC = () => {
     }),
     [t],
   );
+  // приоритеты задач — названия и порядок по справочнику компании
+  const taskPrio = useTaskPriorities();
+  const companyPriorityOptions = useMemo(() => taskPrio.visible.map((x) => x.key as ProjectTask['priority']), [taskPrio]);
   const taskPriorityLabels = useMemo<Record<ProjectTask['priority'], string>>(
     () => ({
-      Обычный: t('crm.projects.detail.tasks.priority.normal'),
-      Высокий: t('crm.projects.detail.tasks.priority.high'),
-      Низкий: t('crm.projects.detail.tasks.priority.low'),
+      Обычный: taskPrio.label('Обычный'),
+      Высокий: taskPrio.label('Высокий'),
+      Низкий: taskPrio.label('Низкий'),
     }),
-    [t],
+    [taskPrio],
   );
   const coreColumnIds = useMemo(() => new Set(['name']), []);
 
@@ -1766,11 +1766,11 @@ export const ProjectsListPage: React.FC = () => {
   const dateCellWeekdayLabels = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     const monday = new Date(2024, 0, 1); // 2024-01-01 was a Monday
-    return Array.from({ length: 7 }, (_, i) => {
+    return rotateMonFirst(Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
       return fmt.format(d).replace(/\.$/, '');
-    });
+    }));
   }, [locale]);
 
   const dateCellMonthLabels = useMemo(() => {
@@ -1840,7 +1840,7 @@ export const ProjectsListPage: React.FC = () => {
     const year = viewDate.getFullYear();
     const month = viewDate.getMonth();
     const firstOfMonth = new Date(year, month, 1);
-    const startOffset = (firstOfMonth.getDay() + 6) % 7; // Monday-start
+    const startOffset = weekOffset(firstOfMonth); // начало недели компании
     const gridStart = new Date(year, month, 1 - startOffset);
     const weeks: Date[][] = [];
     for (let w = 0; w < 6; w++) {
@@ -4096,7 +4096,7 @@ export const ProjectsListPage: React.FC = () => {
                     </span>
                   </button>
                 ))
-              : TASK_PRIORITY_OPTIONS.map((pr) => (
+              : companyPriorityOptions.map((pr) => (
                   <button
                     key={pr}
                     type="button"

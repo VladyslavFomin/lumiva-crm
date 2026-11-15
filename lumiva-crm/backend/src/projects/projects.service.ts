@@ -27,6 +27,8 @@ const normalizeTasks = (tasks?: any[]) => {
         assignees: Array.isArray(task.assignees) ? task.assignees : [],
         status: task.status ?? 'К выполнению',
         priority: task.priority ?? 'Обычный',
+        // тип задачи — ключ справочника task_type (Настройки → «Настройка CRM» → Проект → Задачи)
+        type: typeof task.type === 'string' && task.type ? task.type.slice(0, 48) : null,
         deadline: task.deadline ?? null,
         checklist: checklist.map((item: any) => ({
           id: item?.id ?? undefined,

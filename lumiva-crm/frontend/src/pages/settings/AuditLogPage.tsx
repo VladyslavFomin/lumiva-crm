@@ -8,7 +8,7 @@ import { useAlertModal } from '../../contexts/AlertModalContext';
 import '../telephony/telephony-design.css';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 
-const ENTITY_KEYS: AuditLogEntityType[] = ['lead', 'contact', 'company', 'sale', 'project', 'reservation', 'hotel_reservation', 'product'];
+const ENTITY_KEYS: AuditLogEntityType[] = ['company_settings', 'lead', 'contact', 'company', 'sale', 'project', 'reservation', 'hotel_reservation', 'product'];
 const ACTION_KEYS: AuditLogAction[] = ['create', 'update', 'delete'];
 const ACTION_CLASS: Record<AuditLogAction, string> = { create: 'ok', update: 'warn', delete: 'bad' };
 
@@ -19,6 +19,13 @@ export const AuditLogPage: React.FC = () => {
   const formatDate = (iso: string) => new Date(iso).toLocaleString(dateLocale, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
   const entityLabel = (k: AuditLogEntityType) => t(`crm.settings.auditLog.entityLabels.${k}`);
   const actionLabel = (k: AuditLogAction) => t(`crm.settings.auditLog.actionLabels.${k}`);
+  /** Настройки компании: раздел по ключу (lead_intake, dict_lead_status…) и список изменённых полей. */
+  const settingsArea = (key: string | null) => (key ? (t(`crm.settings.auditLog.areas.${key}`, { defaultValue: key }) as string) : '');
+  const settingsDetails = (it: AuditLogEntry) => {
+    const fieldName = (f: string) => t(`crm.settings.auditLog.fields.${f}`, { defaultValue: f }) as string;
+    const parts = (it.changes || []).map((c) => (c.newValue != null && c.newValue.length <= 60 ? `${fieldName(c.field)}: ${c.newValue}` : fieldName(c.field)));
+    return [it.summary, parts.join(', ')].filter(Boolean).join(' · ') || '—';
+  };
 
   const { showAlert } = useAlertModal();
   const [items, setItems] = useState<AuditLogEntry[]>([]);
@@ -123,12 +130,15 @@ export const AuditLogPage: React.FC = () => {
             items.map((it) => (
               <div key={it.id} className="sms-thread-row" style={{ cursor: 'default', gridTemplateColumns: '90px 1fr 140px' }}>
                 <span className={`ha-risk-pill ${ACTION_CLASS[it.action]}`} style={{ alignSelf: 'center', textAlign: 'center' }}>{actionLabel(it.action)}</span>
-                <div>
-                  <div className="call-name">{entityLabel(it.entityType)}{it.entityLabel ? ` · ${it.entityLabel}` : ''}</div>
-                  <div className="sms-preview">{it.summary || '—'}</div>
+                <div style={{ minWidth: 0 }}>
+                  <div className="call-name">
+                    {entityLabel(it.entityType)}
+                    {it.entityLabel ? ` · ${it.entityType === 'company_settings' ? settingsArea(it.entityLabel) : it.entityLabel}` : ''}
+                  </div>
+                  <div className="sms-preview" style={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{it.entityType === 'company_settings' ? settingsDetails(it) : it.summary || '—'}</div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
-                  <div style={{ fontSize: 11.5, color: 'var(--ink)' }}>{it.actorUserId ? (staffNameById.get(it.actorUserId) || al('staffFallback')) : al('systemFallback')}</div>
+                  <div style={{ fontSize: 11.5, color: 'var(--ink)' }}>{it.actorUserId ? (staffNameById.get(it.actorUserId) || it.actorName || al('staffFallback')) : al('systemFallback')}</div>
                   <div style={{ fontSize: 10.5, color: 'var(--fg-3)', fontFamily: 'var(--ff-mono)' }}>{formatDate(it.createdAt)}</div>
                 </div>
               </div>

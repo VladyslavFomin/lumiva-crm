@@ -14,7 +14,8 @@ export type AuditLogEntityType =
   | 'product'
   | 'rbac_role'
   | 'rbac_user'
-  | 'user_security';
+  | 'user_security'
+  | 'company_settings';
 
 export interface AuditLogChange {
   field: string;

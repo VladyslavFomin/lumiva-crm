@@ -6,6 +6,7 @@
  * Само поле — обычный <input>, поэтому наследует стили контейнера (.htl-f input, .bk-modal-body input…).
  * Дату можно и напечатать: 02.11.2026, 2.11.26, 2026-11-02.
  */
+import { rotateMonFirst, useWeekStart, weekOffset } from '../../utils/companyFormat';
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
@@ -120,9 +121,10 @@ export const DateInput: React.FC<{
     };
   }, [open, view]);
 
+  const ws = useWeekStart();
   const weekdays = useMemo(
-    () => Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }).replace('.', '')),
-    [locale],
+    () => rotateMonFirst(Array.from({ length: 7 }, (_, i) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }).replace('.', '')), ws),
+    [locale, ws],
   );
   const monthNames = useMemo(
     () =>
@@ -227,7 +229,7 @@ export const DateInput: React.FC<{
         </div>
       );
     const first = new Date(cursor.getFullYear(), cursor.getMonth(), 1);
-    const lead = (first.getDay() + 6) % 7;
+    const lead = weekOffset(first, ws);
     const count = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
     const cells: Array<Date | null> = [...Array(lead).fill(null), ...Array.from({ length: count }, (_, i) => new Date(first.getFullYear(), first.getMonth(), i + 1))];
     return (

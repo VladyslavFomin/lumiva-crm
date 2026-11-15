@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { rotateMonFirst, useWeekStart, weekOffset } from '../../utils/companyFormat';
 import { useTranslation } from 'react-i18next';
 import { useParams } from 'react-router-dom';
 import { MainLayout } from '../../layout/MainLayout';
@@ -199,11 +200,12 @@ export const WorkspaceCalendarViewPage: React.FC = () => {
     [anchorDate],
   );
 
+  const ws = useWeekStart();
   const monthDays = useMemo(() => {
     const year = anchorDate.getFullYear();
     const month = anchorDate.getMonth();
     const first = new Date(year, month, 1);
-    const startWeekDay = (first.getDay() + 6) % 7;
+    const startWeekDay = weekOffset(first, ws);
     const result: Array<{ iso: string; day: number; inCurrentMonth: boolean }> = [];
     const cursor = new Date(year, month, 1 - startWeekDay);
     for (let i = 0; i < 42; i++) {
@@ -215,11 +217,11 @@ export const WorkspaceCalendarViewPage: React.FC = () => {
       cursor.setDate(cursor.getDate() + 1);
     }
     return result;
-  }, [anchorDate]);
+  }, [anchorDate, ws]);
 
   const weekDays = useMemo(() => {
     const base = new Date(anchorDate);
-    const weekday = (base.getDay() + 6) % 7;
+    const weekday = weekOffset(base, ws);
     base.setDate(base.getDate() - weekday);
     return Array.from({ length: 7 }).map((_, i) => {
       const d = new Date(base);
@@ -229,11 +231,11 @@ export const WorkspaceCalendarViewPage: React.FC = () => {
         label: d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
       };
     });
-  }, [anchorDate]);
+  }, [anchorDate, ws]);
 
   const hasItems = records.length > 0;
 
-  const weekdayLabels = [
+  const weekdayLabels = rotateMonFirst([
     t('crm.calendar.weekdays.mon'),
     t('crm.calendar.weekdays.tue'),
     t('crm.calendar.weekdays.wed'),
@@ -241,7 +243,7 @@ export const WorkspaceCalendarViewPage: React.FC = () => {
     t('crm.calendar.weekdays.fri'),
     t('crm.calendar.weekdays.sat'),
     t('crm.calendar.weekdays.sun'),
-  ];
+  ], ws);
 
   const createRecord = async () => {
     const name = newRecordName.trim();

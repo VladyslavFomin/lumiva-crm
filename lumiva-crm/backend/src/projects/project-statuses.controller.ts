@@ -1,4 +1,5 @@
 // src/projects/project-statuses.controller.ts
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import {
   Controller,
   Get,
@@ -35,6 +36,7 @@ export class ProjectStatusesController {
   }
 
   @Post()
+  @AuditSettings('project_statuses')
   @RequirePermission('company_settings', 'write')
   async create(
     @CurrentUser() user: CurrentUserPayload,
@@ -45,6 +47,7 @@ export class ProjectStatusesController {
   }
 
   @Patch('reorder')
+  @AuditSettings('project_statuses')
   @RequirePermission('company_settings', 'write')
   async reorder(
     @CurrentUser() user: CurrentUserPayload,
@@ -55,6 +58,7 @@ export class ProjectStatusesController {
   }
 
   @Patch(':id')
+  @AuditSettings('project_statuses')
   @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
@@ -65,6 +69,7 @@ export class ProjectStatusesController {
   }
 
   @Delete(':id')
+  @AuditSettings('project_statuses')
   @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,

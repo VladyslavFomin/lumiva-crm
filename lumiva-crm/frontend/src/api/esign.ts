@@ -146,6 +146,8 @@ export interface EsignDocumentSettings {
   preview: string;
   defaultTaxPercent: number | null;
   quoteValidDays: number | null;
+  /** Итог КП: 'whole' — до целых, null — до копеек. */
+  totalRounding: 'whole' | null;
 }
 export const fetchEsignDocumentSettings = () => api.get<EsignDocumentSettings>('/esign/documents/settings');
 export const saveEsignDocumentSettings = (patch: Partial<Omit<EsignDocumentSettings, 'preview'>>) =>

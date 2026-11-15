@@ -6,6 +6,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkingHours } from '../../api/settings';
 import './companyTime.css';
+import { COMPANY_DATE_FORMATS, formatByCompany, type CompanyDateFormat } from '../../utils/companyFormat';
 
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
   days: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ on: i < 5, from: '09:00', to: '18:00' })),
@@ -131,6 +132,57 @@ export const CompanyTimeFields: React.FC<{
           ))}
         </div>
         <p className="ai-hint">{k('hoursHint')}</p>
+      </div>
+    </div>
+  );
+};
+
+/** Начало недели и формат дат компании (Настройки компании → Основное). '' — по умолчанию. */
+export const CompanyFormatFields: React.FC<{
+  weekStart: string;
+  onWeekStart: (v: string) => void;
+  dateFormat: string;
+  onDateFormat: (v: string) => void;
+  /** Формат, который действует, пока свой не выбран (по языку интерфейса). */
+  autoDateFormat: string;
+  disabled: boolean;
+}> = ({ weekStart, onWeekStart, dateFormat, onDateFormat, autoDateFormat, disabled }) => {
+  const { t, i18n } = useTranslation();
+  const k = (key: string, o?: Record<string, unknown>) => t(`crm.settings.company.time.${key}`, o) as string;
+  const longDay = useMemo(() => {
+    const fmt = new Intl.DateTimeFormat(i18n.language || 'ru', { weekday: 'long' });
+    // 2024-01-07 — воскресенье (getDay 0)
+    return (dow: number) => {
+      const v = fmt.format(new Date(2024, 0, 7 + dow));
+      return v.charAt(0).toUpperCase() + v.slice(1);
+    };
+  }, [i18n.language]);
+  const sample = (f: string) => formatByCompany(new Date(), f as CompanyDateFormat);
+  return (
+    <div className="ct-wrap ct-format">
+      <div className="ai-field" style={{ margin: 0 }}>
+        <label className="ai-label">{k('weekStart')}</label>
+        <select className="ai-select" value={weekStart} onChange={(e) => onWeekStart(e.target.value)} disabled={disabled}>
+          <option value="">{k('weekStartAuto', { day: longDay(1) })}</option>
+          {[1, 0, 6].map((d) => (
+            <option key={d} value={String(d)}>
+              {longDay(d)}
+            </option>
+          ))}
+        </select>
+        <p className="ai-hint">{k('weekStartHint')}</p>
+      </div>
+      <div className="ai-field" style={{ margin: 0 }}>
+        <label className="ai-label">{k('dateFormat')}</label>
+        <select className="ai-select" value={dateFormat} onChange={(e) => onDateFormat(e.target.value)} disabled={disabled}>
+          <option value="">{k('dateFormatAuto', { example: sample(autoDateFormat) })}</option>
+          {COMPANY_DATE_FORMATS.map((f) => (
+            <option key={f} value={f}>
+              {f} — {sample(f)}
+            </option>
+          ))}
+        </select>
+        <p className="ai-hint">{k('dateFormatHint')}</p>
       </div>
     </div>
   );

@@ -4,6 +4,10 @@
  * правила обязательности; плюс валюты компании. Всё сохраняется сразу. Менять может владелец или
  * сотрудник с правом «Менять настройки компании» (canEdit). Ссылка на подраздел: ?tab=structure&ent=lead&sub=statuses.
  */
+import { SalesChannelsPage } from '../sales/SalesChannelsPage';
+import { ProductCategoriesPage } from '../products/ProductCategoriesPage';
+import { MediaFormTab } from '../media/MediaFormTab';
+import '../media/media.css';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
@@ -18,11 +22,12 @@ import {
   ProjectTagsPanel,
   RulesPanel,
   SaleStatusesPanel,
+  TaskDictionariesPanel,
 } from './CrmDictionariesPanels';
 import { LeadIntakePanel } from './LeadIntakePanel';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { ProjectTemplatesPanel } from './ProjectTemplatesPanel';
-import { DocumentSettingsPanel } from './DocumentSettingsPanel';
+import { DocumentSettingsPanel, MoneyTaxPanel } from './DocumentSettingsPanel';
 import {
   DEAL_BLOCKS,
   DEFAULT_CRM_LAYOUT,
@@ -38,16 +43,17 @@ import { blockAvailable, entityAvailable } from '../../hooks/crmBlockAvailabilit
 import './crm-structure.css';
 
 type Entity = 'lead' | 'project' | 'deal';
-type NavId = Entity | 'sale' | 'docs' | 'money' | 'links';
-type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'sources' | 'intake' | 'templates' | 'docs' | 'currencies' | 'links';
+type NavId = Entity | 'sale' | 'docs' | 'money' | 'links' | 'media';
+type Sub = 'card' | 'statuses' | 'lostReasons' | 'rules' | 'tags' | 'sources' | 'intake' | 'tasks' | 'templates' | 'docs' | 'currencies' | 'tax' | 'links' | 'channels' | 'categories' | 'mediaForm';
 const SUBS: Record<NavId, Sub[]> = {
   lead: ['card', 'statuses', 'lostReasons', 'tags', 'sources', 'intake', 'rules'],
   deal: ['card', 'statuses', 'templates', 'rules'],
-  project: ['card', 'statuses', 'tags', 'templates'],
-  sale: ['statuses'],
+  project: ['card', 'statuses', 'tags', 'tasks', 'templates'],
+  sale: ['statuses', 'channels', 'categories'],
   docs: ['docs'],
-  money: ['currencies'],
+  money: ['currencies', 'tax'],
   links: ['links'],
+  media: ['mediaForm'],
 };
 
 const P = {
@@ -126,7 +132,7 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
   const [nav, setNavState] = useState<NavId>(reqEnt && reqEnt in SUBS ? reqEnt : 'lead');
   const reqSub = searchParams.get('sub') as Sub | null;
   const [sub, setSubState] = useState<Sub>(reqSub && SUBS[nav].includes(reqSub) ? reqSub : SUBS[nav][0]);
-  const isAux = (n: NavId) => n === 'money' || n === 'links' || n === 'sale' || n === 'docs';
+  const isAux = (n: NavId) => n === 'money' || n === 'links' || n === 'sale' || n === 'docs' || n === 'media';
   const entity: Entity = isAux(nav) ? 'lead' : (nav as Entity);
   const syncUrl = (n: NavId, sb: Sub) => {
     const next = new URLSearchParams(searchParams);
@@ -185,8 +191,8 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
 
   // выбранную сущность выключили в pl1 — переключаемся на первую доступную
   useEffect(() => {
-    if (!compLoaded || nav === 'sale' || nav === 'docs') {
-      if (compLoaded && ((nav === 'sale' && !isEnabled('sales')) || (nav === 'docs' && !isEnabled('esign')))) setEntity(entities[0]?.id ?? 'money');
+    if (!compLoaded || nav === 'sale' || nav === 'docs' || nav === 'media') {
+      if (compLoaded && ((nav === 'sale' && !isEnabled('sales')) || (nav === 'docs' && !isEnabled('esign')) || (nav === 'media' && !isEnabled('media')))) setEntity(entities[0]?.id ?? 'money');
       return;
     }
     if (!entities.length || isAux(nav)) return;
@@ -197,6 +203,8 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
   if (!compLoaded || !loaded) return <div className="cs-loading">…</div>;
   if (!entities.length) return <div className="cs-note">{k('noEntities')}</div>;
 
+  // подразделы, зависящие от модулей: категории товаров — только при модуле «Товары»
+  const visibleSubs = SUBS[nav].filter((x) => x !== 'categories' || isEnabled('products'));
   const cur = layout[entity] as Record<string, boolean>;
   const budgetOn = layout.project.budget !== false;
 
@@ -236,6 +244,17 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
             </span>
           </button>
         ) : null}
+        {isEnabled('media') ? (
+          <button type="button" className={`cs-ent${nav === 'media' ? ' on' : ''}`} onClick={() => setEntity('media')}>
+            <span className="cs-ent-ic">
+              <Ic d={P.image} s={17} />
+            </span>
+            <span className="cs-ent-tx">
+              <b>{k('entity.media')}</b>
+              <small>{k('mediaNav')}</small>
+            </span>
+          </button>
+        ) : null}
         <button type="button" className={`cs-ent${nav === 'money' ? ' on' : ''}`} onClick={() => setEntity('money')}>
           <span className="cs-ent-ic">
             <Ic d={P.coin} s={17} />
@@ -267,9 +286,9 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
           </div>
         </div>
 
-        {SUBS[nav].length > 1 ? (
+        {visibleSubs.length > 1 ? (
           <div className="cs-subtabs" role="tablist">
-            {SUBS[nav].map((x) => (
+            {visibleSubs.map((x) => (
               <button key={x} type="button" role="tab" aria-selected={sub === x} className={`cs-subtab${sub === x ? ' on' : ''}`} onClick={() => setSub(x)}>
                 {k(`subtab.${nav}.${x}`)}
               </button>
@@ -282,13 +301,19 @@ export const CrmStructureTab: React.FC<{ canEdit: boolean }> = ({ canEdit }) => 
         {(nav === 'lead' || nav === 'deal') && sub === 'rules' ? <RulesPanel entity={nav} canEdit={canEdit} /> : null}
         {(nav === 'deal' || nav === 'project') && sub === 'statuses' ? <ProjectStatusesPanel kind={nav} canEdit={canEdit} /> : null}
         {nav === 'project' && sub === 'tags' ? <ProjectTagsPanel canEdit={canEdit} /> : null}
+        {nav === 'project' && sub === 'tasks' ? <TaskDictionariesPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'tags' ? <LeadTagsPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'sources' ? <LeadSourcesPanel canEdit={canEdit} /> : null}
         {nav === 'lead' && sub === 'intake' ? <LeadIntakePanel canEdit={canEdit} /> : null}
         {(nav === 'project' || nav === 'deal') && sub === 'templates' ? <ProjectTemplatesPanel kind={nav} canEdit={canEdit} /> : null}
-        {nav === 'sale' ? <SaleStatusesPanel canEdit={canEdit} /> : null}
+        {nav === 'sale' && sub === 'statuses' ? <SaleStatusesPanel canEdit={canEdit} /> : null}
+        {/* те же экраны, что в модулях (один код, один API); менять — по правам модуля */}
+        {nav === 'sale' && sub === 'channels' ? <div className="cs-module"><SalesChannelsPage embedded /></div> : null}
+        {nav === 'sale' && sub === 'categories' ? <div className="cs-module"><ProductCategoriesPage embedded /></div> : null}
+        {nav === 'media' ? <div className="cs-module mf-scope"><MediaFormTab /></div> : null}
         {nav === 'docs' ? <DocumentSettingsPanel canEdit={canEdit} /> : null}
-        {nav === 'money' ? <CurrenciesPanel canEdit={canEdit} /> : null}
+        {nav === 'money' && sub === 'currencies' ? <CurrenciesPanel canEdit={canEdit} /> : null}
+        {nav === 'money' && sub === 'tax' ? <MoneyTaxPanel canEdit={canEdit} esignEnabled={isEnabled('esign')} /> : null}
         {nav === 'links' ? <LinksPanel canEdit={canEdit} isEnabled={isEnabled} /> : null}
 
         {!isAux(nav) && sub === 'card' ? (

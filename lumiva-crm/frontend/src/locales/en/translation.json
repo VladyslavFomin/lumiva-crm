@@ -3017,7 +3017,8 @@
           "project": "Project",
           "reservation": "Booking",
           "hotel_reservation": "Hotel reservation",
-          "product": "Product"
+          "product": "Product",
+          "company_settings": "Company settings"
         },
         "actionLabels": {
           "create": "Create",
@@ -3035,7 +3036,60 @@
         "staffFallback": "Staff",
         "systemFallback": "System",
         "loadingMore": "Loading…",
-        "showMoreBtn": "Show more"
+        "showMoreBtn": "Show more",
+        "areas": {
+          "company_general": "General",
+          "company_logo": "Logo",
+          "crm_layout": "Card layout",
+          "crm_rules": "Rules",
+          "lead_intake": "Lead intake",
+          "link_presets": "Module links",
+          "dict_lead_status": "Lead statuses",
+          "dict_lead_lost_reason": "Loss reasons",
+          "dict_lead_tag": "Lead tags",
+          "dict_lead_source": "Lead sources",
+          "dict_sale_status": "Sale statuses",
+          "project_statuses": "Project statuses and deal stages",
+          "project_tags": "Project tags",
+          "currencies": "Company currencies",
+          "project_templates": "Project and deal templates",
+          "document_settings": "Documents"
+        },
+        "fields": {
+          "label": "Name",
+          "color": "Color",
+          "hidden": "Hidden",
+          "outcome": "Outcome",
+          "order": "Order",
+          "enabled": "Enabled",
+          "kind": "Type",
+          "key": "Key",
+          "name": "Name",
+          "rules": "Rules",
+          "offHours": "Outside working hours",
+          "moveTo": "Moved to",
+          "lead": "Lead",
+          "deal": "Deal",
+          "numberFormat": "Number format",
+          "padDigits": "Digits",
+          "nextNumber": "Next number",
+          "resetYearly": "Yearly reset",
+          "defaultTaxPercent": "Tax, %",
+          "quoteValidDays": "Quote validity, days",
+          "totalRounding": "Rounding",
+          "weekStart": "Week start",
+          "dateFormat": "Date format",
+          "timezone": "Time zone",
+          "workingHours": "Working hours",
+          "primaryCurrency": "Main currency",
+          "uiLanguage": "Language",
+          "status": "Status",
+          "source": "Source",
+          "assign": "Assignee",
+          "payload": "Content",
+          "value": "Value",
+          "code": "Code"
+        }
       },
       "exportBackup": {
         "title": "Export & backup",
@@ -3202,7 +3256,13 @@
           "from": "From",
           "to": "To",
           "dayOff": "day off",
-          "hoursHint": "Meeting reminders and report emails use this time zone; working hours decide who gets new leads. Overnight shifts (e.g. 22:00–06:00) are supported."
+          "hoursHint": "Meeting reminders and report emails use this time zone; working hours decide who gets new leads. Overnight shifts (e.g. 22:00–06:00) are supported.",
+          "weekStart": "Week starts on",
+          "weekStartAuto": "Automatic — {{day}}",
+          "weekStartHint": "The first day of the week in calendars and date pickers.",
+          "dateFormat": "Date format",
+          "dateFormatAuto": "Same as the interface language — {{example}}",
+          "dateFormatHint": "Dates are shown this way across the CRM and in documents ({TODAY}, quote valid-until). Dates with month names follow the language."
         }
       },
       "app": {
@@ -3236,7 +3296,8 @@
           "money": "Money",
           "links": "Links",
           "sale": "Sale",
-          "docs": "Documents"
+          "docs": "Documents",
+          "media": "Media"
         },
         "blocksOn": "{{on}} of {{total}} blocks",
         "moduleOn": "on",
@@ -3250,7 +3311,8 @@
           "money": "Money",
           "links": "Links",
           "sale": "Sales",
-          "docs": "Documents"
+          "docs": "Documents",
+          "media": "Media"
         },
         "sub": {
           "lead": "Keep only what your team uses in the lead card: links, conversations, tasks.",
@@ -3412,19 +3474,26 @@
             "card": "Card",
             "statuses": "Statuses",
             "tags": "Tags",
-            "templates": "Templates"
+            "templates": "Templates",
+            "tasks": "Tasks"
           },
           "money": {
-            "currencies": "Currencies"
+            "currencies": "Currencies",
+            "tax": "Tax and rounding"
           },
           "links": {
             "links": "Links"
           },
           "sale": {
-            "statuses": "Sale statuses"
+            "statuses": "Sale statuses",
+            "channels": "Sales channels",
+            "categories": "Product categories"
           },
           "docs": {
             "docs": "Documents"
+          },
+          "media": {
+            "mediaForm": "Media form"
           }
         },
         "subtitle": {
@@ -3447,24 +3516,32 @@
             "card": "A project is about work: tasks, deadlines, files. If your projects have no budget, switch it off and analytics will be based on tasks.",
             "statuses": "Kanban columns and statuses in the projects table.",
             "tags": "Tags and their colours, shared by projects and deals.",
-            "templates": "Ready-made project blueprints with tasks — so you don’t set up the same thing by hand."
+            "templates": "Ready-made project blueprints with tasks — so you don’t set up the same thing by hand.",
+            "tasks": "Task priorities and types in projects and deals: names, colors, order."
           },
           "money": {
-            "currencies": "Currencies your team uses for leads, deals and projects. The default currency is pre-filled in new records."
+            "currencies": "Currencies your team uses for leads, deals and projects. The default currency is pre-filled in new records.",
+            "tax": "Default tax and rounding of the total in quotes."
           },
           "links": {
             "links": "What the CRM does on its own when a record changes: creates a deal, project, sale or Media folder. Each link is a regular automation you can fine-tune."
           },
           "sale": {
-            "statuses": "Names, colors and order of sale statuses. Their meaning is fixed — revenue is counted from it."
+            "statuses": "Names, colors and order of sale statuses. Their meaning is fixed — revenue is counted from it.",
+            "channels": "Where sales come from: store, marketplaces, offline. The same list as in “Sales → Channels”.",
+            "categories": "Product catalog categories. The same list as in “Products → Categories”."
           },
           "docs": {
             "docs": "Contract and quote number format, default quote tax and validity."
+          },
+          "media": {
+            "mediaForm": "The download form for Media materials and what happens to a request: lead status, assignee, tags, repeat requests."
           }
         },
         "linksNav": "Leads → deals → projects → sales",
         "saleNav": "Sale statuses",
-        "docsNav": "Numbers & quotes"
+        "docsNav": "Numbers & quotes",
+        "mediaNav": "Form and requests"
       },
       "dict": {
         "up": "Move up",
@@ -3655,6 +3732,18 @@
           "offSame": "Distribute as usual",
           "offUser": "The on-duty employee",
           "duty": "On duty"
+        },
+        "taskPriorities": {
+          "hint": "Task priorities in projects and deals. The set is fixed (sorting and highlighting rely on it) — you can rename, recolor, reorder and hide the ones you don’t use.",
+          "cantDelete": "A priority can’t be deleted — hide it instead",
+          "cantHide": "“Normal” can’t be hidden — it’s the default priority"
+        },
+        "taskTypes": {
+          "hint": "Task types are your company’s own values, e.g. “Call”, “Meeting”, “Paperwork”. The type is picked on a task in the project or deal card.",
+          "deleteUsed": "Type “{{name}}” is used on tasks in {{count}} projects. Delete it? Those tasks will simply stop showing a type.",
+          "hideHint": "Hide: don’t offer for new tasks",
+          "empty": "No types yet — add the first one below.",
+          "newPlaceholder": "New type, e.g. “Call”"
         }
       },
       "docs": {
@@ -3681,7 +3770,12 @@
         "quoteHint": "Filled in when issuing a quote; can be changed on each document. Empty — don’t fill in.",
         "saved": "Document settings saved",
         "saveError": "Could not save settings",
-        "loadError": "Could not load document settings"
+        "loadError": "Could not load document settings",
+        "rounding": "Total rounding",
+        "roundingCents": "To cents",
+        "roundingWhole": "To whole units",
+        "moneyHint": "The default tax is filled into quotes, and the total is rounded by this rule. The same values are in “Documents”.",
+        "moneyHintNoEsign": "Tax and rounding are used in documents (quotes). The documents module is off for this company — the settings are saved and take effect once it’s turned on."
       }
     },
     "embedForms": {
@@ -16193,7 +16287,9 @@
             "normal": "Normal",
             "high": "High",
             "low": "Low"
-          }
+          },
+          "type": "Task type",
+          "typeNone": "No type"
         },
         "comments": {
           "empty": "No comments yet",
@@ -16820,7 +16916,11 @@
         "saveConfirm": "Save",
         "saved": "Template saved — it will be offered when creating a new one",
         "noRight": "Templates can be saved by the owner or anyone with the “Change company settings” right",
-        "priorityLabel": "Priority"
+        "priorityLabel": "Priority",
+        "mediaFolder": "Folder in Media",
+        "mediaFolderHint": "When a project is created from this template, a project folder appears in Media (under “Projects”) and is linked to its Media tab. The person creating the project needs access to Media.",
+        "mediaSubfolders": "Subfolders — one per line",
+        "mediaSubfoldersPlaceholder": "Contracts\nPhotos\nMockups"
       }
     },
     "staff": {

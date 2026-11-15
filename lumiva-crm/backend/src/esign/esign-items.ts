@@ -1,3 +1,4 @@
+import { formatYmd, type DateFormat } from '../company-time/company-format';
 // src/esign/esign-items.ts
 // Products and "Бронирования" (booking) services picked into a document — resolved and
 // snapshotted server-side at issue time (never trust client-supplied prices in a contract).
@@ -43,6 +44,10 @@ export interface QuoteParams {
   /** YYYY-MM-DD */
   validUntil?: string | null;
   lang?: string | null;
+  /** Формат дат компании (для {VALID_UNTIL}). */
+  dateFormat?: DateFormat | null;
+  /** 'whole' — итог КП округляется до целых. */
+  rounding?: 'whole' | null;
 }
 
 const money = (n: number) => n.toLocaleString('ru-RU', { maximumFractionDigits: 2 });
@@ -123,8 +128,8 @@ export function computeItemValues(
 
   const lang = normalizeDocLang(params.lang);
   if (params.validUntil && /^\d{4}-\d{2}-\d{2}$/.test(params.validUntil)) {
-    const [y, m, d] = params.validUntil.split('-');
-    values.VALID_UNTIL = lang === 'en' ? `${m}/${d}/${y}` : `${d}.${m}.${y}`;
+    const [y, m, d] = params.validUntil.split('-').map(Number);
+    values.VALID_UNTIL = formatYmd(y, m, d, params.dateFormat || (lang === 'en' ? 'MM/DD/YYYY' : 'DD.MM.YYYY'));
   }
 
   let quoteError: 'mixed_currency' | null = null;
@@ -142,7 +147,7 @@ export function computeItemValues(
       const net = round2(subtotal - discount);
       const tp = params.taxPercent || 0;
       const tax = round2((net * tp) / 100);
-      const total = round2(net + tax);
+      const total = params.rounding === 'whole' ? Math.round(net + tax) : round2(net + tax);
 
       const rows = all.map((i, idx) => {
         const name = i.kind === 'service' && i.masterName ? `${i.name} (${i.masterName})` : `${i.name}${i.sku ? ` (${i.sku})` : ''}`;
@@ -153,7 +158,10 @@ export function computeItemValues(
       values.QUOTE_SUBTOTAL = fmt(subtotal);
       values.QUOTE_DISCOUNT = dp ? `${dp}% — ${fmt(discount)}` : '—';
       values.QUOTE_TAX = tp ? `${tp}% — ${fmt(tax)}` : '—';
-      values.QUOTE_TOTAL = fmt(total);
+      values.QUOTE_TOTAL =
+        params.rounding === 'whole'
+          ? `${total.toLocaleString(LOCALES[lang], { maximumFractionDigits: 0 })} ${cur}`
+          : fmt(total);
       values.QUOTE_TOTAL_NUMBER = total.toFixed(2);
       values.QUOTE_CURRENCY = cur;
     }

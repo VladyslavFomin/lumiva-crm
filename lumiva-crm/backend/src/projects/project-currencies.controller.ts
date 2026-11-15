@@ -9,6 +9,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import { ProjectCurrenciesService } from './project-currencies.service';
 import { CreateProjectCurrencyDto } from './dto/create-project-currency.dto';
 import { UpdateProjectCurrencyDto } from './dto/update-project-currency.dto';
@@ -33,18 +34,21 @@ export class ProjectCurrenciesController {
   }
 
   @Post()
+  @AuditSettings('currencies')
   @RequirePermission('company_settings', 'write')
   async create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateProjectCurrencyDto) {
     return this.service.create(user.tenantId, dto);
   }
 
   @Patch('reorder')
+  @AuditSettings('currencies')
   @RequirePermission('company_settings', 'write')
   async reorder(@CurrentUser() user: CurrentUserPayload, @Body() dto: ReorderProjectCurrenciesDto) {
     return this.service.reorder(user.tenantId, dto);
   }
 
   @Patch(':id')
+  @AuditSettings('currencies')
   @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
@@ -55,6 +59,7 @@ export class ProjectCurrenciesController {
   }
 
   @Delete(':id')
+  @AuditSettings('currencies')
   @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,

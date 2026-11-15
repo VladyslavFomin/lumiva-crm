@@ -1,4 +1,5 @@
 // src/pages/esign/EsignPage.tsx
+import { companyDateFormat, formatByCompany } from '../../utils/companyFormat';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import i18n from '../../i18n';
@@ -143,7 +144,7 @@ const docLang = (lang?: string | null) => {
  * exactly what the server will render once the document is actually issued. */
 function computeItemValuesFE(
   items: PickedItem[],
-  params: { discountPercent?: number; taxPercent?: number; validUntil?: string | null; lang?: string | null } = {},
+  params: { discountPercent?: number; taxPercent?: number; validUntil?: string | null; lang?: string | null; rounding?: 'whole' | null } = {},
 ): { values: Record<string, string>; quoteError: 'mixed_currency' | null } {
   const values: Record<string, string> = {};
   const products = items.filter((i) => i.kind === 'product');
@@ -172,8 +173,9 @@ function computeItemValuesFE(
 
   const lang = docLang(params.lang);
   if (params.validUntil && /^\d{4}-\d{2}-\d{2}$/.test(params.validUntil)) {
-    const [y, m, d] = params.validUntil.split('-');
-    values.VALID_UNTIL = lang === 'en' ? `${m}/${d}/${y}` : `${d}.${m}.${y}`;
+    const [y, m, d] = params.validUntil.split('-').map(Number);
+    // формат дат компании (как на сервере), иначе — по языку документа
+    values.VALID_UNTIL = formatByCompany(new Date(y, m - 1, d), companyDateFormat() || (lang === 'en' ? 'MM/DD/YYYY' : 'DD.MM.YYYY'));
   }
 
   let quoteError: 'mixed_currency' | null = null;
@@ -199,7 +201,10 @@ function computeItemValuesFE(
       values.QUOTE_SUBTOTAL = fmt(subtotal);
       values.QUOTE_DISCOUNT = dp ? `${dp}% — ${fmt(discount)}` : '—';
       values.QUOTE_TAX = tp ? `${tp}% — ${fmt(tax)}` : '—';
-      values.QUOTE_TOTAL = fmt(round2(net + tax));
+      values.QUOTE_TOTAL =
+        params.rounding === 'whole'
+          ? `${Math.round(net + tax).toLocaleString(DOC_LOCALES[lang], { maximumFractionDigits: 0 })} ${cur}`
+          : fmt(round2(net + tax));
     }
   }
   return { values, quoteError };
@@ -1228,8 +1233,9 @@ const IssueTab: React.FC<{
         taxPercent: parsePercentFE(extraFields.TAX_PERCENT),
         validUntil: extraFields.VALID_UNTIL || null,
         lang: i18n.language,
+        rounding: docSettings?.totalRounding ?? null,
       }),
-    [productItems, serviceItems, extraFields.DISCOUNT_PERCENT, extraFields.TAX_PERCENT, extraFields.VALID_UNTIL],
+    [productItems, serviceItems, extraFields.DISCOUNT_PERCENT, extraFields.TAX_PERCENT, extraFields.VALID_UNTIL, docSettings?.totalRounding],
   );
   const values: Record<string, string> = {
     ...autoValues,

@@ -1,4 +1,5 @@
 // src/esign/esign.controller.ts
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors, Put } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
@@ -38,6 +39,7 @@ export class EsignController {
   }
 
   @Put('settings')
+  @AuditSettings('document_settings')
   @RequirePermission('company_settings', 'write')
   saveSettings(@CurrentUser() user: CurrentUserPayload, @Body() body: Record<string, unknown>) {
     return this.esign.saveDocumentSettings(user.tenantId, body || {});

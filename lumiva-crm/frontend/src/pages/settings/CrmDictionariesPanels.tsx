@@ -18,7 +18,7 @@ import {
   type CrmDictionaryItem,
   type CrmRules,
 } from '../../api/crmDictionaries';
-import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadSources, useLeadStatuses, useSaleStatuses } from '../../hooks/useCrmDictionary';
+import { refreshCrmDictionary, setCrmRulesCache, useCrmDictionary, useCrmRules, useLeadSources, useLeadStatuses, useSaleStatuses, useTaskPriorities } from '../../hooks/useCrmDictionary';
 import {
   createProjectStatus,
   deleteProjectStatus,
@@ -1071,6 +1071,162 @@ export const LeadSourcesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) =>
           }}
         >
           <input value={newName} onChange={(e) => setNewName(e.target.value)} placeholder={k('leadSources.newPlaceholder')} maxLength={80} />
+          <button type="submit" className="btn-secondary">
+            <Ic d={P.plus} /> {k('add')}
+          </button>
+        </form>
+      ) : null}
+    </div>
+  );
+};
+
+/* ===================== задачи: приоритеты и типы ===================== */
+
+export const TaskDictionariesPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
+  const k = useK();
+  const { showAlert, showConfirm } = useAlertModal();
+  const tp = useTaskPriorities();
+  const { items: types } = useCrmDictionary('task_type');
+  const [newType, setNewType] = useState('');
+  const run = async (dict: 'task_priority' | 'task_type', fn: () => Promise<unknown>) => {
+    try {
+      await fn();
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      await refreshCrmDictionary(dict).catch(() => undefined);
+    }
+  };
+  const removeType = async (r: CrmDictionaryItem) => {
+    try {
+      const { count } = await crmDictionaryItemUsage('task_type', r.id);
+      const name = r.label || r.key;
+      const ok = await showConfirm(count > 0 ? k('taskTypes.deleteUsed', { name, count }) : k('tags.deleteConfirm', { name }), { danger: true });
+      if (ok) await run('task_type', () => deleteCrmDictionaryItem('task_type', r.id));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    }
+  };
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{k('taskPriorities.hint')}</p>
+      <div className="cs-funnel">
+        {tp.all.map((r, i) => (
+          <div key={r.id} className={`cs-stage cs-stage-simple${r.hidden ? ' is-hidden' : ''}`}>
+            <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
+            <input
+              type="color"
+              className="cs-color"
+              value={r.color}
+              disabled={!canEdit || r.id.startsWith('builtin-')}
+              onChange={() => undefined}
+              onBlur={(e) => e.target.value !== r.color && void run('task_priority', () => updateCrmDictionaryItem('task_priority', r.id, { color: e.target.value }))}
+              aria-label={k('color')}
+            />
+            <input
+              key={`${r.id}:${r.label ?? ''}`}
+              className="cs-stage-name"
+              defaultValue={r.label ?? ''}
+              placeholder={tp.label(r.key)}
+              disabled={!canEdit || r.id.startsWith('builtin-')}
+              maxLength={80}
+              onBlur={(e) => {
+                const v = e.target.value.trim();
+                if (v !== (r.label ?? '')) void run('task_priority', () => updateCrmDictionaryItem('task_priority', r.id, { label: v || null }));
+              }}
+            />
+            <RowTools
+              k={k}
+              canEdit={canEdit && !r.id.startsWith('builtin-')}
+              first={i === 0}
+              last={i === tp.all.length - 1}
+              onMove={(d) => {
+                const next = swap(tp.all, i, d);
+                if (next) void run('task_priority', () => reorderCrmDictionary('task_priority', next.map((x) => x.id)));
+              }}
+              deleteTitle={k('taskPriorities.cantDelete')}
+              extra={
+                <button
+                  type="button"
+                  className="btn-icon"
+                  disabled={!canEdit || r.key === 'Обычный' || r.id.startsWith('builtin-')}
+                  title={r.key === 'Обычный' ? k('taskPriorities.cantHide') : r.hidden ? k('show') : k('hide')}
+                  onClick={() => void run('task_priority', () => updateCrmDictionaryItem('task_priority', r.id, { hidden: !r.hidden }))}
+                  aria-label={r.hidden ? k('show') : k('hide')}
+                >
+                  <Ic d={r.hidden ? P.eyeOff : P.eye} />
+                </button>
+              }
+            />
+          </div>
+        ))}
+      </div>
+
+      <p className="cs-stages-hint" style={{ marginTop: 22 }}>{k('taskTypes.hint')}</p>
+      {types.length ? (
+        <div className="cs-funnel">
+          {types.map((r, i) => (
+            <div key={r.id} className={`cs-stage cs-stage-simple${r.hidden ? ' is-hidden' : ''}`}>
+              <span className="cs-stage-n">{String(i + 1).padStart(2, '0')}</span>
+              <input
+                type="color"
+                className="cs-color"
+                value={r.color}
+                disabled={!canEdit}
+                onChange={() => undefined}
+                onBlur={(e) => e.target.value !== r.color && void run('task_type', () => updateCrmDictionaryItem('task_type', r.id, { color: e.target.value }))}
+                aria-label={k('color')}
+              />
+              <input
+                key={`${r.id}:${r.label ?? ''}`}
+                className="cs-stage-name"
+                defaultValue={r.label ?? ''}
+                disabled={!canEdit}
+                maxLength={80}
+                onBlur={(e) => {
+                  const v = e.target.value.trim();
+                  if (v && v !== (r.label ?? '')) void run('task_type', () => updateCrmDictionaryItem('task_type', r.id, { label: v }));
+                }}
+              />
+              <RowTools
+                k={k}
+                canEdit={canEdit}
+                first={i === 0}
+                last={i === types.length - 1}
+                onMove={(d) => {
+                  const next = swap(types, i, d);
+                  if (next) void run('task_type', () => reorderCrmDictionary('task_type', next.map((x) => x.id)));
+                }}
+                onDelete={() => void removeType(r)}
+                extra={
+                  <button
+                    type="button"
+                    className="btn-icon"
+                    disabled={!canEdit}
+                    title={r.hidden ? k('show') : k('taskTypes.hideHint')}
+                    onClick={() => void run('task_type', () => updateCrmDictionaryItem('task_type', r.id, { hidden: !r.hidden }))}
+                    aria-label={r.hidden ? k('show') : k('hide')}
+                  >
+                    <Ic d={r.hidden ? P.eyeOff : P.eye} />
+                  </button>
+                }
+              />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="cs-empty">{k('taskTypes.empty')}</div>
+      )}
+      {canEdit ? (
+        <form
+          className="cs-stage-add"
+          onSubmit={(e) => {
+            e.preventDefault();
+            const v = newType.trim();
+            if (v) void run('task_type', () => createCrmDictionaryItem('task_type', { label: v, color: '#64748b' })).then(() => setNewType(''));
+          }}
+        >
+          <input value={newType} onChange={(e) => setNewType(e.target.value)} placeholder={k('taskTypes.newPlaceholder')} maxLength={80} />
           <button type="submit" className="btn-secondary">
             <Ic d={P.plus} /> {k('add')}
           </button>

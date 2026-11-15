@@ -1,4 +1,5 @@
 // src/components/DateFieldPicker.tsx
+import { rotateMonFirst, useWeekStart, weekOffset } from '../utils/companyFormat';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './DateFieldPicker.css';
 
@@ -29,11 +30,11 @@ const isInRange = (day: Date, start: Date | null, end: Date | null) => {
   return t > lo && t < hi;
 };
 
-const buildWeeks = (viewDate: Date) => {
+const buildWeeks = (viewDate: Date, ws: number) => {
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
   const firstOfMonth = new Date(year, month, 1);
-  const startOffset = (firstOfMonth.getDay() + 6) % 7;
+  const startOffset = weekOffset(firstOfMonth, ws);
   const gridStart = new Date(year, month, 1 - startOffset);
   const weeks: Date[][] = [];
   for (let w = 0; w < 6; w++) {
@@ -72,15 +73,16 @@ export const DateFieldPicker: React.FC<Props> = ({
   const [timeDraft, setTimeDraft] = useState('12:00');
   const rootRef = useRef<HTMLDivElement | null>(null);
 
+  const ws = useWeekStart();
   const weekdayLabels = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale, { weekday: 'short' });
     const monday = new Date(2024, 0, 1);
-    return Array.from({ length: 7 }, (_, i) => {
+    return rotateMonFirst(Array.from({ length: 7 }, (_, i) => {
       const d = new Date(monday);
       d.setDate(monday.getDate() + i);
       return fmt.format(d).replace(/\.$/, '');
-    });
-  }, [locale]);
+    }), ws);
+  }, [locale, ws]);
 
   const monthLabels = useMemo(() => {
     const fmt = new Intl.DateTimeFormat(locale, { month: 'long' });
@@ -191,7 +193,7 @@ export const DateFieldPicker: React.FC<Props> = ({
     return `${days} ${pluralizeDays(days)}`;
   }, [type, rangeValue]);
 
-  const weeks = buildWeeks(viewDate);
+  const weeks = buildWeeks(viewDate, ws);
   const today = new Date();
   const currentMonth = viewDate.getMonth();
 

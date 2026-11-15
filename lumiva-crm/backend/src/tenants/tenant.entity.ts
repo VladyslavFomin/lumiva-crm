@@ -67,6 +67,14 @@ export class Tenant {
   @Column({ type: 'jsonb', nullable: true })
   workingHours: { days: Array<{ on: boolean; from: string; to: string }> } | null;
 
+  /** Первый день недели в календарях: 0 — вс … 6 — сб. null — понедельник. */
+  @Column({ type: 'smallint', nullable: true })
+  weekStart: number | null;
+
+  /** Формат дат (DD.MM.YYYY, DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD). null — по языку интерфейса. */
+  @Column({ type: 'varchar', length: 16, nullable: true })
+  dateFormat: string | null;
+
   /**
    * API включён/выключен
    */

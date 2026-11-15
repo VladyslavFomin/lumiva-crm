@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { rotateMonFirst, weekOffset } from '../../utils/companyFormat';
 import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
@@ -146,10 +147,10 @@ const PacingTable: React.FC<{
 
 const ArrivalHeatmap: React.FC<{ rows: ArrivalDayRow[] }> = ({ rows }) => {
   const { t, i18n } = useTranslation();
-  const dow = t('crm.hotels.calendarCommon.dow', { returnObjects: true }) as string[];
+  const dow = rotateMonFirst(t('crm.hotels.calendarCommon.dow', { returnObjects: true }) as string[]);
   const dateLocale = i18n.language?.startsWith('tr') ? 'tr-TR' : i18n.language?.startsWith('en') ? 'en-US' : 'ru-RU';
   if (!rows.length) return <div style={{ color: 'var(--fg-4)', fontStyle: 'italic', fontSize: 12.5 }}>{t('crm.hotels.analytics.heatmap.empty')}</div>;
-  const firstDow = (new Date(rows[0].date).getDay() + 6) % 7; // Mon=0
+  const firstDow = weekOffset(new Date(rows[0].date)); // 0 — первый день недели компании
   const cells = [...Array(firstDow).fill(null), ...rows];
   const bg: Record<string, string> = { ok: '#eaf6ec', warn: '#fdf3d7', bad: '#fdecea' };
   const dot: Record<string, string> = { ok: '#1f8a5e', warn: '#a06b1a', bad: '#c0392b' };

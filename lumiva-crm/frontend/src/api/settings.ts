@@ -32,6 +32,11 @@ export interface CompanySettings {
   timezone?: string | null;
   effectiveTimezone?: string;
   workingHours?: WorkingHours;
+  /** Первый день недели: 0 — вс … 6 — сб; null — понедельник. */
+  weekStart?: number | null;
+  /** Формат дат компании; null — по языку интерфейса (см. effectiveDateFormat). */
+  dateFormat?: string | null;
+  effectiveDateFormat?: string;
   status: string;
   plan: string;
   apiEnabled?: boolean;
@@ -83,6 +88,8 @@ export async function updateCompanySettings(payload: {
   primaryCurrency?: string | null;
   timezone?: string | null;
   workingHours?: WorkingHours | null;
+  weekStart?: number | null;
+  dateFormat?: string | null;
   aiWrapperEmailTemplateId?: string | null;
   documentRequisites?: string | null;
   documentManagerName?: string | null;

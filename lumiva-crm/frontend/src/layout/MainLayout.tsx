@@ -1,4 +1,5 @@
 // src/layout/MainLayout.tsx
+import { setCompanyFormat } from '../utils/companyFormat';
 import { AiActivityFab } from '../components/ai/AiActivityFab';
 import React, { useEffect, useMemo, useReducer, useState, useRef } from 'react';
 import { bookingNavItems } from '../pages/bookings/bookingNav';
@@ -397,6 +398,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     const loadBranding = async () => {
       try {
         const s = await fetchCompanySettings();
+        setCompanyFormat({ weekStart: s.weekStart ?? null, dateFormat: s.dateFormat ?? null });
         if (!cancelled) {
           setTenantLogoUrl(s.logoUrl ?? null);
           const n = s.name?.trim();

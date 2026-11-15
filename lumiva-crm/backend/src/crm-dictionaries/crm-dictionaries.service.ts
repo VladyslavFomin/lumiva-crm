@@ -8,7 +8,7 @@ import { Tenant } from '../tenants/tenant.entity';
 import { Lead } from '../leads/lead.entity';
 import { BUILT_IN_LEAD_SOURCES, UNHIDEABLE_LEAD_SOURCES, leadSourceKey, leadSourceRawValues } from './lead-sources';
 
-export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag', 'lead_source'] as const;
+export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag', 'lead_source', 'task_priority', 'task_type'] as const;
 export type CrmDictionary = (typeof CRM_DICTIONARIES)[number];
 export const isCrmDictionary = (v: unknown): v is CrmDictionary => CRM_DICTIONARIES.includes(v as CrmDictionary);
 
@@ -38,17 +38,28 @@ export const BUILT_IN_SALE_STATUSES: Array<{ key: string; color: string; outcome
 ];
 /** 'new' — так приходят заказы с сайта и из магазинов, 'confirmed' — выручка. */
 const UNHIDEABLE_SALE_STATUSES = new Set(['new', 'confirmed']);
+/**
+ * Приоритеты задач — фиксированный набор: ключ = значение, которое уже лежит в задачах проектов
+ * ('Высокий' / 'Обычный' / 'Низкий'); на нём сортировка и подсветка. Компания меняет название, цвет, порядок.
+ */
+export const BUILT_IN_TASK_PRIORITIES: Array<{ key: string; color: string; outcome: null }> = [
+  { key: 'Высокий', color: '#ef4444', outcome: null },
+  { key: 'Обычный', color: '#94a3b8', outcome: null },
+  { key: 'Низкий', color: '#3b82f6', outcome: null },
+];
 /** Справочники, где нельзя добавлять и удалять значения — только встроенные. */
-const FIXED_DICTIONARIES = new Set<string>(['sale_status']);
+const FIXED_DICTIONARIES = new Set<string>(['sale_status', 'task_priority']);
 const BUILT_INS: Partial<Record<string, Array<{ key: string; color: string; outcome: 'won' | 'lost' | null }>>> = {
   lead_status: BUILT_IN_LEAD_STATUSES,
   sale_status: BUILT_IN_SALE_STATUSES,
   lead_source: BUILT_IN_LEAD_SOURCES.map((s) => ({ key: s.key, color: s.color, outcome: null })),
+  task_priority: BUILT_IN_TASK_PRIORITIES,
 };
 const UNHIDEABLE: Partial<Record<string, Set<string>>> = {
   lead_status: UNHIDEABLE_LEAD_STATUSES,
   sale_status: UNHIDEABLE_SALE_STATUSES,
   lead_source: UNHIDEABLE_LEAD_SOURCES,
+  task_priority: new Set(['Обычный']),
 };
 
 export type CrmRules = {
@@ -236,7 +247,13 @@ export class CrmDictionariesService {
   }
 
   private countUsage(tenantId: string, dict: CrmDictionary, key: string): Promise<number> {
-    if (dict === 'sale_status') return Promise.resolve(0); // значения не удаляются
+    if (dict === 'sale_status' || dict === 'task_priority') return Promise.resolve(0); // значения не удаляются
+    if (dict === 'task_type') {
+      // задачи лежат JSON-текстом в projects.tasks; ключ c_… уникален — ищем по вхождению
+      return this.leads.manager
+        .query(`SELECT COUNT(*)::int AS n FROM crm_projects WHERE tenant_id = $1 AND tasks LIKE $2`, [tenantId, `%"type":"${key}"%`])
+        .then((r: any[]) => Number(r?.[0]?.n || 0));
+    }
     if (dict === 'lead_source') {
       return this.leads
         .createQueryBuilder('l')

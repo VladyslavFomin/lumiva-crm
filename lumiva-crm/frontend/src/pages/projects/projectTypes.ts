@@ -104,6 +104,8 @@ export interface ProjectTask {
   assignees: string[];
   status: TaskStatus;
   priority: TaskPriority;
+  /** Тип задачи — ключ справочника task_type компании (может отсутствовать). */
+  type?: string | null;
   deadline: string | null;
   checklist: ProjectTaskChecklistItem[];
 }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { rotateMonFirst, useWeekStart, weekOffset } from '../../utils/companyFormat';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
@@ -344,11 +345,12 @@ export const LeadsCalendarPage: React.FC = () => {
     );
   }, [filteredLeads]);
 
+  const ws = useWeekStart();
   const calendarDays = React.useMemo(() => {
     const year = currentMonth.getFullYear();
     const month = currentMonth.getMonth();
     const first = new Date(year, month, 1);
-    const firstWeekDay = (first.getDay() + 6) % 7;
+    const firstWeekDay = weekOffset(first, ws);
     const startDate = new Date(year, month, 1 - firstWeekDay);
     return Array.from({ length: 42 }, (_, idx) => {
       const d = new Date(startDate);
@@ -361,16 +363,16 @@ export const LeadsCalendarPage: React.FC = () => {
         items: meetingsByDate.get(key) ?? [],
       };
     });
-  }, [currentMonth, meetingsByDate]);
+  }, [currentMonth, meetingsByDate, ws]);
 
   const weekDays = React.useMemo(() => {
     const monday = new Date(Date.UTC(2024, 0, 1));
-    return Array.from({ length: 7 }, (_, idx) => {
+    return rotateMonFirst(Array.from({ length: 7 }, (_, idx) => {
       const day = new Date(monday);
       day.setUTCDate(monday.getUTCDate() + idx);
       return dayFormatter.format(day);
-    });
-  }, [dayFormatter]);
+    }), ws);
+  }, [dayFormatter, ws]);
 
   const shiftMonth = (diff: number) => {
     setCurrentMonth((prev) => new Date(prev.getFullYear(), prev.getMonth() + diff, 1));

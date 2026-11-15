@@ -1,5 +1,7 @@
 // src/pages/projects/ProjectFormPage.tsx
 
+import { useTaskPriorities, useTaskTypes } from '../../hooks/useCrmDictionary';
+import { createProjectMediaFolder, createProjectMediaSubfolder } from '../../api/projectMedia';
 import { CommentMetaLine } from '../../components/ai/aiComments';
 import { AiAssigneeGroup } from '../../components/ai/AiAssigneeGroup';
 import { AiRecordChat } from '../../components/ai/AiRecordChat';
@@ -392,6 +394,7 @@ export const ProjectFormPage: React.FC = () => {
     useState<ProjectTask['status']>('К выполнению');
   const [newTaskPriority, setNewTaskPriority] =
     useState<ProjectTask['priority']>('Обычный');
+  const [newTaskType, setNewTaskType] = useState<string>('');
   const [newTaskDeadline, setNewTaskDeadline] = useState<string>('');
   const [taskAssigneesMenuId, setTaskAssigneesMenuId] = useState<string | null>(null);
   const [newAssigneesOpen, setNewAssigneesOpen] = useState(false);
@@ -531,14 +534,9 @@ export const ProjectFormPage: React.FC = () => {
     }),
     [t],
   );
-  const taskPriorityLabels = useMemo<Record<ProjectTask['priority'], string>>(
-    () => ({
-      Обычный: t('crm.projects.detail.tasks.priority.normal'),
-      Высокий: t('crm.projects.detail.tasks.priority.high'),
-      Низкий: t('crm.projects.detail.tasks.priority.low'),
-    }),
-    [t],
-  );
+  // приоритеты и типы задач — по справочникам компании (Настройка CRM → Проект → Задачи)
+  const taskPrio = useTaskPriorities();
+  const taskTypes = useTaskTypes();
   const activityLabels = useMemo<Record<string, string>>(
     () => ({
       create: t('crm.projects.detail.history.actions.create'),
@@ -1382,6 +1380,18 @@ export const ProjectFormPage: React.FC = () => {
       setComments(saved.comments || []);
       lastCommentsSnapshotRef.current = JSON.stringify(saved.comments || []);
       if (isNew) {
+        // шаблон с папкой в Медиа: создаём папку проекта и подпапки (не мешает сохранению, если нет доступа к Медиа)
+        const tplMedia = appliedTemplateId ? templates.find((x) => x.id === appliedTemplateId)?.payload?.media : null;
+        if (tplMedia?.folder && saved.id) {
+          try {
+            const r = await createProjectMediaFolder(saved.id);
+            if (r.createdFolderId) {
+              for (const sub of tplMedia.subfolders || []) await createProjectMediaSubfolder(saved.id, r.createdFolderId, sub).catch(() => undefined);
+            }
+          } catch (err) {
+            console.warn('template media folder skipped', err);
+          }
+        }
         navigate(`${basePath}/${saved.id}`);
         showSuccess(isDeal ? t('crm.deals.card.created') : t('crm.projects.detail.messages.created'));
       } else {
@@ -1658,6 +1668,7 @@ export const ProjectFormPage: React.FC = () => {
       assignees: assigneesArr,
       status: newTaskStatus,
       priority: newTaskPriority,
+      type: newTaskType || null,
       deadline: newTaskDeadline || null,
       checklist: [],
     };
@@ -1668,6 +1679,7 @@ export const ProjectFormPage: React.FC = () => {
     setNewTaskAssignees([]);
     setNewTaskStatus('К выполнению');
     setNewTaskPriority('Обычный');
+    setNewTaskType('');
     setNewTaskDeadline('');
   };
 
@@ -1688,7 +1700,9 @@ export const ProjectFormPage: React.FC = () => {
                         .split(',')
                         .map((v) => v.trim())
                         .filter(Boolean)
-                    : value,
+                    : field === 'type'
+                      ? value || null
+                      : value,
               }
             : t,
         ),
@@ -2610,10 +2624,28 @@ export const ProjectFormPage: React.FC = () => {
                   disabled={!isProjectOwner}
                   className="rounded-lg border border-slate-300 bg-slate-200/90 px-3 py-2 text-[12px] font-medium text-slate-800 shadow-sm outline-none focus:ring-2 focus:ring-lumiva-accent/30 disabled:opacity-60"
                 >
-                  <option value="Обычный">{taskPriorityLabels.Обычный}</option>
-                  <option value="Высокий">{taskPriorityLabels.Высокий}</option>
-                  <option value="Низкий">{taskPriorityLabels.Низкий}</option>
+                  {taskPrio.optionsFor(newTaskPriority).map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {taskPrio.label(p.key)}
+                    </option>
+                  ))}
                 </select>
+                {taskTypes.visible.length ? (
+                  <select
+                    value={newTaskType}
+                    onChange={(e) => setNewTaskType(e.target.value)}
+                    disabled={!isProjectOwner}
+                    aria-label={t('crm.projects.detail.tasks.type')}
+                    className="rounded-lg border border-slate-300 bg-slate-200/90 px-3 py-2 text-[12px] font-medium text-slate-800 shadow-sm outline-none focus:ring-2 focus:ring-lumiva-accent/30 disabled:opacity-60"
+                  >
+                    <option value="">{t('crm.projects.detail.tasks.typeNone')}</option>
+                    {taskTypes.visible.map((ty) => (
+                      <option key={ty.key} value={ty.key}>
+                        {ty.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
                 <div style={{ width: 150 }}>
                   <DateFieldPicker
                     type="date"
@@ -2883,21 +2915,40 @@ export const ProjectFormPage: React.FC = () => {
                                 onChange={updateTask(task.id, 'priority')}
                                 className={taskCtl}
                               >
-                                <option value="Обычный">
-                                  {taskPriorityLabels.Обычный}
-                                </option>
-                                <option value="Высокий">
-                                  {taskPriorityLabels.Высокий}
-                                </option>
-                                <option value="Низкий">
-                                  {taskPriorityLabels.Низкий}
-                                </option>
+                                {taskPrio.optionsFor(task.priority).map((p) => (
+                                  <option key={p.key} value={p.key}>
+                                    {taskPrio.label(p.key)}
+                                  </option>
+                                ))}
                               </select>
                             ) : (
                               <span className="rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700">
-                                {taskPriorityLabels[task.priority]}
+                                {taskPrio.label(task.priority)}
                               </span>
                             )}
+                            {editable && taskTypes.visible.length ? (
+                              <select
+                                draggable={false}
+                                value={taskTypes.has(task.type) ? task.type || '' : ''}
+                                onChange={updateTask(task.id, 'type')}
+                                className={taskCtl}
+                                aria-label={t('crm.projects.detail.tasks.type')}
+                              >
+                                <option value="">{t('crm.projects.detail.tasks.typeNone')}</option>
+                                {taskTypes.optionsFor(task.type).map((ty) => (
+                                  <option key={ty.key} value={ty.key}>
+                                    {ty.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : taskTypes.has(task.type) ? (
+                              <span
+                                className="rounded-md border px-2 py-1 text-[11px]"
+                                style={{ borderColor: taskTypes.color(task.type), color: '#222' }}
+                              >
+                                {taskTypes.label(task.type)}
+                              </span>
+                            ) : null}
                             {editable ? (
                               <div style={{ width: 150 }}>
                                 <DateFieldPicker

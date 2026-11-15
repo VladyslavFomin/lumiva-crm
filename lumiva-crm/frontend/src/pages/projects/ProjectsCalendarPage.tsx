@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { rotateMonFirst, useWeekStart, weekOffset } from '../../utils/companyFormat';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import './ProjectsListPage.css';
 import { MainLayout } from '../../layout/MainLayout';
@@ -41,10 +42,8 @@ const monthStart = (date: Date) => new Date(date.getFullYear(), date.getMonth(),
 const monthEnd = (date: Date) => new Date(date.getFullYear(), date.getMonth() + 1, 0);
 const addDays = (date: Date, days: number) =>
   new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
-const weekStart = (date: Date) => {
-  const day = (date.getDay() + 6) % 7;
-  return addDays(date, -day);
-};
+// начало недели — по настройкам компании (Настройки компании → Основное)
+const weekStart = (date: Date) => addDays(date, -weekOffset(date));
 const weekEnd = (date: Date) => addDays(weekStart(date), 6);
 
 type CalendarItem = {
@@ -68,6 +67,7 @@ const DATE_FIELD_TYPES = ['date', 'datetime', 'daterange'];
 
 export const ProjectsCalendarPage: React.FC = () => {
   const { t, i18n } = useTranslation();
+  const ws = useWeekStart();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
@@ -301,7 +301,7 @@ export const ProjectsCalendarPage: React.FC = () => {
   const monthGridDays = useMemo(() => {
     const start = monthStart(cursor);
     const end = monthEnd(cursor);
-    const firstWeekday = (start.getDay() + 6) % 7;
+    const firstWeekday = weekOffset(start, ws);
     const daysInMonth = end.getDate();
     const cells: Array<{ key: string; date: Date | null }> = [];
     for (let i = 0; i < firstWeekday; i += 1) {
@@ -315,7 +315,7 @@ export const ProjectsCalendarPage: React.FC = () => {
       cells.push({ key: `empty-end-${cells.length}`, date: null });
     }
     return cells;
-  }, [cursor]);
+  }, [cursor, ws]);
 
   const weekGridDays = useMemo(
     () =>
@@ -323,7 +323,7 @@ export const ProjectsCalendarPage: React.FC = () => {
         const date = addDays(weekStart(cursor), idx);
         return { key: toDateKey(date), date };
       }),
-    [cursor],
+    [cursor, ws],
   );
 
   const byDay = useMemo(() => {
@@ -509,9 +509,9 @@ export const ProjectsCalendarPage: React.FC = () => {
           ) : (
             <>
               <div className="grid grid-cols-7 gap-2 text-[11px] text-slate-500 mb-2">
-                {(t('crm.projects.calendar.weekdays', {
+                {rotateMonFirst(t('crm.projects.calendar.weekdays', {
                   returnObjects: true,
-                }) as unknown as string[]).map((day: string) => (
+                }) as unknown as string[], ws).map((day: string) => (
                   <div key={day} className="px-2 py-1">
                     {day}
                   </div>

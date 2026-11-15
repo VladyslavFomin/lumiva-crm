@@ -46,7 +46,7 @@ const b = (id: string) => `/projects/${id}/media`;
 export const fetchProjectMedia = (id: string) => api.get<ProjectMediaState>(b(id));
 export const browseProjectMedia = (id: string, folderId: string) => api.get<ProjectMediaBrowse>(`${b(id)}/folders/${folderId}`);
 export const linkProjectMedia = (id: string, folderId: string, mode: ProjectMediaMode) => api.post<ProjectMediaState>(`${b(id)}/link`, { folderId, mode });
-export const createProjectMediaFolder = (id: string) => api.post<ProjectMediaState>(`${b(id)}/create-folder`, {});
+export const createProjectMediaFolder = (id: string) => api.post<ProjectMediaState & { createdFolderId?: string | null }>(`${b(id)}/create-folder`, {});
 export const setProjectMediaMode = (id: string, linkId: string, mode: ProjectMediaMode) => api.patch<ProjectMediaState>(`${b(id)}/links/${linkId}`, { mode });
 export const unlinkProjectMedia = (id: string, linkId: string) => api.del<ProjectMediaState>(`${b(id)}/links/${linkId}`);
 export const createProjectMediaSubfolder = (id: string, parentId: string, name: string) => api.post<{ id: string; name: string }>(`${b(id)}/folders`, { parentId, name });

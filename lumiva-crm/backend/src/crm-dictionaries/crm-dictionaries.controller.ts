@@ -1,4 +1,5 @@
 // src/crm-dictionaries/crm-dictionaries.controller.ts
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import { BadRequestException, Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { CurrentUser, type CurrentUserPayload } from '../common/decorators/current-user.decorator';
@@ -21,6 +22,7 @@ export class LeadIntakeController {
     return this.svc.getConfig(u.tenantId);
   }
 
+  @AuditSettings('lead_intake')
   @Put()
   async put(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, unknown>) {
     await assertCanEditCompanySettings(this.rbac, u);
@@ -44,6 +46,7 @@ export class CrmRulesController {
     return this.svc.getRules(u.tenantId);
   }
 
+  @AuditSettings('crm_rules')
   @Put()
   async put(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, unknown>) {
     await assertCanEditCompanySettings(this.rbac, u);
@@ -66,12 +69,14 @@ export class CrmDictionariesController {
     return items;
   }
 
+  @AuditSettings(':dict')
   @Post(':dict')
   async create(@CurrentUser() u: CurrentUserPayload, @Param('dict') dict: string, @Body() body: any) {
     await assertCanEditCompanySettings(this.rbac, u);
     return this.svc.create(u.tenantId, dictOf(dict), body || {});
   }
 
+  @AuditSettings(':dict')
   @Patch(':dict/reorder')
   async reorder(@CurrentUser() u: CurrentUserPayload, @Param('dict') dict: string, @Body() body: { orderedIds?: string[] }) {
     await assertCanEditCompanySettings(this.rbac, u);
@@ -84,12 +89,14 @@ export class CrmDictionariesController {
     return this.svc.usage(u.tenantId, dictOf(dict), id);
   }
 
+  @AuditSettings(':dict')
   @Patch(':dict/:id')
   async update(@CurrentUser() u: CurrentUserPayload, @Param('dict') dict: string, @Param('id', new ParseUUIDPipe()) id: string, @Body() body: any) {
     await assertCanEditCompanySettings(this.rbac, u);
     return this.svc.update(u.tenantId, dictOf(dict), id, body || {});
   }
 
+  @AuditSettings(':dict')
   @Delete(':dict/:id')
   async remove(
     @CurrentUser() u: CurrentUserPayload,

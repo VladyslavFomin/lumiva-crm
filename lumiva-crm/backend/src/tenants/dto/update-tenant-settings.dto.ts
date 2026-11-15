@@ -1,5 +1,6 @@
 // backend/src/tenants/dto/update-tenant-settings.dto.ts
 import {
+  IsInt,
   IsOptional,
   IsString,
   MaxLength,
@@ -49,6 +50,17 @@ export class UpdateTenantSettingsDto {
   @IsOptional()
   @IsObject()
   workingHours?: { days: Array<{ on: boolean; from: string; to: string }> } | null;
+
+  /** Первый день недели 0–6 (0 — вс); null — понедельник. Проверяется в TenantsService. */
+  @IsOptional()
+  @IsInt()
+  weekStart?: number | null;
+
+  /** Формат дат (DD.MM.YYYY, DD/MM/YYYY, MM/DD/YYYY, YYYY-MM-DD); null — по языку. */
+  @IsOptional()
+  @IsString()
+  @MaxLength(16)
+  dateFormat?: string | null;
 
   @IsOptional()
   @IsString()

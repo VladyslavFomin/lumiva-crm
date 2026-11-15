@@ -1,4 +1,5 @@
 // src/pages/calendar/TeamCalendarPage.tsx
+import { rotateMonFirst, useWeekStart, weekOffset } from '../../utils/companyFormat';
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -88,10 +89,11 @@ export const TeamCalendarPage: React.FC = () => {
     return map;
   }, [visibleEvents]);
 
+  const ws = useWeekStart();
   const gridDays = useMemo(() => {
     const start = monthStart(cursor);
     const end = monthEnd(cursor);
-    const firstWeekday = (start.getDay() + 6) % 7;
+    const firstWeekday = weekOffset(start, ws);
     const daysInMonth = end.getDate();
     const cells: Array<{ key: string; date: Date | null }> = [];
     for (let i = 0; i < firstWeekday; i += 1) cells.push({ key: `empty-start-${i}`, date: null });
@@ -101,7 +103,7 @@ export const TeamCalendarPage: React.FC = () => {
     }
     while (cells.length % 7 !== 0) cells.push({ key: `empty-end-${cells.length}`, date: null });
     return cells;
-  }, [cursor]);
+  }, [cursor, ws]);
 
   const todayKey = toLocalDateKey(new Date());
 
@@ -123,7 +125,7 @@ export const TeamCalendarPage: React.FC = () => {
     });
   };
 
-  const weekdayLabels = [
+  const weekdayLabels = rotateMonFirst([
     t('crm.calendar.weekdays.mon'),
     t('crm.calendar.weekdays.tue'),
     t('crm.calendar.weekdays.wed'),
@@ -131,7 +133,7 @@ export const TeamCalendarPage: React.FC = () => {
     t('crm.calendar.weekdays.fri'),
     t('crm.calendar.weekdays.sat'),
     t('crm.calendar.weekdays.sun'),
-  ];
+  ], ws);
 
   return (
     <MainLayout>

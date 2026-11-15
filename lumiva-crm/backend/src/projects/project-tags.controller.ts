@@ -9,6 +9,7 @@ import {
   UseGuards,
   ParseUUIDPipe,
 } from '@nestjs/common';
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import { ProjectTagsService } from './project-tags.service';
 import { CreateProjectTagDto } from './dto/create-project-tag.dto';
 import { UpdateProjectTagDto } from './dto/update-project-tag.dto';
@@ -33,18 +34,21 @@ export class ProjectTagsController {
   }
 
   @Post()
+  @AuditSettings('project_tags')
   @RequirePermission('company_settings', 'write')
   async create(@CurrentUser() user: CurrentUserPayload, @Body() dto: CreateProjectTagDto) {
     return this.service.create(user.tenantId, dto);
   }
 
   @Patch('reorder')
+  @AuditSettings('project_tags')
   @RequirePermission('company_settings', 'write')
   async reorder(@CurrentUser() user: CurrentUserPayload, @Body() dto: ReorderProjectTagsDto) {
     return this.service.reorder(user.tenantId, dto);
   }
 
   @Patch(':id')
+  @AuditSettings('project_tags')
   @RequirePermission('company_settings', 'write')
   async update(
     @CurrentUser() user: CurrentUserPayload,
@@ -55,6 +59,7 @@ export class ProjectTagsController {
   }
 
   @Delete(':id')
+  @AuditSettings('project_tags')
   @RequirePermission('company_settings', 'write')
   async delete(
     @CurrentUser() user: CurrentUserPayload,

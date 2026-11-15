@@ -12,7 +12,8 @@ export type AuditLogEntityType =
   | 'hotel_reservation'
   | 'product'
   | 'rbac_role'
-  | 'rbac_user';
+  | 'rbac_user'
+  | 'company_settings';
 
 export interface AuditLogChange {
   field: string;

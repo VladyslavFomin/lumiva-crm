@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { rotateMonFirst, useWeekStart, weekOffset } from '../utils/companyFormat';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -119,9 +120,10 @@ export const DashboardCalendarMini: React.FC<{
     [cursor, locale],
   );
 
+  const ws = useWeekStart();
   const grid = useMemo(() => {
     const first = startOfMonth(cursor);
-    const startWeekday = (first.getDay() + 6) % 7; // Mon=0
+    const startWeekday = weekOffset(first, ws); // 0 — первый день недели компании
     const daysInMonth = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 0).getDate();
     const cells: (Date | null)[] = [];
     for (let i = 0; i < startWeekday; i++) cells.push(null);
@@ -130,7 +132,7 @@ export const DashboardCalendarMini: React.FC<{
     }
     while (cells.length % 7 !== 0) cells.push(null);
     return cells;
-  }, [cursor]);
+  }, [cursor, ws]);
 
   const entriesForDay = useCallback(
     (day: Date | null): CalendarEntry[] => {
@@ -240,8 +242,8 @@ export const DashboardCalendarMini: React.FC<{
       const x = new Date(2024, 0, 1 + i);
       out.push(x.toLocaleDateString(locale, { weekday: 'short' }));
     }
-    return out;
-  }, [locale]);
+    return rotateMonFirst(out, ws);
+  }, [locale, ws]);
 
   const submitMeeting = async () => {
     setComposeError(null);

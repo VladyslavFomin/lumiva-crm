@@ -1,4 +1,5 @@
 import React from 'react';
+import './utils/companyFormat'; // формат дат и начало недели компании — до первого рендера
 import ReactDOM from 'react-dom/client';
 import * as Sentry from '@sentry/react';
 import { HelmetProvider } from 'react-helmet-async';

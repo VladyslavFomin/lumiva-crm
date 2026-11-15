@@ -1,4 +1,5 @@
 // src/automations/automations.controller.ts
+import { AuditSettings } from '../audit-log/audit-settings.decorator';
 import {
   Controller,
   Get,
@@ -40,6 +41,7 @@ export class AutomationsController {
     return this.automationsService.getLinkPresets(user.tenantId);
   }
 
+  @AuditSettings('link_presets')
   @Put('link-presets/:key')
   async setLinkPreset(@CurrentUser() user: CurrentUserPayload, @Param('key') key: string, @Body() body: { enabled?: boolean }) {
     await assertCanEditCompanySettings(this.rbac, user);

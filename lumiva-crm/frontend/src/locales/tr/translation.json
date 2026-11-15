@@ -5964,7 +5964,8 @@
           "project": "Proje",
           "reservation": "Rezervasyon",
           "hotel_reservation": "Otel rezervasyonu",
-          "product": "Ürün"
+          "product": "Ürün",
+          "company_settings": "Şirket ayarları"
         },
         "actionLabels": {
           "create": "Oluşturma",
@@ -5982,7 +5983,60 @@
         "staffFallback": "Personel",
         "systemFallback": "Sistem",
         "loadingMore": "Yükleniyor…",
-        "showMoreBtn": "Daha fazla göster"
+        "showMoreBtn": "Daha fazla göster",
+        "areas": {
+          "company_general": "Genel",
+          "company_logo": "Logo",
+          "crm_layout": "Kart yapısı",
+          "crm_rules": "Kurallar",
+          "lead_intake": "Potansiyel müşteri kabulü",
+          "link_presets": "Modül bağlantıları",
+          "dict_lead_status": "Potansiyel müşteri durumları",
+          "dict_lead_lost_reason": "Kaybetme nedenleri",
+          "dict_lead_tag": "Potansiyel müşteri etiketleri",
+          "dict_lead_source": "Potansiyel müşteri kaynakları",
+          "dict_sale_status": "Satış durumları",
+          "project_statuses": "Proje durumları ve anlaşma aşamaları",
+          "project_tags": "Proje etiketleri",
+          "currencies": "Şirket para birimleri",
+          "project_templates": "Proje ve anlaşma şablonları",
+          "document_settings": "Belgeler"
+        },
+        "fields": {
+          "label": "Ad",
+          "color": "Renk",
+          "hidden": "Gizli",
+          "outcome": "Sonuç",
+          "order": "Sıra",
+          "enabled": "Etkin",
+          "kind": "Tür",
+          "key": "Anahtar",
+          "name": "Ad",
+          "rules": "Kurallar",
+          "offHours": "Çalışma saatleri dışında",
+          "moveTo": "Taşındığı yer",
+          "lead": "Potansiyel müşteri",
+          "deal": "Anlaşma",
+          "numberFormat": "Numara biçimi",
+          "padDigits": "Hane sayısı",
+          "nextNumber": "Sonraki numara",
+          "resetYearly": "Yıllık sıfırlama",
+          "defaultTaxPercent": "Vergi, %",
+          "quoteValidDays": "Teklif geçerliliği, gün",
+          "totalRounding": "Yuvarlama",
+          "weekStart": "Haftanın ilk günü",
+          "dateFormat": "Tarih biçimi",
+          "timezone": "Saat dilimi",
+          "workingHours": "Çalışma saatleri",
+          "primaryCurrency": "Ana para birimi",
+          "uiLanguage": "Dil",
+          "status": "Durum",
+          "source": "Kaynak",
+          "assign": "Sorumlu",
+          "payload": "İçerik",
+          "value": "Değer",
+          "code": "Kod"
+        }
       },
       "exportBackup": {
         "title": "Dışa aktarma ve yedekleme",
@@ -6149,7 +6203,13 @@
           "from": "Başlangıç",
           "to": "Bitiş",
           "dayOff": "tatil",
-          "hoursHint": "Toplantı hatırlatmaları ve rapor e-postaları bu saat dilimini kullanır; çalışma saatleri yeni lead’lerin kime verileceğini belirler. Gece vardiyası (örn. 22:00–06:00) desteklenir."
+          "hoursHint": "Toplantı hatırlatmaları ve rapor e-postaları bu saat dilimini kullanır; çalışma saatleri yeni lead’lerin kime verileceğini belirler. Gece vardiyası (örn. 22:00–06:00) desteklenir.",
+          "weekStart": "Haftanın ilk günü",
+          "weekStartAuto": "Otomatik — {{day}}",
+          "weekStartHint": "Takvimlerde ve tarih seçerken haftanın hangi gün başladığı.",
+          "dateFormat": "Tarih biçimi",
+          "dateFormatAuto": "Arayüz diline göre — {{example}}",
+          "dateFormatHint": "Tarihler CRM genelinde ve belgelerde ({TODAY}, teklif geçerlilik tarihi) bu şekilde gösterilir. Ay adı içeren tarihler dile göre kalır."
         }
       },
       "app": {
@@ -6183,7 +6243,8 @@
           "money": "Para",
           "links": "Bağlantılar",
           "sale": "Satış",
-          "docs": "Belgeler"
+          "docs": "Belgeler",
+          "media": "Medya"
         },
         "blocksOn": "{{total}} bloktan {{on}} açık",
         "moduleOn": "açık",
@@ -6197,7 +6258,8 @@
           "money": "Para",
           "links": "Bağlantılar",
           "sale": "Satışlar",
-          "docs": "Belgeler"
+          "docs": "Belgeler",
+          "media": "Medya"
         },
         "sub": {
           "lead": "Lead kartında yalnızca ekibinizin kullandıklarını bırakın: bağlantılar, yazışmalar, görevler.",
@@ -6359,19 +6421,26 @@
             "card": "Kart",
             "statuses": "Durumlar",
             "tags": "Etiketler",
-            "templates": "Şablonlar"
+            "templates": "Şablonlar",
+            "tasks": "Görevler"
           },
           "money": {
-            "currencies": "Para birimleri"
+            "currencies": "Para birimleri",
+            "tax": "Vergi ve yuvarlama"
           },
           "links": {
             "links": "Bağlantılar"
           },
           "sale": {
-            "statuses": "Satış durumları"
+            "statuses": "Satış durumları",
+            "channels": "Satış kanalları",
+            "categories": "Ürün kategorileri"
           },
           "docs": {
             "docs": "Belgeler"
+          },
+          "media": {
+            "mediaForm": "Medya formu"
           }
         },
         "subtitle": {
@@ -6394,24 +6463,32 @@
             "card": "Proje işle ilgilidir: görevler, tarihler, dosyalar. Projelerinizin bütçesi yoksa kapatın; analitik görevlere göre çalışır.",
             "statuses": "Kanban sütunları ve proje tablosundaki durumlar.",
             "tags": "Etiketler ve renkleri; projeler ve anlaşmalar için ortaktır.",
-            "templates": "Görevleriyle hazır proje kalıpları — aynı şeyi elle kurmamak için."
+            "templates": "Görevleriyle hazır proje kalıpları — aynı şeyi elle kurmamak için.",
+            "tasks": "Projelerde ve anlaşmalarda görev öncelikleri ve türleri: adlar, renkler, sıra."
           },
           "money": {
-            "currencies": "Ekibinizin kayıtlarda, anlaşmalarda ve projelerde kullandığı para birimleri. Varsayılan para birimi yeni kayıtlara otomatik gelir."
+            "currencies": "Ekibinizin kayıtlarda, anlaşmalarda ve projelerde kullandığı para birimleri. Varsayılan para birimi yeni kayıtlara otomatik gelir.",
+            "tax": "Tekliflerde varsayılan vergi ve toplam tutarın yuvarlanması."
           },
           "links": {
             "links": "Kayıt değiştiğinde CRM'in kendiliğinden yaptıkları: anlaşma, proje, satış veya Medya klasörü oluşturur. Her bağlantı, ince ayar yapılabilen normal bir otomasyondur."
           },
           "sale": {
-            "statuses": "Satış durumlarının adları, renkleri ve sırası. Anlamları sabittir — gelir buna göre hesaplanır."
+            "statuses": "Satış durumlarının adları, renkleri ve sırası. Anlamları sabittir — gelir buna göre hesaplanır.",
+            "channels": "Satışların geldiği yerler: mağaza, pazaryerleri, çevrimdışı. “Satışlar → Kanallar” ile aynı liste.",
+            "categories": "Ürün kataloğu kategorileri. “Ürünler → Kategoriler” ile aynı liste."
           },
           "docs": {
             "docs": "Sözleşme ve teklif numara biçimi, varsayılan teklif vergisi ve geçerliliği."
+          },
+          "media": {
+            "mediaForm": "Medya materyallerinin indirme formu ve talebe ne olacağı: potansiyel müşteri durumu, sorumlu, etiketler, tekrar eden talepler."
           }
         },
         "linksNav": "Kayıtlar → anlaşmalar → projeler → satışlar",
         "saleNav": "Satış durumları",
-        "docsNav": "Numaralar ve teklifler"
+        "docsNav": "Numaralar ve teklifler",
+        "mediaNav": "Form ve talepler"
       },
       "dict": {
         "up": "Yukarı",
@@ -6602,6 +6679,18 @@
           "offSame": "Her zamanki gibi dağıt",
           "offUser": "Nöbetçi çalışana",
           "duty": "Nöbetçi"
+        },
+        "taskPriorities": {
+          "hint": "Projelerde ve anlaşmalarda görev öncelikleri. Set sabittir (sıralama ve vurgulama buna dayanır) — yeniden adlandırabilir, rengini ve sırasını değiştirebilir, kullanmadıklarınızı gizleyebilirsiniz.",
+          "cantDelete": "Öncelik silinemez — gizleyebilirsiniz",
+          "cantHide": "“Normal” gizlenemez — varsayılan önceliktir"
+        },
+        "taskTypes": {
+          "hint": "Görev türleri şirketinizin kendi değerleridir, ör. “Arama”, “Toplantı”, “Evrak”. Tür, proje veya anlaşma kartındaki görevde seçilir.",
+          "deleteUsed": "“{{name}}” türü {{count}} projedeki görevlerde kullanılıyor. Silinsin mi? Bu görevlerde tür artık görünmez.",
+          "hideHint": "Gizle: yeni görevler için önerme",
+          "empty": "Henüz tür yok — ilkini aşağıdan ekleyin.",
+          "newPlaceholder": "Yeni tür, ör. “Arama”"
         }
       },
       "docs": {
@@ -6628,7 +6717,12 @@
         "quoteHint": "Teklif oluşturulurken doldurulur; her belgede değiştirilebilir. Boş — doldurulmaz.",
         "saved": "Belge ayarları kaydedildi",
         "saveError": "Ayarlar kaydedilemedi",
-        "loadError": "Belge ayarları yüklenemedi"
+        "loadError": "Belge ayarları yüklenemedi",
+        "rounding": "Toplamın yuvarlanması",
+        "roundingCents": "Kuruşa kadar",
+        "roundingWhole": "Tam sayıya",
+        "moneyHint": "Varsayılan vergi tekliflere eklenir, toplam bu kurala göre yuvarlanır. Aynı değerler “Belgeler” bölümünde de var.",
+        "moneyHintNoEsign": "Vergi ve yuvarlama belgelerde (tekliflerde) kullanılır. Şirketin belge modülü kapalı — ayarlar kaydedilir ve modül açıldığında çalışır."
       }
     },
     "embedForms": {
@@ -16175,7 +16269,9 @@
             "normal": "Normal",
             "high": "Yüksek",
             "low": "Düşük"
-          }
+          },
+          "type": "Görev türü",
+          "typeNone": "Türsüz"
         },
         "comments": {
           "empty": "Henüz yorum yok",
@@ -16802,7 +16898,11 @@
         "saveConfirm": "Kaydet",
         "saved": "Şablon kaydedildi — yenisini oluştururken önerilecek",
         "noRight": "Şablonları sahip veya “Şirket ayarlarını değiştir” hakkı olan kişi kaydedebilir",
-        "priorityLabel": "Öncelik"
+        "priorityLabel": "Öncelik",
+        "mediaFolder": "Medya’da klasör",
+        "mediaFolderHint": "Bu şablondan proje oluşturulduğunda Medya’da (“Projeler” bölümünde) bir proje klasörü açılır ve projenin Medya sekmesine bağlanır. Projeyi oluşturan kişinin Medya erişimi olmalıdır.",
+        "mediaSubfolders": "Alt klasörler — her satıra bir tane",
+        "mediaSubfoldersPlaceholder": "Sözleşmeler\nFotoğraflar\nTaslaklar"
       }
     },
     "staff": {

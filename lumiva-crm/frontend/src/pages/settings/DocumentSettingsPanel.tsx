@@ -20,7 +20,7 @@ function formatPreview(format: string, pad: number, seq: number, at = new Date()
     .replace(/\{N\}/g, n);
 }
 
-type Form = { numberFormat: string; padDigits: number; resetYearly: boolean; nextNumber: string; defaultTaxPercent: string; quoteValidDays: string };
+type Form = { numberFormat: string; padDigits: number; resetYearly: boolean; nextNumber: string; defaultTaxPercent: string; quoteValidDays: string; totalRounding: string };
 const toForm = (s: EsignDocumentSettings): Form => ({
   numberFormat: s.numberFormat,
   padDigits: s.padDigits,
@@ -28,6 +28,7 @@ const toForm = (s: EsignDocumentSettings): Form => ({
   nextNumber: String(s.nextNumber),
   defaultTaxPercent: s.defaultTaxPercent != null ? String(s.defaultTaxPercent) : '',
   quoteValidDays: s.quoteValidDays != null ? String(s.quoteValidDays) : '',
+  totalRounding: s.totalRounding || '',
 });
 
 export const DocumentSettingsPanel: React.FC<{ canEdit: boolean }> = ({ canEdit }) => {
@@ -163,6 +164,13 @@ export const DocumentSettingsPanel: React.FC<{ canEdit: boolean }> = ({ canEdit 
               onChange={(e) => setF({ ...f, quoteValidDays: e.target.value })}
             />
           </label>
+          <label className="pt-f">
+            <span>{k('rounding')}</span>
+            <select className="cs-stage-out" value={f.totalRounding} disabled={!canEdit} onChange={(e) => setF({ ...f, totalRounding: e.target.value })}>
+              <option value="">{k('roundingCents')}</option>
+              <option value="whole">{k('roundingWhole')}</option>
+            </select>
+          </label>
           <small className="ds-sub pt-wide">{k('quoteHint')}</small>
         </div>
       </div>
@@ -177,6 +185,69 @@ export const DocumentSettingsPanel: React.FC<{ canEdit: boolean }> = ({ canEdit 
           </button>
         </div>
       ) : null}
+    </div>
+  );
+};
+
+/**
+ * Настройка CRM → Деньги → Налог и округление: те же значения, что в «Документах» (одна запись —
+ * одно место хранения, тот же API). Сохраняется сразу.
+ */
+export const MoneyTaxPanel: React.FC<{ canEdit: boolean; esignEnabled: boolean }> = ({ canEdit, esignEnabled }) => {
+  const { t } = useTranslation();
+  const k = (key: string, o?: Record<string, unknown>) => t(`crm.settings.docs.${key}`, o) as string;
+  const { showAlert } = useAlertModal();
+  const [s, setS] = useState<EsignDocumentSettings | null>(null);
+  const [tax, setTax] = useState('');
+  useEffect(() => {
+    fetchEsignDocumentSettings()
+      .then((x) => {
+        setS(x);
+        setTax(x.defaultTaxPercent != null ? String(x.defaultTaxPercent) : '');
+      })
+      .catch((e) => showAlert(e?.message || k('loadError'), { variant: 'error' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  if (!s) return <div className="cs-loading">…</div>;
+  const save = async (patch: Partial<EsignDocumentSettings> | Record<string, unknown>) => {
+    try {
+      const next = await saveEsignDocumentSettings(patch as any);
+      setS(next);
+      setTax(next.defaultTaxPercent != null ? String(next.defaultTaxPercent) : '');
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+      setTax(s.defaultTaxPercent != null ? String(s.defaultTaxPercent) : '');
+    }
+  };
+  return (
+    <div className="cs-dict">
+      <p className="cs-stages-hint">{esignEnabled ? k('moneyHint') : k('moneyHintNoEsign')}</p>
+      <div className="ds-card">
+        <div className="ds-grid">
+          <label className="pt-f">
+            <span>{k('tax')}</span>
+            <input
+              className="cs-stage-name"
+              inputMode="decimal"
+              placeholder="—"
+              value={tax}
+              disabled={!canEdit}
+              onChange={(e) => setTax(e.target.value)}
+              onBlur={() => {
+                const was = s.defaultTaxPercent != null ? String(s.defaultTaxPercent) : '';
+                if (tax.trim() !== was) void save({ defaultTaxPercent: tax.trim() === '' ? null : tax.trim() });
+              }}
+            />
+          </label>
+          <label className="pt-f">
+            <span>{k('rounding')}</span>
+            <select className="cs-stage-out" value={s.totalRounding || ''} disabled={!canEdit} onChange={(e) => void save({ totalRounding: e.target.value || null })}>
+              <option value="">{k('roundingCents')}</option>
+              <option value="whole">{k('roundingWhole')}</option>
+            </select>
+          </label>
+        </div>
+      </div>
     </div>
   );
 };

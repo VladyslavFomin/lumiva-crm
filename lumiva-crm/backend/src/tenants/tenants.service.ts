@@ -1,4 +1,5 @@
 // backend/src/tenants/tenants.service.ts
+import { effectiveDateFormat, isDateFormat, normalizeWeekStart } from '../company-time/company-format';
 import { mergeCrmLayout, readCrmLayout } from './crm-layout';
 import {
   Injectable,
@@ -135,6 +136,9 @@ export class TenantsService {
       timezone: tenant.timezone ?? null,
       effectiveTimezone: companyTimezone(tenant),
       workingHours: tenant.workingHours ?? DEFAULT_WORKING_HOURS,
+      weekStart: tenant.weekStart ?? null,
+      dateFormat: tenant.dateFormat ?? null,
+      effectiveDateFormat: effectiveDateFormat(tenant),
       status: tenant.status,
       plan: tenant.plan,
       apiEnabled: tenant.apiEnabled,
@@ -258,6 +262,20 @@ export class TenantsService {
       const tz = (patch as any).timezone;
       if (tz !== null && tz !== '' && !isValidTimezone(tz)) throw new BadRequestException('Неизвестный часовой пояс');
       tenant.timezone = tz || null;
+    }
+
+    if ((patch as any).weekStart !== undefined) {
+      try {
+        tenant.weekStart = normalizeWeekStart((patch as any).weekStart);
+      } catch (e: any) {
+        throw new BadRequestException(e?.message || 'Неверное начало недели');
+      }
+    }
+
+    if ((patch as any).dateFormat !== undefined) {
+      const f = (patch as any).dateFormat;
+      if (f !== null && f !== '' && !isDateFormat(f)) throw new BadRequestException('Неизвестный формат даты');
+      tenant.dateFormat = f || null;
     }
 
     if ((patch as any).workingHours !== undefined) {

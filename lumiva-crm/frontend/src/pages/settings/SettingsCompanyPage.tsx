@@ -48,7 +48,8 @@ import { API_BASE } from '../../api/client';
 import './settings-design.css';
 import { CrmStructureTab } from './CrmStructureTab';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
-import { CompanyTimeFields, DEFAULT_WORKING_HOURS } from './CompanyTimeFields';
+import { CompanyFormatFields, CompanyTimeFields, DEFAULT_WORKING_HOURS } from './CompanyTimeFields';
+import { setCompanyFormat } from '../../utils/companyFormat';
 
 type TabId = 'general' | 'structure' | 'billing' | 'sessions' | 'invites' | 'storage';
 
@@ -185,6 +186,8 @@ export const SettingsCompanyPage: React.FC = () => {
   const [primaryCurrency, setPrimaryCurrency] = useState<string>('EUR');
   const [timezone, setTimezone] = useState<string>('');
   const [workingHours, setWorkingHours] = useState<WorkingHours>(DEFAULT_WORKING_HOURS);
+  const [weekStart, setWeekStart] = useState<string>('');
+  const [dateFormat, setDateFormat] = useState<string>('');
   const [aiWrapperEmailTemplateId, setAiWrapperEmailTemplateId] =
     useState<string>('');
   const [documentRequisites, setDocumentRequisites] = useState('');
@@ -245,6 +248,8 @@ export const SettingsCompanyPage: React.FC = () => {
         setPrimaryCurrency(settings.primaryCurrency || 'EUR');
         setTimezone(settings.timezone || '');
         setWorkingHours(settings.workingHours ?? DEFAULT_WORKING_HOURS);
+        setWeekStart(settings.weekStart != null ? String(settings.weekStart) : '');
+        setDateFormat(settings.dateFormat || '');
         setAiWrapperEmailTemplateId(settings.aiWrapperEmailTemplateId ?? '');
         setDocumentRequisites(settings.documentRequisites ?? '');
         setDocumentManagerName(settings.documentManagerName ?? '');
@@ -373,6 +378,8 @@ export const SettingsCompanyPage: React.FC = () => {
         primaryCurrency,
         timezone: timezone || null,
         workingHours,
+        weekStart: weekStart === '' ? null : Number(weekStart),
+        dateFormat: dateFormat || null,
         aiWrapperEmailTemplateId: aiWrapperEmailTemplateId.trim()
           ? aiWrapperEmailTemplateId.trim()
           : null,
@@ -381,6 +388,7 @@ export const SettingsCompanyPage: React.FC = () => {
         legalRequisites,
       });
       setData(updated);
+      setCompanyFormat({ weekStart: updated.weekStart ?? null, dateFormat: updated.dateFormat ?? null });
       setAiWrapperEmailTemplateId(updated.aiWrapperEmailTemplateId ?? '');
       setDocumentRequisites(updated.documentRequisites ?? '');
       setDocumentManagerName(updated.documentManagerName ?? '');
@@ -678,6 +686,15 @@ export const SettingsCompanyPage: React.FC = () => {
                       autoTimezone={uiLanguage === 'tr' ? 'Europe/Istanbul' : 'Europe/Moscow'}
                       hours={workingHours}
                       onHours={setWorkingHours}
+                      disabled={!canEditSettings}
+                    />
+
+                    <CompanyFormatFields
+                      weekStart={weekStart}
+                      onWeekStart={setWeekStart}
+                      dateFormat={dateFormat}
+                      onDateFormat={setDateFormat}
+                      autoDateFormat={uiLanguage === 'en' ? 'MM/DD/YYYY' : 'DD.MM.YYYY'}
                       disabled={!canEditSettings}
                     />
 

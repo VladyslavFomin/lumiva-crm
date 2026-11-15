@@ -1,4 +1,5 @@
 // src/pages/projects/ProjectTasksPage.tsx
+import { useTaskPriorities } from '../../hooks/useCrmDictionary';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -59,7 +60,6 @@ const STATUS_OPTIONS: ProjectTask['status'][] = [
   'Отложено',
   'Готово',
 ];
-const PRIORITY_OPTIONS: ProjectTask['priority'][] = ['Обычный', 'Высокий', 'Низкий'];
 
 function isProjectTasksRowDragBlockedTarget(target: EventTarget | null): boolean {
   if (!target || !(target instanceof Element)) return false;
@@ -109,13 +109,16 @@ export const ProjectTasksPage: React.FC = () => {
     }),
     [t],
   );
+  // приоритеты задач — названия и порядок по справочнику компании
+  const taskPrio = useTaskPriorities();
+  const companyPriorityOptions = useMemo(() => taskPrio.visible.map((x) => x.key as ProjectTask['priority']), [taskPrio]);
   const taskPriorityLabels = useMemo<Record<ProjectTask['priority'], string>>(
     () => ({
-      Обычный: t('crm.projects.detail.tasks.priority.normal'),
-      Высокий: t('crm.projects.detail.tasks.priority.high'),
-      Низкий: t('crm.projects.detail.tasks.priority.low'),
+      Обычный: taskPrio.label('Обычный'),
+      Высокий: taskPrio.label('Высокий'),
+      Низкий: taskPrio.label('Низкий'),
     }),
-    [t],
+    [taskPrio],
   );
 
   const normalize = (value?: string | null) =>
@@ -625,7 +628,7 @@ export const ProjectTasksPage: React.FC = () => {
                 }
                 className="px-3 py-2 rounded-xl border border-slate-300 text-xs font-medium bg-slate-100 text-slate-800"
               >
-                {PRIORITY_OPTIONS.map((priority) => (
+                {companyPriorityOptions.map((priority) => (
                   <option key={priority} value={priority}>
                     {taskPriorityLabels[priority] ?? priority}
                   </option>
@@ -946,7 +949,7 @@ export const ProjectTasksPage: React.FC = () => {
                                     }
                                     className={ctl}
                                   >
-                                    {PRIORITY_OPTIONS.map((priority) => (
+                                    {companyPriorityOptions.map((priority) => (
                                       <option key={priority} value={priority}>
                                         {taskPriorityLabels[priority] ?? priority}
                                       </option>

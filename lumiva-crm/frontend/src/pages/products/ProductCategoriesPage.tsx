@@ -164,7 +164,8 @@ const CategoryModal: React.FC<{
   );
 };
 
-export const ProductCategoriesPage: React.FC = () => {
+/** embedded — внутри Настроек компании («Настройка CRM» → Продажа → Категории товаров): без обёртки страницы. */
+export const ProductCategoriesPage: React.FC<{ embedded?: boolean }> = ({ embedded = false }) => {
   const { t } = useTranslation();
   const { showAlert, showConfirm } = useAlertModal();
 
@@ -253,10 +254,8 @@ export const ProductCategoriesPage: React.FC = () => {
     </tr>
   );
 
-  return (
-    <MainLayout>
-      <PageHelpButton topic="productCategories" />
-      <div className="px-scope">
+  const content = (
+      <div className={`px-scope${embedded ? ' px-embedded' : ''}`}>
         <div className="px-head">
           <div>
             <div className="kicker"><span className="dot" />{t('crm.products.list.title')}</div>
@@ -271,7 +270,7 @@ export const ProductCategoriesPage: React.FC = () => {
           </div>
         </div>
 
-        <ProductsSubnav active="categories" />
+        {!embedded ? <ProductsSubnav active="categories" /> : null}
 
         <div data-tour="pcat-kpis" className="px-kpis">
           <div className="px-kpi">
@@ -334,6 +333,12 @@ export const ProductCategoriesPage: React.FC = () => {
 
         <CategoryModal state={modal} categories={categories} onClose={() => setModal(null)} onSaved={load} />
       </div>
+  );
+  if (embedded) return content;
+  return (
+    <MainLayout>
+      <PageHelpButton topic="productCategories" />
+      {content}
     </MainLayout>
   );
 };

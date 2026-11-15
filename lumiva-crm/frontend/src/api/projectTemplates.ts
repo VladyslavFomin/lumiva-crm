@@ -16,6 +16,8 @@ export interface ProjectTemplatePayload {
   category: string | null;
   tags: string[];
   tasks: ProjectTemplateTask[];
+  /** Папка проекта в Медиа: создать при создании по шаблону + подпапки внутри. */
+  media?: { folder: boolean; subfolders: string[] };
 }
 export interface ProjectTemplate {
   id: string;
