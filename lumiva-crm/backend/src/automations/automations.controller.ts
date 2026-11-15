@@ -43,9 +43,9 @@ export class AutomationsController {
 
   @AuditSettings('link_presets')
   @Put('link-presets/:key')
-  async setLinkPreset(@CurrentUser() user: CurrentUserPayload, @Param('key') key: string, @Body() body: { enabled?: boolean }) {
+  async setLinkPreset(@CurrentUser() user: CurrentUserPayload, @Param('key') key: string, @Body() body: { enabled?: boolean; pipelineId?: string | null }) {
     await assertCanEditCompanySettings(this.rbac, user);
-    return this.automationsService.setLinkPreset(user.tenantId, key, body?.enabled !== false);
+    return this.automationsService.setLinkPreset(user.tenantId, key, body?.enabled !== false, { pipelineId: body?.pipelineId });
   }
 
   @Get()

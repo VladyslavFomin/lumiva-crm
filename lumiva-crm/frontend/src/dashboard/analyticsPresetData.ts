@@ -1,6 +1,7 @@
 /**
  * Загрузка реальных данных для пресетов аналитики (главная, модалка превью).
  */
+import { ensureCrmDictionary, leadSourcesSnapshot } from '../hooks/useCrmDictionary';
 import type { TFunction } from 'i18next';
 import { fetchProjects } from '../api/projects';
 import { fetchLeads, isLeadOmittedFromAnalytics, type Lead } from '../api/leads';
@@ -177,11 +178,10 @@ function mapLeadsToProjects(
 
   return leads.map(
     (lead) => {
-      const source =
-        lead.source ||
-        lead.channel ||
-        lead.utmSource ||
-        t('crm.dashboard.fallbacks.notSpecified');
+      const rawSource = lead.source || lead.channel;
+      const source = rawSource
+        ? leadSourcesSnapshot().label(rawSource)
+        : lead.utmSource || t('crm.dashboard.fallbacks.notSpecified');
 	      const manager =
 	        lead.assignedTo ||
 	        lead.assignedToList?.join(', ') ||
@@ -233,7 +233,7 @@ function mapLeadsToProjects(
           ...(lead.customFields || {}),
           status: lead.status,
           source,
-          channel: lead.channel || source,
+          channel: source,
           country: lead.country || '',
           manager,
 	          assignedTo: manager,
@@ -280,6 +280,8 @@ export async function loadAnalyticsItemsForSource(
       const [raw, projectsRes] = await Promise.all([
         fetchLeads(),
         fetchProjects().catch(() => ({ total: 0, items: [] as Project[] })),
+        // названия источников лидов — до группировки по каналам
+        ensureCrmDictionary('lead_source').catch(() => []),
       ]);
       const leads = (raw || []).filter((l) => !isLeadOmittedFromAnalytics(l));
       return mapLeadsToProjects(leads, buildProjectsByLeadId(parseProjectsRes(projectsRes)), t, fx);

@@ -31,6 +31,7 @@ export function cleanTemplatePayload(raw: unknown): ProjectTemplatePayload {
     category: str(r.category, 128) || null,
     tags: (Array.isArray(r.tags) ? r.tags : []).map((x: unknown) => str(x, 64)).filter(Boolean).slice(0, 30),
     tasks,
+    pipelineId: typeof r.pipelineId === 'string' && /^[0-9a-f-]{36}$/i.test(r.pipelineId) ? r.pipelineId : null,
     media: {
       folder: !!r.media?.folder,
       subfolders: r.media?.folder

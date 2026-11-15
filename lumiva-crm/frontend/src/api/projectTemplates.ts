@@ -18,6 +18,8 @@ export interface ProjectTemplatePayload {
   tasks: ProjectTemplateTask[];
   /** Папка проекта в Медиа: создать при создании по шаблону + подпапки внутри. */
   media?: { folder: boolean; subfolders: string[] };
+  /** Шаблон сделки: воронка (null — основная). */
+  pipelineId?: string | null;
 }
 export interface ProjectTemplate {
   id: string;
@@ -96,6 +98,7 @@ export function applyProjectTemplate(
 export function templateFromProject(project: Project, tasks: ProjectTask[]): ProjectTemplatePayload {
   const today = new Date(isoDay(new Date())).getTime();
   return {
+    ...(project.kind === 'deal' ? { pipelineId: project.pipelineId ?? null } : {}),
     description: project.description || '',
     status: project.status || null,
     amount: Number(project.amount) || 0,

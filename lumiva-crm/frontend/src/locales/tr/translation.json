@@ -6606,7 +6606,9 @@
             "deal_won_create_sale": "Anlaşma kartındaki \"Satış oluştur\" düğmesiyle aynı, ama otomatik.",
             "deal_won_create_project": "İşi yürütmek için proje: tutar, kişi ve sorumlular anlaşmadan gelir.",
             "project_created_media_folder": "Proje adında bir Medya klasörü oluşturulur ve kartına bağlanır."
-          }
+          },
+          "pipeline": "Yeni anlaşmanın hunisi",
+          "pipelineOption": "Yeni anlaşma “{{name}}” hunisine"
         },
         "saleStatuses": {
           "hint": "Durumları sürecinize göre yeniden adlandırın, renk verin ve kullanmadıklarınızı gizleyin. Kendi satış durumunuzu ekleyemezsiniz: gelir, analitik ve mağaza entegrasyonları bu altısı üzerine kuruludur.",

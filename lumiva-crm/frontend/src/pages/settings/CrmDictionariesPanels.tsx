@@ -4,6 +4,7 @@
  * Каждая настройка хранится в одном месте; канбаны, списки и карточки читают те же API.
  * Менять может владелец или сотрудник с правом «Менять настройки компании» (canEdit).
  */
+import { useDealPipelines } from '../projects/useDealPipelines';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useAlertModal } from '../../contexts/AlertModalContext';
@@ -916,6 +917,7 @@ export const LinksPanel: React.FC<{ canEdit: boolean; isEnabled: (key: string) =
   const { showAlert } = useAlertModal();
   const [rows, setRows] = useState<LinkPresetState[] | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const dealPipes = useDealPipelines(isEnabled('deals'));
   useEffect(() => {
     fetchLinkPresets()
       .then(setRows)
@@ -925,10 +927,10 @@ export const LinksPanel: React.FC<{ canEdit: boolean; isEnabled: (key: string) =
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const toggle = async (key: string, on: boolean) => {
+  const toggle = async (key: string, on: boolean, opts: { pipelineId?: string | null } = {}) => {
     setBusy(key);
     try {
-      const saved = await setLinkPreset(key, on);
+      const saved = await setLinkPreset(key, on, opts);
       setRows((prev) => (prev || []).map((r) => (r.key === key ? saved : r)));
     } catch (e: any) {
       showAlert(e?.message || k('saveError'), { variant: 'error' });
@@ -960,6 +962,21 @@ export const LinksPanel: React.FC<{ canEdit: boolean; isEnabled: (key: string) =
                   ) : null}
                 </small>
                 {r.enabled && r.lastError ? <small className="cs-link-err">{k('links.lastError', { error: r.lastError })}</small> : null}
+                {r.pipelineId !== undefined && available && dealPipes.pipelines.length > 1 ? (
+                  <select
+                    className="cs-stage-out cs-link-pipe"
+                    value={r.pipelineId ?? ''}
+                    disabled={!canEdit || busy === r.key}
+                    aria-label={k('links.pipeline')}
+                    onChange={(e) => void toggle(r.key, r.enabled, { pipelineId: e.target.value || null })}
+                  >
+                    {dealPipes.pipelines.map((p) => (
+                      <option key={p.id ?? 'main'} value={p.id ?? ''}>
+                        {k('links.pipelineOption', { name: dealPipes.nameOf(p) })}
+                      </option>
+                    ))}
+                  </select>
+                ) : null}
               </span>
               <span className="cs-pill">{k(`links.entity.${from}`)} → {k(`links.entity.${to}`)}</span>
               <Switch

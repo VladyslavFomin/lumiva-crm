@@ -3,6 +3,7 @@
  * Шаблон подставляет в новый проект/сделку описание, статус, сумму, валюту, метки и задачи
  * (срок — «через N дней» от создания, чек-лист). Менять — владелец или право «Менять настройки компании».
  */
+import { useDealPipelines } from '../projects/useDealPipelines';
 import { useTaskPriorities } from '../../hooks/useCrmDictionary';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -95,10 +96,25 @@ const Editor: React.FC<{
   onSave: (v: { name: string; payload: ProjectTemplatePayload }) => Promise<void>;
   onCancel: () => void;
   k: (key: string, o?: Record<string, unknown>) => string;
-}> = ({ kind, initial, statuses, tags, currencies, onSave, onCancel, k }) => {
+}> = ({ kind, initial, statuses: projectStatuses, tags, currencies, onSave, onCancel, k }) => {
   const { t } = useTranslation();
   const [name, setName] = useState(initial.name);
   const [p, setP] = useState<ProjectTemplatePayload>(initial.payload);
+  // шаблон сделки: воронка и этапы этой воронки
+  const dealPipes = useDealPipelines(kind === 'deal');
+  const [pipeStatuses, setPipeStatuses] = useState<ProjectStatusDefinition[] | null>(null);
+  const pipeKind = kind === 'deal' ? dealPipes.statusKindOf(p.pipelineId ?? null) : null;
+  useEffect(() => {
+    if (!pipeKind) return;
+    let alive = true;
+    fetchProjectStatuses(pipeKind)
+      .then((s) => alive && setPipeStatuses([...s].sort((a, b) => a.order - b.order)))
+      .catch(() => undefined);
+    return () => {
+      alive = false;
+    };
+  }, [pipeKind]);
+  const statuses = kind === 'deal' && pipeStatuses ? pipeStatuses : projectStatuses;
   const [busy, setBusy] = useState(false);
   // приоритеты — по справочнику компании (названия, порядок, скрытые не предлагаются)
   const taskPrio = useTaskPriorities();
@@ -137,6 +153,22 @@ const Editor: React.FC<{
           <span>{k('name')}</span>
           <input className="cs-stage-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
         </label>
+        {kind === 'deal' && dealPipes.pipelines.length > 1 ? (
+          <label className="pt-f">
+            <span>{t('crm.deals.pipelines.label')}</span>
+            <select
+              className="cs-stage-out"
+              value={p.pipelineId ?? ''}
+              onChange={(e) => setP((x) => ({ ...x, pipelineId: e.target.value || null, status: null }))}
+            >
+              {dealPipes.pipelines.map((pp) => (
+                <option key={pp.id ?? 'main'} value={pp.id ?? ''}>
+                  {dealPipes.nameOf(pp)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : null}
         <label className="pt-f">
           <span>{k(kind === 'deal' ? 'stage' : 'status')}</span>
           <select className="cs-stage-out" value={p.status || ''} onChange={(e) => setP((x) => ({ ...x, status: e.target.value || null }))}>

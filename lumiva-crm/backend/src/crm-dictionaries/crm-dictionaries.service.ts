@@ -6,7 +6,7 @@ import { randomBytes } from 'crypto';
 import { CrmDictionaryItem } from './crm-dictionary-item.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { Lead } from '../leads/lead.entity';
-import { BUILT_IN_LEAD_SOURCES, UNHIDEABLE_LEAD_SOURCES, leadSourceKey, leadSourceRawValues } from './lead-sources';
+import { BUILT_IN_LEAD_SOURCES, LEAD_SOURCE_LABELS, UNHIDEABLE_LEAD_SOURCES, leadSourceKey, leadSourceRawValues } from './lead-sources';
 
 export const CRM_DICTIONARIES = ['lead_status', 'lead_lost_reason', 'sale_status', 'lead_tag', 'lead_source', 'task_priority', 'task_type'] as const;
 export type CrmDictionary = (typeof CRM_DICTIONARIES)[number];
@@ -330,6 +330,49 @@ export class CrmDictionariesService {
   async leadSourceKeyOf(tenantId: string, raw: string | null | undefined): Promise<string> {
     const items = await this.list(tenantId, 'lead_source');
     return leadSourceKey(raw, new Set(items.filter((i) => !i.isBuiltIn).map((i) => i.key)));
+  }
+
+  /**
+   * Источники лидов для ИИ и отчётов: ключ, название на языке компании и все сырые значения
+   * leads.source для фильтра по каналу (встроенный источник = все его варианты написания).
+   */
+  async leadSourceInfo(tenantId: string) {
+    const [items, t] = await Promise.all([
+      this.list(tenantId, 'lead_source'),
+      this.tenants.findOne({ where: { id: tenantId }, select: ['id', 'uiLanguage'] as any }),
+    ]);
+    const lang = (['ru', 'en', 'tr'].includes(String((t as any)?.uiLanguage || '').slice(0, 2)) ? String((t as any).uiLanguage).slice(0, 2) : 'ru') as 'ru' | 'en' | 'tr';
+    const custom = new Set(items.filter((i) => !i.isBuiltIn).map((i) => i.key));
+    const byKey = new Map(items.map((i) => [i.key, i]));
+    const nameOfKey = (key: string) => byKey.get(key)?.label || LEAD_SOURCE_LABELS[lang][key] || key;
+    const keyOf = (raw: string | null | undefined) => leadSourceKey(raw, custom);
+    return {
+      keyOf,
+      nameOfKey,
+      /** Название по сырому значению; неопознанное («Другое») — само значение. */
+      label: (raw: string | null | undefined) => {
+        const k = keyOf(raw);
+        const v = String(raw ?? '').trim();
+        return k === 'other' && v && v.toLowerCase() !== 'other' ? v : nameOfKey(k);
+      },
+      /** Сырые значения для WHERE: ключ встроенного источника, его название, свой источник или сырая строка. */
+      rawValues: (q: string): string[] => {
+        const v = String(q || '').trim();
+        if (!v) return [];
+        const low = v.toLowerCase();
+        const hit = items.find((i) => i.key === v || i.key.toLowerCase() === low || (nameOfKey(i.key) || '').toLowerCase() === low);
+        if (hit) return hit.isBuiltIn ? leadSourceRawValues(hit.key) : [hit.key];
+        return [v];
+      },
+      list: () => items.filter((i) => !i.hidden).map((i) => ({ key: i.key, name: nameOfKey(i.key) })),
+    };
+  }
+
+  /** Названия меток лидов по ключам. */
+  async leadTagNames(tenantId: string): Promise<(keys: string[] | null | undefined) => string[]> {
+    const items = await this.list(tenantId, 'lead_tag');
+    const byKey = new Map(items.map((i) => [i.key, i.label || i.key]));
+    return (keys) => (keys || []).map((k) => byKey.get(k)).filter(Boolean) as string[];
   }
 
   /* ===== правила обязательности ===== */

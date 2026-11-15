@@ -73,6 +73,8 @@ function load(dict: CrmDictionary, force = false): Promise<CrmDictionaryItem[]> 
 
 /** Перечитать справочник после изменения в Настройках — открытые канбан/списки сразу обновятся. */
 export const refreshCrmDictionary = (dict: CrmDictionary) => load(dict, true);
+/** Загрузить справочник, если ещё не загружен (для функций вне компонентов). */
+export const ensureCrmDictionary = (dict: CrmDictionary) => load(dict);
 
 export function useCrmDictionary(dict: CrmDictionary): { items: CrmDictionaryItem[]; loaded: boolean; reload: () => Promise<CrmDictionaryItem[]> } {
   const ck = `${tenantKey()}:${dict}`;
@@ -315,6 +317,12 @@ function buildLeadSourcesApi(items: CrmDictionaryItem[], loaded: boolean, t: (k:
       return cur ? [...visible, cur].sort((a, b) => a.order - b.order) : visible;
     },
   };
+}
+
+/** Без хука — для функций вне компонентов (аналитика); компонент сам вызывает useLeadSources(), чтобы перерисоваться. */
+export function leadSourcesSnapshot(): LeadSourcesApi {
+  const items = cache.get(`${tenantKey()}:lead_source`);
+  return buildLeadSourcesApi(items ?? [], !!items, i18n.t.bind(i18n) as any);
 }
 
 export function useLeadSources(): LeadSourcesApi {

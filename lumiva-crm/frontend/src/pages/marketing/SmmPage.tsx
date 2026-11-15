@@ -21,8 +21,6 @@ import {
   connectMetaProfile,
   syncMetaNow,
   fetchVkAssets,
-  getVkAuthUrl,
-  connectVkGroup,
   syncVkNow,
   type SmmProfile,
   type SmmPlatform,
@@ -1068,12 +1066,12 @@ const IntegrationsDrawer: React.FC<{
   setStatus: (v: string | null) => void;
   fmtStamp: (iso?: string | null) => string;
   nf: (n: number) => string;
-}> = ({ onClose, integrations, profiles, syncing, onSync, reload, setError, setStatus, fmtStamp, nf }) => {
+}> = ({ onClose, integrations, profiles, syncing, onSync, reload, setError, setStatus, fmtStamp }) => {
   const { t } = useTranslation();
   const [meta, setMeta] = useState<MetaAssets | null>(null);
-  const [vk, setVk] = useState<VkAssets | null>(null);
+  const [, setVk] = useState<VkAssets | null>(null);
   const [loadingMeta, setLoadingMeta] = useState(false);
-  const [loadingVk, setLoadingVk] = useState(false);
+  const [, setLoadingVk] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
 
   useEffect(() => {
@@ -1146,7 +1144,6 @@ const IntegrationsDrawer: React.FC<{
     s?.lastSyncAt && s.lastSync ? t('crm.marketingSmm.ui.drawer.lastSync', { date: fmtStamp(s.lastSyncAt), synced: s.lastSync.synced, errors: s.lastSync.errors }) : null;
 
   const m = integrations?.meta;
-  const v = integrations?.vk;
 
   return (
     <div className="px-scope smm-scope">

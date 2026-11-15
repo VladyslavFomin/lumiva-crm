@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useBlockGridInteractions } from '../../components/analytics/useBlockGridInteractions';
-import { leadStatusesSnapshot, useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { leadSourcesSnapshot, leadStatusesSnapshot, useLeadSources, useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import {
@@ -520,7 +520,9 @@ function mapLeadToItem(
   const revenue = revenueMap.get(lead.id);
   const projectAgg = aggregateProjects(projects, currencyPrefs);
   const ai = readCachedAiScore(lead);
-  const source = lead.source || lead.channel || lead.utmSource || 'Не указано';
+  // источник — название канала компании (Настройка CRM → Лид → Источники), старые написания сведены
+  const rawSource = lead.source || lead.channel;
+  const source = rawSource ? leadSourcesSnapshot().label(rawSource) : lead.utmSource || 'Не указано';
   const managers = lead.assignedToList?.length
     ? lead.assignedToList
     : lead.assignedTo
@@ -543,7 +545,7 @@ function mapLeadToItem(
     ...(lead.customFields || {}),
     status: lead.status,
     source,
-    channel: lead.channel || source,
+    channel: source,
     country: lead.country || '',
     manager,
     assignedTo: manager,
@@ -595,7 +597,7 @@ function mapLeadToItem(
     status: LS().label(lead.status || 'new'),
     statusKey: lead.status || 'new',
     source,
-    channel: lead.channel || source,
+    channel: source,
     manager,
     country: lead.country || '',
     amount,
@@ -2157,6 +2159,7 @@ export const LeadsAnalyticsPage: React.FC<{
   };
   const views = useMemo(() => getViews(t), [t]);
   const leadStatuses = useLeadStatuses();
+  const leadSources = useLeadSources();
   const [rawLeads, setRawLeads] = useState<Lead[]>([]);
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [revenueMap, setRevenueMap] = useState<Map<string, LeadRevenue>>(() => new Map());
@@ -2372,7 +2375,7 @@ export const LeadsAnalyticsPage: React.FC<{
       }),
     // leadStatuses — пересчитать названия, когда справочник статусов загрузится/изменится
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [rawLeads, revenueMap, projectsByLeadId, projectsRoiByLeadId, currencyPrefs, leadStatuses],
+    [rawLeads, revenueMap, projectsByLeadId, projectsRoiByLeadId, currencyPrefs, leadStatuses, leadSources],
   );
   const range = useMemo(() => periodRange(period), [period]);
   const periodItems = useMemo(() => allItems.filter((item) => inRange(item.createdAt, range)), [allItems, range]);

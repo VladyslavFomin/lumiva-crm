@@ -254,18 +254,39 @@ export class AutomationsService {
     const rows = await this.automationRepo.find({ where: { tenantId } });
     return LINK_PRESETS.map((p) => {
       const a = rows.find((r) => (r.meta as any)?.linkPreset === p.key) || null;
-      return { key: p.key, needs: p.needs ?? null, enabled: !!a?.isActive, automationId: a?.id ?? null, lastError: a?.lastError ?? null };
+      const dealAction = (a?.actions as any[] | undefined)?.find((x) => x?.type === 'create_deal');
+      return {
+        key: p.key,
+        needs: p.needs ?? null,
+        enabled: !!a?.isActive,
+        automationId: a?.id ?? null,
+        lastError: a?.lastError ?? null,
+        // «лид выигран → сделка»: в какую воронку (null — основная)
+        ...(p.actions.some((x) => x.type === 'create_deal') ? { pipelineId: dealAction?.config?.pipelineId ?? null } : {}),
+      };
     });
   }
 
   /** Включить/выключить связку: первый раз создаёт автоматизацию, дальше — только переключает её. */
-  async setLinkPreset(tenantId: string, key: string, enabled: boolean) {
+  async setLinkPreset(tenantId: string, key: string, enabled: boolean, opts: { pipelineId?: string | null } = {}) {
     const preset = LINK_PRESETS.find((p) => p.key === key);
     if (!preset) throw new NotFoundException('Unknown link preset');
+    // воронка для «лид выигран → сделка»: только своя воронка компании
+    let pipelineId: string | null | undefined = undefined;
+    if (opts.pipelineId !== undefined && preset.actions.some((x) => x.type === 'create_deal')) {
+      pipelineId = opts.pipelineId && opts.pipelineId !== 'main' ? String(opts.pipelineId) : null;
+      if (pipelineId) {
+        const { DealPipelinesService } = await import('../projects/deal-pipelines.service.js');
+        await this.moduleRef.get(DealPipelinesService, { strict: false }).statusKindFor(tenantId, pipelineId);
+      }
+    }
+    const withPipeline = (actions: any[]) =>
+      pipelineId === undefined ? actions : actions.map((x) => (x?.type === 'create_deal' ? { ...x, config: { ...(x.config || {}), pipelineId } } : x));
     const rows = await this.automationRepo.find({ where: { tenantId } });
     let a = rows.find((r) => (r.meta as any)?.linkPreset === key) || null;
     if (a) {
       a.isActive = !!enabled;
+      a.actions = withPipeline(a.actions as any[]) as any;
       await this.automationRepo.save(a);
     } else if (enabled) {
       const t = await this.automationRepo.manager.query(`SELECT "uiLanguage" FROM tenants WHERE id = $1`, [tenantId]);
@@ -277,7 +298,7 @@ export class AutomationsService {
           description: null,
           triggerEvent: preset.trigger,
           conditions: preset.conditions,
-          actions: preset.actions,
+          actions: withPipeline(preset.actions as any[]) as any,
           isActive: true,
           maxExecutions: null,
           cooldownSeconds: null,
@@ -2919,14 +2940,34 @@ export class AutomationsService {
           : (src.lead!.assignedUserIds?.length ? src.lead!.assignedUserIds : src.lead!.assignedUserId ? [src.lead!.assignedUserId] : []);
         const { ProjectsService } = await import('../projects/projects.service.js');
         const projects = this.moduleRef.get(ProjectsService, { strict: false });
+        // воронка сделки (config.pipelineId): удалённая/чужая — основная; этап не из этой воронки — её первый этап
+        let pipelineId: string | null = null;
+        let status: string | undefined = config.status ? String(config.status) : undefined;
+        if (kind === 'deal') {
+          const { DealPipelinesService } = await import('../projects/deal-pipelines.service.js');
+          const { ProjectStatusesService } = await import('../projects/project-statuses.service.js');
+          const pipes = this.moduleRef.get(DealPipelinesService, { strict: false });
+          const statuses = this.moduleRef.get(ProjectStatusesService, { strict: false });
+          let statusKind = 'deal';
+          if (config.pipelineId && config.pipelineId !== 'main') {
+            try {
+              statusKind = await pipes.statusKindFor(tenantId, String(config.pipelineId));
+              pipelineId = String(config.pipelineId);
+            } catch {
+              pipelineId = null;
+            }
+          }
+          if (status && !(await statuses.isValidValue(tenantId, status, statusKind))) status = undefined;
+        }
         const created = await projects.createForTenant(
           tenantId,
           {
             name,
             kind,
+            ...(kind === 'deal' ? { pipelineId } : {}),
             amount: config.copyAmount === false ? '0' : String(Number(from?.amount) || 0),
             currency: from?.currency || undefined,
-            status: config.status ? String(config.status) : undefined,
+            status: kind === 'deal' ? status : config.status ? String(config.status) : undefined,
             leadId: src.deal?.leadId ?? src.lead?.id ?? undefined,
             contactId: from?.contactId ?? undefined,
             companyId: from?.companyId ?? undefined,

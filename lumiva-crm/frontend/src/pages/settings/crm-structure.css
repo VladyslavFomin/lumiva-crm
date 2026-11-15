@@ -167,3 +167,4 @@
 .cs-module.mf-scope { background: transparent; }
 .cs-module .page-header.is-embedded > div:first-child { display: none; }
 .cs-module .page-header.is-embedded { justify-content: flex-end; }
+.cs-link-pipe { margin-top: 6px; max-width: 320px; height: 30px; }

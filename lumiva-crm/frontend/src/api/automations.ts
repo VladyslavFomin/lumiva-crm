@@ -298,8 +298,10 @@ export interface LinkPresetState {
   /** Автоматизация, которую создала связка (можно донастроить в «Автоматизациях»). */
   automationId: string | null;
   lastError: string | null;
+  /** Только у «лид выигран → сделка»: воронка новой сделки (null — основная). */
+  pipelineId?: string | null;
 }
 
 export const fetchLinkPresets = () => api.get<LinkPresetState[]>('/automations/link-presets');
-export const setLinkPreset = (key: string, enabled: boolean) =>
-  api.put<LinkPresetState>(`/automations/link-presets/${encodeURIComponent(key)}`, { enabled });
+export const setLinkPreset = (key: string, enabled: boolean, opts: { pipelineId?: string | null } = {}) =>
+  api.put<LinkPresetState>(`/automations/link-presets/${encodeURIComponent(key)}`, { enabled, ...opts });

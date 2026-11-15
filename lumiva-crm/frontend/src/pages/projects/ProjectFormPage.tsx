@@ -426,10 +426,16 @@ export const ProjectFormPage: React.FC = () => {
   const { statuses: statusDefs, colorFor: statusColorFor } = useProjectStatuses(dealStatusKind);
   // новая сделка / смена воронки: этап должен быть из этой воронки — иначе её первый этап
   const [pipelineTouched, setPipelineTouched] = useState(false);
+  const [pendingTemplateStatus, setPendingTemplateStatus] = useState<string | null>(null);
   useEffect(() => {
     if (!dealRoute || !statusDefs.length || (statusDefs[0] as any).kind !== dealStatusKind) return;
     if (!(isNew || pipelineTouched)) return;
-    if (!statusDefs.some((s) => s.value === project.status)) setProject((prev) => ({ ...prev, status: statusDefs[0].value as ProjectStatus }));
+    if (pendingTemplateStatus && statusDefs.some((s) => s.value === pendingTemplateStatus)) {
+      setProject((prev) => ({ ...prev, status: pendingTemplateStatus as ProjectStatus }));
+    } else if (!statusDefs.some((s) => s.value === project.status)) {
+      setProject((prev) => ({ ...prev, status: statusDefs[0].value as ProjectStatus }));
+    }
+    setPendingTemplateStatus(null);
     setPipelineTouched(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [statusDefs, dealStatusKind]);
@@ -504,8 +510,15 @@ export const ProjectFormPage: React.FC = () => {
     };
   }, [isNew, dealRoute]);
   const applyTemplate = (tpl: ProjectTemplate) => {
-    const res = applyProjectTemplate(project, tpl, statusDefs.map((st) => st.value));
-    setProject(res.project);
+    // шаблон сделки со своей воронкой (удалённая воронка — основная): этап шаблона ставим, когда загрузятся этапы той воронки
+    const tplPipe = dealRoute && tpl.payload?.pipelineId !== undefined ? dealPipes.byId(tpl.payload.pipelineId ?? null).id : undefined;
+    const switching = tplPipe !== undefined && (tplPipe ?? null) !== (project.pipelineId ?? null);
+    const res = applyProjectTemplate(project, tpl, switching ? [] : statusDefs.map((st) => st.value));
+    setProject(switching ? { ...res.project, pipelineId: tplPipe ?? null } : res.project);
+    if (switching) {
+      setPendingTemplateStatus(tpl.payload?.status ?? null);
+      setPipelineTouched(true);
+    }
     setTasks(res.tasks);
     setAppliedTemplateId(tpl.id);
   };

@@ -53,3 +53,10 @@ export function leadSourceRawValues(key: string): string[] {
   const s = BUILT_IN_LEAD_SOURCES.find((x) => x.key === key);
   return s ? [s.key, ...s.aliases] : [key];
 }
+
+/** Названия встроенных источников на сервере (ИИ, отчёты) — те же, что во фронте (crm.leads.sources.*). */
+export const LEAD_SOURCE_LABELS: Record<'ru' | 'en' | 'tr', Record<string, string>> = {
+  ru: { website: 'Сайт', online_chat: 'Онлайн-чат', whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', email: 'Почта', sms: 'SMS', phone: 'Звонок', ads: 'Реклама', booking: 'Бронирование', media: 'Медиа', referral: 'Рекомендация', manual: 'Вручную', import: 'Импорт', api: 'API и интеграции', ai: 'ИИ-ассистент', other: 'Другое' },
+  en: { website: 'Website', online_chat: 'Online chat', whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', email: 'Email', sms: 'SMS', phone: 'Phone call', ads: 'Ads', booking: 'Booking', media: 'Media', referral: 'Referral', manual: 'Manual', import: 'Import', api: 'API & integrations', ai: 'AI assistant', other: 'Other' },
+  tr: { website: 'Web sitesi', online_chat: 'Canlı sohbet', whatsapp: 'WhatsApp', telegram: 'Telegram', instagram: 'Instagram', email: 'E-posta', sms: 'SMS', phone: 'Telefon', ads: 'Reklam', booking: 'Rezervasyon', media: 'Medya', referral: 'Tavsiye', manual: 'Manuel', import: 'İçe aktarma', api: 'API ve entegrasyonlar', ai: 'Yapay zekâ asistanı', other: 'Diğer' },
+};

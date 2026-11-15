@@ -3659,7 +3659,9 @@
             "deal_won_create_sale": "Same as the \"Create sale\" button on the deal card, but automatic.",
             "deal_won_create_project": "A project to deliver the work: amount, contact and owners come from the deal.",
             "project_created_media_folder": "A Media folder named after the project is created and linked to its card."
-          }
+          },
+          "pipeline": "Pipeline for the new deal",
+          "pipelineOption": "New deal goes to “{{name}}”"
         },
         "saleStatuses": {
           "hint": "Rename statuses to fit your process, set colors and hide the ones you don’t use. You can’t add your own sale status: revenue, analytics and shop integrations are built on these six.",

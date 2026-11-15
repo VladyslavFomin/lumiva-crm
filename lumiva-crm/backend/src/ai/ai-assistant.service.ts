@@ -1,4 +1,5 @@
 import { ModuleRef } from '@nestjs/core';
+import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
 import { pickDefaultKey } from './ai-keys.util';
 import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
 import { adsReportFacts } from '../marketing/ads-report';
@@ -68,6 +69,7 @@ export class AiAssistantService {
     private readonly integrationsService: IntegrationsService,
     private readonly customFieldsService: CustomFieldsService,
     private readonly customObjects: CustomObjectsService,
+    private readonly crmDictionaries: CrmDictionariesService,
   ) {}
 
   /** Префикс инструмента -> ключ enabledComponents тенанта (тот же tenant.enabledComponents,
@@ -76,7 +78,11 @@ export class AiAssistantService {
     { prefix: 'crm_product_', component: 'products' },
     { prefix: 'crm_booking_', component: 'bookings' },
     { prefix: 'crm_hotel_', component: 'hotels' },
+    { prefix: 'crm_deal_', component: 'deals' },
+    { prefix: 'crm_media_', component: 'media' },
   ];
+  /** Модули, выключенные по умолчанию: инструменты видны, только если модуль включён явно. */
+  private static readonly DEFAULT_OFF_COMPONENTS = new Set(['deals']);
 
   /**
    * OpenAI жёстко ограничивает 'tools' массивом из максимум 128 элементов — у нас их больше
@@ -95,7 +101,9 @@ export class AiAssistantService {
     });
     const enabled = tenant?.enabledComponents || {};
     const disabledComponents = new Set(
-      AiAssistantService.TOOL_PREFIX_COMPONENT.filter(({ component }) => enabled[component] === false).map(
+      AiAssistantService.TOOL_PREFIX_COMPONENT.filter(
+        ({ component }) => enabled[component] === false || (AiAssistantService.DEFAULT_OFF_COMPONENTS.has(component) && enabled[component] !== true),
+      ).map(
         ({ component }) => component,
       ),
     );
@@ -187,6 +195,10 @@ export class AiAssistantService {
 
 Расширенные действия CRM (используй по запросу):
 - Лиды: crm_get_lead, crm_update_lead (поиск по имени — через crm_search_leads, не выдумывай UUID). crm_list_leads поддерживает page (1, 2, 3…), source, search для полного перебора базы.
+- Сделки (модуль «Сделки» — НЕ «Проекты»): у компании может быть несколько воронок, у каждой свои этапы со смыслом won/lost. crm_deal_pipelines — воронки и этапы (бери точные названия отсюда), crm_deal_list — список с фильтром по воронке/этапу/исходу, crm_deal_summary — сводка по воронкам и этапам (суммы по валютам не складывай), crm_deal_get — карточка, crm_deal_create / crm_deal_update — создать и изменить (этап, перенос в другую воронку, сумма). Перевод в выигрыш/проигрыш и перенос между воронками — сначала озвучь и дождись согласия. crm_list_projects сделок НЕ показывает.
+- Медиа (файлы компании, медиакиты для клиентов): crm_media_overview — папки и разделы, crm_media_files — файлы папки или поиск файла по названию, crm_media_links — ссылки для клиентов со статистикой (просмотры, скачивания, заявки; period 7/30/90/all). Только чтение — загрузить/удалить файл или создать ссылку через чат нельзя, скажи открыть раздел «Медиа».
+- Источники лидов: у лида поле source (сырое значение) и sourceName (название канала компании: «Сайт», «WhatsApp», свой источник). В ответах называй источник по sourceName. Фильтр crm_list_leads source принимает ключ канала или название.
+- Задачи проектов и сделок: priority — ключ приоритета, priorityName — его название в компании; type/typeName — тип задачи компании (если задан). Называй по priorityName/typeName.
 - Проекты: crm_get_project, crm_update_project (в т.ч. tasks, comments), crm_change_project_status, crm_soft_delete_project. Стандартные (не кастомные) поля/колонки таблицы «Проекты», для которых НИКОГДА не нужно создавать кастомную колонку — они уже существуют и меняются через crm_update_project напрямую: ${STANDARD_PROJECT_FIELDS_NOTE} Если пользователь просит «колонку» под что-то из этого списка (в любой формулировке — «валюта», «бюджет», «ответственный», «теги» и т.п.) — она уже есть, crm_project_create_column здесь не нужен, просто используй соответствующее поле в crm_update_project (например leadId). Если не уверен, соответствует ли просьба пользователя одному из этих стандартных полей, одной из уже существующих кастомных колонок (crm_project_list_columns) или это действительно нужно новое — не угадывай молча: спроси у пользователя прямым текстом («у проекта уже есть поле «Компания» — использовать его или завести отдельную колонку специально под это?») и дождись ответа, прежде чем вызывать crm_project_create_column. Кроме них у таблицы «Проекты» есть кастомные колонки, настраиваемые тенантом (например «Ссылка», «Почта», «Телефон», произвольная дата и т.д.) — их значения лежат в project.customFields по ключу колонки. Перед тем как прочитать или записать значение такой колонки — вызови crm_project_list_columns, чтобы узнать реальные key/type/options (не выдумывай ключи). Если нужной колонки под задачу пользователя ещё нет («добавь колонку с ...», «занеси email клиента в отдельную колонку» и т.п.) — сначала создай её через crm_project_create_column с максимально точным type (email/phone/url/date/datetime/daterange/boolean/select/multiselect/number/text/textarea — не text «на всякий случай», если смысл данных явно другой), и только потом запиши значение через crm_update_project с customFields: { <key>: <значение> }. Для колонок email/phone с source: lead или company значение подтягивается автоматически из привязанного лида/компании — вручную его не пишут. Это касается не только прямых просьб «добавь колонку»: если пользователь при создании/описании проекта называет конкретный самостоятельный факт (ссылку, отдельный email/телефон, бюджет, специфичную дату и т.п.), для которого нет ни стандартного поля, ни подходящей существующей колонки — заведи колонку и запиши значение сам, не складывай такие факты просто в текст description и не спрашивай разрешения на создание колонки отдельно (создание колонки — не деструктивное действие, подтверждение не требуется); подтверждения жди только для реально необратимых действий (удаление и т.п.), как указано в общих правилах ниже. Когда создаёшь колонку и сразу заполняешь её значением для конкретного проекта (а не просто добавляешь пустую колонку в таблицу) — перед этим ОБЯЗАТЕЛЬНО вызови crm_get_project и посмотри его текущие customFields целиком: там могут быть значения по смыслу совпадающие с новой колонкой, но под другим ключом (например старое "priority", не связанное ни с одной текущей колонкой, — это реальные данные проекта, а не мусор). Если такое значение нашлось — используй именно его (при необходимости адаптировав под options/формат новой колонки), а не придумывай своё; никогда не подставляй в новую колонку значение "на глаз" или заглушку, если у тебя нет источника для него — в этом случае либо спроси пользователя, либо оставь колонку пустой.
 - Продажи: crm_list_sales, crm_get_sale, crm_update_sale.
 - Компании: crm_create_company, crm_get_company, crm_update_company, crm_delete_company.
@@ -831,7 +843,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
 - Email: ${lead.email || '—'}
 - Телефон: ${lead.phone || '—'}
 - Статус: ${lead.status || '—'}
-- Источник: ${lead.source || '—'}
+- Источник: ${(await this.crmDictionaries.leadSourceInfo(tenantId)).label(lead.source) || '—'}
 - UTM: source=${lead.utmSource || '—'}, medium=${lead.utmMedium || '—'}, campaign=${lead.utmCampaign || '—'}
 - Страна: ${(lead as any).country || '—'}
 - Создан: ${lead.createdAt}
@@ -1105,7 +1117,7 @@ ${existingFieldsList}
 - Телефон: ${lead.phone || '—'}
 - Статус: ${lead.status || '—'}
 - Канал: ${(lead as any).channel || '—'}
-- Источник: ${lead.source || '—'}
+- Источник: ${(await this.crmDictionaries.leadSourceInfo(tenantId)).label(lead.source) || '—'}
 - UTM: ${[lead.utmSource, lead.utmMedium, lead.utmCampaign].filter(Boolean).join(' / ') || '—'}
 - Страна: ${(lead as any).country || '—'}
 - Создан: ${lead.createdAt}

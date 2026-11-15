@@ -2486,6 +2486,114 @@ export class AiEmployeesService {
       };
     });
 
+    // названия приоритетов/типов задач и источников лидов — как их видит компания (Настройка CRM)
+    const [taskPrioItems, taskTypeItems, srcInfo, compRows] = await Promise.all([
+      this.crmDictionaries.list(tenantId, 'task_priority').catch(() => [] as Array<{ key: string; label: string | null }>),
+      this.crmDictionaries.list(tenantId, 'task_type').catch(() => [] as Array<{ key: string; label: string | null }>),
+      this.crmDictionaries.leadSourceInfo(tenantId),
+      this.projects.manager.query(`SELECT "enabledComponents" AS ec FROM tenants WHERE id = $1`, [tenantId]).catch(() => []),
+    ]);
+    const taskPrioName = (k: unknown) => taskPrioItems.find((i) => i.key === k)?.label || (k == null ? null : String(k));
+    const taskTypeName = (k: unknown) => taskTypeItems.find((i) => i.key === k)?.label || null;
+    const comps = (compRows?.[0]?.ec || {}) as Record<string, boolean>;
+    const dealsOn = comps.deals === true;
+    const mediaOn = comps.media !== false;
+
+    // Сделки (модуль «Сделки»): воронки, этапы со смыслом, открытые сделки по воронкам и последние
+    const dealsPromise = safe('deals', dealsOn && (canReadProjects || canReadSales), async () => {
+      const [pipes, stages, open, recent, wonWeek] = await Promise.all([
+        this.projects.manager.query(`SELECT id, name, "statusKind" FROM crm_deal_pipelines WHERE "tenantId" = $1 ORDER BY "order", "createdAt"`, [tenantId]),
+        this.projects.manager.query(
+          `SELECT kind, value, outcome FROM project_status_definitions WHERE "tenantId" = $1 AND (kind = 'deal' OR kind LIKE 'deal\_%') ORDER BY kind, "order"`,
+          [tenantId],
+        ),
+        this.projects.manager.query(
+          `SELECT p.pipeline_id AS pid, p.status, p.currency, COUNT(*)::int AS n, COALESCE(SUM(p.amount),0)::numeric AS total
+             FROM crm_projects p WHERE p.tenant_id = $1 AND p.kind = 'deal' AND p.is_deleted = false AND p.is_archived = false
+            GROUP BY 1, 2, 3`,
+          [tenantId],
+        ),
+        this.projects.find({
+          where: { tenantId, kind: 'deal' as any, isDeleted: false, isArchived: false },
+          order: { updatedAt: 'DESC' },
+          take: 15,
+          select: ['id', 'name', 'status', 'amount', 'currency', 'ownerName', 'pipelineId', 'leadId', 'updatedAt'] as any,
+        }),
+        Promise.resolve(weekAgo),
+      ]);
+      const pipeName = (pid: string | null) => (pid ? pipes.find((x: any) => x.id === pid)?.name ?? '?' : 'Основная');
+      const kindOf = (pid: string | null) => (pid ? pipes.find((x: any) => x.id === pid)?.statusKind ?? 'deal' : 'deal');
+      const outcomeOf = (pid: string | null, st: string) => stages.find((x: any) => x.kind === kindOf(pid) && x.value === st)?.outcome ?? null;
+      const byPipe = new Map<string, { pipeline: string; open: number; won: number; lost: number; openSums: Record<string, number> }>();
+      for (const r of open) {
+        const key = String(r.pid ?? 'main');
+        const b = byPipe.get(key) ?? { pipeline: pipeName(r.pid), open: 0, won: 0, lost: 0, openSums: {} };
+        const o = outcomeOf(r.pid, r.status);
+        if (o === 'won') b.won += r.n;
+        else if (o === 'lost') b.lost += r.n;
+        else {
+          b.open += r.n;
+          b.openSums[r.currency || '—'] = Math.round(((b.openSums[r.currency || '—'] || 0) + Number(r.total)) * 100) / 100;
+        }
+        byPipe.set(key, b);
+      }
+      void wonWeek;
+      return {
+        note: 'Суммы по валютам отдельно, не складывай разные валюты.',
+        pipelines: [{ id: null, statusKind: 'deal', name: 'Основная' }, ...pipes].map((p: any) => ({
+          name: p.name,
+          stages: stages.filter((x: any) => x.kind === p.statusKind).map((x: any) => ({ stage: x.value, outcome: x.outcome })),
+        })),
+        byPipeline: [...byPipe.values()],
+        recent: recent.map((d) => ({
+          id: d.id,
+          name: clip(d.name, 100),
+          pipeline: pipeName(d.pipelineId ?? null),
+          stage: d.status,
+          outcome: outcomeOf(d.pipelineId ?? null, d.status) ?? 'open',
+          amount: d.amount,
+          currency: d.currency,
+          owner: d.ownerName,
+          leadId: d.leadId,
+          updatedAt: d.updatedAt,
+        })),
+      };
+    });
+
+    // Медиа: файлы и ссылки для клиентов (медиакиты) со статистикой за 7 дней
+    const mediaPromise = safe('media', mediaOn && (canReadMarketing || canReadSales), async () => {
+      const [[tot], links, [week]] = await Promise.all([
+        this.projects.manager.query(
+          `SELECT (SELECT COUNT(*)::int FROM media_folders WHERE "tenantId" = $1) AS folders,
+                  (SELECT COUNT(*)::int FROM media_files WHERE "tenantId" = $1) AS files`,
+          [tenantId],
+        ),
+        this.projects.manager.query(
+          `SELECT l.id, l.name, l.slug, l.enabled,
+                  COUNT(e.*) FILTER (WHERE e.type = 'view')::int AS views,
+                  COALESCE(SUM(e."filesCount") FILTER (WHERE e.type = 'download'), 0)::int AS downloads,
+                  COUNT(e.*) FILTER (WHERE e.type = 'lead')::int AS leads,
+                  MAX(e."createdAt") AS "lastAt"
+             FROM media_links l LEFT JOIN media_events e ON e."linkId" = l.id
+            WHERE l."tenantId" = $1 GROUP BY l.id ORDER BY MAX(e."createdAt") DESC NULLS LAST LIMIT 8`,
+          [tenantId],
+        ),
+        this.projects.manager.query(
+          `SELECT COUNT(*) FILTER (WHERE type = 'view')::int AS views,
+                  COALESCE(SUM("filesCount") FILTER (WHERE type = 'download'), 0)::int AS downloads,
+                  COUNT(*) FILTER (WHERE type = 'lead')::int AS leads
+             FROM media_events WHERE "tenantId" = $1 AND "createdAt" > $2`,
+          [tenantId, weekAgo],
+        ),
+      ]);
+      return {
+        folders: tot?.folders ?? 0,
+        files: tot?.files ?? 0,
+        last7days: week ?? { views: 0, downloads: 0, leads: 0 },
+        links: links.map((l: any) => ({ name: l.name, enabled: l.enabled, views: l.views, downloads: l.downloads, leads: l.leads, lastActivityAt: l.lastAt })),
+      };
+    });
+
     const tasksPromise = safe('tasks', canReadTasks, async () => {
       const [open, overdue] = await Promise.all([
         this.companyTasks.count({ where: { tenantId, status: Not('done') as any } }),
@@ -2506,7 +2614,16 @@ export class AiEmployeesService {
         .flatMap((pr) =>
           (pr.tasks || [])
             .filter((t: any) => t?.id && !/^(готово|выполнено)$/i.test(String(t.status ?? '')))
-            .map((t: any) => ({ id: t.id, projectId: pr.id, project: clip(pr.name, 60), title: clip(t.title, 100), status: t.status, deadline: t.deadline ?? null })),
+            .map((t: any) => ({
+              id: t.id,
+              projectId: pr.id,
+              project: clip(pr.name, 60),
+              title: clip(t.title, 100),
+              status: t.status,
+              deadline: t.deadline ?? null,
+              priority: taskPrioName(t.priority),
+              ...(t.type && taskTypeName(t.type) ? { type: taskTypeName(t.type) } : {}),
+            })),
         )
         .slice(0, 30);
       return {
@@ -2526,7 +2643,7 @@ export class AiEmployeesService {
 
     const projectsListPromise = safe('projects', canReadProjects, async () => {
       const rows = await this.projects.find({
-        where: { tenantId, isArchived: false, isDeleted: false, status: Not('Закрыт') as any },
+        where: { tenantId, kind: 'project' as any, isArchived: false, isDeleted: false, status: Not('Закрыт') as any },
         order: { updatedAt: 'DESC' },
         take: 15,
         select: ['id', 'name', 'status', 'amount', 'currency', 'ownerName', 'companyId', 'updatedAt'] as any,
@@ -2927,6 +3044,9 @@ export class AiEmployeesService {
       seoBlock,
       reviewsBlock,
       onlineChatBlock,
+      dealsBlock,
+      mediaBlock,
+      leadsBySourceWeek,
     ] = await Promise.all([
       canReadLeads
         ? baseLeadsQb.clone().andWhere('l.createdAt > :today', { today }).getCount()
@@ -2948,6 +3068,7 @@ export class AiEmployeesService {
         ? this.projects.count({
             where: {
               tenantId,
+              kind: 'project' as any,
               isArchived: false,
               isDeleted: false,
               status: Not('Закрыт') as any,
@@ -2998,6 +3119,23 @@ export class AiEmployeesService {
       seoPromise,
       reviewsPromise,
       onlineChatPromise,
+      dealsPromise,
+      mediaPromise,
+      canReadLeads
+        ? baseLeadsQb
+            .clone()
+            .select('l.source', 'source')
+            .addSelect('COUNT(*)', 'n')
+            .andWhere('l.createdAt > :weekAgo', { weekAgo })
+            .groupBy('l.source')
+            .getRawMany()
+            .then((rows: Array<{ source: string | null; n: string }>) => {
+              const m = new Map<string, number>();
+              for (const r of rows) m.set(srcInfo.label(r.source), (m.get(srcInfo.label(r.source)) || 0) + Number(r.n));
+              return [...m.entries()].map(([source, count]) => ({ source, count })).sort((a, b) => b.count - a.count);
+            })
+            .catch(() => [])
+        : Promise.resolve([]),
     ]);
     // Порядок ключей важен: в промпт идёт JSON.stringify(snapshot).slice(0, лимит). Раньше реклама
     // стояла после огромного списка таблиц рабочей области и у агентов ИИ-офиса (снимок ~58K) не
@@ -3010,6 +3148,8 @@ export class AiEmployeesService {
         today: leadsToday,
         week: leadsWeek,
         open: openLeads,
+        // за 7 дней по каналам (названия источников компании)
+        bySourceWeek: leadsBySourceWeek,
         // статусы компании: ключ, название, смысл (won/lost) — update_lead_status берёт key отсюда
         statuses: leadOutcomesSnap.items.filter((i) => !i.hidden).map((i) => ({ key: i.key, label: i.label, outcome: i.outcome })),
         recent: recentLeads.map((lead) => ({
@@ -3018,7 +3158,7 @@ export class AiEmployeesService {
           email: lead.email,
           phone: lead.phone,
           status: lead.status,
-          source: lead.source,
+          source: srcInfo.label(lead.source),
           utmSource: lead.utmSource,
           utmCampaign: lead.utmCampaign,
           createdAt: lead.createdAt,
@@ -3029,6 +3169,9 @@ export class AiEmployeesService {
         overdueCompanyTasks,
         list: projectsList,
       },
+      // модуль «Сделки» (воронки) — отдельно от проектов
+      ...(dealsBlock ? { deals: dealsBlock } : {}),
+      ...(mediaBlock ? { media: mediaBlock } : {}),
       tasks: tasksBlock,
       sales: {
         today: salesToday,

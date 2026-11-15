@@ -1874,3 +1874,134 @@ export const CRM_DASHBOARD_AI_TOOL_DEFINITIONS: unknown[] = [
     },
   },
 ];
+
+/**
+ * Сделки (воронки и этапы компании) и Медиа (папки, файлы, ссылки для клиентов и их статистика).
+ * Сделки — записи модуля «Сделки» (не «Проекты»): у каждой сделки воронка и этап этой воронки.
+ */
+export const CRM_DEALS_MEDIA_AI_TOOL_DEFINITIONS: unknown[] = [
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_pipelines',
+      description: 'Воронки сделок компании и их этапы (название этапа, смысл: won — выигрыш, lost — проигрыш, null — в работе), число сделок в каждой. Вызывай перед созданием сделки или сменой этапа, чтобы взять точные названия.',
+      parameters: { type: 'object', properties: {} },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_list',
+      description: 'Список сделок с фильтрами: воронка, этап, исход (open/won/lost), поиск по названию, связь с лидом/компанией/контактом. В ответе: воронка, этап, исход, сумма, валюта, ответственный.',
+      parameters: {
+        type: 'object',
+        properties: {
+          pipeline: { type: 'string', description: 'Название воронки, её id или "main" — основная. Без него — все воронки.' },
+          stage: { type: 'string', description: 'Точное название этапа' },
+          outcome: { type: 'string', enum: ['open', 'won', 'lost'], description: 'open — в работе, won — выиграна, lost — проиграна' },
+          q: { type: 'string', description: 'Поиск по названию сделки' },
+          leadId: { type: 'string' },
+          companyId: { type: 'string' },
+          contactId: { type: 'string' },
+          page: { type: 'integer', default: 1 },
+          limit: { type: 'integer', default: 20 },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_summary',
+      description: 'Сводка по сделкам: по каждой воронке и этапу — число сделок и суммы по валютам (суммы в разных валютах не складываются), итоги в работе/выиграно/проиграно. Период (from/to, YYYY-MM-DD) — по дате создания сделки; без периода — все сделки.',
+      parameters: {
+        type: 'object',
+        properties: {
+          pipeline: { type: 'string', description: 'Название воронки, id или "main"; без него — все' },
+          from: { type: 'string' },
+          to: { type: 'string' },
+        },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_get',
+      description: 'Карточка сделки по id: воронка, этап и его смысл, сумма, лид/компания/контакт, задачи (с типом и приоритетом по названиям компании), описание.',
+      parameters: { type: 'object', properties: { dealId: { type: 'string' } }, required: ['dealId'] },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_create',
+      description: 'Создать сделку в модуле «Сделки». pipeline — название/id воронки (без него — основная), stage — точное название этапа этой воронки (без него — первый этап). Перед созданием озвучь пользователю название, воронку, этап и сумму.',
+      parameters: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          pipeline: { type: 'string' },
+          stage: { type: 'string' },
+          amount: { type: 'number' },
+          currency: { type: 'string', description: 'Код валюты (EUR, TRY, RUB…); без него — основная валюта компании' },
+          leadId: { type: 'string' },
+          companyId: { type: 'string' },
+          contactId: { type: 'string' },
+          description: { type: 'string' },
+        },
+        required: ['name'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_deal_update',
+      description: 'Изменить сделку: этап (stage — название этапа её воронки), перенос в другую воронку (pipeline — название/id или "main"; этап, которого там нет, сменится на первый), сумма, валюта, название, описание. Перевод в выигрыш/проигрыш и перенос между воронками — сначала озвучь и дождись согласия пользователя.',
+      parameters: {
+        type: 'object',
+        properties: {
+          dealId: { type: 'string' },
+          stage: { type: 'string' },
+          pipeline: { type: 'string' },
+          amount: { type: 'number' },
+          currency: { type: 'string' },
+          name: { type: 'string' },
+          description: { type: 'string' },
+        },
+        required: ['dealId'],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_overview',
+      description: 'Медиа компании: разделы/отели, папки (сколько файлов, объём, открыта ли папка по ссылке, к скольким проектам подключена), всего файлов, активные ссылки, занятое место. Только чтение.',
+      parameters: { type: 'object', properties: { q: { type: 'string', description: 'Фильтр папок по названию' } } },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_files',
+      description: 'Файлы папки Медиа (folderId из crm_media_overview) или поиск файлов по названию во всех папках (q). В ответе: имя, тип, размер, сколько раз скачан, когда последний раз.',
+      parameters: {
+        type: 'object',
+        properties: { folderId: { type: 'string' }, q: { type: 'string' }, limit: { type: 'integer', default: 30 } },
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'crm_media_links',
+      description: 'Ссылки Медиа для клиентов (медиакиты): адрес, что открыто, включена ли, срок, пароль, и статистика — просмотры, уникальные посетители, скачивания, заявки (лиды из формы), последняя активность. Для периода — period 7/30/90/all: общая статистика за период.',
+      parameters: {
+        type: 'object',
+        properties: { period: { type: 'string', enum: ['7', '30', '90', 'all'] }, linkId: { type: 'string', description: 'Статистика по одной ссылке' } },
+      },
+    },
+  },
+];

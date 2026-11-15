@@ -1,4 +1,6 @@
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
+import { DealPipelinesService } from '../projects/deal-pipelines.service';
+import { MediaService } from '../media/media.service';
 import { hiddenValueKeys, stripValues } from '../custom-objects/workspace-column-access';
 import { pickDefaultKey } from './ai-keys.util';
 import { tenantAiOverrideFromConfig } from './tenant-ai-override.util';
@@ -41,6 +43,7 @@ import {
   CRM_BOOKINGS_AI_TOOL_DEFINITIONS,
   CRM_HOTELS_AI_TOOL_DEFINITIONS,
   CRM_DASHBOARD_AI_TOOL_DEFINITIONS,
+  CRM_DEALS_MEDIA_AI_TOOL_DEFINITIONS,
 } from './crm-ai-tool-definitions';
 import { User } from '../users/user.entity';
 import { Tenant } from '../tenants/tenant.entity';
@@ -123,7 +126,7 @@ export const AI_TOOL_DEFINITIONS: unknown[] = [
           limit: { type: 'integer', description: 'Макс. записей на страницу (1–50)', default: 15 },
           page: { type: 'integer', description: 'Номер страницы, начиная с 1 (для листания большого списка)', default: 1 },
           status: { type: 'string', description: 'Фильтр по ключу статуса (встроенные new, in_progress, waiting, won, lost; у компании могут быть свои — их ключ и название видны в statusName у лидов)' },
-          source: { type: 'string', description: 'Фильтр по источнику (form, chat, api, …)' },
+          source: { type: 'string', description: 'Фильтр по источнику: ключ канала (website, online_chat, whatsapp, telegram, instagram, email, sms, phone, ads, booking, media, referral, manual, import, api, ai, other), его название («Сайт») или свой источник компании. Все старые варианты написания (web, form, online-chat…) учитываются.' },
           search: { type: 'string', description: 'Поиск по имени/email/телефону (ILIKE)' },
         },
       },
@@ -1082,7 +1085,11 @@ export const AI_TOOL_DEFINITIONS: unknown[] = [
   ...CRM_BOOKINGS_AI_TOOL_DEFINITIONS,
   ...CRM_HOTELS_AI_TOOL_DEFINITIONS,
   ...CRM_DASHBOARD_AI_TOOL_DEFINITIONS,
+  ...CRM_DEALS_MEDIA_AI_TOOL_DEFINITIONS,
 ];
+
+/** Воронка сделок для инструментов ИИ: id null — основная. */
+type AiDealPipeline = { id: string | null; name: string; statusKind: string; dealsCount: number; stages: Array<{ value: string; outcome: 'won' | 'lost' | null }> };
 
 type ToolCtx = {
   tenantId: string;
@@ -1784,6 +1791,38 @@ export class AiToolsService {
           return JSON.stringify(
             await this.toolSoftDeleteProject(ctx.tenantId, ctx, args),
           );
+        case 'crm_deal_pipelines': {
+          const g = await gate('projects'); if (g) return g;
+          return JSON.stringify(await this.toolDealPipelines(ctx));
+        }
+        case 'crm_deal_list': {
+          const g = await gate('projects'); if (g) return g;
+          return JSON.stringify(await this.toolDealList(ctx, args));
+        }
+        case 'crm_deal_summary': {
+          const g = await gate('projects'); if (g) return g;
+          return JSON.stringify(await this.toolDealSummary(ctx, args));
+        }
+        case 'crm_deal_get': {
+          const g = await gate('projects'); if (g) return g;
+          return JSON.stringify(await this.toolDealGet(ctx, args));
+        }
+        case 'crm_deal_create':
+          return JSON.stringify(await this.toolDealCreate(ctx, args));
+        case 'crm_deal_update':
+          return JSON.stringify(await this.toolDealUpdate(ctx, args));
+        case 'crm_media_overview': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaOverview(ctx, args));
+        }
+        case 'crm_media_files': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaFiles(ctx, args));
+        }
+        case 'crm_media_links': {
+          const g = await gate('media' as PermissionKey); if (g) return g;
+          return JSON.stringify(await this.toolMediaLinks(ctx, args));
+        }
         case 'crm_list_sales': {
           const g = await gate('sales'); if (g) return g;
           return JSON.stringify(await this.toolListSales(ctx, args));
@@ -3071,7 +3110,9 @@ export class AiToolsService {
       .orderBy('l.createdAt', 'DESC')
       .take(fetchCap + skip);
     if (status) qb.andWhere('l.status = :status', { status });
-    if (source) qb.andWhere('l.source = :source', { source });
+    // источник: ключ канала («website», «whatsapp»…), его название или своё значение — все варианты написания
+    const srcInfo = await this.crmDictionaries.leadSourceInfo(ctx.tenantId);
+    if (source) qb.andWhere('LOWER(l.source) IN (:...srcRaw)', { srcRaw: srcInfo.rawValues(source).map((x) => x.toLowerCase()) });
     if (search) {
       const like = `%${search}%`;
       qb.andWhere(
@@ -3082,6 +3123,7 @@ export class AiToolsService {
     const rows = await qb.getMany();
     const filtered = await this.filterLeadsByAccess(ctx, rows);
     const stInfo = await this.leadStatusInfo(ctx.tenantId);
+    const srcLabel = await this.crmDictionaries.leadSourceInfo(ctx.tenantId);
     const sliced = filtered.slice(skip, skip + limit);
     return {
       leads: sliced.map((l) => ({
@@ -3090,6 +3132,7 @@ export class AiToolsService {
         status: l.status,
         ...stInfo(l.status),
         source: l.source,
+        sourceName: srcLabel.label(l.source),
         email: l.email,
         phone: l.phone,
         createdAt: l.createdAt,
@@ -3122,6 +3165,7 @@ export class AiToolsService {
       .getMany();
     const filtered = await this.filterLeadsByAccess(ctx, rows);
     const stInfo = await this.leadStatusInfo(ctx.tenantId);
+    const srcLabel = await this.crmDictionaries.leadSourceInfo(ctx.tenantId);
     const sliced = filtered.slice(0, limit);
     return {
       ok: true,
@@ -3131,6 +3175,7 @@ export class AiToolsService {
         status: l.status,
         ...stInfo(l.status),
         source: l.source,
+        sourceName: srcLabel.label(l.source),
         email: l.email,
         phone: l.phone,
         createdAt: l.createdAt,
@@ -5293,13 +5338,23 @@ export class AiToolsService {
   }
 
   /** Название и смысл статуса лида по настройкам компании (свои статусы — ключи c_…, ИИ должен видеть имя). */
+  /** Названия источника и меток лида (для ответов ИИ вместо сырых ключей). */
+  private async leadLabelers(tenantId: string) {
+    const [src, tags] = await Promise.all([this.crmDictionaries.leadSourceInfo(tenantId), this.crmDictionaries.leadTagNames(tenantId)]);
+    return { sourceName: (raw: string | null) => src.label(raw), tagNames: (keys: string[] | null) => tags(keys) };
+  }
+
   private async leadStatusInfo(tenantId: string): Promise<(key: string) => { statusName: string | null; statusOutcome: 'won' | 'lost' | null }> {
     const o = await this.crmDictionaries.leadOutcomes(tenantId);
     const byKey = new Map(o.items.map((i) => [i.key, i]));
     return (key: string) => ({ statusName: byKey.get(key)?.label ?? null, statusOutcome: o.isWon(key) ? 'won' : o.isLost(key) ? 'lost' : null });
   }
 
-  private serializeLead(l: Lead, st?: (key: string) => { statusName: string | null; statusOutcome: 'won' | 'lost' | null }) {
+  private serializeLead(
+    l: Lead,
+    st?: (key: string) => { statusName: string | null; statusOutcome: 'won' | 'lost' | null },
+    extra?: { sourceName?: (raw: string | null) => string; tagNames?: (keys: string[] | null) => string[] },
+  ) {
     return {
       id: l.id,
       tenantId: l.tenantId,
@@ -5310,6 +5365,10 @@ export class AiToolsService {
       status: l.status,
       ...(st ? st(l.status) : {}),
       source: l.source,
+      ...(extra?.sourceName ? { sourceName: extra.sourceName(l.source) } : {}),
+      tags: l.tags ?? [],
+      ...(extra?.tagNames ? { tagNames: extra.tagNames(l.tags) } : {}),
+      lostReason: l.lostReason,
       utmSource: l.utmSource,
       utmMedium: l.utmMedium,
       utmCampaign: l.utmCampaign,
@@ -5329,9 +5388,371 @@ export class AiToolsService {
     };
   }
 
+  // ───────────── Сделки (воронки) и Медиа ─────────────
+
+  /** Модуль «Сделки» по умолчанию выключен — включается в pl1 (enabledComponents.deals = true). */
+  private async dealsModuleOff(tenantId: string): Promise<{ ok: false; error: string; hint: string } | null> {
+    const t = await this.tenantRepo.findOne({ where: { id: tenantId }, select: ['id', 'enabledComponents'] as any });
+    if ((t as any)?.enabledComponents?.deals === true) return null;
+    return { ok: false, error: 'deals_module_disabled', hint: 'Модуль «Сделки» у компании выключен — скажи об этом пользователю (включается администратором платформы).' };
+  }
+
+  private async mediaModuleOff(tenantId: string): Promise<{ ok: false; error: string; hint: string } | null> {
+    const t = await this.tenantRepo.findOne({ where: { id: tenantId }, select: ['id', 'enabledComponents'] as any });
+    if ((t as any)?.enabledComponents?.media === false) return { ok: false, error: 'media_module_disabled', hint: 'Модуль «Медиа» у компании выключен.' };
+    return null;
+  }
+
+  private dealPipelinesSvc() {
+    return this.moduleRef.get(DealPipelinesService, { strict: false });
+  }
+
+  /** Воронки с этапами: id воронки (null — основная), название, statusKind, этапы {value, outcome}. */
+  private async dealPipelinesWithStages(tenantId: string): Promise<AiDealPipeline[]> {
+    const list = await this.dealPipelinesSvc().list(tenantId);
+    const out: AiDealPipeline[] = [];
+    for (const p of list) {
+      const stages = await this.projectStatuses.findAll(tenantId, p.statusKind);
+      out.push({ id: p.id, name: p.name || 'Основная', statusKind: p.statusKind, dealsCount: p.dealsCount, stages: stages.map((st) => ({ value: st.value, outcome: st.outcome ?? null })) });
+    }
+    return out;
+  }
+
+  private findPipeline<T extends { id: string | null; name: string }>(pipes: T[], raw: unknown): T | null | undefined {
+    const v = String(raw ?? '').trim();
+    if (!v) return undefined;
+    const low = v.toLowerCase();
+    if (low === 'main' || low === 'основная' || low === 'main pipeline' || low === 'ana') return pipes.find((p) => p.id === null) ?? null;
+    return pipes.find((p) => p.id === v || p.name.toLowerCase() === low) ?? null;
+  }
+
+  private dealView(p: Project, pipes: Array<{ id: string | null; name: string; stages: Array<{ value: string; outcome: string | null }> }>) {
+    const pipe = pipes.find((x) => x.id === (p.pipelineId ?? null)) ?? pipes[0];
+    const outcome = pipe?.stages.find((st) => st.value === p.status)?.outcome ?? null;
+    return {
+      id: p.id,
+      name: p.name,
+      pipeline: pipe?.name ?? null,
+      pipelineId: p.pipelineId ?? null,
+      stage: p.status,
+      outcome: outcome ?? 'open',
+      amount: p.amount,
+      currency: p.currency,
+      owner: p.ownerName ?? null,
+      leadId: p.leadId,
+      companyId: p.companyId,
+      contactId: p.contactId,
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+    };
+  }
+
+  /** Сделки, видимые вызывающему (те же правила доступа, что у проектов), с фильтром по воронке. */
+  private async visibleDeals(ctx: ToolCtx, args: Record<string, unknown>, pipes: Array<{ id: string | null; name: string }>) {
+    const pipe = this.findPipeline(pipes as any, args.pipeline);
+    if (pipe === null) return { error: { ok: false, error: 'unknown_pipeline', allowed: pipes.map((x) => x.name) } };
+    const { items } = await this.projectsService.findAllForTenant({
+      tenantId: ctx.tenantId,
+      kind: 'deal',
+      pipeline: pipe ? (pipe.id ?? 'main') : undefined,
+      status: args.stage ? (String(args.stage) as ProjectStatus) : undefined,
+      leadId: args.leadId ? String(args.leadId) : undefined,
+      companyId: args.companyId ? String(args.companyId) : undefined,
+      contactId: args.contactId ? String(args.contactId) : undefined,
+      q: args.q ? String(args.q) : undefined,
+      limit: 5000,
+      offset: 0,
+    });
+    const cache = { tables: new Map<string, string | null>() };
+    const visible: Project[] = [];
+    for (const p of items) if (await this.projectAccessForCtx(ctx, p, cache)) visible.push(p);
+    return { deals: visible };
+  }
+
+  private async toolDealPipelines(ctx: ToolCtx) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    return { ok: true, pipelines: pipes.map(({ statusKind, ...rest }) => rest) };
+  }
+
+  private async toolDealList(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    const r = await this.visibleDeals(ctx, args, pipes);
+    if ('error' in r) return r.error;
+    let rows = r.deals.map((p) => this.dealView(p, pipes));
+    const oc = String(args.outcome || '');
+    if (oc === 'open' || oc === 'won' || oc === 'lost') rows = rows.filter((d) => d.outcome === oc);
+    const limit = Math.min(50, Math.max(1, Number(args.limit) || 20));
+    const page = Math.max(1, Number(args.page) || 1);
+    return { ok: true, total: rows.length, page, deals: rows.slice((page - 1) * limit, page * limit) };
+  }
+
+  private async toolDealSummary(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    const r = await this.visibleDeals(ctx, { pipeline: args.pipeline }, pipes);
+    if ('error' in r) return r.error;
+    const from = /^\d{4}-\d{2}-\d{2}$/.test(String(args.from || '')) ? new Date(`${args.from}T00:00:00Z`) : null;
+    const to = /^\d{4}-\d{2}-\d{2}$/.test(String(args.to || '')) ? new Date(`${args.to}T23:59:59Z`) : null;
+    const deals = r.deals.filter((p) => (!from || p.createdAt >= from) && (!to || p.createdAt <= to)).map((p) => this.dealView(p, pipes));
+    const add = (m: Record<string, number>, cur: string, amt: unknown) => {
+      const n = Number(amt) || 0;
+      m[cur || '—'] = Math.round(((m[cur || '—'] || 0) + n) * 100) / 100;
+    };
+    const byPipe = new Map<string, { pipeline: string; stages: Map<string, { stage: string; outcome: string; count: number; sums: Record<string, number> }>; totals: Record<string, { count: number; sums: Record<string, number> }> }>();
+    for (const pp of pipes) {
+      if (args.pipeline && !deals.some((d) => (d.pipelineId ?? null) === pp.id)) continue;
+      byPipe.set(String(pp.id ?? 'main'), {
+        pipeline: pp.name,
+        stages: new Map(pp.stages.map((st) => [st.value, { stage: st.value, outcome: st.outcome ?? 'open', count: 0, sums: {} }])),
+        totals: { open: { count: 0, sums: {} }, won: { count: 0, sums: {} }, lost: { count: 0, sums: {} } },
+      });
+    }
+    for (const d of deals) {
+      const b = byPipe.get(String(d.pipelineId ?? 'main'));
+      if (!b) continue;
+      let st = b.stages.get(d.stage);
+      if (!st) {
+        st = { stage: d.stage, outcome: d.outcome, count: 0, sums: {} };
+        b.stages.set(d.stage, st);
+      }
+      st.count++;
+      add(st.sums, d.currency, d.amount);
+      const tot = b.totals[d.outcome] ?? b.totals.open;
+      tot.count++;
+      add(tot.sums, d.currency, d.amount);
+    }
+    return {
+      ok: true,
+      period: { from: args.from || null, to: args.to || null },
+      note: 'Суммы указаны отдельно по каждой валюте — не складывай разные валюты.',
+      totalDeals: deals.length,
+      pipelines: [...byPipe.values()].map((b) => ({ pipeline: b.pipeline, totals: b.totals, stages: [...b.stages.values()] })),
+    };
+  }
+
+  private async taskLabelers(tenantId: string) {
+    const [pr, ty] = await Promise.all([this.crmDictionaries.list(tenantId, 'task_priority'), this.crmDictionaries.list(tenantId, 'task_type')]);
+    const prBy = new Map(pr.map((i) => [i.key, i.label || i.key]));
+    const tyBy = new Map(ty.map((i) => [i.key, i.label || i.key]));
+    return (t: any) => ({ ...t, priorityName: prBy.get(t?.priority) ?? t?.priority ?? null, typeName: t?.type ? tyBy.get(t.type) ?? null : null });
+  }
+
+  private async toolDealGet(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    const id = String(args.dealId || '').trim();
+    if (!id) return { ok: false, error: 'dealId_required' };
+    const p = await this.projectsService.findOneForTenant(ctx.tenantId, id);
+    if (p.kind !== 'deal') return { ok: false, error: 'not_a_deal', hint: 'Это проект, а не сделка — используй crm_get_project.' };
+    if (!(await this.projectAccessForCtx(ctx, p))) return this.projectAccessDenied('read');
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    const lab = await this.taskLabelers(ctx.tenantId);
+    return { ok: true, deal: { ...this.dealView(p, pipes), description: p.description, tags: p.tags, customFields: p.customFields, tasks: (p.tasks || []).map(lab) } };
+  }
+
+  private async toolDealCreate(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    for (const key of ['projects', 'projects_manage'] as PermissionKey[]) {
+      const perm = await this.checkPermission(ctx, key);
+      if (!perm.ok) return perm;
+    }
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    const pipe = this.findPipeline(pipes, args.pipeline);
+    if (pipe === null) return { ok: false, error: 'unknown_pipeline', allowed: pipes.map((x) => x.name) };
+    const target = pipe ?? pipes[0];
+    const stage = String(args.stage || '').trim();
+    if (stage && !target.stages.some((st) => st.value === stage)) {
+      return { ok: false, error: 'invalid_stage', pipeline: target.name, allowed: target.stages.map((st) => st.value), hint: 'Этапа нет в этой воронке — уточни у пользователя, не подставляй другой молча.' };
+    }
+    let currency = args.currency ? String(args.currency).toUpperCase() : '';
+    if (!/^[A-Z]{3}$/.test(currency)) {
+      const t = await this.tenantRepo.findOne({ where: { id: ctx.tenantId }, select: ['id', 'primaryCurrency'] });
+      currency = (t?.primaryCurrency || 'EUR').toUpperCase();
+    }
+    const created = await this.projectsService.createForTenant(
+      ctx.tenantId,
+      {
+        kind: 'deal',
+        pipelineId: target.id,
+        name: String(args.name || 'Сделка'),
+        description: args.description ? String(args.description) : undefined,
+        amount: args.amount != null && args.amount !== '' ? String(Number(args.amount) || 0) : '0',
+        currency,
+        status: (stage || undefined) as any,
+        leadId: args.leadId ? String(args.leadId) : undefined,
+        companyId: args.companyId ? String(args.companyId) : undefined,
+        contactId: args.contactId ? String(args.contactId) : undefined,
+      } as any,
+      { userId: ctx.userId, email: ctx.userEmail },
+    );
+    return { ok: true, deal: this.dealView(created, pipes) };
+  }
+
+  private async toolDealUpdate(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.dealsModuleOff(ctx.tenantId);
+    if (off) return off;
+    for (const key of ['projects', 'projects_manage'] as PermissionKey[]) {
+      const perm = await this.checkPermission(ctx, key);
+      if (!perm.ok) return perm;
+    }
+    const id = String(args.dealId || '').trim();
+    if (!id) return { ok: false, error: 'dealId_required' };
+    const deal = await this.projectsService.findOneForTenant(ctx.tenantId, id);
+    if (deal.kind !== 'deal') return { ok: false, error: 'not_a_deal', hint: 'Это проект — используй crm_update_project.' };
+    if ((await this.projectAccessForCtx(ctx, deal)) !== 'write') return this.projectAccessDenied('write');
+    const pipes = await this.dealPipelinesWithStages(ctx.tenantId);
+    const patch: Record<string, unknown> = {};
+    let targetPipe = pipes.find((x) => x.id === (deal.pipelineId ?? null)) ?? pipes[0];
+    if (args.pipeline !== undefined && args.pipeline !== '') {
+      const pp = this.findPipeline(pipes, args.pipeline);
+      if (!pp) return { ok: false, error: 'unknown_pipeline', allowed: pipes.map((x) => x.name) };
+      targetPipe = pp;
+      patch.pipelineId = pp.id;
+    }
+    if (args.stage !== undefined && args.stage !== '') {
+      const stage = String(args.stage).trim();
+      if (!targetPipe.stages.some((st) => st.value === stage)) {
+        return { ok: false, error: 'invalid_stage', pipeline: targetPipe.name, allowed: targetPipe.stages.map((st) => st.value) };
+      }
+      patch.status = stage;
+    }
+    if (args.amount !== undefined && args.amount !== '') {
+      const permAmount = await this.checkPermission(ctx, 'projects_edit_amount');
+      if (!permAmount.ok) return permAmount;
+      patch.amount = String(Number(args.amount) || 0);
+    }
+    if (args.currency) patch.currency = String(args.currency).toUpperCase();
+    if (args.name) patch.name = String(args.name);
+    if (args.description !== undefined) patch.description = String(args.description ?? '');
+    if (!Object.keys(patch).length) return { ok: false, error: 'no_fields_to_update' };
+    // правило компании «выиграна только с суммой» — как при ручной смене этапа
+    if (patch.status && patch.status !== deal.status && targetPipe.stages.find((st) => st.value === patch.status)?.outcome === 'won') {
+      const rules = await this.crmDictionaries.getRules(ctx.tenantId);
+      const amount = patch.amount !== undefined ? patch.amount : deal.amount;
+      if (rules.deal.wonAmountRequired && !(Number(amount) > 0)) {
+        return { ok: false, error: 'crm_rule', rule: 'deal.wonAmountRequired', hint: 'По правилам компании выигранная сделка должна быть с суммой — спроси сумму у пользователя.' };
+      }
+    }
+    const updated = await this.projectsService.updateForTenant(ctx.tenantId, id, patch as any, { userId: ctx.userId, email: ctx.userEmail });
+    return { ok: true, deal: this.dealView(updated, pipes) };
+  }
+
+  private mediaSvc() {
+    return this.moduleRef.get(MediaService, { strict: false });
+  }
+
+  private async mediaAcc(ctx: ToolCtx) {
+    return this.mediaSvc().allowedHotels(ctx.tenantId, ctx.userId || null, ctx.userRole);
+  }
+
+  private async toolMediaOverview(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const ov = await this.mediaSvc().overview(ctx.tenantId, await this.mediaAcc(ctx));
+    const q = String(args.q || '').trim().toLowerCase();
+    const sec = new Map<string, string>([...ov.collections.map((c: any) => [c.id, c.name] as [string, string]), ...ov.hotels.map((h: any) => [h.id, h.name] as [string, string])]);
+    const byId = new Map(ov.folders.map((f: any) => [f.id, f]));
+    const pathOf = (f: any): string => {
+      const parts: string[] = [];
+      let cur = f;
+      for (let i = 0; cur && i < 12; i++) {
+        parts.unshift(cur.name);
+        cur = cur.parentId ? byId.get(cur.parentId) : null;
+      }
+      return parts.join(' / ');
+    };
+    const folders = ov.folders
+      .filter((f: any) => !q || String(f.name).toLowerCase().includes(q))
+      .slice(0, 80)
+      .map((f: any) => ({
+        id: f.id,
+        path: pathOf(f),
+        section: sec.get(f.collectionId || f.hotelId || '') ?? null,
+        files: f.filesCount,
+        mb: Math.round((f.bytes / 1048576) * 10) / 10,
+        sharedByLink: f.shared,
+        linkedProjects: f.projects,
+      }));
+    return {
+      ok: true,
+      totals: { folders: ov.folders.length, files: ov.totals.files, activeLinks: ov.totals.activeLinks },
+      storage: { usedMb: Math.round(Number(ov.storage.usedBytes || 0) / 1048576), quotaMb: ov.storage.quotaBytes ? Math.round(Number(ov.storage.quotaBytes) / 1048576) : null },
+      sections: [...ov.collections.map((c: any) => ({ type: 'section', name: c.name })), ...ov.hotels.map((h: any) => ({ type: 'hotel', name: h.name }))],
+      folders,
+      ...(ov.folders.length > folders.length && !q ? { note: `Показаны первые ${folders.length} папок — для остальных передай q.` } : {}),
+    };
+  }
+
+  private async toolMediaFiles(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const acc = await this.mediaAcc(ctx);
+    const limit = Math.min(100, Math.max(1, Number(args.limit) || 30));
+    const brief = (f: any) => ({ id: f.id, folderId: f.folderId, name: f.name, kind: f.kind, ext: f.ext, mb: Math.round((Number(f.sizeBytes) / 1048576) * 10) / 10, downloads: f.downloads, lastDownloadAt: f.lastDownloadAt, createdAt: f.createdAt });
+    const folderId = String(args.folderId || '').trim();
+    const q = String(args.q || '').trim();
+    if (folderId) {
+      const files = await this.mediaSvc().listFiles(ctx.tenantId, folderId, q || undefined, acc);
+      return { ok: true, total: files.length, files: files.slice(0, limit).map(brief) };
+    }
+    if (!q) return { ok: false, error: 'folderId_or_q_required' };
+    // поиск по всем видимым папкам
+    const ov = await this.mediaSvc().overview(ctx.tenantId, acc);
+    const ids = ov.folders.map((f: any) => f.id);
+    if (!ids.length) return { ok: true, total: 0, files: [] };
+    const rows: any[] = await this.projectsRepo.manager.query(
+      `SELECT id, "folderId", name, kind, ext, "sizeBytes", downloads, "lastDownloadAt", "createdAt" FROM media_files
+        WHERE "tenantId" = $1 AND "folderId" = ANY($2::uuid[]) AND name ILIKE $3 ORDER BY name LIMIT $4`,
+      [ctx.tenantId, ids, `%${q.replace(/[%_]/g, '\\$&')}%`, limit],
+    );
+    const fname = new Map(ov.folders.map((f: any) => [f.id, f.name]));
+    return { ok: true, total: rows.length, files: rows.map((f) => ({ ...brief(f), folder: fname.get(f.folderId) ?? null })) };
+  }
+
+  private async toolMediaLinks(ctx: ToolCtx, args: Record<string, unknown>) {
+    const off = await this.mediaModuleOff(ctx.tenantId);
+    if (off) return off;
+    const acc = await this.mediaAcc(ctx);
+    const links = await this.mediaSvc().listLinks(ctx.tenantId, acc);
+    const out: Record<string, unknown> = {
+      ok: true,
+      links: links.slice(0, 50).map((l: any) => ({
+        id: l.id,
+        name: l.name,
+        url: l.url,
+        enabled: l.enabled,
+        expired: l.expired,
+        expiresAt: l.expiresAt,
+        hasPassword: l.hasPassword,
+        formBeforeDownload: l.gate,
+        folders: (l.folderIds || []).length,
+        files: (l.fileIds || []).length,
+        views: l.views,
+        uniqueVisitors: l.uniq,
+        downloads: l.downloads,
+        leads: l.leads,
+        lastActivityAt: l.lastActivityAt,
+      })),
+    };
+    const period = ['7', '30', '90', 'all'].includes(String(args.period)) ? (String(args.period) as '7' | '30' | '90' | 'all') : null;
+    if (period) {
+      const st: any = await this.mediaSvc().stats(ctx.tenantId, args.linkId ? String(args.linkId) : 'all', period, acc);
+      out.stats = { period, kpi: st.kpi, funnel: st.funnel, topFiles: (st.topFiles || []).slice(0, 10).map((f: any) => ({ name: f?.name, downloads: f?.periodDownloads })) };
+    }
+    return out;
+  }
+
   private serializeProject(p: Project) {
     return {
       id: p.id,
+      kind: p.kind,
+      pipelineId: p.pipelineId ?? null,
       tenantId: p.tenantId,
       name: p.name,
       description: p.description,
@@ -5364,7 +5785,7 @@ export class AiToolsService {
     const lead = await this.leadsService.findOneForTenant(ctx.tenantId, id);
     const acc = await this.checkLeadAccessible(ctx, lead);
     if (!acc.ok) return { ok: false, error: acc.error };
-    return { ok: true, lead: this.serializeLead(lead, await this.leadStatusInfo(lead.tenantId)) };
+    return { ok: true, lead: this.serializeLead(lead, await this.leadStatusInfo(lead.tenantId), await this.leadLabelers(lead.tenantId)) };
   }
 
   private async toolUpdateLead(ctx: ToolCtx, args: Record<string, unknown>) {
@@ -5388,7 +5809,7 @@ export class AiToolsService {
       id,
       patch as any,
     );
-    return { ok: true, lead: this.serializeLead(updated, await this.leadStatusInfo(updated.tenantId)) };
+    return { ok: true, lead: this.serializeLead(updated, await this.leadStatusInfo(updated.tenantId), await this.leadLabelers(updated.tenantId)) };
   }
 
   private async toolGetProject(tenantId: string, args: Record<string, unknown>, ctx?: ToolCtx) {
@@ -5396,7 +5817,13 @@ export class AiToolsService {
     if (!id) return { ok: false, error: 'projectId_required' };
     const p = await this.projectsService.findOneForTenant(tenantId, id);
     if (ctx && !(await this.projectAccessForCtx(ctx, p))) return this.projectAccessDenied('read');
-    return { ok: true, project: this.serializeProject(p) };
+    const lab = await this.taskLabelers(tenantId);
+    const ser = this.serializeProject(p);
+    return {
+      ok: true,
+      project: { ...ser, tasks: (p.tasks || []).map(lab) },
+      ...(p.kind === 'deal' ? { note: 'Это сделка (модуль «Сделки»): для воронки/этапа используй crm_deal_get / crm_deal_update.' } : {}),
+    };
   }
 
   private async toolUpdateProject(
@@ -5569,14 +5996,18 @@ export class AiToolsService {
     // Статусы тенант-специфичны и настраиваются в /projects/settings — раньше здесь был
     // хардкод из 7 старых значений, из-за чего переименованные/добавленные тенантом статусы
     // отклонялись как "неверные".
-    const valid = await this.projectStatuses.isValidValue(tenantId, status);
+    // у сделки — этапы её воронки, у проекта — статусы проектов
+    const statusKind = await this.projectsService.statusKindOf(tenantId, target);
+    const valid = await this.projectStatuses.isValidValue(tenantId, status, statusKind);
     if (!valid) {
-      const statuses = await this.projectStatuses.findAll(tenantId);
+      const statuses = await this.projectStatuses.findAll(tenantId, statusKind);
       return {
         ok: false,
         error: 'invalid_status',
         allowed: statuses.map((s) => s.value),
-        hint: 'Статус не совпадает ни с одним настроенным статусом этого тенанта — уточни у пользователя точное название.',
+        hint: target.kind === 'deal'
+          ? 'Это сделка: этапа нет в её воронке — уточни у пользователя (этапы: crm_deal_pipelines; для сделок удобнее crm_deal_update).'
+          : 'Статус не совпадает ни с одним настроенным статусом этого тенанта — уточни у пользователя точное название.',
       };
     }
     const actor = { userId: ctx.userId, email: ctx.userEmail };

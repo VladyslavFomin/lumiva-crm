@@ -1,4 +1,5 @@
 // src/pages/automations/AutomationFormPage.tsx
+import { useDealPipelines } from '../projects/useDealPipelines';
 import { useLeadStatuses } from '../../hooks/useCrmDictionary';
 import { ReviewsReportFilters } from './ReviewsReportFilters';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -42,6 +43,8 @@ import './automations-builder.css';
 export const AutomationFormPage: React.FC = () => {
   const { t } = useTranslation();
   const leadStatuses = useLeadStatuses();
+  // воронки сделок — для действия «Создать сделку»
+  const dealPipes = useDealPipelines();
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -2333,6 +2336,16 @@ export const AutomationFormPage: React.FC = () => {
                         <div className="cfg-field">
                           <label className="cfg-field-label">{t('crm.automations.form.links.nameLabel')}</label>
                           <input className="cfg-input" value={selAction.config.name || ''} onChange={e => ua('name', e.target.value)} placeholder={t('crm.automations.form.links.namePlaceholder', { tpl: '{{lead.name}}', interpolation: { escapeValue: false } })} />
+                        </div>
+                      )}
+                      {selAction.type === 'create_deal' && dealPipes.pipelines.length > 1 && (
+                        <div className="cfg-field">
+                          <label className="cfg-field-label">{t('crm.deals.pipelines.label')}</label>
+                          <select className="cfg-select" value={selAction.config.pipelineId || ''} onChange={e => ua('pipelineId', e.target.value || null)}>
+                            {dealPipes.pipelines.map((p) => (
+                              <option key={p.id ?? 'main'} value={p.id ?? ''}>{dealPipes.nameOf(p)}</option>
+                            ))}
+                          </select>
                         </div>
                       )}
                       {(selAction.type === 'create_deal' || selAction.type === 'create_project') && (
