@@ -22,7 +22,7 @@ export class LeadsTrashPurgeService {
   async purgeExpiredTrash() {
     // Только лиды с валидным meta.deletedAt — без даты не знаем, когда истекает срок.
     const expired: Array<{ id: string; tenant_id: string }> = await this.leadsRepo.query(
-      `SELECT id, tenant_id FROM leads
+      `SELECT id, "tenantId" AS tenant_id FROM leads
         WHERE deleted_at IS NULL
           AND (COALESCE(meta::jsonb, '{}'::jsonb) @> '{"deleted":true}'::jsonb
                OR COALESCE(meta::jsonb, '{}'::jsonb) @> '{"deleted":"true"}'::jsonb)
