@@ -141,6 +141,29 @@ export function clearTenantInactiveReason() {
   }
 }
 
+/**
+ * Перезапуск API при выкладке занимает ~10 с: nginx отвечает 502/503/504, а запрос не доходит.
+ * Чтение (GET/HEAD) безопасно повторить — повторяем с паузами 1+2+3+4+5 с, и пользователь выкладки не замечает.
+ * Запись не повторяем: сервер мог успеть её выполнить.
+ */
+const RESTART_RETRY_DELAYS_MS = [1000, 2000, 3000, 4000, 5000];
+async function fetchWithRestartRetry(url: string, init: RequestInit): Promise<Response> {
+  const method = (init.method || 'GET').toUpperCase();
+  const idempotent = method === 'GET' || method === 'HEAD';
+  for (let attempt = 0; ; attempt++) {
+    const last = !idempotent || attempt >= RESTART_RETRY_DELAYS_MS.length;
+    try {
+      const res = await fetch(url, init);
+      if (last || ![502, 503, 504].includes(res.status)) return res;
+    } catch (e) {
+      // AbortError — запрос отменил сам интерфейс, повторять нельзя
+      if (last || (e as Error)?.name === 'AbortError') throw e;
+    }
+    await new Promise((r) => setTimeout(r, RESTART_RETRY_DELAYS_MS[attempt]));
+    if (init.signal?.aborted) throw new DOMException('Aborted', 'AbortError');
+  }
+}
+
 async function request<T>(path: string, options: ApiRequestInit = {}): Promise<T> {
   const { skipUnauthorizedRedirect, ...fetchOptions } = options;
   const token = getAccessToken();
@@ -157,7 +180,7 @@ async function request<T>(path: string, options: ApiRequestInit = {}): Promise<T
     (headers as any).Authorization = `Bearer ${token}`;
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetchWithRestartRetry(`${API_BASE}${path}`, {
     ...fetchOptions,
     headers,
     cache: 'no-store',
