@@ -1,7 +1,7 @@
 // pdf.js (legacy-сборка — работает и в старых Safari): загрузка документа и отрисовка страниц в картинки
-import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf';
-import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.js?url';
-import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api';
+import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
+import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
+import type { PDFDocumentProxy } from 'pdfjs-dist';
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = workerUrl;
 
@@ -13,7 +13,7 @@ export type PdfDoc = PDFDocumentProxy;
  * страницы приходилось качать ~половину файла. disableStream — без фоновой полной загрузки, она отнимала канал.
  */
 export function openPdf(url: string, onProgress?: (loadedBytes: number) => void): Promise<PdfDoc> {
-  const task = pdfjsLib.getDocument({ url, disableAutoFetch: true, disableStream: true, rangeChunkSize: 128 * 1024, isEvalSupported: false });
+  const task = pdfjsLib.getDocument({ url, disableAutoFetch: true, disableStream: true, rangeChunkSize: 128 * 1024 });
   if (onProgress) task.onProgress = ({ loaded }: { loaded: number }) => onProgress(loaded);
   return task.promise;
 }
@@ -32,7 +32,7 @@ export async function renderPage(doc: PdfDoc, pageNo: number, targetWidth: numbe
   if (!ctx) throw new Error('canvas');
   ctx.fillStyle = '#fff';
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  await page.render({ canvas, canvasContext: ctx, viewport: vp }).promise;
   page.cleanup();
   const blob: Blob = await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error('toBlob'))), 'image/jpeg', 0.88));
   canvas.width = 0;
@@ -42,7 +42,7 @@ export async function renderPage(doc: PdfDoc, pageNo: number, targetWidth: numbe
 
 /** Обложка (первая страница) для превью файла при загрузке: JPEG до 640px и размер страницы */
 export async function pdfCover(file: Blob): Promise<{ thumb: Blob; width: number; height: number } | null> {
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
   try {
     const page = await doc.getPage(1);
     const base = page.getViewport({ scale: 1 });
@@ -55,11 +55,11 @@ export async function pdfCover(file: Blob): Promise<{ thumb: Blob; width: number
     if (!ctx) return null;
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
-    await page.render({ canvasContext: ctx, viewport: vp }).promise;
+    await page.render({ canvas, canvasContext: ctx, viewport: vp }).promise;
     const thumb: Blob | null = await new Promise((res) => canvas.toBlob((b) => res(b), 'image/jpeg', 0.82));
     return thumb ? { thumb, width: Math.round(base.width), height: Math.round(base.height) } : null;
   } finally {
-    void doc.destroy();
+    void doc.loadingTask.destroy();
   }
 }
 
@@ -74,6 +74,6 @@ export async function pdfCoverFromUrl(url: string): Promise<{ thumb: Blob; width
     URL.revokeObjectURL(img);
     return { thumb, width: Math.round(base.width), height: Math.round(base.height) };
   } finally {
-    void doc.destroy();
+    void doc.loadingTask.destroy();
   }
 }

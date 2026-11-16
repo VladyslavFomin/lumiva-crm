@@ -82,7 +82,7 @@ export const PdfFlipbook: React.FC<{ src: string; name: string; labels: PdfFlipb
     openPdf(src, (b) => alive && setLoadedMb(b / 1048576))
       .then(async (d) => {
         loaded = d;
-        if (!alive) { void d.destroy(); return; }
+        if (!alive) { void d.loadingTask.destroy(); return; }
         const p1 = await d.getPage(1);
         const vp = p1.getViewport({ scale: 1 });
         setRatio(vp.height / vp.width || 1.414);
@@ -98,7 +98,7 @@ export const PdfFlipbook: React.FC<{ src: string; name: string; labels: PdfFlipb
       for (const v of tc.values()) URL.revokeObjectURL(v);
       c.clear();
       tc.clear();
-      if (loaded) void loaded.destroy();
+      if (loaded) void loaded.loadingTask.destroy();
     };
   }, [src]);
 
