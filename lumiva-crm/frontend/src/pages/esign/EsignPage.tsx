@@ -1222,7 +1222,7 @@ const IssueTab: React.FC<{
       .then(setAmountSuggestions)
       .catch(() => setAmountSuggestions([]));
   }, [contact?.id]);
-  const useAmountSuggestion = (s: EsignAmountSuggestion) => {
+  const applyAmountSuggestion = (s: EsignAmountSuggestion) => {
     setExtraFields((f) => ({ ...f, AMOUNT: money(parseFloat(s.amount)), ...(s.currency ? { CURRENCY: s.currency } : {}) }));
   };
 
@@ -1463,7 +1463,7 @@ const IssueTab: React.FC<{
                       {k === 'AMOUNT' && amountSuggestions.length > 0 && (
                         <div className="md-amount-suggestions">
                           {amountSuggestions.map((s) => (
-                            <button key={`${s.source}-${s.refId}`} type="button" className="md-chip" onClick={() => useAmountSuggestion(s)} title={s.label}>
+                            <button key={`${s.source}-${s.refId}`} type="button" className="md-chip" onClick={() => applyAmountSuggestion(s)} title={s.label}>
                               {t(`crm.esign.issueTab.amountSource.${s.source}`)}: {s.label} — {money(parseFloat(s.amount))} {s.currency}
                             </button>
                           ))}

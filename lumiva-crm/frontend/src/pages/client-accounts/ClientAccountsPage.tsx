@@ -392,8 +392,7 @@ const ClientAccountsPage: React.FC = () => {
       setTxns([]);
       setTransfers([]);
     } finally {
-      if (reqId !== detailsReqRef.current) return;
-      setLoadingDetails(false);
+      if (reqId === detailsReqRef.current) setLoadingDetails(false);
     }
   };
 

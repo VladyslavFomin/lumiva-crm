@@ -180,8 +180,7 @@ export const StaffProfilePage: React.FC = () => {
         if (!alive) return;
         setError(e.message || t('crm.staff.profile.errors.load'));
       } finally {
-        if (!alive) return;
-        setLoading(false);
+        if (alive) setLoading(false);
       }
     })();
 

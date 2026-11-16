@@ -283,8 +283,7 @@ const ClientAccountDetailsPage: React.FC = () => {
       setErr(e?.message || t('crm.clientAccountDetails.errors.loadFailed'));
     } finally {
       inFlightRef.current = false;
-      if (!aliveRef.current) return;
-      setLoading(false); setLoadingTables(false);
+      if (aliveRef.current) { setLoading(false); setLoadingTables(false); }
     }
   };
 

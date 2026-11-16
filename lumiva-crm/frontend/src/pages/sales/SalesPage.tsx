@@ -266,9 +266,10 @@ export const SalesPage: React.FC = () => {
         if (!alive) return;
         setError(e.message || t('crm.sales.errors.load'));
       } finally {
-        if (!alive) return;
-        setLoading(false);
-        setLoadingStats(false);
+        if (alive) {
+          setLoading(false);
+          setLoadingStats(false);
+        }
       }
     };
 

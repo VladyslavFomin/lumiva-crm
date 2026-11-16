@@ -332,19 +332,21 @@ const ProtectedRoute: React.FC<{ children: React.ReactElement }> = ({
     };
   }, [token]);
 
-  if (!token) {
-    return <Navigate to="/login" replace />;
-  }
-
   const showOnboarding =
+    !!token &&
     needsOnboarding &&
     !ONBOARDING_EXEMPT_PATHS.has(location.pathname) &&
     !isBillingLocked();
 
   // Подсказки-туры не должны всплывать поверх мастера настройки — ждут, пока он закроется.
+  // Хук — до раннего return: иначе при пропаже токена меняется число хуков и React падает.
   useEffect(() => {
     setToursBlocked('onboarding', showOnboarding);
   }, [showOnboarding]);
+
+  if (!token) {
+    return <Navigate to="/login" replace />;
+  }
 
   return (
     <>

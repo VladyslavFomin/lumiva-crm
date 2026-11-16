@@ -394,14 +394,6 @@ export async function fetchLeadHistory(
   }
 }
 
-export async function addLeadComment(
-  leadId: string,
-  text: string,
-): Promise<void> {
-  // под наш backend: POST /leads/:id/comments { comment }
-  await api.post(`/leads/${leadId}/comments`, { comment: text });
-}
-
 /* ════════════════
  * Поиск лидов для привязки к заказу
  * GET /leads/search?q=...&limit=...
