@@ -29,6 +29,12 @@ const ClientAccountsSolutionsPage = lazy(() => import('../pages/public/ClientAcc
 const ProductsSolutionsPage = lazy(() => import('../pages/public/ProductsSolutionsPage'));
 const BookingSolutionsPage = lazy(() => import('../pages/public/BookingSolutionsPage'));
 const HotelSolutionsPage = lazy(() => import('../pages/public/HotelSolutionsPage'));
+const PmsSolutionsPage = lazy(() => import('../pages/public/PmsSolutionsPage'));
+const ReviewsSolutionsPage = lazy(() => import('../pages/public/ReviewsSolutionsPage'));
+const MediaSolutionsPage = lazy(() => import('../pages/public/MediaSolutionsPage'));
+const DocumentsSolutionsPage = lazy(() => import('../pages/public/DocumentsSolutionsPage'));
+const SupportSolutionsPage = lazy(() => import('../pages/public/SupportSolutionsPage'));
+const SmmSolutionsPage = lazy(() => import('../pages/public/SmmSolutionsPage'));
 const SecurityPage = lazy(() => import('../pages/public/SecurityPage'));
 const ComparePage = lazy(() => import('../pages/public/ComparePage'));
 const PrivacyPage = lazy(() => import('../pages/public/PrivacyPage'));
@@ -405,6 +411,12 @@ export const AppRouter: React.FC = () => {
         <Route path="/solutions/inventory" element={<Navigate to="/solutions/products" replace />} />
         <Route path="/solutions/booking" element={<BookingSolutionsPage />} />
         <Route path="/solutions/hotels" element={<HotelSolutionsPage />} />
+        <Route path="/solutions/pms" element={<PmsSolutionsPage />} />
+        <Route path="/solutions/reviews" element={<ReviewsSolutionsPage />} />
+        <Route path="/solutions/media" element={<MediaSolutionsPage />} />
+        <Route path="/solutions/documents" element={<DocumentsSolutionsPage />} />
+        <Route path="/solutions/support" element={<SupportSolutionsPage />} />
+        <Route path="/solutions/smm" element={<SmmSolutionsPage />} />
         <Route path="/analytics" element={<Navigate to="/solutions/analytics" replace />} />
         <Route path="/pricing" element={<PricingPage />} />
         <Route path="/privacy"   element={<PrivacyPage />} />

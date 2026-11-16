@@ -87,7 +87,7 @@ const SEO_META = {
   },
   '/solutions/warehouse': {
     title: 'Склад — решения Lumiva CRM',
-    description: 'Физический учёт остатков, склады и bin-level контроль в единой CRM.',
+    description: 'Остатки по складам, перемещения, порог минимального остатка и дозаказ через ИИ-отдел.',
   },
   '/solutions/client-accounts': {
     title: 'Клиентские аккаунты — решения Lumiva CRM',
@@ -104,6 +104,30 @@ const SEO_META = {
   '/solutions/hotels': {
     title: 'Система резервации — решения Lumiva CRM',
     description: 'Пейсинг по датам заезда, риск недозагрузки и тарифы по рынкам и агентствам.',
+  },
+  '/solutions/pms': {
+    title: 'PMS для отеля — решения Lumiva CRM',
+    description: 'Шахматка, стойка, уборка, фолио и касса, ночной аудит, тарифы, контракты, Channex и e-Fatura в одной системе.',
+  },
+  '/solutions/reviews': {
+    title: 'Отзывы и репутация — решения Lumiva CRM',
+    description: 'Отзывы Google, Booking.com, Tripadvisor и других площадок в одной ленте: темы, черновики ответов ИИ, оповещения о негативе.',
+  },
+  '/solutions/media': {
+    title: 'Медиакиты — решения Lumiva CRM',
+    description: 'Медиатека с папками по отелям и брендам, ссылки для партнёров с паролем и сроком, PDF-каталоги и лиды из скачиваний.',
+  },
+  '/solutions/documents': {
+    title: 'Документы и подпись — решения Lumiva CRM',
+    description: 'Договоры, счета и КП из шаблонов с данными CRM, подпись клиента по ссылке и статусы документов.',
+  },
+  '/solutions/support': {
+    title: 'Поддержка и мессенджеры — решения Lumiva CRM',
+    description: 'Тикеты с SLA, WhatsApp, Telegram, чат сайта с ИИ-консультантом и телефония в одной CRM.',
+  },
+  '/solutions/smm': {
+    title: 'Контент и соцсети — решения Lumiva CRM',
+    description: 'Контент-план, согласование и публикация в Instagram, Facebook, Telegram, LinkedIn, VK, Threads, YouTube и TikTok.',
   },
   '/development': {
     title: 'Разработка CRM под ваш процесс — Lumiva CRM',

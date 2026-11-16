@@ -1199,3 +1199,24 @@
   .lhv .lh-feats.c2 { grid-template-columns: minmax(0, 1fr); }
   .lhv .lh-feats.tail1 > :last-child, .lhv .lh-feats.tail2 > :last-child { grid-column: auto; }
 }
+
+/* ModuleSolution (решения 2026-11-16): список событий на демо-данных */
+.lhv .ms-hero { padding: 22px; background: #fff; }
+.lhv .ms-live { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; background: rgba(23,138,87,.1); color: #127046; font: 600 10px var(--ff-mono); letter-spacing: .06em; }
+.lhv .ms-live i { width: 6px; height: 6px; border-radius: 50%; background: #178a57; animation: lhPing 1.8s infinite; }
+.lhv .ms-list { display: grid; gap: 7px; }
+.lhv .ms-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid var(--line-2); border-radius: 12px; background: #fff; opacity: .28; transform: translateY(4px); transition: opacity .45s, transform .45s cubic-bezier(.2,.8,.2,1), border-color .35s, box-shadow .35s; }
+.lhv .ms-row.in { opacity: 1; transform: none; }
+.lhv .ms-row.cur { border-color: var(--ink); box-shadow: 0 10px 24px -16px rgba(17,17,19,.45); }
+.lhv .ms-tx { min-width: 0; }
+.lhv .ms-tx b { display: block; font-size: 13px; font-weight: 600; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhv .ms-tx em { display: block; font-style: normal; font-size: 11.5px; color: var(--fg-3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhv .ms-chip { flex: none; padding: 2px 9px; border-radius: 999px; font-size: 10.5px; font-weight: 600; white-space: nowrap; }
+.lhv .ms-chip.ok { background: rgba(23,138,87,.1); color: #127046; }
+.lhv .ms-chip.warn { background: #fff1cc; color: #8a5a0c; }
+.lhv .ms-chip.bad { background: #ffe1df; color: #a32020; }
+.lhv .ms-chip.info { background: #e4ecff; color: #2a55c9; }
+.lhv .ms-chip.mute { background: var(--bg-muted); color: var(--fg-2); }
+.lhv .ms-foot { margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--line-2); font-size: 12px; color: var(--fg-2); }
+@media (max-width: 640px) { .lhv .ms-hero { padding: 14px; } .lhv .ms-row { padding: 9px 10px; } }
+@media (prefers-reduced-motion: reduce) { .lhv .ms-row { transition: none; } }

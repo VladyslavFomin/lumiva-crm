@@ -174,7 +174,7 @@ const ru: HotelText = {
           { q: 'Как устроены цены?', a: 'Есть базовая цена типа номера, цены по рынкам, дневные ставки по группам рынков (budget, средняя, gross, скидка, net), коэффициенты типов размещения и точечные даты со своей ценой, скидкой, минимумом ночей или закрытием. При создании брони цена подставляется сама.' },
           { q: 'Можно ли загрузить прайс туроператора из Excel?', a: 'Да. Прайс-листы, цены номеров, брони и информация об отеле импортируются из файлов: сначала предпросмотр, затем загрузка.' },
           { q: 'Как учитываются оплаты?', a: 'Статус оплаты брони — полная, частичная, без оплаты, возврат. В брони хранятся депозит и список платежей с датой, суммой и способом, а фолио гостя выгружается в PDF.' },
-          { q: 'Синхронизируется ли система с Booking.com и другими каналами?', a: 'Нет, channel manager не подключён. Booking.com и другие площадки ведутся как агентства: у брони сохраняется источник, а цены можно задавать по агентствам и рынкам. Для партнёров есть фид номеров и цен в XML и JSON по секретной ссылке.' },
+          { q: 'Синхронизируется ли система с Booking.com и другими каналами?', a: 'Да, через менеджер каналов Channex (нужен ваш аккаунт Channex): доступность и цены уходят в каналы, брони приходят обратно — подробнее на странице «PMS для отеля». Площадки можно вести и как агентства: у брони сохраняется источник, а цены задаются по агентствам и рынкам. Для партнёров есть фид номеров и цен в XML и JSON по секретной ссылке.' },
         ],
       },
       {
@@ -182,7 +182,7 @@ const ru: HotelText = {
         items: [
           { q: 'Есть ли стойка регистрации?', a: 'Да. На экране «сегодня» — заезды, выезды и число гостей в отеле. При заселении бронь получает конкретный номер, а статус уборки номера меняется прямо со стойки.' },
           { q: 'Можно ли вести несколько отелей?', a: 'Да. У каждого отеля своя валюта, время заезда и выезда, цель выручки на сезон, пороги риска и настройка овербукинга. Аналитику можно смотреть по одному отелю или по всем.' },
-          { q: 'Можно ли принимать брони с сайта отеля?', a: 'Есть публичный API: список отелей, поиск свободных номеров на даты, создание брони и проверка брони гостем по коду и email. Онлайн-оплата брони через него пока работает только в тестовом режиме.' },
+          { q: 'Можно ли принимать брони с сайта отеля?', a: 'Есть публичный API: список отелей, поиск свободных номеров на даты, создание брони и проверка брони гостем по коду и email. Предоплату гость вносит по ссылке на оплату через iyzico, PayTR или ЮKassa.' },
         ],
       },
       {
@@ -332,7 +332,7 @@ const en: HotelText = {
           { q: 'How do prices work?', a: 'There’s a room-type base price, prices per market, daily rates per market group (budget, average, gross, discount, net), occupancy-type coefficients and specific dates with their own price, discount, minimum nights or closure. The price fills in automatically when a reservation is created.' },
           { q: 'Can I upload a tour operator price list from Excel?', a: 'Yes. Price lists, room prices, reservations and hotel information are imported from files: preview first, then upload.' },
           { q: 'How are payments tracked?', a: 'A reservation’s payment status is full, partial, none or refunded. It stores the deposit and a list of payments with date, amount and method, and the guest folio exports to PDF.' },
-          { q: 'Does it sync with Booking.com and other channels?', a: 'No, there is no channel manager. Booking.com and other platforms are handled as agencies: the reservation keeps its source, and prices can be set per agency and market. Partners get a room and rate feed in XML and JSON via a secret link.' },
+          { q: 'Does it sync with Booking.com and other channels?', a: 'Yes, via the Channex channel manager (you need your own Channex account): availability and rates go out to channels and reservations come back — see the "Hotel PMS" page. Platforms can also be handled as agencies: the reservation keeps its source, and prices are set per agency and market. Partners get a room and rate feed in XML and JSON via a secret link.' },
         ],
       },
       {
@@ -340,7 +340,7 @@ const en: HotelText = {
         items: [
           { q: 'Is there a front desk view?', a: 'Yes. The “today” screen shows arrivals, departures and the number of in-house guests. At check-in the reservation gets a specific room, and housekeeping status is changed right from the desk.' },
           { q: 'Can I run several hotels?', a: 'Yes. Each hotel has its own currency, check-in and check-out times, season revenue target, risk thresholds and overbooking setting. Analytics can show one hotel or all of them.' },
-          { q: 'Can I take reservations from the hotel website?', a: 'There’s a public API: hotel list, availability search for dates, reservation creation and a guest lookup by code and email. Online payment through it currently works in test mode only.' },
+          { q: 'Can I take reservations from the hotel website?', a: 'There’s a public API: hotel list, availability search for dates, reservation creation and a guest lookup by code and email. Guests pay the prepayment via a payment link through iyzico, PayTR or YooKassa.' },
         ],
       },
       {
@@ -490,7 +490,7 @@ const tr: HotelText = {
           { q: 'Fiyatlar nasıl çalışır?', a: 'Oda tipinin baz fiyatı, pazara göre fiyatlar, pazar gruplarına göre günlük fiyatlar (budget, ortalama, gross, indirim, net), konaklama tipi katsayıları ve kendi fiyatı, indirimi, minimum gecesi veya kapanışı olan belirli tarihler vardır. Rezervasyon oluşturulurken fiyat otomatik dolar.' },
           { q: 'Tur operatörü fiyat listesini Excel’den yükleyebilir miyim?', a: 'Evet. Fiyat listeleri, oda fiyatları, rezervasyonlar ve otel bilgileri dosyadan içe aktarılır: önce önizleme, sonra yükleme.' },
           { q: 'Ödemeler nasıl takip edilir?', a: 'Rezervasyonun ödeme durumu tam, kısmi, ödenmedi veya iade şeklindedir. Depozito ve tarih, tutar ve yöntemle ödeme listesi saklanır; misafir folyosu PDF olarak alınır.' },
-          { q: 'Booking.com ve diğer kanallarla senkronize olur mu?', a: 'Hayır, kanal yöneticisi bağlı değil. Booking.com ve diğer platformlar acente olarak yönetilir: rezervasyonun kaynağı saklanır, fiyatlar acente ve pazara göre belirlenebilir. Ortaklar için gizli bağlantıyla XML ve JSON oda-fiyat beslemesi vardır.' },
+          { q: 'Booking.com ve diğer kanallarla senkronize olur mu?', a: 'Evet, Channex kanal yöneticisi üzerinden (kendi Channex hesabınız gerekir): müsaitlik ve fiyatlar kanallara gider, rezervasyonlar geri gelir — ayrıntılar "Otel PMS" sayfasında. Platformlar acente olarak da yönetilebilir: rezervasyonun kaynağı saklanır, fiyatlar acente ve pazara göre belirlenir. Ortaklar için gizli bağlantıyla XML ve JSON oda-fiyat beslemesi vardır.' },
         ],
       },
       {
@@ -498,7 +498,7 @@ const tr: HotelText = {
         items: [
           { q: 'Resepsiyon ekranı var mı?', a: 'Evet. “Bugün” ekranı girişleri, çıkışları ve oteldeki misafir sayısını gösterir. Girişte rezervasyon belirli bir oda alır, kat hizmetleri durumu doğrudan resepsiyondan değiştirilir.' },
           { q: 'Birden fazla otel yönetebilir miyim?', a: 'Evet. Her otelin kendi para birimi, giriş-çıkış saatleri, sezon gelir hedefi, risk eşikleri ve overbooking ayarı vardır. Analitik tek bir oteli veya hepsini gösterebilir.' },
-          { q: 'Otel sitesinden rezervasyon alabilir miyim?', a: 'Herkese açık bir API var: otel listesi, tarihlere göre müsaitlik arama, rezervasyon oluşturma ve misafirin kod ile e-postayla rezervasyon sorgulaması. Bunun üzerinden çevrimiçi ödeme şu an yalnızca test modunda çalışır.' },
+          { q: 'Otel sitesinden rezervasyon alabilir miyim?', a: 'Herkese açık bir API var: otel listesi, tarihlere göre müsaitlik arama, rezervasyon oluşturma ve misafirin kod ile e-postayla rezervasyon sorgulaması. Misafir ön ödemeyi iyzico, PayTR veya YooKassa ödeme bağlantısıyla yapar.' },
         ],
       },
       {

@@ -35,6 +35,12 @@ export const PublicFooter: React.FC = () => {
     { to: '/solutions/warehouse',      label: t('publicPages.nav.warehouse') },
     { to: '/solutions/booking',        label: t('publicPages.nav.booking') },
     { to: '/solutions/hotels',         label: t('publicPages.nav.hotels') },
+    { to: '/solutions/pms', label: t('publicPages.nav.pms') },
+    { to: '/solutions/reviews', label: t('publicPages.nav.reviews') },
+    { to: '/solutions/media', label: t('publicPages.nav.media') },
+    { to: '/solutions/documents', label: t('publicPages.nav.documents') },
+    { to: '/solutions/support', label: t('publicPages.nav.support') },
+    { to: '/solutions/smm', label: t('publicPages.nav.smm') },
   ];
   const companyLinks = [
     { to: '/about',   label: t('publicPages.nav.about') },

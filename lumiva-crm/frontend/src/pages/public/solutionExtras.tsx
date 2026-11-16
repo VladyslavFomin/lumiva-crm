@@ -7,8 +7,8 @@ import { Icon } from '../landing/LandingSections';
 import { AiCharacter, AI_ROLE_PALETTE } from '../ai-employees/AiCharacter';
 import { Head, useInView, useTick } from './solutionKit';
 
-export type SolKey = 'analytics' | 'marketing' | 'sales' | 'client-accounts' | 'products' | 'warehouse' | 'booking' | 'hotels';
-const SOL_KEYS: SolKey[] = ['analytics', 'marketing', 'sales', 'client-accounts', 'products', 'warehouse', 'booking', 'hotels'];
+export type SolKey = 'analytics' | 'marketing' | 'sales' | 'client-accounts' | 'products' | 'warehouse' | 'booking' | 'hotels' | 'pms' | 'reviews' | 'media' | 'documents' | 'support' | 'smm';
+const SOL_KEYS: SolKey[] = ['analytics', 'marketing', 'sales', 'client-accounts', 'products', 'warehouse', 'booking', 'hotels', 'pms', 'reviews', 'media', 'documents', 'support', 'smm'];
 const href = (k: SolKey) => '/solutions/' + k;
 
 const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
@@ -21,6 +21,12 @@ const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
     warehouse: 'Остатки по складам, перемещения и дозаказ через ИИ-отдел.',
     booking: 'Записи, графики сотрудников, лист ожидания и аналитика загрузки.',
     hotels: 'Номерной фонд, тарифы по рынкам, пейсинг и стойка регистрации.',
+    pms: 'Шахматка, уборка, фолио и касса, ночной аудит, каналы и e-Fatura.',
+    reviews: 'Отзывы со всех площадок, темы, черновики ответов и оповещения о негативе.',
+    media: 'Медиатека и ссылки для партнёров с паролем, сроком и лидом в CRM.',
+    documents: 'Договоры и КП из шаблонов, подпись клиента по ссылке.',
+    support: 'Тикеты, WhatsApp, Telegram, чат сайта и звонки в одном окне.',
+    smm: 'Контент-план, согласование и публикация в 8 соцсетей.',
   },
   en: {
     analytics: 'Block dashboards, Aura from a plain-language request and scheduled reports.',
@@ -31,6 +37,12 @@ const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
     warehouse: 'Stock per location, transfers and reordering via an AI department.',
     booking: 'Appointments, staff schedules, a waitlist and occupancy analytics.',
     hotels: 'Room inventory, market rates, pacing and a front desk.',
+    pms: 'Room rack, housekeeping, folio and cashier, night audit, channels and e-Fatura.',
+    reviews: 'Reviews from every platform, topics, reply drafts and negative alerts.',
+    media: 'A media library and partner links with password, expiry and a CRM lead.',
+    documents: 'Contracts and quotes from templates, client signing via a link.',
+    support: 'Tickets, WhatsApp, Telegram, website chat and calls in one window.',
+    smm: 'Content plan, approval and publishing to 8 social networks.',
   },
   tr: {
     analytics: 'Bloklardan panolar, sözlü istekle Aura ve zamanlanmış raporlar.',
@@ -41,6 +53,12 @@ const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
     warehouse: 'Lokasyon bazında stok, transferler ve YZ departmanıyla yeniden sipariş.',
     booking: 'Randevular, personel takvimleri, bekleme listesi ve doluluk analitiği.',
     hotels: 'Oda envanteri, pazar fiyatları, pacing ve resepsiyon.',
+    pms: 'Oda planı, kat hizmetleri, folyo ve kasa, gece denetimi, kanallar ve e-Fatura.',
+    reviews: 'Tüm platformlardan yorumlar, konular, yanıt taslakları ve olumsuz uyarıları.',
+    media: 'Medya kütüphanesi ve şifreli, süreli partner bağlantıları; indirmeler lead olur.',
+    documents: 'Şablondan sözleşme ve teklifler, bağlantıyla müşteri imzası.',
+    support: 'Talepler, WhatsApp, Telegram, site sohbeti ve aramalar tek pencerede.',
+    smm: 'İçerik planı, onay ve 8 sosyal ağda yayın.',
   },
 };
 

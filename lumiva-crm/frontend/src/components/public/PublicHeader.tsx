@@ -21,7 +21,7 @@ import { ApiError, resolvePublicAssetUrl } from '../../api/client';
 type PageKey =
   | 'development' | 'scenarios' | 'api' | 'integrations'
   | 'solutions' | 'analytics' | 'marketing' | 'sales' | 'warehouse' | 'client-accounts' | 'products'
-  | 'booking' | 'hotels'
+  | 'booking' | 'hotels' | 'pms' | 'reviews' | 'media' | 'documents' | 'support' | 'smm'
   | 'blog' | 'privacy' | 'security' | 'compare' | 'pricing' | 'features'
   | 'about' | 'contact' | 'faq' | 'terms' | 'changelog' | 'home';
 
@@ -240,6 +240,12 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeKey }) => {
     { key: 'warehouse', to: '/solutions/warehouse' },
     { key: 'booking', to: '/solutions/booking' },
     { key: 'hotels', to: '/solutions/hotels' },
+    { key: 'pms', to: '/solutions/pms' },
+    { key: 'reviews', to: '/solutions/reviews' },
+    { key: 'media', to: '/solutions/media' },
+    { key: 'documents', to: '/solutions/documents' },
+    { key: 'support', to: '/solutions/support' },
+    { key: 'smm', to: '/solutions/smm' },
   ];
   const tailItems: Array<{ key: PageKey; to: string }> = [
     { key: 'about', to: '/about' },
