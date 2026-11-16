@@ -319,7 +319,7 @@ export class ReputationAgentService implements OnApplicationBootstrap {
         complaintTopicsLast7d: topics.map((x: any) => ({ hotel: x.hotel, topic: topicName(x.topic, x.label), week: x.week, avgPerWeekPrev4w: r2(x.prev4w / 4), quotes: (x.quotes || []).filter(Boolean) })),
         collectionProblems: [
           ...failing.map((s) => ({ platform: s.platform, error: (s.lastError || '').slice(0, 160) })),
-          ...(cfg.apifyPause.reason ? [{ platform: 'apify', error: 'Apify monthly budget exhausted — collection paused' }] : []),
+          ...(cfg.apifyPause.reason ? [{ platform: 'apify', error: cfg.apifyPause.reason.startsWith('auth:') ? 'Apify token is invalid — collection paused until a new token is saved' : 'Apify monthly budget exhausted — collection paused' }] : []),
         ],
       },
     };
@@ -648,7 +648,7 @@ Write the reply in ${lang} only: ${text ? '3–6 sentences' : '1–2 sentences'}
       platforms: byPlatform.map((p: any) => ({ platform: PLATFORM_LABEL[p.platform] || p.platform, n: p.n, avg: r2(p.avg) })),
       complaintsYesterday: complaints.map((c: any) => ({ hotel: c.hotel, topic: topicName(c.topic, c.label), n: c.n, quotes: (c.quotes || []).filter(Boolean) })),
       oldestUnansweredNegative: oldestOpen.map((o: any) => ({ hotel: o.hotel, platform: PLATFORM_LABEL[o.platform], rating10: r2(o.rating10), author: o.author, hours: Math.round(Number(o.hours)) })),
-      collectionProblems: [...failing.map((s) => `${PLATFORM_LABEL[s.platform]}: ${(s.lastError || '').slice(0, 100)}`), ...(cfg.apifyPause.reason ? ['Apify budget exhausted'] : [])],
+      collectionProblems: [...failing.map((s) => `${PLATFORM_LABEL[s.platform]}: ${(s.lastError || '').slice(0, 100)}`), ...(cfg.apifyPause.reason ? [cfg.apifyPause.reason.startsWith('auth:') ? 'Apify token invalid' : 'Apify budget exhausted'] : [])],
     };
 
     let summary = '';

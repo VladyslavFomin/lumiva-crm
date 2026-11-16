@@ -39,6 +39,8 @@ const AI_PARALLEL = 6;
 const SINCE_OVERLAP_DAYS: Partial<Record<string, number>> = { google: 1 };
 /** Кончился месячный бюджет Apify (при старте или прогон оборван посередине). */
 const APIFY_BUDGET_RE = /usage hard limit|monthly usage|maximum usage|billing cycle|not enough (credit|usage)|insufficient|payment required|402/i;
+/** Токен Apify недействителен (удалён/отозван) — всё равно, какая площадка: пауза всего сбора + один алерт в день. */
+const APIFY_AUTH_RE = /authentication token is not valid|user was not found|token is not valid|invalid token|status code 401/i;
 /** Временный сбой Apify (5xx, сеть) — не сбой площадки: повтор через 20 минут, без алерта. */
 const APIFY_TRANSIENT_RE = /status code 5\d\d|ECONNRESET|ETIMEDOUT|EAI_AGAIN|socket hang up|timeout of \d+ms/i;
 /** Как часто сверяться с расходом Apify (минуты): перед запуском плановых прогонов. */
@@ -407,6 +409,13 @@ export class ReputationSyncService {
         if (opts.test) throw new BadRequestException({ code: 'APIFY_BUSY', message: 'Apify plan limit of concurrent runs reached — try again in a couple of minutes' });
         return { queued: true };
       }
+      // токен Apify недействителен — одинаково для всех площадок: не плодим ошибку на каждый источник, ставим сбор на паузу
+      if (APIFY_AUTH_RE.test(msg)) {
+        await this.runs.delete({ id: run.id });
+        await this.sources.update({ id: source.id }, { lastSyncAt: null });
+        await this.pauseForAuth(source.tenantId, msg, cfg);
+        throw new BadRequestException({ code: 'APIFY_AUTH', message: 'Apify token is invalid — paste a new token in Reviews → Settings → Connections. Collection is paused until then.' });
+      }
       // кончился месячный бюджет тарифа Apify — это не сбой площадки: весь сбор на паузу, один алерт, источники остаются в очереди
       if (APIFY_BUDGET_RE.test(msg)) {
         await this.runs.delete({ id: run.id });
@@ -492,6 +501,12 @@ export class ReputationSyncService {
   }
 
   /** Бюджет кончился: весь сбор тенанта на паузу (повтор раз в 3 часа или по кнопке), один алерт. */
+  /** Пауза из-за недействительного токена: reason с префиксом «auth:» — баннер и агент показывают «замените токен». */
+  private async pauseForAuth(tenantId: string, msg: string, cfg: ReputationConfig) {
+    await this.settings.patchConfig(tenantId, { apifyPause: { reason: `auth: ${msg}`.slice(0, 300), at: new Date().toISOString() } } as any);
+    await this.alerts.apifyAuth(tenantId, msg, cfg).catch(() => undefined);
+  }
+
   private async pauseForBudget(tenantId: string, msg: string, cfg: ReputationConfig) {
     await this.settings.patchConfig(tenantId, { apifyPause: { reason: msg.slice(0, 300), at: new Date().toISOString() } } as any);
     await this.alerts.apifyBudget(tenantId, msg, cfg).catch(() => undefined);

@@ -22735,6 +22735,9 @@
           "hours": "{{n}} h"
         },
         "apifyPause": {
+          "authTitle": "Review collection stopped: the Apify token is invalid.",
+          "authText": "The token was deleted or revoked in Apify, so no platform is being collected. Paste a new token and collection resumes. Since {{d}}.",
+          "authLink": "Settings → Connections",
           "title": "Review collection is paused: Apify monthly budget is used up.",
           "text": "Raise the usage limit or plan in Apify — collection resumes automatically in about 15 minutes. Since {{d}}.",
           "link": "Apify → Billing"
@@ -32116,6 +32119,7 @@
         "publishNow": "Publish now",
         "alreadyPublished": "This post is already published and can’t be changed. To post something similar, click “Repeat”",
         "willRetry": "The CRM will retry automatically in a few minutes",
+        "removedInNetwork": "The post was deleted in the network itself — stats are no longer collected",
         "nowPublishing": "The post is being published right now — give it a minute",
         "justPublished": "Post published",
         "partlyPublished": "Post published only on some networks — check the statuses",

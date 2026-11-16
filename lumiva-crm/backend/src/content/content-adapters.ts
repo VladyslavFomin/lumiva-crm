@@ -56,6 +56,15 @@ export interface NetworkAdapter {
 }
 
 export const GRAPH = 'https://graph.facebook.com/v23.0';
+
+/** Пост удалён в самой соцсети: Graph/Threads отвечают code 100 / subcode 33 («Object … does not exist»). */
+export class PostRemovedError extends Error {
+  readonly removed = true;
+}
+const isRemovedErr = (e: any) => {
+  const er = e?.response?.data?.error;
+  return Number(er?.code) === 100 && Number(er?.error_subcode) === 33;
+};
 /** Base URL Bot API; override only for local test stands (mock server). */
 export const TG_API = process.env.CONTENT_TG_API || 'https://api.telegram.org';
 /**
@@ -224,6 +233,7 @@ export const instagramAdapter: NetworkAdapter = {
       for (const m of r.data?.data || []) out[m.name] = Number(m.values?.[0]?.value ?? m.total_value?.value ?? 0);
       return out;
     } catch (e: any) {
+      if (isRemovedErr(e)) throw new PostRemovedError('instagram: post removed in network');
       // причину видно в логе публикатора («metrics <id>: …») — раньше статистика молча оставалась пустой
       throw new Error(`instagram insights: ${e?.response?.data?.error?.message || errText(e)}`);
     }
@@ -299,6 +309,7 @@ export const facebookAdapter: NetworkAdapter = {
       }
       return out;
     } catch (e: any) {
+      if (isRemovedErr(e)) throw new PostRemovedError('facebook: post removed in network');
       throw new Error(`facebook post stats: ${e?.response?.data?.error?.message || errText(e)}`);
     }
   },
@@ -612,7 +623,13 @@ export const threadsAdapter: NetworkAdapter = {
   },
   async metrics(externalId, creds) {
     if (creds.network !== 'threads') return null;
-    const r = await axios.get(`${THREADS_API}/v1.0/${externalId}/insights`, { params: { metric: 'views,likes,replies,reposts,quotes', access_token: creds.accessToken }, timeout: 20_000 });
+    let r;
+    try {
+      r = await axios.get(`${THREADS_API}/v1.0/${externalId}/insights`, { params: { metric: 'views,likes,replies,reposts,quotes', access_token: creds.accessToken }, timeout: 20_000 });
+    } catch (e: any) {
+      if (isRemovedErr(e)) throw new PostRemovedError('threads: post removed in network');
+      throw new Error(`threads insights: ${e?.response?.data?.error?.message || errText(e)}`);
+    }
     const v = (name: string) => Number(((r.data?.data as any[]) || []).find((x) => x.name === name)?.values?.[0]?.value ?? 0);
     // Threads даёт просмотры (не уникальный охват) — как у VK, считаем их «охватом»
     return { reach: v('views'), likes: v('likes'), comments: v('replies'), shares: v('reposts') + v('quotes') };

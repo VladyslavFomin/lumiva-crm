@@ -13,6 +13,9 @@ const RETRY_MIN = [5, 15, 60];
  * Единая очередь публикаций: раз в минуту берёт варианты «пост × канал» со статусом scheduled и
  * наступившим временем и отдаёт адаптеру сети. Раз в час собирает метрики опубликованного за 30 дней.
  */
+/** Код в content_variants.error: пост удалён в соцсети (фронт переводит). */
+export const REMOVED_IN_NETWORK = 'removed_in_network';
+
 @Injectable()
 export class ContentPublisherService {
   private readonly log = new Logger(ContentPublisherService.name);
@@ -155,6 +158,7 @@ export class ContentPublisherService {
     const rows: any[] = await this.q(
       `SELECT c.*, v.id vid, v.external_id ext FROM content_variants v JOIN content_channels c ON c.id = v.channel_id
         WHERE v.status = 'published' AND v.external_id IS NOT NULL AND v.published_at > now() - interval '30 days'
+          AND v.error IS DISTINCT FROM '${REMOVED_IN_NETWORK}'
           AND (v.metrics_at IS NULL OR v.metrics_at < now() - interval '3 hours') ORDER BY v.metrics_at NULLS FIRST LIMIT 100`,
     );
     let n = 0;
@@ -167,6 +171,12 @@ export class ContentPublisherService {
         await this.q(`UPDATE content_variants SET metrics = COALESCE($2::jsonb, metrics), metrics_at = now() WHERE id = $1`, [r.vid, m ? JSON.stringify(m) : null]);
         n++;
       } catch (e) {
+        if ((e as any)?.removed) {
+          // пост удалили в самой сети — помечаем и больше не опрашиваем (иначе 30 дней ошибок каждые 3 часа)
+          await this.q(`UPDATE content_variants SET error = $2, metrics_at = now() WHERE id = $1`, [r.vid, REMOVED_IN_NETWORK]);
+          this.log.log(`metrics ${r.vid}: post removed in ${r.network}, polling stopped`);
+          continue;
+        }
         await this.q(`UPDATE content_variants SET metrics_at = now() WHERE id = $1`, [r.vid]);
         this.log.warn(`metrics ${r.vid}: ${(e as Error).message}`);
       }

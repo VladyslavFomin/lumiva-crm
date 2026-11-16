@@ -2,7 +2,6 @@
 import {
   ForbiddenException,
   Injectable,
-  Logger,
   UnauthorizedException,
 } from '@nestjs/common';
 import { PassportStrategy } from '@nestjs/passport';
@@ -122,7 +121,6 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       sessionId: session.id,
     };
 
-    Logger.debug(`JWT validate user = ${JSON.stringify(user)}`, 'JwtStrategy');
     return user;
   }
 }

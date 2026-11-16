@@ -267,7 +267,7 @@ export class ReputationAlertsService {
   async syncError(s: HotelReviewSource, error: string, cfg: ReputationConfig) {
     const hotel = await this.hotelName(s.hotelId);
     const day = new Date().toISOString().slice(0, 10);
-    const isAuth = /401|403|unauthor|forbidden|revoked|invalid_grant|ключ/i.test(error);
+    const isAuth = /401|403|unauthor|forbidden|revoked|invalid_grant|ключ|token is not valid|user was not found/i.test(error);
     await this.send(s.tenantId, cfg, {
       kind: 'sync_problem',
       key: `sync_error:${s.id}:${day}`,
@@ -321,6 +321,18 @@ export class ReputationAlertsService {
       path: `/hotels/reviews/settings?tab=log`,
       to: ['developer'],
       channels: ['telegram', 'inapp'],
+    });
+  }
+
+  async apifyAuth(tenantId: string, error: string, cfg: ReputationConfig) {
+    await this.send(tenantId, cfg, {
+      kind: 'sync_problem',
+      key: `apify_auth:${new Date().toISOString().slice(0, 10)}`,
+      title: '🛠 Apify: токен недействителен — сбор отзывов остановлен',
+      body: `${error.slice(0, 300)}\n\nТокен Apify удалён или отозван, поэтому ни одна площадка не собирается. Создайте новый токен в Apify (Settings → API & Integrations) и вставьте его в «Отзывы → Настройки → Подключения» — сбор возобновится сразу.`,
+      path: `/hotels/reviews/settings?tab=connections`,
+      to: ['developer'],
+      channels: ['telegram', 'email', 'inapp'],
     });
   }
 

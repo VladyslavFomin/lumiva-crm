@@ -262,7 +262,11 @@ export class ReputationSettingsService {
     }
     s.config = cur;
     await this.settingsRepo.save(s);
-    if (b.apifyToken !== undefined) await this.setSecret(tenantId, 'apifyToken', b.apifyToken ? String(b.apifyToken).trim() : null);
+    if (b.apifyToken !== undefined) {
+      await this.setSecret(tenantId, 'apifyToken', b.apifyToken ? String(b.apifyToken).trim() : null);
+      // новый токен — снимаем паузу «токен недействителен», сбор продолжится на ближайшем тике
+      if (String(cur.apifyPause?.reason || '').startsWith('auth:')) await this.patchConfig(tenantId, { apifyPause: { reason: null, at: null } } as any);
+    }
     return this.publicSettings(tenantId);
   }
 

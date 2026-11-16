@@ -22715,6 +22715,9 @@
           "hours": "{{n}} sa"
         },
         "apifyPause": {
+          "authTitle": "Yorum toplama durdu: Apify token'ı geçersiz.",
+          "authText": "Token Apify'da silinmiş veya iptal edilmiş, hiçbir platform toplanmıyor. Yeni token'ı yapıştırın, toplama devam eder. {{d}} tarihinden beri.",
+          "authLink": "Ayarlar → Bağlantılar",
           "title": "Yorum toplama duraklatıldı: Apify aylık bütçesi bitti.",
           "text": "Apify'da harcama limitini veya planı yükseltin — toplama yaklaşık 15 dakika içinde kendiliğinden devam eder. Başlangıç: {{d}}.",
           "link": "Apify → Billing"
@@ -32088,6 +32091,7 @@
         "publishNow": "Şimdi yayınla",
         "alreadyPublished": "Bu gönderi zaten yayınlandı ve değiştirilemez. Benzerini paylaşmak için «Tekrarla»ya tıklayın",
         "willRetry": "CRM birkaç dakika içinde otomatik olarak yeniden deneyecek",
+        "removedInNetwork": "Gönderi sosyal ağın kendisinde silindi — istatistikler artık toplanmıyor",
         "nowPublishing": "Gönderi şu anda yayınlanıyor — bir dakika bekleyin",
         "justPublished": "Gönderi yayınlandı",
         "partlyPublished": "Gönderi yalnızca bazı ağlarda yayınlandı — durumları kontrol edin",

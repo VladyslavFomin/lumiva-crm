@@ -222,10 +222,6 @@ export class OnlineChatController {
     @Query('status') status?: 'open' | 'closed',
     @Query('search') search?: string,
   ) {
-    this.logger.debug(
-      `listSessions: user=${JSON.stringify(user || {})}`,
-    );
-
     return this.chat.listSessions(user.tenantId, { status, search });
   }
 

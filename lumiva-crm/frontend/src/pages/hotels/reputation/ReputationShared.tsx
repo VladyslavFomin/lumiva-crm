@@ -111,6 +111,13 @@ export const ReputationTabs: React.FC<{ active: 'feed' | 'dashboard' | 'settings
 export const ApifyPauseBanner: React.FC<{ pause: { reason: string | null; at: string | null } | null | undefined }> = ({ pause }) => {
   const { r, lang } = useRepT();
   if (!pause?.reason) return null;
+  if (pause.reason.startsWith('auth:'))
+    return (
+      <div className="rp-note err" style={{ margin: '12px 0' }}>
+        <b>{r('apifyPause.authTitle')}</b> {r('apifyPause.authText', { d: fmtDate(pause.at, lang, true) })}{' '}
+        <a href="/hotels/reviews/settings?tab=connections">{r('apifyPause.authLink')} →</a>
+      </div>
+    );
   return (
     <div className="rp-note err" style={{ margin: '12px 0' }}>
       <b>{r('apifyPause.title')}</b> {r('apifyPause.text', { d: fmtDate(pause.at, lang, true) })}{' '}

@@ -822,7 +822,7 @@ export function PostEditorDrawer({
                     </div>
                     {pvv?.error ? (
                       <div className="sa-err-t">
-                        {pvv.error}
+                        {pvv.error === 'removed_in_network' ? k('removedInNetwork') : pvv.error}
                         {pvv.status === 'scheduled' ? <span className="sa-hint"> · {k('willRetry')}</span> : null}
                       </div>
                     ) : null}
