@@ -14,6 +14,17 @@ docker compose build --no-cache api >/tmp/lumiva-api-build.log 2>&1 || { tail -4
 echo "▶ migrations (new image, old API still serving)"
 docker compose run --rm --no-deps api npm run migration:run 2>&1 | grep -E "Migration .* has been executed|No migrations are pending|query failed|Error" || true
 
+echo "▶ raw SQL vs live schema (tenant_id vs \"tenantId\" и т.п. — иначе ломается только в рантайме)"
+SQL_JSON=$(mktemp /tmp/lumiva-sql-XXXX.json)
+node ../backend/scripts/sql-check/extract-raw-sql.cjs > "$SQL_JSON"
+if ! docker compose run --rm --no-deps -v "$SQL_JSON":/tmp/sql.json:ro \
+     -v "$(cd ../backend && pwd)/scripts/sql-check/check-raw-sql.cjs":/app/zz-check-raw-sql.cjs:ro \
+     api node /app/zz-check-raw-sql.cjs /tmp/sql.json 2> >(grep -v 'level=warning' >&2); then
+  rm -f "$SQL_JSON"
+  echo "❌ SQL ссылается на несуществующие колонки/таблицы — выкладка остановлена, старый API работает"; exit 1
+fi
+rm -f "$SQL_JSON"
+
 echo "▶ swap container"
 t1=$(date +%s)
 docker compose up -d api >/dev/null
