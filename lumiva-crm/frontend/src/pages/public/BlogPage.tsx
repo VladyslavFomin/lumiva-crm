@@ -26,7 +26,8 @@ export function BlCover({ p, big, lang }: { p: BlogPostT; big?: boolean; lang: B
   }
   const role = catRole(p.category);
   const pal = AI_ROLE_PALETTE[role] || AI_ROLE_PALETTE.crm_analyst;
-  const tags = (p.tags || []).filter(Boolean).slice(0, 3);
+  // теги в CMS только на русском (в переводах их нет) — на en/tr показываем лишь латинские (SLA, UTM), иначе категорию
+  const tags = (p.tags || []).filter((x) => !!x && (lang === 'ru' || !/[А-Яа-яЁё]/.test(x))).slice(0, 3);
   return (
     <div className={'bl-cov' + (big ? ' big' : '')} style={{ '--pbg': pal.bg, '--pd': pal.d } as React.CSSProperties}>
       <div className="bl-cov-bars">

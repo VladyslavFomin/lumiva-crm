@@ -25,7 +25,7 @@ export type HotelText = {
   demo: string;
   demoNote: string;
   stats: Array<{ v: string; l: string }>;
-  pace: { t: string; target: string; actual: string; days: string; gap: string; behind: string };
+  pace: { t: string; target: string; actual: string; days: string; gap: string; pp: string; behind: string };
   how: { k: string; t: string; d: string; ai: string; doing: string[]; flow: Array<[string, string]> };
   heat: { t: string; months: string[]; rooms: string[]; legend: [string, string, string] };
   prob: { k: string; t: string; d: string };
@@ -55,7 +55,7 @@ const ru: HotelText = {
     { v: '4', l: 'статуса уборки у каждого номера' },
     { v: '3', l: 'языка в системе: русский, английский, турецкий' },
   ],
-  pace: { t: 'Пейсинг · сезон', target: 'Цель', actual: 'Факт', days: 'дней до заезда', gap: 'отставание', behind: 'Нужно продавать быстрее' },
+  pace: { t: 'Пейсинг · сезон', target: 'Цель', actual: 'Факт', days: 'дней до заезда', gap: 'отставание', pp: 'п.п.', behind: 'Нужно продавать быстрее' },
   how: {
     k: 'Как это работает',
     t: 'От тарифа до выезда гостя — один процесс.',
@@ -213,7 +213,7 @@ const en: HotelText = {
     { v: '4', l: 'housekeeping statuses for every room' },
     { v: '3', l: 'interface languages: Russian, English, Turkish' },
   ],
-  pace: { t: 'Pacing · season', target: 'Target', actual: 'Actual', days: 'days before arrival', gap: 'behind', behind: 'Sell faster' },
+  pace: { t: 'Pacing · season', target: 'Target', actual: 'Actual', days: 'days before arrival', gap: 'behind', pp: 'pp', behind: 'Sell faster' },
   how: {
     k: 'How it works',
     t: 'From rate to check-out — one process.',
@@ -371,7 +371,7 @@ const tr: HotelText = {
     { v: '4', l: 'her oda için kat hizmetleri durumu' },
     { v: '3', l: 'arayüz dili: Türkçe, İngilizce, Rusça' },
   ],
-  pace: { t: 'Pacing · sezon', target: 'Hedef', actual: 'Gerçek', days: 'gün kala', gap: 'geride', behind: 'Daha hızlı satılmalı' },
+  pace: { t: 'Pacing · sezon', target: 'Hedef', actual: 'Gerçek', days: 'gün kala', gap: 'geride', pp: 'puan', behind: 'Daha hızlı satılmalı' },
   how: {
     k: 'Nasıl çalışır',
     t: 'Fiyattan misafir çıkışına — tek süreç.',

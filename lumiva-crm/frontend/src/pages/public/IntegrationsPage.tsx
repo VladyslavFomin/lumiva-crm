@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon, SrvIc } from '../landing/LandingSections';
-import { CATS, CONNECTORS, HUB_IDS, INT_T, type CatKey, type Conn, type IntText, type Lang } from './integrationsText';
+import { CATS, CONNECTORS, HUB_IDS, INT_T, connectorName, type CatKey, type Conn, type IntText, type Lang } from './integrationsText';
 import { CardsSection, CtaBox, FaqSection, Head, SolutionShell, useInView, useSeenOnce } from './solutionKit';
 
 function Logo({ c, size = 40 }: { c: Conn; size?: number }) {
@@ -181,7 +181,7 @@ function Catalog({ tx, lang }: { tx: IntText; lang: Lang }) {
     return () => ro.disconnect();
   }, [cat, lang]);
   const ql = q.trim().toLowerCase();
-  const list = CONNECTORS.filter((c) => (!cat || c.cat === cat) && (!ql || c.name.toLowerCase().includes(ql) || c.d[lang].toLowerCase().includes(ql)));
+  const list = CONNECTORS.filter((c) => (!cat || c.cat === cat) && (!ql || c.name.toLowerCase().includes(ql) || connectorName(c, lang).toLowerCase().includes(ql) || c.d[lang].toLowerCase().includes(ql)));
   const count = (k: CatKey) => CONNECTORS.filter((c) => c.cat === k).length;
   return (
     <section className="lp-sec in-cat" id="catalog">
@@ -214,7 +214,7 @@ function Catalog({ tx, lang }: { tx: IntText; lang: Lang }) {
             <div key={c.id} className="in-tile" style={{ animationDelay: Math.min(i, 20) * 0.02 + 's' }}>
               <Logo c={c} />
               <span className={'in-tile-st ' + c.status}>{tx.st[c.status]}</span>
-              <b>{c.name}</b>
+              <b>{connectorName(c, lang)}</b>
               <span>{c.d[lang]}</span>
               {c.caps.length > 0 && (
                 <div className="in-caps">

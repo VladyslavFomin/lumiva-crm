@@ -12,6 +12,8 @@ export type Status = 'live' | 'beta' | 'office';
 export type Conn = {
   id: string;
   name: string;
+  /** Название для en/tr, если в ru оно русское */
+  nameI18n?: { en: string; tr: string };
   cat: CatKey;
   letter: string;
   bg: string;
@@ -26,10 +28,10 @@ export const CONNECTORS: Conn[] = [
   // реклама и аналитика
   { id: 'google_ads', name: 'Google Ads', cat: 'ads', letter: 'G', bg: '#fff', fg: '#4285f4', svg: 'google', status: 'beta', caps: ['oauth', 'actions'], d: { ru: 'Расходы, показы, клики и кампании', en: 'Spend, impressions, clicks and campaigns', tr: 'Harcama, gösterim, tıklama ve kampanyalar' } },
   { id: 'meta_ads', name: 'Meta Ads', cat: 'ads', letter: '∞', bg: '#fff', fg: '#0866ff', svg: 'meta', status: 'beta', caps: ['oauth', 'actions'], d: { ru: 'Facebook и Instagram, несколько кабинетов', en: 'Facebook and Instagram, several ad accounts', tr: 'Facebook ve Instagram, birden fazla hesap' } },
-  { id: 'yandex_direct', name: 'Яндекс Директ', cat: 'ads', letter: 'Я', bg: '#fff', fg: '#fc3f1d', svg: 'yandex', status: 'beta', caps: [], d: { ru: 'Расходы и статистика кампаний', en: 'Spend and campaign stats', tr: 'Harcama ve kampanya istatistikleri' } },
-  { id: 'vk_ads', name: 'VK Реклама', cat: 'ads', letter: 'VK', bg: '#fff', fg: '#0077ff', svg: 'vk', status: 'beta', caps: [], d: { ru: 'Расходы и результаты кампаний VK', en: 'VK campaign spend and results', tr: 'VK kampanya harcama ve sonuçları' } },
+  { id: 'yandex_direct', name: 'Яндекс Директ', nameI18n: { en: 'Yandex Direct', tr: 'Yandex Direct' }, cat: 'ads', letter: 'Я', bg: '#fff', fg: '#fc3f1d', svg: 'yandex', status: 'beta', caps: [], d: { ru: 'Расходы и статистика кампаний', en: 'Spend and campaign stats', tr: 'Harcama ve kampanya istatistikleri' } },
+  { id: 'vk_ads', name: 'VK Реклама', nameI18n: { en: 'VK Ads', tr: 'VK Ads' }, cat: 'ads', letter: 'VK', bg: '#fff', fg: '#0077ff', svg: 'vk', status: 'beta', caps: [], d: { ru: 'Расходы и результаты кампаний VK', en: 'VK campaign spend and results', tr: 'VK kampanya harcama ve sonuçları' } },
   { id: 'google_analytics', name: 'Google Analytics 4', cat: 'ads', letter: 'G4', bg: '#f9ab00', fg: '#fff', status: 'beta', caps: ['oauth', 'actions'], d: { ru: 'Сессии, страны и выручка по GA4', en: 'Sessions, countries and GA4 revenue', tr: 'Oturumlar, ülkeler ve GA4 cirosu' } },
-  { id: 'yandex_metrika', name: 'Яндекс Метрика', cat: 'ads', letter: 'YM', bg: '#fc3f1d', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Визиты и переходы по UTM-ссылкам', en: 'Visits and UTM link clicks', tr: 'Ziyaretler ve UTM bağlantı geçişleri' } },
+  { id: 'yandex_metrika', name: 'Яндекс Метрика', nameI18n: { en: 'Yandex Metrica', tr: 'Yandex Metrica' }, cat: 'ads', letter: 'YM', bg: '#fc3f1d', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Визиты и переходы по UTM-ссылкам', en: 'Visits and UTM link clicks', tr: 'Ziyaretler ve UTM bağlantı geçişleri' } },
   { id: 'search_console', name: 'Search Console + PageSpeed', cat: 'ads', letter: 'SC', bg: '#1a73e8', fg: '#fff', status: 'live', caps: [], d: { ru: 'Клики из поиска, позиции и скорость сайта', en: 'Search clicks, positions and site speed', tr: 'Arama tıklamaları, sıralama ve site hızı' } },
   // мессенджеры и связь
   { id: 'whatsapp', name: 'WhatsApp Business', cat: 'comms', letter: 'WA', bg: '#25d366', fg: '#fff', status: 'beta', caps: ['leads', 'webhook', 'actions'], d: { ru: 'Сообщения в лиды, ответы из карточки', en: 'Messages to leads, replies from the card', tr: 'Mesajlar talebe, karttan yanıt' } },
@@ -37,24 +39,24 @@ export const CONNECTORS: Conn[] = [
   { id: 'telegram', name: 'Telegram', cat: 'comms', letter: 'TG', bg: '#fff', fg: '#29a9eb', svg: 'telegram', status: 'live', caps: ['leads', 'webhook', 'actions'], d: { ru: 'Боты, переписка и уведомления', en: 'Bots, chats and notifications', tr: 'Botlar, yazışma ve bildirimler' } },
   { id: 'email', name: 'Email', cat: 'comms', letter: '@', bg: '#111113', fg: '#c8f560', status: 'live', caps: ['leads', 'actions'], d: { ru: 'Почтовые ящики, письма и рассылки', en: 'Mailboxes, emails and campaigns', tr: 'Posta kutuları, e-postalar ve kampanyalar' } },
   { id: 'sms', name: 'SMS', cat: 'comms', letter: 'SMS', bg: '#111113', fg: '#c8f560', status: 'live', caps: ['actions'], d: { ru: 'SMS из карточки и автоматизаций', en: 'SMS from the card and automations', tr: 'Karttan ve otomasyonlardan SMS' } },
-  { id: 'twilio', name: 'Twilio · телефония', cat: 'comms', letter: 'TW', bg: '#f22f46', fg: '#fff', status: 'live', caps: ['webhook'], d: { ru: 'Звонки в клик, запись и расшифровка', en: 'Click-to-call, recording and transcription', tr: 'Tek tıkla arama, kayıt ve döküm' } },
-  { id: 'lumiva_online_chat', name: 'Онлайн-чат Lumiva', cat: 'comms', letter: 'LC', bg: '#111113', fg: '#fff', status: 'live', caps: ['leads'], d: { ru: 'Виджет на сайт с ИИ-консультантом', en: 'Website widget with an AI consultant', tr: 'Yapay zekâ danışmanlı site widget\'ı' } },
+  { id: 'twilio', name: 'Twilio · телефония', nameI18n: { en: 'Twilio · telephony', tr: 'Twilio · telefoni' }, cat: 'comms', letter: 'TW', bg: '#f22f46', fg: '#fff', status: 'live', caps: ['webhook'], d: { ru: 'Звонки в клик, запись и расшифровка', en: 'Click-to-call, recording and transcription', tr: 'Tek tıkla arama, kayıt ve döküm' } },
+  { id: 'lumiva_online_chat', name: 'Онлайн-чат Lumiva', nameI18n: { en: 'Lumiva online chat', tr: 'Lumiva canlı sohbet' }, cat: 'comms', letter: 'LC', bg: '#111113', fg: '#fff', status: 'live', caps: ['leads'], d: { ru: 'Виджет на сайт с ИИ-консультантом', en: 'Website widget with an AI consultant', tr: 'Yapay zekâ danışmanlı site widget\'ı' } },
   { id: 'slack', name: 'Slack', cat: 'comms', letter: '#', bg: '#4a154b', fg: '#fff', status: 'beta', caps: ['actions', 'webhook', 'leads'], d: { ru: 'Сообщения в каналы из автоматизаций', en: 'Channel messages from automations', tr: 'Otomasyonlardan kanal mesajları' } },
   { id: 'ms_teams', name: 'Microsoft Teams', cat: 'comms', letter: 'T', bg: '#5059c9', fg: '#fff', status: 'live', caps: ['actions'], d: { ru: 'Уведомления команде из автоматизаций', en: 'Team notifications from automations', tr: 'Otomasyonlardan ekip bildirimleri' } },
   // CRM и ERP
   { id: 'amocrm', name: 'amoCRM', cat: 'crm', letter: 'am', bg: '#2a5bd7', fg: '#fff', status: 'beta', caps: ['actions', 'webhook', 'leads'], d: { ru: 'Передача и приём сделок', en: 'Sending and receiving deals', tr: 'Satış gönderme ve alma' } },
   { id: 'bitrix', name: 'Bitrix24', cat: 'crm', letter: 'B24', bg: '#2fc7f7', fg: '#fff', status: 'beta', caps: ['actions'], d: { ru: 'Передача лидов и задач', en: 'Sending leads and tasks', tr: 'Talep ve görev aktarımı' } },
   { id: 'hubspot', name: 'HubSpot', cat: 'crm', letter: 'HS', bg: '#ff7a59', fg: '#fff', status: 'beta', caps: ['actions'], d: { ru: 'Передача контактов и сделок', en: 'Sending contacts and deals', tr: 'Kişi ve satış aktarımı' } },
-  { id: '1c', name: '1С', cat: 'crm', letter: '1С', bg: '#ffd400', fg: '#c4141b', status: 'beta', caps: ['webhook', 'sales', 'leads'], d: { ru: 'Приём продаж и данных по вебхуку', en: 'Receiving sales and data via webhook', tr: 'Webhook ile satış ve veri alımı' } },
+  { id: '1c', name: '1С', nameI18n: { en: '1C', tr: '1C' }, cat: 'crm', letter: '1С', bg: '#ffd400', fg: '#c4141b', status: 'beta', caps: ['webhook', 'sales', 'leads'], d: { ru: 'Приём продаж и данных по вебхуку', en: 'Receiving sales and data via webhook', tr: 'Webhook ile satış ve veri alımı' } },
   { id: 'sap', name: 'SAP', cat: 'crm', letter: 'SAP', bg: '#0070f2', fg: '#fff', status: 'beta', caps: ['webhook', 'leads'], d: { ru: 'Приём данных по вебхуку', en: 'Receiving data via webhook', tr: 'Webhook ile veri alımı' } },
   // магазины и платежи
   { id: 'woocommerce', name: 'WooCommerce', cat: 'shop', letter: 'Woo', bg: '#fff', fg: '#7f54b3', svg: 'woo', status: 'live', caps: ['sales'], d: { ru: 'Заказы как продажи, статус обратно', en: 'Orders as sales, status sent back', tr: 'Siparişler satış olarak, durum geri' } },
   { id: 'shopify', name: 'Shopify', cat: 'shop', letter: 'S', bg: '#95bf47', fg: '#fff', status: 'beta', caps: ['sales'], d: { ru: 'Заказы как продажи и лиды', en: 'Orders as sales and leads', tr: 'Siparişler satış ve talep olarak' } },
   { id: 'wordpress_cf7', name: 'WordPress · CF7', cat: 'shop', letter: 'WP', bg: '#21759b', fg: '#fff', status: 'live', caps: ['leads', 'webhook'], d: { ru: 'Заявки из форм сайта', en: 'Requests from website forms', tr: 'Site formlarından talepler' } },
-  { id: 'lumiva_client_cabinet', name: 'Личный кабинет Lumiva', cat: 'shop', letter: 'LK', bg: '#111113', fg: '#c8f560', status: 'live', caps: [], d: { ru: 'Счета клиентов на вашем сайте', en: 'Client accounts on your website', tr: 'Sitenizde müşteri hesapları' } },
+  { id: 'lumiva_client_cabinet', name: 'Личный кабинет Lumiva', nameI18n: { en: 'Lumiva client portal', tr: 'Lumiva müşteri paneli' }, cat: 'shop', letter: 'LK', bg: '#111113', fg: '#c8f560', status: 'live', caps: [], d: { ru: 'Счета клиентов на вашем сайте', en: 'Client accounts on your website', tr: 'Sitenizde müşteri hesapları' } },
   { id: 'iyzico', name: 'iyzico', cat: 'shop', letter: 'iy', bg: '#1e64ff', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Ссылки на оплату для Турции', en: 'Payment links for Turkey', tr: 'Türkiye için ödeme bağlantıları' } },
   { id: 'paytr', name: 'PayTR', cat: 'shop', letter: 'PT', bg: '#0b2a4a', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Ссылки на оплату для Турции', en: 'Payment links for Turkey', tr: 'Türkiye için ödeme bağlantıları' } },
-  { id: 'yookassa', name: 'ЮKassa', cat: 'shop', letter: 'Ю', bg: '#0070f0', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Ссылки на оплату для России', en: 'Payment links for Russia', tr: 'Rusya için ödeme bağlantıları' } },
+  { id: 'yookassa', name: 'ЮKassa', nameI18n: { en: 'YooKassa', tr: 'YooKassa' }, cat: 'shop', letter: 'Ю', bg: '#0070f0', fg: '#fff', status: 'beta', caps: [], d: { ru: 'Ссылки на оплату для России', en: 'Payment links for Russia', tr: 'Rusya için ödeme bağlantıları' } },
   // работа и продуктивность
   { id: 'google_calendar', name: 'Google Calendar', cat: 'work', letter: '31', bg: '#fff', fg: '#3b78e7', status: 'beta', caps: ['oauth', 'calendar', 'actions'], d: { ru: 'Встречи и задачи в календаре', en: 'Meetings and tasks in the calendar', tr: 'Takvimde toplantılar ve görevler' } },
   { id: 'outlook', name: 'Outlook Calendar', cat: 'work', letter: 'O', bg: '#0078d4', fg: '#fff', status: 'beta', caps: ['oauth', 'calendar', 'actions'], d: { ru: 'Синхронизация календаря Microsoft', en: 'Microsoft calendar sync', tr: 'Microsoft takvim senkronizasyonu' } },
@@ -403,3 +405,6 @@ const tr: IntText = {
 };
 
 export const INT_T: Record<Lang, IntText> = { ru, en, tr };
+
+/** Название коннектора на языке страницы */
+export const connectorName = (c: Conn, lang: 'ru' | 'en' | 'tr'): string => (lang !== 'ru' && c.nameI18n ? c.nameI18n[lang] : c.name);

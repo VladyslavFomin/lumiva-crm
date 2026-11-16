@@ -349,7 +349,7 @@ export default function ApiPage() {
                   href="/api-integration/docs"
                   className="inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-900 hover:bg-slate-100"
                 >
-                  Открыть справочник API →
+                  {lang === 'en' ? 'Open the API reference →' : lang === 'tr' ? 'API başvuru belgesini aç →' : 'Открыть справочник API →'}
                 </a>
               </div>
             </div>

@@ -61,7 +61,7 @@ function PaceVis({ tx }: { tx: HotelText }) {
           {d} {p.days}
         </span>
         <b className={gap > 5 ? 'bad' : ''}>
-          {p.target} {tg}% · {p.actual} {ac}%{gap > 0 ? ` · −${gap} п.п. ${p.gap}` : ''}
+          {p.target} {tg}% · {p.actual} {ac}%{gap > 0 ? ` · −${gap} ${p.pp} ${p.gap}` : ''}
         </b>
         {gap > 5 && <span className="sl-st warn">{p.behind}</span>}
       </div>

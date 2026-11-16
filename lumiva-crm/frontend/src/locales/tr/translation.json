@@ -15055,6 +15055,12 @@
           "title": "Nedenlere göre",
           "hint": "Her nedenle kaç kayıt kaybedildi",
           "none": "Nedensiz"
+        },
+        "presets": {
+          "30d": "30 gün",
+          "7d": "7 gün",
+          "90d": "90 gün",
+          "all": "Tüm zamanlar"
         }
       },
       "roi": {
@@ -17056,7 +17062,11 @@
           "loading": "Personel izinleri yükleniyor…",
           "save": "Kaydet",
           "saving": "Kaydediliyor…",
-          "saved": "İzinler güncellendi"
+          "saved": "İzinler güncellendi",
+          "access": "Erişimler",
+          "employee": "Çalışan",
+          "subtitle": "Seçilen kullanıcı için modül erişimini ayarlayın.",
+          "title": "Çalışan yetkileri"
         },
         "leads": "Lead'ler",
         "projects": "Projeler",
@@ -17307,7 +17317,8 @@
         "media": "Medya",
         "hotels_housekeeping": "Kat hizmetleri: plan, oda durumları, arızalar, kayıp eşya",
         "hotels_night_audit": "Gece denetimi ve kapalı günleri düzenleme",
-        "company_settings": "Şirket ayarlarını değiştirme"
+        "company_settings": "Şirket ayarlarını değiştirme",
+        "save": "Kaydet"
       },
       "actions": {
         "activate": "Etkinleştir",
@@ -29270,7 +29281,28 @@
         "title": "Örnek veri (ilk satırlar)"
       },
       "subtitle": "Bir dosya yükleyin, sütunları eşleyin ve seçilen kanala aktarın.",
-      "title": "CSV / XML'den satış içe aktarma"
+      "title": "CSV / XML'den satış içe aktarma",
+      "fields": {
+        "amount": "Tutar",
+        "category": "Kategori",
+        "channel": "Kanal",
+        "color": "Renk",
+        "country": "Ülke",
+        "currency": "Para birimi",
+        "customerName": "Müşteri / acente adı",
+        "integration": "Entegrasyon",
+        "managerName": "Sorumlu yönetici",
+        "orderId": "Sipariş",
+        "productId": "Ürün ID",
+        "productName": "Ürün adı",
+        "productUrl": "Ürün bağlantısı",
+        "purchaseDate": "Satın alma tarihi",
+        "quantity": "Adet",
+        "size": "Beden",
+        "status": "Durum",
+        "type": "Tür",
+        "updatedAt": "Güncellenme tarihi"
+      }
     },
     "salesIntegrationNew": {
       "actions": {

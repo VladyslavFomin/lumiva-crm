@@ -15073,6 +15073,12 @@
           "title": "By reason",
           "hint": "How many leads were lost for each reason",
           "none": "No reason"
+        },
+        "presets": {
+          "7d": "7 days",
+          "30d": "30 days",
+          "90d": "90 days",
+          "all": "All time"
         }
       },
       "roi": {
@@ -17074,7 +17080,11 @@
           "loading": "Loading employee permissions…",
           "save": "Save",
           "saving": "Saving…",
-          "saved": "Permissions updated"
+          "saved": "Permissions updated",
+          "title": "Employee permissions",
+          "subtitle": "Set up module access for the selected user.",
+          "employee": "Employee",
+          "access": "Access"
         },
         "leads": "Leads",
         "projects": "Projects",
@@ -17325,7 +17335,8 @@
         "media": "Media",
         "hotels_housekeeping": "Housekeeping: plan, room statuses, maintenance, lost & found",
         "hotels_night_audit": "Night audit and editing closed days",
-        "company_settings": "Change company settings"
+        "company_settings": "Change company settings",
+        "save": "Save"
       },
       "actions": {
         "activate": "Activate",
@@ -29298,7 +29309,28 @@
         "title": "Sample data (first rows)"
       },
       "subtitle": "Upload a file, map the columns and import into the selected channel.",
-      "title": "Import sales from CSV / XML"
+      "title": "Import sales from CSV / XML",
+      "fields": {
+        "orderId": "Order",
+        "productId": "Product ID",
+        "purchaseDate": "Purchase date",
+        "updatedAt": "Updated at",
+        "status": "Status",
+        "amount": "Amount",
+        "channel": "Channel",
+        "integration": "Integration",
+        "customerName": "Customer / agent name",
+        "managerName": "Responsible manager",
+        "productName": "Product name",
+        "productUrl": "Product link",
+        "quantity": "Quantity",
+        "type": "Type",
+        "category": "Category",
+        "size": "Size",
+        "color": "Color",
+        "currency": "Currency",
+        "country": "Country"
+      }
     },
     "salesIntegrationNew": {
       "actions": {
