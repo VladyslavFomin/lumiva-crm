@@ -1,13 +1,15 @@
 import type { Request } from 'express';
 
-/** Учитывает X-Forwarded-For за reverse-proxy. */
+/**
+ * IP клиента за нашим nginx.
+ *
+ * Берём `req.ip`: при `trust proxy = 1` (main.ts) Express отдаёт ПОСЛЕДНИЙ адрес из X-Forwarded-For —
+ * тот, что выставил наш nginx ($remote_addr после real_ip от Cloudflare). Первый адрес цепочки
+ * присылает сам клиент, ему верить нельзя: раньше так обходился вход «только с офисных IP».
+ */
 export function getClientIp(req: Request): string | null {
-  const xf = req.headers['x-forwarded-for'];
-  if (typeof xf === 'string') {
-    const first = xf.split(',')[0]?.trim();
-    return first || null;
-  }
-  if (Array.isArray(xf) && xf[0]) return xf[0];
-  const raw = req.socket?.remoteAddress;
-  return raw || null;
+  const ip = req.ip || req.socket?.remoteAddress || null;
+  if (!ip) return null;
+  // ::ffff:1.2.3.4 → 1.2.3.4, чтобы совпадало с IPv4-записями белого списка
+  return ip.startsWith('::ffff:') ? ip.slice(7) : ip;
 }

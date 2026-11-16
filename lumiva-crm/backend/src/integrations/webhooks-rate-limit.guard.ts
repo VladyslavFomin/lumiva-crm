@@ -14,7 +14,7 @@ import { ThrottlerGuard } from '@nestjs/throttler';
 @Injectable()
 export class WebhooksRateLimitGuard extends ThrottlerGuard {
   protected async getTracker(req: Record<string, any>): Promise<string> {
-    // Prefer the first forwarded IP (behind a reverse proxy), fall back to direct IP
-    return (req.ips?.length ? req.ips[0] : req.ip) as string;
+    // req.ip = адрес, выставленный нашим nginx (trust proxy = 1); первый адрес X-Forwarded-For присылает клиент
+    return req.ip as string;
   }
 }
