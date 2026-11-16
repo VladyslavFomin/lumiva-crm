@@ -5965,7 +5965,10 @@
           "reservation": "Rezervasyon",
           "hotel_reservation": "Otel rezervasyonu",
           "product": "Ürün",
-          "company_settings": "Şirket ayarları"
+          "company_settings": "Şirket ayarları",
+          "rbac_role": "Rol yetkileri",
+          "rbac_user": "Çalışan yetkileri",
+          "user_security": "Hesap güvenliği"
         },
         "actionLabels": {
           "create": "Oluşturma",
@@ -9127,7 +9130,8 @@
         "marketing": "Pazarlama",
         "projects": "Projeler",
         "workspace": "Çalışma alanı",
-        "calendar": "Takvim"
+        "calendar": "Takvim",
+        "email": "E-posta"
       },
       "connectionsEmpty": "Henüz bağlantı yok.",
       "otherConnectionsHeading": "Diğer bağlantılar (katalog dışı)",

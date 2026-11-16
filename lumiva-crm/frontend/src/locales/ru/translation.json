@@ -11629,7 +11629,8 @@
         "marketing": "Маркетинг",
         "projects": "Проекты",
         "workspace": "Workspace",
-        "calendar": "Календарь"
+        "calendar": "Календарь",
+        "email": "Почта"
       },
       "connectionsEmpty": "Подключений пока нет.",
       "otherConnectionsHeading": "Прочие подключения (вне каталога хаба)",
@@ -16029,7 +16030,10 @@
           "reservation": "Бронирование",
           "hotel_reservation": "Бронь отеля",
           "product": "Товар",
-          "company_settings": "Настройки компании"
+          "company_settings": "Настройки компании",
+          "rbac_role": "Права роли",
+          "rbac_user": "Права сотрудника",
+          "user_security": "Безопасность аккаунта"
         },
         "actionLabels": {
           "create": "Создание",

@@ -5886,12 +5886,18 @@ export class MarketingService {
   }
 
   async getOrCreateSeoSettings(tenantId: string): Promise<SeoSettings> {
-    let row = await this.seoRepo.findOne({ where: { tenantId } });
-    if (!row) {
-      row = this.seoRepo.create({ tenantId });
-      row = await this.seoRepo.save(row);
+    const row = await this.seoRepo.findOne({ where: { tenantId } });
+    if (row) return row;
+    try {
+      return await this.seoRepo.save(this.seoRepo.create({ tenantId }));
+    } catch (e: any) {
+      // страница SEO шлёт параллельные запросы: оба не находят строку, второй INSERT ловит уникальный
+      // индекс по tenantId (23505) — берём строку, которую успел создать первый, вместо 500
+      if (e?.code !== '23505') throw e;
+      const existing = await this.seoRepo.findOne({ where: { tenantId } });
+      if (!existing) throw e;
+      return existing;
     }
-    return row;
   }
 
   async getSeoSettingsPublic(tenantId: string) {

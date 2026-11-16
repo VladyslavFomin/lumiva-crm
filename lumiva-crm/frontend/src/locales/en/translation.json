@@ -3018,7 +3018,10 @@
           "reservation": "Booking",
           "hotel_reservation": "Hotel reservation",
           "product": "Product",
-          "company_settings": "Company settings"
+          "company_settings": "Company settings",
+          "rbac_role": "Role permissions",
+          "rbac_user": "Employee permissions",
+          "user_security": "Account security"
         },
         "actionLabels": {
           "create": "Create",
@@ -11599,7 +11602,8 @@
         "marketing": "Marketing",
         "projects": "Projects",
         "workspace": "Workspace",
-        "calendar": "Calendar"
+        "calendar": "Calendar",
+        "email": "Email"
       },
       "connectionsEmpty": "No connections yet.",
       "otherConnectionsHeading": "Other connections (outside hub catalog)",
