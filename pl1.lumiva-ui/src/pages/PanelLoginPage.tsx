@@ -5,7 +5,8 @@ import { setPanelAuthed } from "../auth/panelSession";
 import { apiClient, getApiErrorMessage } from "../api/client";
 
 const DEFAULT_EMAIL = import.meta.env.VITE_PANEL_EMAIL ?? "admin@lumiva.agency";
-const PANEL_PASSWORD = import.meta.env.VITE_PANEL_PASSWORD ?? "";
+// Пароль проверяет только сервер (/platform/auth/login, bcrypt). Раньше VITE_PANEL_PASSWORD
+// вшивался в JS-бандл и был виден любому, кто открыл исходник страницы.
 
 const PanelLoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -27,10 +28,6 @@ const PanelLoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      if (PANEL_PASSWORD && password !== PANEL_PASSWORD) {
-        setError("Неверный email или пароль");
-        return;
-      }
 
       const res = await apiClient.post("/platform/auth/login", {
         email: email.trim(),
