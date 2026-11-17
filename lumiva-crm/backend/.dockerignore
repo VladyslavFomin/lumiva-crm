@@ -1,0 +1,7 @@
+# Секреты передаются контейнеру через env_file (infra/docker-compose.yml) — в образ их не копируем.
+.env
+.env.*
+!.env.example
+# Загрузки живут в docker volume lumiva_crm_uploads.
+uploads
+*.log
