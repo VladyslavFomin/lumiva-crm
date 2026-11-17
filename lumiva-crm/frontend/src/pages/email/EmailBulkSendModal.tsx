@@ -452,6 +452,7 @@ export function EmailBulkSendModal({ open, onClose }: Props) {
                 ) : (
                   <iframe
                     ref={iframeRef}
+                    sandbox="allow-same-origin"
                     title={bs('compose.previewTitle')}
                     style={{
                       width: '100%',
@@ -517,6 +518,7 @@ export function EmailBulkSendModal({ open, onClose }: Props) {
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 6 }}>{bs('preview.emailPreviewLabel')}</div>
                 <iframe
                   title={bs('preview.previewTitle')}
+                  sandbox=""
                   srcDoc={html || `<p style="color:#aaa;font-family:sans-serif">${bs('noContent')}</p>`}
                   style={{
                     width: '100%',

@@ -26,6 +26,7 @@ import { useAlertModal } from '../../contexts/AlertModalContext';
 import { EmailRichEditor } from './EmailRichEditor';
 import { Ic, EM_ICON } from './EmailSettingsIcons';
 import './email-settings-design.css';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const cx = (...a: Array<string | false | undefined | null>) => a.filter(Boolean).join(' ');
 
@@ -348,7 +349,7 @@ function SignatureTab({ account, onSaved }: { account: EmailAccount; onSaved: ()
             <div className="rule" />
             <div
               dangerouslySetInnerHTML={{
-                __html: html || `<span style="color:var(--fg-4)">${t('crm.email.accounts.signature.empty')}</span>`,
+                __html: (html && sanitizeHtml(html)) || `<span style="color:var(--fg-4)">${t('crm.email.accounts.signature.empty')}</span>`,
               }}
             />
           </div>

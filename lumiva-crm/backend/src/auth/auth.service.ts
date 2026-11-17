@@ -50,6 +50,42 @@ export class AuthService {
     private readonly moduleRef: ModuleRef,
   ) {}
 
+  /**
+   * Блокировка аккаунта после серии неверных паролей (поверх лимита по IP в контроллере:
+   * тот не спасает от перебора одного аккаунта с многих IP). In-memory — API один процесс.
+   */
+  private static readonly LOGIN_FAIL_LIMIT = 10;
+  private static readonly LOGIN_LOCK_MS = 15 * 60 * 1000;
+  private readonly loginFails = new Map<string, { n: number; first: number; lockedUntil: number }>();
+  /** bcrypt-хеш случайной строки: сравнение для несуществующего email занимает то же время. */
+  private static readonly DUMMY_HASH = '$2b$10$XiqTIEKVclJQfH06Zc1JAe8ljCEA3ydadwf79Zz702lzuFlWgKkgC';
+
+  private loginKey(tenantId: string, email: string) {
+    return `${tenantId}:${String(email || '').trim().toLowerCase()}`;
+  }
+
+  private assertNotLocked(key: string) {
+    const r = this.loginFails.get(key);
+    if (r && r.lockedUntil > Date.now()) {
+      throw new UnauthorizedException({
+        code: 'LOGIN_LOCKED',
+        message: 'Слишком много неудачных попыток входа. Попробуйте через 15 минут или восстановите пароль.',
+      });
+    }
+  }
+
+  private registerLoginFail(key: string) {
+    const now = Date.now();
+    let r = this.loginFails.get(key);
+    if (!r || now - r.first > AuthService.LOGIN_LOCK_MS) r = { n: 0, first: now, lockedUntil: 0 };
+    r.n += 1;
+    if (r.n >= AuthService.LOGIN_FAIL_LIMIT) r.lockedUntil = now + AuthService.LOGIN_LOCK_MS;
+    this.loginFails.set(key, r);
+    if (this.loginFails.size > 50000) {
+      for (const [k, v] of this.loginFails) if (v.lockedUntil < now && now - v.first > AuthService.LOGIN_LOCK_MS) this.loginFails.delete(k);
+    }
+  }
+
   // ========= ЛОГИН =========
   async login(dto: LoginDto, req?: Request) {
     const { clientKey, email, password } = dto;
@@ -94,18 +130,31 @@ export class AuthService {
       },
     });
 
+    const lockKey = this.loginKey(tenant.id, email);
+    this.assertNotLocked(lockKey);
+
     if (!user) {
+      await bcrypt.compare(password || '', AuthService.DUMMY_HASH);
+      this.registerLoginFail(lockKey);
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // 3) Статус пользователя
+    // 3) Пароль проверяем ДО статусов: иначе ответы «отключён» / «подтвердите email» без
+    // верного пароля выдают, что такой аккаунт существует (перебор email-ов).
+    if (!user.password) {
+      this.registerLoginFail(lockKey);
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    const ok = await bcrypt.compare(password || '', user.password);
+    if (!ok) {
+      this.registerLoginFail(lockKey);
+      throw new UnauthorizedException('Invalid credentials');
+    }
+    this.loginFails.delete(lockKey);
+
+    // 4) Статус пользователя
     if (user.status && user.status !== 'active') {
       throw new UnauthorizedException('User is disabled');
-    }
-
-    // 4) Пароль уже должен быть установлен
-    if (!user.password) {
-      throw new UnauthorizedException('Invalid credentials');
     }
 
     if (user.emailVerificationRequired) {
@@ -113,11 +162,6 @@ export class AuthService {
         code: 'EMAIL_VERIFICATION_REQUIRED',
         message: 'Подтвердите email кодом из письма',
       });
-    }
-
-    const ok = await bcrypt.compare(password || '', user.password);
-    if (!ok) {
-      throw new UnauthorizedException('Invalid credentials');
     }
 
     // 5) Проверяем сотрудника в staff_users (если есть)

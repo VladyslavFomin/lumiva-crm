@@ -133,9 +133,29 @@ describe('AuthService', () => {
     it('throws EMAIL_VERIFICATION_REQUIRED when email not verified', async () => {
       tenantRepo.findOne.mockResolvedValue(makeTenant());
       userRepo.findOne.mockResolvedValue(makeUser({ emailVerificationRequired: true }));
+      (mockBcrypt.compare as jest.Mock).mockResolvedValue(true);
       const err = await service.login(dto).catch((e) => e);
       expect(err).toBeInstanceOf(UnauthorizedException);
       expect(err.response?.code).toBe('EMAIL_VERIFICATION_REQUIRED');
+    });
+
+    it('does not reveal EMAIL_VERIFICATION_REQUIRED when the password is wrong', async () => {
+      tenantRepo.findOne.mockResolvedValue(makeTenant());
+      userRepo.findOne.mockResolvedValue(makeUser({ emailVerificationRequired: true }));
+      (mockBcrypt.compare as jest.Mock).mockResolvedValue(false);
+      const err = await service.login(dto).catch((e) => e);
+      expect(err).toBeInstanceOf(UnauthorizedException);
+      expect(err.response?.code).toBeUndefined();
+    });
+
+    it('locks the account after 10 wrong passwords', async () => {
+      tenantRepo.findOne.mockResolvedValue(makeTenant());
+      userRepo.findOne.mockResolvedValue(makeUser());
+      (mockBcrypt.compare as jest.Mock).mockResolvedValue(false);
+      for (let i = 0; i < 10; i++) await service.login(dto).catch(() => undefined);
+      (mockBcrypt.compare as jest.Mock).mockResolvedValue(true);
+      const err = await service.login(dto).catch((e) => e);
+      expect(err.response?.code).toBe('LOGIN_LOCKED');
     });
 
     it('throws when password is wrong', async () => {

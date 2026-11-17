@@ -133,6 +133,17 @@ async function bootstrap() {
     }),
   );
 
+  // Stripe подписывает сырые байты тела (stripe-signature) — без rawBody подпись никогда не сходилась.
+  expressApp.use(
+    '/v1/billing/stripe/webhook',
+    express.json({
+      limit: '2mb',
+      verify: (req, _res, buf) => {
+        (req as any).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
+
   // Отчёт аналитики на почту несёт снимки блоков (PNG base64) — стандартные 100kb не хватит.
   expressApp.use('/v1/custom-objects/:objectId/analytics-report-email', express.json({ limit: '20mb' }));
 

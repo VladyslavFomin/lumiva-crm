@@ -148,6 +148,14 @@ export class BillingService {
       if (tenant.stripeAuxLastSessionId && tenant.stripeAuxLastSessionId === session.id) {
         return { applied: false };
       }
+      // Журнал всех применённых сессий (не только последней): иначе confirm со старыми
+      // session id по очереди (A, B, A…) начислял кредиты/место повторно.
+      const claimed: any[] = await manager.query(
+        `INSERT INTO billing_applied_payments ("key", "tenantId") VALUES ($1, $2)
+         ON CONFLICT ("key") DO NOTHING RETURNING "key"`,
+        [`aux:stripe:${session.id}`.slice(0, 300), tenant.id],
+      );
+      if (!claimed.length) return { applied: false };
 
       if (purchaseType === 'ai_prepaid') {
         const cents = parseInt(String(meta.creditsCents || '0'), 10) || 0;

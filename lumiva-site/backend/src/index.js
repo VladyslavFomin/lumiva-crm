@@ -15,7 +15,7 @@ const PORT = 3020
 const app = express()
 
 app.use(cors({ origin: ['https://lumiva.agency', 'http://localhost:5173'] }))
-app.use(express.json())
+app.use(express.json({ limit: '20kb' }))
 
 async function ensureDataDir() {
   if (!existsSync(DATA_DIR)) await mkdir(DATA_DIR, { recursive: true })
@@ -64,16 +64,8 @@ app.post('/api/newsletter', async (req, res) => {
   res.json({ ok: true })
 })
 
-// List contacts (simple admin, no auth — add auth later)
-app.get('/api/admin/contacts', async (req, res) => {
-  const list = await readJSON(CONTACTS_FILE)
-  res.json(list)
-})
-
-app.get('/api/admin/newsletter', async (req, res) => {
-  const list = await readJSON(NEWSLETTER_FILE)
-  res.json(list)
-})
+// Админ-выгрузки /api/admin/* удалены 2026-11-17: были открыты без авторизации (утечка заявок
+// и подписчиков). Данные лежат в ../data/*.json на сервере; сайт шлёт формы в pl2.
 
 app.get('/api/health', (req, res) => res.json({ ok: true, port: PORT }))
 

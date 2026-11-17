@@ -42,6 +42,7 @@ import {
 import { fetchSites, type Site } from '../../api/sites';
 import { ProductImageField, ProductGalleryField } from './ProductImageField';
 import { ProductBarcodePreview } from './ProductBarcodePreview';
+import { sanitizeHtml } from '../../utils/sanitizeHtml';
 
 const TRANSLATION_LOCALES: Array<{ code: string; label: string }> = [
   { code: 'en', label: 'English' },
@@ -72,7 +73,7 @@ const SimpleWysiwygEditor: React.FC<{ value: string; onChange: (html: string) =>
 
   useEffect(() => {
     if (isFirstRender.current && ref.current) {
-      ref.current.innerHTML = value || '';
+      ref.current.innerHTML = sanitizeHtml(value);
       isFirstRender.current = false;
     }
   }, [value]);

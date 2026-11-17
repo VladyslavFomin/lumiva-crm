@@ -22,6 +22,25 @@ export class TenantPlanActivationService {
     private readonly tenantsRepo: Repository<Tenant>,
   ) {}
 
+  /**
+   * Застолбить платёж в журнале billing_applied_payments. true — платёж новый (применяем),
+   * false — уже применялся раньше (повтор callback/confirm/вебхука). Раньше сравнивали только
+   * с последним платежом, и чередование двух старых платежей продлевало тариф бесплатно.
+   */
+  async claimPayment(key: string, tenantId: string): Promise<boolean> {
+    const rows = await this.tenantsRepo.query(
+      `INSERT INTO billing_applied_payments ("key", "tenantId") VALUES ($1, $2)
+       ON CONFLICT ("key") DO NOTHING RETURNING "key"`,
+      [key.slice(0, 300), tenantId],
+    );
+    return Array.isArray(rows) && rows.length > 0;
+  }
+
+  /** Снять отметку, если применение после claimPayment упало — чтобы повтор смог довести дело. */
+  async releasePayment(key: string): Promise<void> {
+    await this.tenantsRepo.query(`DELETE FROM billing_applied_payments WHERE "key" = $1`, [key.slice(0, 300)]);
+  }
+
   private addMonths(baseDate: Date, months: number): Date {
     const next = new Date(baseDate.getTime());
     next.setMonth(next.getMonth() + months);
@@ -42,17 +61,24 @@ export class TenantPlanActivationService {
   }): Promise<{ applied: boolean }> {
     const key = `${input.provider}:${input.externalRef}`;
     const n = Math.max(0, Math.min(8, Math.round(input.extraSlots)));
-    const rows = await this.tenantsRepo.query(
+    if (!(await this.claimPayment(`slots:${key}`, input.tenantId))) return { applied: false };
+    let rows: any;
+    try {
+    rows = await this.tenantsRepo.query(
       `UPDATE tenants
           SET ai_office_slots_until = CASE
                 WHEN ai_office_slots_until > now() AND ai_office_extra_slots = $2 THEN ai_office_slots_until + interval '1 month'
                 ELSE now() + interval '1 month' END,
               ai_office_extra_slots = $2,
               ai_office_last_payment = $3
-        WHERE id = $1 AND COALESCE(ai_office_last_payment, '') <> $3
+        WHERE id = $1
         RETURNING id`,
       [input.tenantId, n, key],
     );
+    } catch (e) {
+      await this.releasePayment(`slots:${key}`);
+      throw e;
+    }
     const applied = Array.isArray(rows?.[0]) ? rows[0].length > 0 : (rows?.length ?? 0) > 0;
     return { applied };
   }
@@ -68,7 +94,7 @@ export class TenantPlanActivationService {
     if (!tenant) return { applied: false };
 
     const idempotencyKey = `${input.provider}:${input.externalRef}`;
-    if (tenant.lastBillingSessionId && tenant.lastBillingSessionId === idempotencyKey) {
+    if (!(await this.claimPayment(`plan:${idempotencyKey}`, tenant.id))) {
       return { applied: false };
     }
 
@@ -98,7 +124,12 @@ export class TenantPlanActivationService {
       tenant.status = 'active';
     }
 
-    await this.tenantsRepo.save(tenant);
+    try {
+      await this.tenantsRepo.save(tenant);
+    } catch (e) {
+      await this.releasePayment(`plan:${idempotencyKey}`);
+      throw e;
+    }
     return { applied: true };
   }
 }
