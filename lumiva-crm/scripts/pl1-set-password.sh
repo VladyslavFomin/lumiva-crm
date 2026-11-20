@@ -27,7 +27,7 @@ HASH=$(printf %s "$P1" | docker exec -i lumiva_crm_api node -e '
     process.stdout.write(require("bcryptjs").hashSync(s, 12)));')
 unset P1 P2
 
-docker exec lumiva_crm_db psql -U lumiva -d lumiva_crm -v ON_ERROR_STOP=1 -q \
-  -v email="$EMAIL" -v hash="$HASH" \
-  -c 'update platform_admin_users set "passwordHash" = :'"'"'hash'"'"', "updatedAt" = now() where email = :'"'"'email'"'"';'
+echo 'update platform_admin_users set "passwordHash" = :'"'"'hash'"'"', "updatedAt" = now() where email = :'"'"'email'"'"';' \
+  | docker exec -i lumiva_crm_db psql -U lumiva -d lumiva_crm -v ON_ERROR_STOP=1 -q \
+      -v email="$EMAIL" -v hash="$HASH"
 echo "Готово: пароль для $EMAIL изменён. Старые входы в pl1 продолжат работать до истечения токена."
