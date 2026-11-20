@@ -180,6 +180,14 @@ const DEFAULT_BILLING_PLANS: BillingPlanContent[] = [
 ];
 
 type BillingProviderId = "stripe" | "yookassa" | "iyzico";
+const DEFAULT_IMAGE_MODEL = "gpt-image-2.5-flare";
+
+const resolveImageModel = (model?: string | null) => {
+  const configured = model?.trim();
+  return !configured || configured.toLowerCase() === "dall-e-3"
+    ? DEFAULT_IMAGE_MODEL
+    : configured;
+};
 
 const BILLING_PROVIDER_TABS: Array<{
   id: BillingProviderId;
@@ -245,7 +253,7 @@ const PlatformSettingsPage: React.FC = () => {
     openAiApiKey: "",
     openAiBaseUrl: "https://api.openai.com/v1",
     openAiModel: "gpt-4o-mini",
-    openAiImageModel: "dall-e-3",
+    openAiImageModel: DEFAULT_IMAGE_MODEL,
     aiPriceInputPerMtokUsd: "0.15",
     aiPriceOutputPerMtokUsd: "0.60",
     seoAiModel: "",
@@ -315,7 +323,7 @@ const PlatformSettingsPage: React.FC = () => {
         openAiApiKey: data.openAiApiKey || "",
         openAiBaseUrl: data.openAiBaseUrl || "https://api.openai.com/v1",
         openAiModel: data.openAiModel || "gpt-4o-mini",
-        openAiImageModel: data.openAiImageModel || "dall-e-3",
+        openAiImageModel: resolveImageModel(data.openAiImageModel),
         aiPriceInputPerMtokUsd: data.aiPriceInputPerMtokUsd || "0.15",
         aiPriceOutputPerMtokUsd: data.aiPriceOutputPerMtokUsd || "0.60",
         seoAiModel: data.seoAiModel || "",
