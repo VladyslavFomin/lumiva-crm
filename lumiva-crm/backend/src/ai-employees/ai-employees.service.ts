@@ -72,6 +72,10 @@ import { currentAiActor, runAsAiActor } from './ai-employee-context';
 import { clipText, compactRecord } from './ai-employee-focus';
 import { AiOpenAiService, ChatMessage } from '../ai/ai-openai.service';
 import { adsReportFacts, derivedMetrics } from '../marketing/ads-report';
+
+/** Задача/вопрос про рекламу (ru/en/tr) — только тогда к периоду подтягивается отчёт по рекламным кабинетам. */
+export const ADS_INTENT_RE =
+  /реклам|расход|затрат|потрат|кампани[йияюе]|кабинет|директ|бюджет|конверси|клик|показ|\b(roi|roas|cac|cpa|cpc|cpm|ctr|ppc)\b|\bads\b|ad spend|ad account|advertis|campaign|spend|conversion|click|impression|budget|reklam|harcama|kampanya|dönüşüm|donusum|tıklama|gösterim|bütçe/i;
 import { MarketingRoiService } from '../marketing/marketing-roi.service';
 import { type NumberFact, findBindingMismatches, stripRetypedReportTables, checkWorkspaceWriteProvenance, extractNumbers, findUnverifiedNumbers, fixMarkdownTableTotals, fixTotalsInJsonText } from '../ai/ai-number-provenance';
 import { monthsMentioned, monthsRange } from '../ai/ai-period-parse';
@@ -4930,6 +4934,9 @@ export class AiEmployeesService {
     agent: AiAgent,
     text: string,
   ): Promise<{ block: string; reports: Array<{ token: string; markdown: string; facts: NumberFact[] }> } | null> {
+    // только когда задача про рекламу: «план постов до конца ноября» — это не запрос отчёта по расходам
+    // (раньше любой месяц в тексте → таблица кабинетов, и она вклеивалась в отчёт принудительно)
+    if (!ADS_INTENT_RE.test(text)) return null;
     const months = monthsMentioned(text);
     const range = monthsRange(months);
     if (!range) return null;
@@ -5398,7 +5405,7 @@ CRM actions (only if the matching permission is in "Enabled permissions" below).
 - send_whatsapp: payload { contactId (WhatsApp contact id: record.whatsapp.contactId or snapshot.messages.whatsapp[].contactId), text, leadId } — really sends a WhatsApp message into an existing conversation. WhatsApp only allows free-form replies within 24 hours after the client's last message; never start a conversation with it.
 - draft_email / draft_whatsapp: payload { to, subject?, text, leadId?, accountId?, fromEmail? (email only, from senders[]) } — saved as a draft for a human, NOT sent. Same one-recipient-per-action rule as send_email.
 - create_report: payload { title, contentMd } — saves a report.
-- content_post: payload { planTitle, timezone?: IANA zone of the local times (default company zone), posts: [{ channelIds: [ids from CONTENT CHANNELS below], publishAt: "YYYY-MM-DD HH:mm" local time ≥ tomorrow, title, rubric?, format?: "post"|"carousel", text, variants?: { instagram?: text, telegram?: text, … }, imagePrompt?: English prompt for an image, canvaTemplate?: { id, fields } — only from "Canva brand templates" if listed }] } — puts ready-to-publish social posts into the content engine (Marketing → SMM). You never publish yourself: each channel's mode decides (draft / human approval / auto after the plan is approved). One action = one plan of up to 31 posts. Only facts from CRM data, the knowledge base and the brand guide — no invented prices, dates or promises.
+- content_post: payload { planTitle, timezone?: IANA zone of the local times (default company zone), posts: [{ channelIds: [ids from CONTENT CHANNELS below], publishAt: "YYYY-MM-DD HH:mm" local time ≥ tomorrow, title, rubric?, format?: "post"|"carousel", text, variants?: { instagram?: text, telegram?: text, … }, imagePrompt?: English prompt for an image (concrete subject + composition; the brand palette/style is appended automatically), canvaTemplate?: { id, fields } — only from "Canva brand templates" if listed }] } — puts ready-to-publish social posts into the content engine (Marketing → SMM). You never publish yourself: each channel's mode decides (draft / human approval / auto after the plan is approved). One action = one plan of up to 31 posts. Only facts from CRM data, the knowledge base and the brand guide — no invented prices, dates or promises.
 If a data block you need (e.g. snapshot.helpdesk, snapshot.bookings) is absent, the matching read_* permission is off — say so instead of guessing.
 
 Workspace & project tools (only if listed in "Enabled permissions" below):

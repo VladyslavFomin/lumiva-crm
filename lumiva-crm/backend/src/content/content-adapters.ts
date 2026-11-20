@@ -11,7 +11,9 @@ export type Network = 'instagram' | 'facebook' | 'telegram' | 'linkedin' | 'vk' 
 export const NETWORKS: Network[] = ['instagram', 'facebook', 'telegram', 'linkedin', 'vk', 'threads', 'youtube', 'tiktok'];
 export type PostFormat = 'post' | 'carousel' | 'story' | 'reel' | 'article';
 
-export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; size?: number; note?: string };
+/** brand — картинка собрана бренд-накладкой: из чего (src — исходный фон, если был) и с каким текстом, чтобы пересобрать. */
+export type BrandOverlay = { layout: string; headline: string; kicker?: string; badge?: string; src?: string };
+export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; size?: number; note?: string; brand?: BrandOverlay };
 
 export type PublishInput = {
   text: string;

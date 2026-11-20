@@ -37,7 +37,7 @@ import {
 } from '../custom-fields/custom-field.entity';
 import { SalesImportService } from '../sales/sales-import.service';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
-import { AiOpenAiService } from './ai-openai.service';
+import { AiOpenAiService, resolveOpenAiImageModel } from './ai-openai.service';
 import {
   CRM_EXTENDED_AI_TOOL_DEFINITIONS,
   CRM_PRODUCTS_AI_TOOL_DEFINITIONS,
@@ -5310,7 +5310,7 @@ export class AiToolsService {
       await this.quota.chargeCents(tenantId, cost, {
         userId,
         kind: 'image',
-        model: cfg?.openAiImageModel || 'dall-e-3',
+        model: resolveOpenAiImageModel(cfg?.openAiImageModel),
         promptTokens: 0,
         completionTokens: 0,
       });

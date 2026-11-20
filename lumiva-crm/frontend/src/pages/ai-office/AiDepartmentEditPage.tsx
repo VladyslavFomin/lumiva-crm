@@ -19,7 +19,7 @@ import { createAutomation, fetchAutomations, type Automation } from '../../api/a
 import { getTriggerLabel } from '../automations/automationLabels';
 import { fetchAiEmployees, type AiAgent } from '../../api/aiEmployees';
 import { RoomScene, type MapDept } from './officeMap';
-import { OfficeLogo, OfficeShell, SMM_NETWORKS, fmtEur, useNotify } from './officeShared';
+import { BRAIN_MAX_MB, OfficeLogo, OfficeShell, SMM_NETWORKS, fileMb, fmtEur, splitBrainFiles, useNotify } from './officeShared';
 import { ANTHROPIC_MODELS, OPENAI_MODELS, OpenAiConnectModal } from '../../components/integrations/OpenAiConnectModal';
 
 /** В переводах переменные автоматизаций пишутся как [[lead.name]] (i18next съел бы {{…}}). */
@@ -138,6 +138,7 @@ export function AiDepartmentEditPage() {
   const [saving, setSaving] = useState(false);
   const [files, setFiles] = useState<BrainFile[]>([]);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [uploading, setUploading] = useState<string | null>(null);
   const [automations, setAutomations] = useState<Automation[]>([]);
   const [autoBusy, setAutoBusy] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
@@ -314,18 +315,25 @@ export function AiDepartmentEditPage() {
 
   const uploadNow = async (list: FileList | null) => {
     if (!list?.length) return;
+    const { ok, tooBig } = splitBrainFiles(list);
+    if (tooBig.length) {
+      notify.error(new Error(tooBig.map((f) => t('aiOffice.brain.tooLarge', { name: f.name, size: fileMb(f), max: BRAIN_MAX_MB })).join('\n')));
+    }
+    if (!ok.length) return;
     if (isNew || !dept) {
-      setPendingFiles((p) => [...p, ...Array.from(list)]);
+      setPendingFiles((p) => [...p, ...ok]);
       return;
     }
-    for (const f of Array.from(list)) {
+    for (const f of ok) {
       try {
+        setUploading(f.name);
         const row = await aiOfficeApi.brainUpload(f, dept.id);
         setFiles((fs) => [row, ...fs]);
       } catch (e) {
         notify.error(e);
       }
     }
+    setUploading(null);
   };
 
   const deptAutomations = dept
@@ -621,8 +629,9 @@ export function AiDepartmentEditPage() {
               </div>
               <label className="ed-up">
                 <input ref={fileInput} type="file" multiple hidden accept=".md,.txt,.pdf,.csv,.xlsx,.xls,.docx,.png,.jpg,.jpeg,.webp" onChange={(e) => { void uploadNow(e.target.files); e.target.value = ''; }} />
-                {t('aiOffice.edit.dropFiles')}
+                {uploading ? t('aiOffice.brain.uploadingFile', { name: uploading }) : t('aiOffice.edit.dropFiles')}
               </label>
+              <em className="ofp-k" style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12 }}>{t('aiOffice.brain.limitHint', { max: BRAIN_MAX_MB })}</em>
               <em className="ofp-k" style={{ textTransform: 'none', letterSpacing: 0, fontSize: 12 }}>{t('aiOffice.edit.brainHint')}</em>
             </div>
           </section>

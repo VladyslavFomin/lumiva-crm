@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { aiOfficeApi, downloadBrainFile, type BrainFile, type OfficeConnector, type OfficeDepartment, type OfficeIssue } from '../../api/aiOffice';
-import { ISSUE_COLOR, OfficeLogo, OfficeShell, useAgo, useNotify } from './officeShared';
+import { BRAIN_MAX_MB, ISSUE_COLOR, OfficeLogo, OfficeShell, fileMb, splitBrainFiles, useAgo, useNotify } from './officeShared';
 
 const brx = (...a: Array<string | false | null | undefined>) => a.filter(Boolean).join(' ');
 const TYPES: Record<string, string> = { md: 'MD', txt: 'TXT', pdf: 'PDF', csv: 'CSV', xlsx: 'XLS', docx: 'DOC', img: 'IMG' };
@@ -60,6 +60,7 @@ export function AiBrainPage() {
   const [drag, setDrag] = useState<string | false>(false);
   const [grant, setGrant] = useState({ connector: q.get('connector') || 'github', token: '', extra: '', scope: q.get('dept') ? [q.get('dept')!] : ([] as string[]) });
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState<string | null>(null);
   const inp = useRef<HTMLInputElement>(null);
   const pickCtx = useRef<{ folder: string; req?: string }>({ folder: 'common' });
 
@@ -108,8 +109,14 @@ export function AiBrainPage() {
 
   const upload = async (fl: FileList | File[] | null, toFolder: string, reqId?: string) => {
     if (!fl || !(fl as FileList).length) return;
-    for (const f of Array.from(fl)) {
+    const { ok, tooBig } = splitBrainFiles(fl);
+    if (tooBig.length) {
+      notify.error(new Error(tooBig.map((f) => t('aiOffice.brain.tooLarge', { name: f.name, size: fileMb(f), max: BRAIN_MAX_MB })).join('\n')));
+    }
+    if (!ok.length) return;
+    for (const f of ok) {
       try {
+        setUploading(f.name);
         const scope = toFolder === 'common' ? ['all'] : [toFolder];
         const row = await aiOfficeApi.brainUpload(f, toFolder, { scope, requestId: reqId });
         setFiles((fs) => [row, ...fs]);
@@ -117,6 +124,7 @@ export function AiBrainPage() {
         notify.error(e);
       }
     }
+    setUploading(null);
     if (reqId) {
       setIssues((is) => is.filter((i) => i.id !== reqId));
       setHot(null);
@@ -228,7 +236,9 @@ export function AiBrainPage() {
       sub={t('aiOffice.brain.sub')}
       right={
         <>
-          <button className="ofp-btn" onClick={() => pick(folder === 'all' ? 'common' : folder)}>{t('aiOffice.brain.upload')}</button>
+          <button className="ofp-btn" disabled={!!uploading} title={t('aiOffice.brain.limitHint', { max: BRAIN_MAX_MB })} onClick={() => pick(folder === 'all' ? 'common' : folder)}>
+            {uploading ? t('aiOffice.brain.uploadingFile', { name: uploading }) : t('aiOffice.brain.upload')}
+          </button>
           <button className="ofp-btn pri" onClick={newDoc}>+ {t('aiOffice.brain.newDoc')}</button>
         </>
       }

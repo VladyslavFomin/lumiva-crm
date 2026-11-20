@@ -286,6 +286,16 @@ export function taskOrder(a: OfficeTask, b: OfficeTask) {
   return (ORDER[a.status] ?? 9) - (ORDER[b.status] ?? 9) || +new Date(b.updatedAt) - +new Date(a.updatedAt);
 }
 
+/** Лимит одного файла «Мозга» — тот же, что на бэкенде (ai-brain.service MAX_FILE_BYTES, multer). */
+export const BRAIN_MAX_MB = 25;
+/** Делит выбранные файлы на подходящие и превышающие лимит — чтобы не гонять 30-МБ PDF в сеть ради ошибки. */
+export function splitBrainFiles(list: FileList | File[] | null | undefined): { ok: File[]; tooBig: File[] } {
+  const all = Array.from(list ?? []);
+  const max = BRAIN_MAX_MB * 1024 * 1024;
+  return { ok: all.filter((f) => f.size <= max), tooBig: all.filter((f) => f.size > max) };
+}
+export const fileMb = (f: File) => (f.size / 1024 / 1024).toFixed(1);
+
 /** Ошибки — модальным окном, успехи — тостом (как во всей CRM). */
 export function useNotify() {
   const { showAlert, showConfirm, showPrompt } = useAlertModal();

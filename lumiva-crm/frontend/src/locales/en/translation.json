@@ -32207,7 +32207,17 @@
         },
         "canvaGenerate": "In Canva",
         "canvaGenerating": "Canva is drawing…",
-        "canvaGenHint": "Generate an image from this description in Canva (your Canva account's AI credits)"
+        "canvaGenHint": "Generate an image from this description in Canva (your Canva account's AI credits)",
+        "brandTitle": "Brand overlay",
+        "brandHeadlinePh": "Headline on the image",
+        "brandLayout": "Layout",
+        "brandApply": "Apply brand",
+        "brandApplyHint": "Headline, label and logo in the brand font over the first image (no image — a card)",
+        "brandRegen": "New on-brand image",
+        "brandRegenHint": "A new AI image in the brand guide colors and style + brand overlay (description from the field above or the post text)",
+        "brandWorking": "Building…",
+        "brandDone": "On-brand image is ready",
+        "brandBadge": "Brand"
       },
       "canva": {
         "designsTitle": "Canva designs",
@@ -32477,6 +32487,68 @@
           "profilesHint": "Followers and reach of profiles synced from Meta and VK or added manually.",
           "show": "Show",
           "hide": "Hide"
+        }
+      },
+      "brand": {
+        "title": "Brand kit",
+        "hint": "The server puts a headline, a label and your logo in the brand font on post images and builds typographic cards. Colors and fonts default to the brand guide in the Brain.",
+        "enable": "Brand overlay",
+        "on": "On: the AI office and AI employees style post images in your brand",
+        "off": "Off",
+        "turnedOn": "Brand overlay is on",
+        "turnedOff": "Brand overlay is off",
+        "logo": "Logo",
+        "logoUpload": "Upload your own",
+        "logoReset": "Use the company logo",
+        "logoNone": "No logo found — upload it here, in company settings, or put a “logo” file into the Brain",
+        "logoFrom": {
+          "kit": "Uploaded to the brand kit",
+          "brain": "From the Brain (file with “logo” in its name)",
+          "company": "From company settings"
+        },
+        "fonts": "Fonts",
+        "headingFont": "Heading font (Google Fonts)",
+        "textFont": "Text font (Google Fonts)",
+        "fontsHint": "Now: {{heading}} / {{text}}. A Google Fonts name is downloaded automatically; empty — from the brand guide.",
+        "fontUpload": "Upload a font file (.ttf / .otf)",
+        "fontRemove": "Remove file",
+        "fontFileUsed": "Headings: file “{{name}}”",
+        "colors": "Colors",
+        "color": {
+          "ink": "Dark",
+          "paper": "Background",
+          "accent": "Accent",
+          "accent2": "Accent 2"
+        },
+        "colorsReset": "Restore colors from the brand guide",
+        "colorsFromGuide": "Taken from the brand guide in the Brain",
+        "colorsDefault": "Neutral — no brand guide with colors in the Brain",
+        "kicker": "Label",
+        "kickerHint": "Small label above the headline when the AI gives none. On the right — the default layout.",
+        "layout": "Layout",
+        "layouts": {
+          "auto": "Auto — cards",
+          "photo": "Photo + text",
+          "dark": "Dark card",
+          "light": "Light card",
+          "accent": "Accent card"
+        },
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Saved",
+        "uploading": "Uploading…",
+        "error": "Could not save",
+        "pvOn": "This is how brand cards look — the AI office and employees make posts like this. “Photo + text” puts the headline and logo over an AI image.",
+        "pvOff": "Example. Turn the switch on and the AI will style posts like this.",
+        "sample": {
+          "dark": "Marketing that drives revenue.",
+          "light": "Why numbers matter more than awards",
+          "accent": "We count revenue, not likes."
+        },
+        "sampleKicker": {
+          "dark": "Manifesto",
+          "light": "01 / Case",
+          "accent": "Numbers"
         }
       }
     },
@@ -34426,7 +34498,10 @@
       "service": "Service",
       "grantOthers": "Email, messengers, ads and other services are connected in Connections.",
       "whichDepts": "Which departments",
-      "saveAccess": "Save access"
+      "saveAccess": "Save access",
+      "tooLarge": "“{{name}}” is {{size}} MB — over the {{max}} MB per-file limit. Compress the PDF or split it into parts.",
+      "uploadingFile": "Uploading “{{name}}”…",
+      "limitHint": "Up to {{max}} MB per file"
     },
     "connect": {
       "title": "Connections",

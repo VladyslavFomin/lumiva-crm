@@ -9,6 +9,7 @@ import { RequirePermission } from '../rbac/require-permission.decorator';
 import { ContentService } from './content.service';
 import { ContentCanvaService } from './content-canva.service';
 import { ContentGammaService } from './content-gamma.service';
+import { ContentBrandService } from './content-brand.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
 import { ContentPublisherService } from './content-publisher.service';
 
@@ -25,6 +26,7 @@ export class ContentController {
     private readonly canva: ContentCanvaService,
     private readonly gamma: ContentGammaService,
     private readonly videoAccounts: ContentVideoAccountsService,
+    private readonly brand: ContentBrandService,
   ) {}
 
   // ── Canva (источник картинок) ──
@@ -175,6 +177,59 @@ export class ContentController {
   @Get('linkedin/auth-url')
   linkedinAuth(@CurrentUser() u: CurrentUserPayload) {
     return this.svc.linkedinAuthUrl(u.tenantId, u.userId ?? u.sub ?? null);
+  }
+
+  // ── бренд-кит: накладка заголовка/логотипа фирменным шрифтом ──
+  @Get('brand-kit')
+  brandKit(@CurrentUser() u: CurrentUserPayload) {
+    return this.brand.getKit(u.tenantId);
+  }
+
+  @Put('brand-kit')
+  brandKitSave(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, any>) {
+    return this.brand.saveKit(u.tenantId, body || {});
+  }
+
+  @Post('brand-kit/logo')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } }))
+  brandKitLogo(@CurrentUser() u: CurrentUserPayload, @UploadedFile() file: { buffer: Buffer; originalname: string }) {
+    return this.brand.uploadLogo(u.tenantId, file);
+  }
+
+  @Post('brand-kit/font')
+  @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 6 * 1024 * 1024 } }))
+  brandKitFont(@CurrentUser() u: CurrentUserPayload, @UploadedFile() file: { buffer: Buffer; originalname: string }) {
+    return this.brand.uploadFont(u.tenantId, file);
+  }
+
+  @Post('brand-kit/preview')
+  brandKitPreview(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, any>) {
+    return this.brand.preview(u.tenantId, body || {});
+  }
+
+  /** Наложить бренд на картинку поста (index) или сделать бренд-карточку без фона. */
+  @Post('posts/:id/brand')
+  postBrand(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
+    return this.brand.applyToPost(u.tenantId, actorOf(u), id, {
+      index: body?.index != null ? Number(body.index) : undefined,
+      layout: body?.layout ? String(body.layout) : undefined,
+      headline: body?.headline != null ? String(body.headline) : undefined,
+      kicker: body?.kicker != null ? String(body.kicker) : undefined,
+      badge: body?.badge != null ? String(body.badge) : undefined,
+    });
+  }
+
+  /** Новая картинка ИИ в стиле бренда из «Мозга» (+ накладка, если включена). */
+  @Post('posts/:id/brand/regenerate')
+  postBrandRegenerate(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
+    return this.brand.regenerate(u.tenantId, actorOf(u), id, {
+      index: body?.index != null ? Number(body.index) : undefined,
+      prompt: body?.prompt ? String(body.prompt) : undefined,
+      layout: body?.layout ? String(body.layout) : undefined,
+      headline: body?.headline != null ? String(body.headline) : undefined,
+      kicker: body?.kicker != null ? String(body.kicker) : undefined,
+      badge: body?.badge != null ? String(body.badge) : undefined,
+    });
   }
 
   // ── медиа и ИИ ──

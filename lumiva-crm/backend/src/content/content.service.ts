@@ -11,7 +11,7 @@ import { joinUploadsAbsolute } from '../common/uploads-root.util';
 import { SmmService } from '../smm/smm.service';
 import { isPlanAtLeast, SMM_ENTERPRISE_ONLY } from '../tenants/plan-entitlements';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
-import { AiOpenAiService } from '../ai/ai-openai.service';
+import { AiOpenAiService, resolveOpenAiImageModel } from '../ai/ai-openai.service';
 import { AiAssistantService } from '../ai/ai-assistant.service';
 import { AiQuotaService } from '../ai/ai-quota.service';
 import { StorageQuotaService } from '../storage-quota/storage-quota.service';
@@ -47,9 +47,34 @@ export interface ContentGammaHooks {
   promptLine(tenantId: string): Promise<string>;
 }
 
+export type BrandProfile = {
+  style: string;
+  colors: { ink?: string; paper?: string; accent?: string; accent2?: string };
+  fonts: { heading?: string; text?: string };
+};
+
+export interface ContentBrandHooks {
+  enabled(tenantId: string): Promise<boolean>;
+  /** Раскладка кита по умолчанию ('auto' | 'photo' | 'dark' | 'light' | 'accent'). */
+  defaultLayout(tenantId: string): Promise<string>;
+  promptLine(tenantId: string): Promise<string>;
+  /** Собрать бренд-картинку поста: поверх media[index] (или без фона), заменить её в посте. */
+  applyForAi(tenantId: string, postId: string, opts: AiBrandFields & { index?: number; seq?: number; title?: string; rubric?: string }): Promise<void>;
+}
+
 /** Поля поста от ИИ, которые просят дизайн: шаблон Canva, готовый дизайн Canva или Gamma. */
-function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; canvaImagePrompt?: string; gamma?: { dimensions?: string; cards?: number; images?: string } } {
+export type AiBrandFields = { headline?: string; kicker?: string; badge?: string; layout?: string };
+function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; canvaImagePrompt?: string; gamma?: { dimensions?: string; cards?: number; images?: string }; brand?: AiBrandFields } {
   return {
+    brand:
+      x?.brand && typeof x.brand === 'object'
+        ? {
+            headline: x.brand.headline ? String(x.brand.headline).slice(0, 160) : undefined,
+            kicker: x.brand.kicker ? String(x.brand.kicker).slice(0, 40) : undefined,
+            badge: x.brand.badge ? String(x.brand.badge).slice(0, 30) : undefined,
+            layout: x.brand.layout ? String(x.brand.layout).slice(0, 16) : undefined,
+          }
+        : undefined,
     canvaImagePrompt: x?.canvaImagePrompt ? String(x.canvaImagePrompt).slice(0, 3000) : undefined,
     canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
     canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
@@ -90,6 +115,11 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     this.gamma = h;
   }
 
+  private brandKit: ContentBrandHooks | null = null;
+  registerBrand(h: ContentBrandHooks) {
+    this.brandKit = h;
+  }
+
   /**
    * Чем ИИ может оформить пост: шаблоны Canva (Enterprise), готовые дизайны Canva (любой тариф),
    * Gamma. '' — ничего не подключено. opts.gamma=false — отделу Gamma не открыта.
@@ -100,6 +130,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
       this.canva ? this.canva.designsLine(tenantId).catch(() => '') : '',
       this.canva ? this.canva.imageGenLine(tenantId).catch(() => '') : '',
       this.gamma && opts.gamma !== false ? this.gamma.promptLine(tenantId).catch(() => '') : '',
+      this.brandKit ? this.brandKit.promptLine(tenantId).catch(() => '') : '',
     ]);
     return parts.filter(Boolean).join('\n');
   }
@@ -208,6 +239,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     });
     if (!r.posts) {
       await this.q(`DELETE FROM content_plans WHERE tenant_id = $1 AND id = $2`, [tenantId, r.planId]);
+      if (r.skipped.length) throw new Error(`content_post: these posts already exist in the content plan (Marketing → SMM), nothing new to add: ${r.skipped.join('; ')}`);
       throw new Error('content_post: no valid posts (check channelIds from CONTENT CHANNELS and text)');
     }
     return r;
@@ -924,11 +956,11 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   /** Картинка ИИ → сохраняем у себя (ссылки провайдера живут час, а Instagram забирает по ссылке позже). */
   async aiImage(tenantId: string, userId: string | null, prompt: string, size: '1024x1024' | '1024x1792' | '1792x1024' = '1024x1024'): Promise<MediaItem> {
     const override = await this.assistant.resolveTenantOpenAiOverride(tenantId);
-    const img = await this.openai.generateImage({ prompt: prompt.slice(0, 3500), size }, override, tenantId);
+    const img = await this.openai.generateImage({ prompt: await this.withBrandStyle(tenantId, prompt), size }, override, tenantId);
     if (!override || override.provider === 'anthropic') {
       const cfg = await this.platform.getSettings().catch(() => null);
       const cost = cfg?.aiImageCostCents != null && cfg.aiImageCostCents > 0 ? cfg.aiImageCostCents : 8;
-      await this.quota.chargeCents(tenantId, cost, { userId: userId ?? undefined, kind: 'image', model: cfg?.openAiImageModel || 'dall-e-3' }).catch(() => undefined);
+      await this.quota.chargeCents(tenantId, cost, { userId: userId ?? undefined, kind: 'image', model: resolveOpenAiImageModel(cfg?.openAiImageModel) }).catch(() => undefined);
     }
     let buf: Buffer;
     if (img.url.startsWith('data:')) buf = Buffer.from(img.url.split(',')[1] || '', 'base64');
@@ -952,7 +984,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     const system = `You are a senior SMM copywriter. Write social media posts for a company. Language: ${lang}. Return strict JSON: {"title": "<short internal title>", "text": "<main post text>", "variants": {"<network>": "<text adapted to that network>"}, "imagePrompt": "<English prompt for an illustration without any text on it>"}.
 Rules: no invented facts, prices or promises that are not in the brief; natural tone, short paragraphs, a clear call to action; emojis only where they help.
 Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant ones at the end); facebook — conversational; telegram ≤ 1000 chars if there is an image; linkedin — professional, no hashtag spam (≤ 3), first line is a hook; vk — conversational, Russian-speaking audience, ≤ 5 hashtags; threads ≤ 500 chars, conversational, 0–1 hashtag.
-If Format is reel: the text is a caption under a short vertical video — the first line is a hook, keep it short (≤ 600 chars before hashtags), do not describe pictures; imagePrompt may be empty.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 6000)}\n>>>` : ''}`;
+If Format is reel: the text is a caption under a short vertical video — the first line is a hook, keep it short (≤ 600 chars before hashtags), do not describe pictures; imagePrompt may be empty.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 10_000)}\n>>>\nThe brand palette and visual style are appended to imagePrompt automatically — describe the concrete subject and composition, not vague words like "brand colors".` : ''}`;
     const user = `Brief: ${brief}\nFormat: ${FORMATS.includes(body.format as PostFormat) ? body.format : 'post'}\nNetworks: ${nets.join(', ') || 'instagram'}`;
     let parsed: any = {};
     try {
@@ -979,15 +1011,97 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     return { title: String(parsed.title || '').slice(0, 200), text: String(parsed.text || '').trim(), variants, media, imagePrompt: String(parsed.imagePrompt || ''), imageError };
   }
 
-  /** Бренд-гайд: md-файлы людей в «Мозге» (общие и папки отделов «Контент»). */
+  /**
+   * Бренд-гайд: документы людей в «Мозге» (общие и папки отделов «Контент») — .md и загруженные
+   * PDF/DOCX (их извлечённый текст). Раньше читались только .md, и брендбук в PDF не доходил ни до SMM, ни до Gamma.
+   */
+  private static readonly BRAND_FILES_WHERE = `f.tenant_id = $1 AND COALESCE(f.source,'') <> 'agent' AND f.agent_id IS NULL
+          AND (f.type = 'md' OR COALESCE(f.text_content,'') <> '')
+          AND (f.scope @> ARRAY['all']::text[] OR d.template_key = 'content')`;
+
   async brandGuide(tenantId: string): Promise<string> {
     const rows = await this.q(
-      `SELECT f.name, f.body_md FROM ai_brain_files f LEFT JOIN ai_departments d ON d.id = f.department_id
-        WHERE f.tenant_id = $1 AND f.type = 'md' AND COALESCE(f.source,'') <> 'agent' AND f.agent_id IS NULL
-          AND (f.scope @> ARRAY['all']::text[] OR d.template_key = 'content') ORDER BY f.updated_at DESC LIMIT 5`,
+      `SELECT f.name, COALESCE(NULLIF(f.body_md,''), f.text_content) AS body FROM ai_brain_files f LEFT JOIN ai_departments d ON d.id = f.department_id
+        WHERE ${ContentService.BRAND_FILES_WHERE}
+        ORDER BY (f.name ~* '(brand|бренд|стиль|style|guide|гайд)') DESC, (f.type = 'md') DESC, f.updated_at DESC LIMIT 8`,
       [tenantId],
     ).catch(() => []);
-    return rows.map((r) => `### ${r.name}\n${r.body_md || ''}`).join('\n\n').slice(0, 8000);
+    // один и тот же брендбук часто загружают дважды (оригинал + _compressed) — не тратим окно на копию
+    const seen = new Set<string>();
+    const parts: string[] = [];
+    for (const r of rows) {
+      const body = String(r.body || '').trim();
+      const key = body.replace(/\s+/g, ' ').slice(0, 400);
+      if (!body || seen.has(key)) continue;
+      seen.add(key);
+      parts.push(`### ${r.name}\n${body}`);
+    }
+    return parts.join('\n\n').slice(0, 12_000);
+  }
+
+  private brandStyleCache = new Map<string, { sig: string; profile: BrandProfile; at: number }>();
+
+  /** Только строка стиля для генераторов картинок. */
+  async brandImageStyle(tenantId: string): Promise<string> {
+    return (await this.brandProfile(tenantId)).style;
+  }
+
+  /**
+   * Визуальный паспорт бренда из бренд-гайда в «Мозге»: строка стиля для генераторов картинок (DALL-E, Canva AI —
+   * они видят только промпт, ни PDF, ни «brand colors» не понимают) + роли цветов и шрифты для бренд-накладки.
+   * Извлекается ИИ один раз; кэш — до изменения файлов бренда; при ошибке ИИ повтор не раньше чем через 10 минут.
+   */
+  async brandProfile(tenantId: string): Promise<BrandProfile> {
+    const empty: BrandProfile = { style: '', colors: {}, fonts: {} };
+    const [s] = await this.q(
+      `SELECT count(*)::int AS n, COALESCE(max(f.updated_at)::text, '') AS m FROM ai_brain_files f LEFT JOIN ai_departments d ON d.id = f.department_id
+        WHERE ${ContentService.BRAND_FILES_WHERE}`,
+      [tenantId],
+    ).catch(() => [] as any[]);
+    if (!s?.n) return empty;
+    const sig = `${s.n}|${s.m}`;
+    const hit = this.brandStyleCache.get(tenantId);
+    if (hit && hit.sig === sig && (hit.profile.style || Date.now() - hit.at < 10 * 60_000)) return hit.profile;
+    let profile = empty;
+    try {
+      const guide = await this.brandGuide(tenantId);
+      if (guide) {
+        const raw = await this.aiText(
+          tenantId,
+          null,
+          `You turn a company brand guide into a visual spec. Return strict JSON: {"palette": [{"name": "<color name>", "hex": "#RRGGBB", "role": "<where it is used, ≤ 6 words>"}], "style": "<≤ 350 chars, English: backgrounds, composition, whitespace, illustration or photo style, mood, how accents are used>", "avoid": "<≤ 250 chars, English: what the guide forbids visually>", "roles": {"ink": "#RRGGBB main dark/text color", "paper": "#RRGGBB main light background", "accent": "#RRGGBB main accent", "accent2": "#RRGGBB second accent or null"}, "fonts": {"heading": "<font family for headings exactly as named in the guide, or null>", "text": "<font family for body text, or null>"}}. Use only what the guide states — hex codes and font names only if they are written in the guide (max 8 colors). If several guides disagree, prefer the most detailed / most recent one.`,
+          guide,
+        );
+        const j = JSON.parse((raw.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+        const hex = (v: unknown) => (/^#[0-9a-f]{6}$/i.test(String(v || '')) ? String(v).toUpperCase() : undefined);
+        const font = (v: unknown) => (typeof v === 'string' && /^[\p{L}\d][\p{L}\d .'-]{1,60}$/u.test(v.trim()) && !/^null$/i.test(v.trim()) ? v.trim() : undefined);
+        const pal = (Array.isArray(j.palette) ? j.palette : [])
+          .filter((c: any) => hex(c?.hex))
+          .slice(0, 8)
+          .map((c: any) => `${String(c.name || '').slice(0, 30)} ${hex(c.hex)}${c.role ? ` (${String(c.role).slice(0, 50)})` : ''}`);
+        const bits = [
+          pal.length ? `Use only these brand colors: ${pal.join(', ')}.` : '',
+          j.style ? `Style: ${String(j.style).slice(0, 400)}` : '',
+          j.avoid ? `Avoid: ${String(j.avoid).slice(0, 300)}` : '',
+        ].filter(Boolean);
+        profile = {
+          style: bits.length ? `Brand visual guide (follow strictly, overrides any color or style words above): ${bits.join(' ')} No text, letters, logos or brand names in the image.` : '',
+          colors: { ink: hex(j.roles?.ink), paper: hex(j.roles?.paper), accent: hex(j.roles?.accent), accent2: hex(j.roles?.accent2) },
+          fonts: { heading: font(j.fonts?.heading), text: font(j.fonts?.text) },
+        };
+      }
+    } catch (e) {
+      this.log.warn(`brand profile failed: ${(e as Error).message}`);
+    }
+    this.brandStyleCache.set(tenantId, { sig, profile, at: Date.now() });
+    return profile;
+  }
+
+  /** Промпт картинки + визуальный паспорт бренда (если в «Мозге» есть бренд-гайд). */
+  async withBrandStyle(tenantId: string, prompt: string, max = 3800): Promise<string> {
+    const style = await this.brandImageStyle(tenantId).catch(() => '');
+    if (!style) return prompt.slice(0, max);
+    return `${prompt.slice(0, Math.max(200, max - style.length - 2))}\n\n${style}`.slice(0, max);
   }
 
   // ───────────────────────── посты ─────────────────────────
@@ -1082,6 +1196,16 @@ If Format is reel: the text is a caption under a short vertical video — the fi
         approved: m?.approved === true ? true : m?.approved === false ? false : null,
         note: m?.note ? String(m.note).slice(0, 500) : undefined,
         size: Number(m?.size) > 0 ? Number(m.size) : undefined,
+        brand:
+          m?.brand && typeof m.brand === 'object'
+            ? {
+                layout: String(m.brand.layout || 'photo').slice(0, 16),
+                headline: String(m.brand.headline || '').slice(0, 200),
+                kicker: m.brand.kicker ? String(m.brand.kicker).slice(0, 60) : undefined,
+                badge: m.brand.badge ? String(m.brand.badge).slice(0, 40) : undefined,
+                src: typeof m.brand.src === 'string' && m.brand.src.startsWith(base) ? m.brand.src : undefined,
+              }
+            : undefined,
       }))
       // только наши файлы: публичный URL нужен соцсетям, а чужие ссылки могут пропасть
       .filter((m) => m.url.startsWith(base)) as MediaItem[];
@@ -1469,17 +1593,37 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       [tenantId, input.planTitle.slice(0, 255) || 'Контент-план', input.source, input.departmentId, input.agentId],
     );
     let created = 0;
+    // бренд-накладка (SMM → Бренд-кит): заголовок + логотип фирменным шрифтом поверх картинки ИИ или карточка без фона
+    const brandOn = !!(input.withImages && this.brandKit && (await this.brandKit.enabled(tenantId).catch(() => false)));
+    const kitLayout = brandOn ? await this.brandKit!.defaultLayout(tenantId).catch(() => 'auto') : 'auto';
+    const skipped: string[] = [];
+    const seenInBatch = new Set<string>();
     for (const p of input.posts.slice(0, 31)) {
       const chans = (p.channelIds || []).map((id) => allowed.get(String(id))).filter(Boolean) as Array<ReturnType<ContentService['channelDto']>>;
       if (!chans.length || !String(p.text || '').trim()) continue;
+      // защита от дублей: ИИ-офис и ИИ-сотрудники (или один и тот же агент на повторе) не создают
+      // второй раз тот же пост — тот же заголовок или то же начало текста, на ту же дату ±3 дня (2026-11-18:
+      // офис записал план в «Мозг», через 1,5 мин ИИ-сотрудник прочитал его и создал те же 4 поста ещё раз)
+      const dupAt = p.publishAt ? await this.localToUtc(String(p.publishAt), input.timezone) : null;
+      const normTitle = String(p.title || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+      const normText = String(p.text || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '').slice(0, 160);
+      const batchKey = normTitle || normText;
+      if (seenInBatch.has(batchKey) || (await this.findDuplicateAiPost(tenantId, normTitle, normText, dupAt))) {
+        skipped.push(String(p.title || p.text).slice(0, 80));
+        continue;
+      }
+      seenInBatch.add(batchKey);
       const allSuggest = chans.every((c) => c.autonomy === 'suggest');
       const media: MediaItem[] = [];
       // дизайн (шаблон Canva / готовый дизайн Canva / Gamma) важнее картинки ИИ — делается после создания поста (нужен его id)
       const useCanva = !!(input.withImages && this.canva && p.canvaTemplate?.id);
       const useCanvaDesign = !!(input.withImages && this.canva && p.canvaDesignId && !useCanva);
       const useGamma = !!(input.withImages && this.gamma && p.gamma && !useCanva && !useCanvaDesign && (await this.gamma.connected(tenantId)));
-      const useCanvaImage = !!(input.withImages && this.canva && p.canvaImagePrompt && !useCanva && !useCanvaDesign && !useGamma);
-      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma && !useCanvaImage) {
+      // бренд-кит включён и раскладка не «фото» — пост оформляется фирменной карточкой, картинка ИИ не нужна
+      // (генераторы рисуют псевдотекст и сток, а под заголовком это выглядит мусором; брендбуки обычно за карточки)
+      const brandCard = brandOn && p.format !== 'reel' && !useCanva && !useCanvaDesign && !useGamma && (p.brand?.layout || kitLayout) !== 'photo';
+      const useCanvaImage = !!(input.withImages && this.canva && p.canvaImagePrompt && !useCanva && !useCanvaDesign && !useGamma && !brandCard);
+      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma && !useCanvaImage && !brandCard) {
         try {
           media.push(await this.aiImage(tenantId, null, p.imagePrompt));
         } catch (e) {
@@ -1501,6 +1645,13 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       if (useGamma) {
         await this.gamma!.generateForAi(tenantId, row.id, p.gamma!);
       }
+      const wantBrand = brandOn && p.format !== 'reel' && !useCanva && !useCanvaDesign && !useGamma;
+      const seq = created;
+      const brandIt = (postId: string, hasImage: boolean) =>
+        this.brandKit!.applyForAi(tenantId, postId, { ...(p.brand || {}), index: hasImage ? 0 : undefined, seq, title: p.title, rubric: p.rubric }).catch((e) =>
+          this.log.warn(`brand overlay failed: ${(e as Error).message}`),
+        );
+      if (wantBrand && !useCanvaImage) await brandIt(row.id, media.length > 0);
       if (useCanvaImage) {
         // генерация в Canva — до пары минут на картинку: в фоне, чтобы не держать создание плана
         const postId = row.id;
@@ -1514,6 +1665,10 @@ If Format is reel: the text is a caption under a short vertical video — the fi
               const img = await this.aiImage(tenantId, null, p.imagePrompt).catch(() => null);
               if (img) await this.q(`UPDATE content_posts SET media = $2::jsonb WHERE id = $1`, [postId, JSON.stringify([img])]).catch(() => undefined);
             }
+          }
+          if (wantBrand) {
+            const [cur] = await this.q(`SELECT jsonb_array_length(media) AS n FROM content_posts WHERE id = $1`, [postId]).catch(() => [] as any[]);
+            await brandIt(postId, Number(cur?.n) > 0);
           }
         })();
       }
@@ -1534,7 +1689,28 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       }
       created++;
     }
-    return { planId: plan.id, posts: created };
+    return { planId: plan.id, posts: created, skipped };
+  }
+
+  async deletePlanIfEmpty(tenantId: string, planId: string) {
+    await this.q(`DELETE FROM content_plans pl WHERE pl.tenant_id = $1 AND pl.id = $2 AND NOT EXISTS (SELECT 1 FROM content_posts p WHERE p.plan_id = pl.id)`, [tenantId, planId]);
+  }
+
+  /** Есть ли уже такой пост (не отклонённый, за последние 3 недели) — по заголовку или началу текста, дата ±3 дня. */
+  private async findDuplicateAiPost(tenantId: string, normTitle: string, normText: string, at: Date | null): Promise<boolean> {
+    if (!normTitle && normText.length < 40) return false;
+    const [r] = await this.q(
+      `SELECT p.id FROM content_posts p
+        WHERE p.tenant_id = $1 AND p.status <> 'rejected' AND p.created_at > now() - interval '21 days'
+          AND (($2 <> '' AND lower(regexp_replace(COALESCE(p.title, ''), '[^[:alnum:]]+', '', 'g')) = $2)
+            OR ($3 <> '' AND left(lower(regexp_replace(COALESCE(p.text, ''), '[^[:alnum:]]+', '', 'g')), 160) = $3))
+          AND ($4::timestamptz IS NULL
+            OR NOT EXISTS (SELECT 1 FROM content_variants v WHERE v.post_id = p.id AND v.publish_at IS NOT NULL)
+            OR EXISTS (SELECT 1 FROM content_variants v WHERE v.post_id = p.id AND abs(extract(epoch FROM v.publish_at - $4::timestamptz)) < 3 * 86400))
+        LIMIT 1`,
+      [tenantId, normTitle, normText.length >= 40 ? normText : '', at],
+    ).catch(() => [] as any[]);
+    return !!r;
   }
 
   private async localToUtc(local: string, tz?: string): Promise<Date | null> {

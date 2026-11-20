@@ -30,6 +30,16 @@ export type ChatMessage = {
   name?: string;
 };
 
+export const DEFAULT_OPENAI_IMAGE_MODEL = 'gpt-image-2.5-flare';
+
+export function resolveOpenAiImageModel(configuredModel?: string | null): string {
+  const model =
+    configuredModel?.trim() ||
+    process.env.OPENAI_IMAGE_MODEL?.trim() ||
+    DEFAULT_OPENAI_IMAGE_MODEL;
+  return model.toLowerCase() === 'dall-e-3' ? DEFAULT_OPENAI_IMAGE_MODEL : model;
+}
+
 @Injectable()
 export class AiOpenAiService {
   private readonly log = new Logger(AiOpenAiService.name);
@@ -461,12 +471,7 @@ export class AiOpenAiService {
           /\/+$/,
           '',
         );
-    // Модель для чата (overrideConfig.model) может быть не image-моделью — для картинок
-    // всегда используем dall-e-3/платформенный дефолт независимо от BYOK.
-    const model =
-      cfg?.openAiImageModel?.trim() ||
-      process.env.OPENAI_IMAGE_MODEL ||
-      'dall-e-3';
+    const model = resolveOpenAiImageModel(cfg?.openAiImageModel);
     const url = `${base}/images/generations`;
     try {
       const res = await axios.post(
@@ -486,8 +491,14 @@ export class AiOpenAiService {
         },
       );
       const d = res.data?.data?.[0];
-      if (!d?.url) throw new Error('No image url');
-      return { url: d.url, revised_prompt: d.revised_prompt };
+      if (d?.url) return { url: d.url, revised_prompt: d.revised_prompt };
+      if (d?.b64_json) {
+        return {
+          url: `data:image/png;base64,${d.b64_json}`,
+          revised_prompt: d.revised_prompt,
+        };
+      }
+      throw new Error('No image data');
     } catch (e) {
       const ax = e as AxiosError;
       const data = ax.response?.data as any;

@@ -15,6 +15,7 @@ import { TimeInput } from '../../components/ui/TimeInput';
 import {
   contentApi,
   type Analytics,
+  type BrandLayout,
   type CanvaPreset,
   type CanvaStatus,
   type GammaDimensions,
@@ -83,7 +84,12 @@ export function PostEditorDrawer({
   const [gammaCards, setGammaCards] = useState(1);
   const [gammaImages, setGammaImages] = useState<GammaImages>('ai');
   const [bestTimes, setBestTimes] = useState<Analytics['bestTimes']>({});
+  // бренд-накладка (SMM → Каналы → Бренд-кит)
+  const [brandOn, setBrandOn] = useState(false);
+  const [brandHead, setBrandHead] = useState('');
+  const [brandLayout, setBrandLayout] = useState<'auto' | BrandLayout>('auto');
   useEffect(() => {
+    contentApi.brandKit().then((x) => setBrandOn(x.enabled)).catch(() => setBrandOn(false));
     contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
     contentApi
       .gammaStatus()
@@ -128,6 +134,7 @@ export function PostEditorDrawer({
     setFormat(p.format);
     setText(p.text || '');
     setMedia(p.media || []);
+    setBrandHead((p.media || []).find((m) => m.brand)?.brand?.headline || p.title || '');
     setPlanId(p.planId);
     setVariants(p.variants.map((v) => ({ channelId: v.channelId, text: v.text || '', publishAt: toLocalInput(v.publishAt) })));
   };
@@ -281,6 +288,23 @@ export function PostEditorDrawer({
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postIdForGamma, gammaJob?.status]);
+  // бренд: накладка на первую картинку (или карточка без фона) / новая картинка ИИ в стиле бренда + накладка
+  const runBrand = async (mode: 'overlay' | 'regen') => {
+    setBusy(mode === 'overlay' ? 'brand' : 'brandRegen');
+    try {
+      const saved = post ? await contentApi.update(post.id, body()) : await contentApi.create(body());
+      const first = (saved.media || [])[0];
+      const opts = { index: first?.kind === 'image' ? 0 : undefined, layout: brandLayout === 'auto' ? undefined : brandLayout, headline: brandHead.trim() || undefined };
+      const r = mode === 'overlay' ? await contentApi.postBrand(saved.id, opts) : await contentApi.postBrandRegenerate(saved.id, { ...opts, prompt: imgPrompt.trim() || undefined });
+      fill(r);
+      onSaved(r);
+      toast(k('brandDone'));
+    } catch (e: any) {
+      showAlert(e?.message || k('saveError'), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
   // картинка по описанию в Canva (ИИ-кредиты Canva клиента); новый пост сначала сохраняется
   const CANVA_ASPECT: Record<CanvaPreset, string> = { square: 'square', portrait: 'portrait_4_5', story: 'portrait', landscape: 'landscape' };
   const genCanvaImage = async () => {
@@ -611,6 +635,7 @@ export function PostEditorDrawer({
               {media.map((m, i) => (
                 <div key={m.url} className={sx('sa-th', m.approved === true && 'ok', m.approved === false && 'rej')} style={{ ['--i' as any]: i }} title={m.note || undefined}>
                   <Thumb media={m} />
+                  {m.brand ? <span className="sa-th-brand">{k('brandBadge')}</span> : null}
                   {m.kind === 'video' ? <span className="sa-th-kind">{k('video')}{m.size ? ` · ${Math.round(m.size / 1048576)} ${k('mb')}` : ''}</span> : null}
                   {!locked ? (
                     <span className="bt">
@@ -660,6 +685,28 @@ export function PostEditorDrawer({
                     {busy === 'canvaGen' ? k('canvaGenerating') : k('canvaGenerate')}
                   </button>
                 ) : null}
+              </div>
+            ) : null}
+            {!locked && !isReel && brandOn ? (
+              <div className="sa-xrow">
+                <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 13 }} title={k('brandTitle')}>
+                  B
+                </span>
+                <input className="sa-in" value={brandHead} maxLength={160} placeholder={k('brandHeadlinePh')} aria-label={k('brandHeadlinePh')} onChange={(e) => setBrandHead(e.target.value)} />
+                <select className="sa-sel" value={brandLayout} aria-label={k('brandLayout')} onChange={(e) => setBrandLayout(e.target.value as 'auto' | BrandLayout)}>
+                  {(['auto', 'photo', 'dark', 'light', 'accent'] as const).map((l) => (
+                    <option key={l} value={l}>
+                      {t(`crm.smm2.brand.layouts.${l}`)}
+                    </option>
+                  ))}
+                </select>
+                <button type="button" className="sa-pill sm" disabled={!!busy || (!brandHead.trim() && !text.trim())} title={k('brandApplyHint')} onClick={() => void runBrand('overlay')}>
+                  {busy === 'brand' ? k('brandWorking') : k('brandApply')}
+                </button>
+                <button type="button" className="sa-pill sm" disabled={!!busy || (!text.trim() && !imgPrompt.trim())} title={k('brandRegenHint')} onClick={() => void runBrand('regen')}>
+                  <Ic n="spark" s={14} />
+                  {busy === 'brandRegen' ? k('generating') : k('brandRegen')}
+                </button>
               </div>
             ) : null}
             {!locked && canva?.connected ? (

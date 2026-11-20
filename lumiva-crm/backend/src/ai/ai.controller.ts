@@ -22,7 +22,7 @@ import { AiAssistantService } from './ai-assistant.service';
 import { AiToolsService } from './ai-tools.service';
 import { WorkspaceSyncService, type SyncSourceKind } from '../workspace-sync/workspace-sync.service';
 import { AiQuotaService } from './ai-quota.service';
-import { AiOpenAiService } from './ai-openai.service';
+import { AiOpenAiService, resolveOpenAiImageModel } from './ai-openai.service';
 import { AiChatSession } from './ai-chat-session.entity';
 import { AiChatMessage } from './ai-chat-message.entity';
 import { AiMemoryChunk } from './ai-memory-chunk.entity';
@@ -296,7 +296,7 @@ export class AiController {
       await this.quota.chargeCents(user.tenantId, cost, {
         userId: user.userId!,
         kind: 'image',
-        model: cfg?.openAiImageModel || 'dall-e-3',
+        model: resolveOpenAiImageModel(cfg?.openAiImageModel),
         promptTokens: 0,
         completionTokens: 0,
       });

@@ -898,7 +898,7 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
   const [mode, setMode] = useState<'week' | 'month'>('week');
   const [anchor, setAnchor] = useState(() => startOfDay(Date.now()));
   const [flt, setFlt] = useState('');
-  const [drag, setDrag] = useState<{ postId: string; variantId: string | null } | null>(null);
+  const [drag, setDrag] = useState<{ postId: string; variantId: string | null; variantIds?: string[] } | null>(null);
   const [over, setOver] = useState<string | null>(null);
   const day0 = startOfDay(Date.now());
   const days = useMemo(() => {
@@ -915,14 +915,26 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
     }
     return out;
   }, [mode, anchor]);
+  // один пост в нескольких сетях в одно время — одна карточка со значками сетей (а не карточка на каждый канал)
   const by = useMemo(() => {
-    const m = new Map<string, Array<{ p: ContentPost; v: ContentVariant; at: number }>>();
+    const m = new Map<string, Array<{ p: ContentPost; v: ContentVariant; vs: ContentVariant[]; at: number }>>();
+    const groups = new Map<string, { p: ContentPost; v: ContentVariant; vs: ContentVariant[]; at: number }>();
     for (const p of posts)
       for (const v of p.variants) {
         const when = v.publishAt || v.publishedAt;
         if (!when || (flt && v.channelId !== flt)) continue;
+        const at = new Date(when).getTime();
+        const tone = v.status === 'published' ? 'published' : v.status === 'failed' ? 'failed' : 'other';
+        const gk = `${p.id}|${Math.floor(at / 60000)}|${tone}`;
+        const g = groups.get(gk);
+        if (g) {
+          g.vs.push(v);
+          continue;
+        }
+        const item = { p, v, vs: [v], at };
+        groups.set(gk, item);
         const k = dkey(when);
-        m.set(k, [...(m.get(k) || []), { p, v, at: new Date(when).getTime() }]);
+        m.set(k, [...(m.get(k) || []), item]);
       }
     for (const l of m.values()) l.sort((x, y) => x.at - y.at);
     return m;
@@ -955,7 +967,7 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
     const variants = p.variants.map((v) => ({
       channelId: v.channelId,
       text: v.text,
-      publishAt: (dr.variantId ? v.id === dr.variantId : isPending(v)) && isPending(v) ? move(v.publishAt) : v.publishAt,
+      publishAt: (dr.variantIds?.length ? dr.variantIds.includes(v.id) : dr.variantId ? v.id === dr.variantId : isPending(v)) && isPending(v) ? move(v.publishAt) : v.publishAt,
     }));
     try {
       await contentApi.update(p.id, { variants });
@@ -1055,9 +1067,9 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
                     </button>
                   ) : null}
                 </div>
-                {list.slice(0, lim).map(({ p, v, at }, j) => {
+                {list.slice(0, lim).map(({ p, v, vs, at }, j) => {
                   const movable = isPending(v) && p.status !== 'published';
-                  const c = chById.get(v.channelId);
+                  const chans = vs.map((x) => chById.get(x.channelId)).filter(Boolean) as ContentChannel[];
                   return (
                     <button
                       key={v.id}
@@ -1067,16 +1079,25 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
                       style={{ ['--i' as any]: j, cursor: movable ? undefined : 'pointer' }}
                       onDragStart={(e) => {
                         e.dataTransfer.effectAllowed = 'move';
-                        setDrag({ postId: p.id, variantId: v.id });
+                        setDrag({ postId: p.id, variantId: v.id, variantIds: vs.filter(isPending).map((x) => x.id) });
                       }}
                       onDragEnd={() => {
                         setDrag(null);
                         setOver(null);
                       }}
                       onClick={() => onOpen(p.id)}
-                      title={`${c ? `${NET[c.network].n} · ${c.accountName} — ` : ''}${titleOf(p)}`}
+                      title={`${chans.map((c) => `${NET[c.network].n} · ${c.accountName}`).join(', ')}${chans.length ? ' — ' : ''}${titleOf(p)}`}
                     >
-                      <span className="tm">{fmtT(at, locale)}</span>
+                      <span className="tm">
+                        {fmtT(at, locale)}
+                        {chans.length ? (
+                          <span className="sa-it-nets">
+                            {chans.slice(0, 6).map((c) => (
+                              <Net key={c.id} k={c.network} s={14} />
+                            ))}
+                          </span>
+                        ) : null}
+                      </span>
                       <span className="nm">{titleOf(p)}</span>
                     </button>
                   );

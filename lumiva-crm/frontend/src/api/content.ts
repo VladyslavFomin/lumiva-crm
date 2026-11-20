@@ -25,7 +25,26 @@ export type ContentChannel = {
   caps: Caps | null;
 };
 
-export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; note?: string; size?: number };
+/** brand — картинка собрана бренд-накладкой (SMM → Бренд-кит); src — исходный фон. */
+export type BrandOverlay = { layout: string; headline: string; kicker?: string; badge?: string; src?: string };
+export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; note?: string; size?: number; brand?: BrandOverlay };
+
+export type BrandLayout = 'photo' | 'dark' | 'light' | 'accent';
+export type BrandColors = { ink: string; paper: string; accent: string; accent2: string };
+export type BrandKit = {
+  enabled: boolean;
+  layout: BrandLayout | 'auto';
+  kicker: string;
+  kickerDefault: string;
+  logoUrl: string | null;
+  logo: { url: string; from: 'kit' | 'brain' | 'company' } | null;
+  headingFont: string;
+  textFont: string;
+  fontFile: { name: string } | null;
+  colors: Partial<BrandColors>;
+  effective: { colors: BrandColors; headingFont: string; textFont: string };
+  fromGuide: { colors: Partial<BrandColors>; fonts: { heading?: string; text?: string } };
+};
 
 export type ContentVariant = {
   id: string;
@@ -205,6 +224,22 @@ export const contentApi = {
     f.append('file', file);
     return api.postForm<{ url: string; path: string }>(`${B}/media`, f);
   },
+  brandKit: () => api.get<BrandKit>(`${B}/brand-kit`),
+  brandKitSave: (body: Partial<{ enabled: boolean; layout: string; kicker: string; headingFont: string; textFont: string; colors: Partial<BrandColors>; logoUrl: null; fontFile: null }>) => api.put<BrandKit>(`${B}/brand-kit`, body),
+  brandKitLogo: (file: File) => {
+    const f = new FormData();
+    f.append('file', file);
+    return api.postForm<BrandKit>(`${B}/brand-kit/logo`, f);
+  },
+  brandKitFont: (file: File) => {
+    const f = new FormData();
+    f.append('file', file);
+    return api.postForm<BrandKit>(`${B}/brand-kit/font`, f);
+  },
+  brandKitPreview: (body: { layout: BrandLayout; headline?: string; kicker?: string; badge?: string }) => api.post<{ dataUrl: string }>(`${B}/brand-kit/preview`, body),
+  postBrand: (postId: string, body: { index?: number; layout?: string; headline?: string; kicker?: string; badge?: string }) => api.post<ContentPost>(`${B}/posts/${postId}/brand`, body),
+  postBrandRegenerate: (postId: string, body: { index?: number; prompt?: string; layout?: string; headline?: string; kicker?: string; badge?: string }) =>
+    api.post<ContentPost>(`${B}/posts/${postId}/brand/regenerate`, body),
   compose: (body: { brief: string; channelIds: string[]; format?: PostFormat; withImage?: boolean; imagePrompt?: string; lang?: string }) =>
     api.post<{ title: string; text: string; variants: Record<string, string>; media: MediaItem[]; imagePrompt: string; imageError: string | null }>(`${B}/ai/compose`, body),
   image: (prompt: string, size?: string) => api.post<MediaItem & { error?: string }>(`${B}/ai/image`, { prompt, size }),

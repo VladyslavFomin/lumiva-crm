@@ -1861,7 +1861,7 @@ ${[...products.map((p) => line('product', p)), ...services.map((p) => line('serv
     const chLines = (ctx.contentChannels || []).map((c) => `${c.id} = ${c.network} ${c.accountName} (mode: ${c.autonomy})`).join('; ');
     const contentLine =
       ctx.allowed.has('content_plan') && ctx.contentChannels?.length
-        ? `Content & publishing (one engine for all networks — Marketing → SMM):\n- content_plan: payload { title, posts: [{ channelIds: [ids from: ${chLines}], publishAt: "YYYY-MM-DD HH:mm" (department time zone ${ctx.department.timezone || 'UTC'}), title, rubric?, text (main text), variants?: { "<network>": "<text adapted to that network>" }, imagePrompt?: "<English prompt for an image without text on it>" }] } — puts the posts into the company content plan. What happens next depends on each channel's mode: "suggest" — saved as drafts for a human, "assisted" — every post goes to human approval, "auto" — published by itself at its time once a human approves the plan. Instagram posts need an image (give imagePrompt). Limits: instagram ≤ 2200 chars and ≤ 30 hashtags, linkedin ≤ 3000 (professional, ≤ 3 hashtags), telegram ≤ 1000 with an image, vk ≤ 15000 (≤ 5 hashtags), threads ≤ 500. Follow the content instructions .md in the Brain (tone, rubrics, frequency, forbidden topics); never invent prices, facts or promises.\n${ctx.contentBestTimes ? `${ctx.contentBestTimes}\n` : ''}${ctx.contentCanva ? `${ctx.contentCanva}\n` : ''}`
+        ? `Content & publishing (one engine for all networks — Marketing → SMM):\n- content_plan: payload { title, posts: [{ channelIds: [ids from: ${chLines}], publishAt: "YYYY-MM-DD HH:mm" (department time zone ${ctx.department.timezone || 'UTC'}), title, rubric?, text (main text), variants?: { "<network>": "<text adapted to that network>" }, imagePrompt?: "<English prompt for an image without text on it>" }] } — puts the posts into the company content plan. What happens next depends on each channel's mode: "suggest" — saved as drafts for a human, "assisted" — every post goes to human approval, "auto" — published by itself at its time once a human approves the plan. Instagram posts need an image (give imagePrompt). The brand palette and visual style from the Brain are appended to every image prompt automatically — describe the concrete subject and composition, never vague words like "brand colors". Limits: instagram ≤ 2200 chars and ≤ 30 hashtags, linkedin ≤ 3000 (professional, ≤ 3 hashtags), telegram ≤ 1000 with an image, vk ≤ 15000 (≤ 5 hashtags), threads ≤ 500. Follow the content instructions .md in the Brain (tone, rubrics, frequency, forbidden topics); never invent prices, facts or promises.\n${ctx.contentBestTimes ? `${ctx.contentBestTimes}\n` : ''}${ctx.contentCanva ? `${ctx.contentCanva}\n` : ''}`
         : '';
     const planLine = '';
     const tgLine = ctx.allowed.has('publish_telegram_post') && ctx.telegramBots?.length
@@ -2041,6 +2041,16 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
           canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
           canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
           canvaImagePrompt: x?.canvaImagePrompt ? String(x.canvaImagePrompt).slice(0, 3000) : undefined,
+          // бренд-накладка: заголовок/рубрика на картинке (SMM → Бренд-кит)
+          brand:
+            x?.brand && typeof x.brand === 'object'
+              ? {
+                  headline: x.brand.headline ? String(x.brand.headline).slice(0, 160) : undefined,
+                  kicker: x.brand.kicker ? String(x.brand.kicker).slice(0, 40) : undefined,
+                  badge: x.brand.badge ? String(x.brand.badge).slice(0, 30) : undefined,
+                  layout: x.brand.layout ? String(x.brand.layout).slice(0, 16) : undefined,
+                }
+              : undefined,
           // Gamma — только если отделу открыт её коннектор
           gamma:
             x?.gamma && typeof x.gamma === 'object' && dept && profileConnectors(dept.templateKey, dept.connectors).includes('gamma')
@@ -2050,7 +2060,15 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
         timezone: dept?.timezone || 'UTC',
         withImages: true,
       });
-      action.payload = { ...p, result: { ok: true, planId: r.planId, posts: r.posts, link: '/marketing/smm?tab=plan' } };
+      if (!r.posts) {
+        await this.contentSvc().deletePlanIfEmpty(tenantId, r.planId).catch(() => undefined);
+        throw new Error(
+          r.skipped.length
+            ? `content_plan: these posts already exist in the content plan (Marketing → SMM), nothing new was added: ${r.skipped.join('; ')}`
+            : 'content_plan: no valid posts (check channelIds and text)',
+        );
+      }
+      action.payload = { ...p, result: { ok: true, planId: r.planId, posts: r.posts, skipped: r.skipped.length ? r.skipped : undefined, link: '/marketing/smm?tab=plan' } };
       await this.addEvent({ tenantId, departmentId: agent.departmentId, taskId: current?.id ?? null, agentId: agent.id, kind: 'tool', tool: 'content_plan', text: ot(lang, 'plan_scheduled', { n: r.posts }) });
       return;
     }

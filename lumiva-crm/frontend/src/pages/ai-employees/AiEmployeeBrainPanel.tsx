@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import type { BrainFile } from '../../api/aiOffice';
+import { BRAIN_MAX_MB, fileMb, splitBrainFiles } from '../ai-office/officeShared';
 import {
   downloadEmployeeBrainFile,
   employeeBrainApi,
@@ -110,9 +111,17 @@ export function AiEmployeeBrainPanel({ agentId, agentName }: { agentId: string; 
 
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
+    const { ok, tooBig } = splitBrainFiles(files);
+    if (tooBig.length) {
+      showAlert(tooBig.map((f) => t('aiOffice.brain.tooLarge', { name: f.name, size: fileMb(f), max: BRAIN_MAX_MB })).join('\n'), { variant: 'error' });
+    }
+    if (!ok.length) {
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
     setUploading(true);
     try {
-      for (const f of Array.from(files)) await employeeBrainApi.upload(agentId, f);
+      for (const f of ok) await employeeBrainApi.upload(agentId, f);
       load();
     } catch (e: any) {
       showAlert(e?.message || k('uploadError'), { variant: 'error' });
@@ -195,7 +204,7 @@ export function AiEmployeeBrainPanel({ agentId, agentName }: { agentId: string; 
           <span className="h">{k('title')}</span>
           <div className="r">
             <input ref={fileInput} type="file" hidden multiple accept=".md,.txt,.pdf,.csv,.xlsx,.xls,.docx,.png,.jpg,.jpeg,.webp" onChange={(e) => void upload(e.target.files)} />
-            <button type="button" className="e2b gh sm" disabled={uploading} onClick={() => fileInput.current?.click()}>
+            <button type="button" className="e2b gh sm" disabled={uploading} title={t('aiOffice.brain.limitHint', { max: BRAIN_MAX_MB }) as string} onClick={() => fileInput.current?.click()}>
               {uploading ? k('uploading') : k('upload')}
             </button>
             <button type="button" className="e2b sm" onClick={() => setEditor({ id: null, name: '', bodyMd: '', source: 'editor', saving: false })}>

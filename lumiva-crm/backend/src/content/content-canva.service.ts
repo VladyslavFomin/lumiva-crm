@@ -110,7 +110,8 @@ export class ContentCanvaService implements OnModuleInit {
       throw new BadRequestException('Генерация картинок в Canva недоступна этому аккаунту (функция Canva в предварительном доступе)');
     }
     const aspect_ratio = CANVA_ASPECTS.includes(String(aspect)) ? String(aspect) : 'portrait_4_5';
-    const created = await this.api<any>(c, 'POST', '/image-generations', { prompt: prompt.slice(0, 10_000), idempotency_key: randomUUID(), aspect_ratio });
+    const full = await this.content.withBrandStyle(tenantId, prompt, 10_000);
+    const created = await this.api<any>(c, 'POST', '/image-generations', { prompt: full, idempotency_key: randomUUID(), aspect_ratio });
     const id = created.job?.id;
     if (!id) throw new BadRequestException('Canva: задание генерации не создано');
     const job = await this.waitJob<any>(c, `/image-generations/${encodeURIComponent(id)}`, 150_000);
@@ -131,7 +132,7 @@ export class ContentCanvaService implements OnModuleInit {
   async imageGenLine(tenantId: string): Promise<string> {
     const c = await this.connectionFor(tenantId, null).catch(() => null);
     if (!c || !(await this.capabilities(c).catch(() => [] as string[])).includes('image_generation')) return '';
-    return 'Canva AI image generation is available: set canvaImagePrompt: "<English description of the image, no text on it>" on a post to have the image generated in Canva (instead of imagePrompt).';
+    return 'Canva AI image generation is available: set canvaImagePrompt: "<English description of the image, no text on it>" on a post to have the image generated in Canva (instead of imagePrompt). The brand palette and style from the Brain are appended to it automatically — describe the concrete subject and composition, never vague words like "brand colors" or "brand gradient".';
   }
 
   /**

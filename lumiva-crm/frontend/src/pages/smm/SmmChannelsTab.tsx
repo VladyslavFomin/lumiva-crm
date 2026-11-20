@@ -11,6 +11,7 @@ import { contentApi, type Autonomy, type CanvaStatus, type ChannelStats, type Co
 import { getMetaAuthUrl } from '../../api/smm';
 import { aiOfficeApi } from '../../api/aiOffice';
 import { canApproveContent } from './PostEditorDrawer';
+import { BrandKitPanel } from './BrandKitPanel';
 import { AUTONOMY_ORDER, localeOf } from './smmShared';
 import { Count, Ic, kf, Net, NET, sx, useToast } from './smmAura';
 
@@ -193,6 +194,8 @@ export function SmmChannelsTab({ channels, stats, onChanged }: { channels: Conte
           </div>
         ) : null}
       </section>
+
+      <BrandKitPanel manager={manager} />
     </div>
   );
 

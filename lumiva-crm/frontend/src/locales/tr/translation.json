@@ -32179,7 +32179,17 @@
         },
         "canvaGenerate": "Canva'da",
         "canvaGenerating": "Canva çiziyor…",
-        "canvaGenHint": "Bu açıklamadan Canva'da görsel oluştur (Canva hesabınızın YZ kredileri)"
+        "canvaGenHint": "Bu açıklamadan Canva'da görsel oluştur (Canva hesabınızın YZ kredileri)",
+        "brandTitle": "Marka katmanı",
+        "brandHeadlinePh": "Görseldeki başlık",
+        "brandLayout": "Düzen",
+        "brandApply": "Markayı uygula",
+        "brandApplyHint": "İlk görselin üzerine marka yazı tipiyle başlık, etiket ve logo (görsel yoksa — kart)",
+        "brandRegen": "Markaya uygun yeni görsel",
+        "brandRegenHint": "Marka kılavuzu renk ve stilinde yeni AI görseli + marka katmanı (açıklama yukarıdaki alandan ya da gönderi metninden)",
+        "brandWorking": "Hazırlanıyor…",
+        "brandDone": "Markaya uygun görsel hazır",
+        "brandBadge": "Marka"
       },
       "canva": {
         "designsTitle": "Canva tasarımları",
@@ -32449,6 +32459,68 @@
           "profilesHint": "Meta ve VK'den senkronize edilen veya elle eklenen profillerin takipçi ve erişimi.",
           "show": "Göster",
           "hide": "Gizle"
+        }
+      },
+      "brand": {
+        "title": "Marka kiti",
+        "hint": "Sunucu, gönderi görsellerine marka yazı tipiyle başlık, etiket ve logonuzu ekler ve tipografik kartlar oluşturur. Renkler ve yazı tipleri varsayılan olarak Beyin’deki marka kılavuzundan alınır.",
+        "enable": "Marka katmanı",
+        "on": "Açık: AI ofis ve AI çalışanlar gönderi görsellerini markanıza göre tasarlar",
+        "off": "Kapalı",
+        "turnedOn": "Marka katmanı açıldı",
+        "turnedOff": "Marka katmanı kapatıldı",
+        "logo": "Logo",
+        "logoUpload": "Kendi logonu yükle",
+        "logoReset": "Şirket logosunu kullan",
+        "logoNone": "Logo bulunamadı — buraya, şirket ayarlarına yükleyin ya da Beyin’e “logo” dosyası ekleyin",
+        "logoFrom": {
+          "kit": "Marka kitine yüklendi",
+          "brain": "Beyin’den (adında “logo” geçen dosya)",
+          "company": "Şirket ayarlarından"
+        },
+        "fonts": "Yazı tipleri",
+        "headingFont": "Başlık yazı tipi (Google Fonts)",
+        "textFont": "Metin yazı tipi (Google Fonts)",
+        "fontsHint": "Şu an: {{heading}} / {{text}}. Google Fonts adı otomatik indirilir; boşsa — marka kılavuzundan.",
+        "fontUpload": "Yazı tipi dosyası yükle (.ttf / .otf)",
+        "fontRemove": "Dosyayı kaldır",
+        "fontFileUsed": "Başlıklar: “{{name}}” dosyası",
+        "colors": "Renkler",
+        "color": {
+          "ink": "Koyu",
+          "paper": "Arka plan",
+          "accent": "Vurgu",
+          "accent2": "Vurgu 2"
+        },
+        "colorsReset": "Renkleri marka kılavuzundan geri al",
+        "colorsFromGuide": "Beyin’deki marka kılavuzundan alındı",
+        "colorsDefault": "Nötr — Beyin’de renkli marka kılavuzu yok",
+        "kicker": "Etiket",
+        "kickerHint": "AI vermezse başlığın üstündeki küçük etiket. Sağda — varsayılan düzen.",
+        "layout": "Düzen",
+        "layouts": {
+          "auto": "Otomatik — kartlar",
+          "photo": "Fotoğraf + metin",
+          "dark": "Koyu kart",
+          "light": "Açık kart",
+          "accent": "Vurgu kartı"
+        },
+        "save": "Kaydet",
+        "saving": "Kaydediliyor…",
+        "saved": "Kaydedildi",
+        "uploading": "Yükleniyor…",
+        "error": "Kaydedilemedi",
+        "pvOn": "Marka kartları böyle görünür — AI ofis ve çalışanlar gönderileri böyle hazırlar. “Fotoğraf + metin” başlığı ve logoyu AI görselinin üzerine koyar.",
+        "pvOff": "Örnek. Anahtarı açın, AI gönderileri böyle tasarlasın.",
+        "sample": {
+          "dark": "Gelir getiren pazarlama.",
+          "light": "Rakamlar neden ödüllerden önemli",
+          "accent": "Beğeni değil, gelir sayıyoruz."
+        },
+        "sampleKicker": {
+          "dark": "Manifesto",
+          "light": "01 / Vaka",
+          "accent": "Rakamlar"
         }
       }
     },
@@ -34390,7 +34462,10 @@
       "service": "Servis",
       "grantOthers": "E-posta, mesajlaşma, reklam ve diğer servisler Bağlantılar bölümünde bağlanır.",
       "whichDepts": "Hangi departmanlar",
-      "saveAccess": "Erişimi kaydet"
+      "saveAccess": "Erişimi kaydet",
+      "tooLarge": "“{{name}}” {{size}} MB — dosya başına {{max}} MB sınırını aşıyor. PDF’i sıkıştırın veya parçalara bölün.",
+      "uploadingFile": "“{{name}}” yükleniyor…",
+      "limitHint": "Dosya başına en fazla {{max}} MB"
     },
     "connect": {
       "title": "Bağlantılar",

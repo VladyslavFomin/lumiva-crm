@@ -8,6 +8,7 @@ import { ContentService } from './content.service';
 import { ContentPublisherService } from './content-publisher.service';
 import { ContentCanvaService } from './content-canva.service';
 import { ContentGammaService } from './content-gamma.service';
+import { ContentBrandService } from './content-brand.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
 import { ContentController, ContentLinkedinCallbackController, ContentVkCallbackController, ContentCanvaCallbackController, ContentThreadsCallbackController, ContentVideoCallbackController } from './content.controller';
 
@@ -15,7 +16,7 @@ import { ContentController, ContentLinkedinCallbackController, ContentVkCallback
 @Module({
   imports: [SmmModule, PlatformSettingsModule, forwardRef(() => AiModule), StorageQuotaModule, RbacModule],
   controllers: [ContentController, ContentLinkedinCallbackController, ContentVkCallbackController, ContentCanvaCallbackController, ContentThreadsCallbackController, ContentVideoCallbackController],
-  providers: [ContentService, ContentPublisherService, ContentCanvaService, ContentGammaService, ContentVideoAccountsService],
+  providers: [ContentService, ContentPublisherService, ContentCanvaService, ContentGammaService, ContentBrandService, ContentVideoAccountsService],
   exports: [ContentService],
 })
 export class ContentModule {}
