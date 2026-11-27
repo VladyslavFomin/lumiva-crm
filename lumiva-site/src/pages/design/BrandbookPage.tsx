@@ -6,7 +6,7 @@ import { useLangPath } from '../../hooks/useLangPath'
 import SeoArticle from '../../components/lh/SeoArticle'
 import { SEO_DESIGN } from '../../content/seo/design'
 
-type LangKey = 'en' | 'ru' | 'tr'
+type LangKey = 'en' | 'ru' | 'tr' | 'uk'
 
 type BrandbookContent = {
   crumb: string
@@ -50,8 +50,8 @@ type BrandbookContent = {
 export default function BrandbookPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey: LangKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
+  const langKey: LangKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
   const seoByLang: Record<LangKey, { title: string; description: string }> = {
     en: {
       title: 'Brandbook and visual brand guidelines',
@@ -64,6 +64,10 @@ export default function BrandbookPage() {
     tr: {
       title: 'Brandbook ve gorsel marka rehberi',
       description: 'PDF, Figma ve baski formatlarinda brandbook. Ic ekipler ve dis partnerler icin tam gorsel sistem dokumantasyonu.',
+    },
+    uk: {
+      title: 'Брендбук — документація візуальної системи бренду',
+      description: 'Брендбук у форматах PDF, Figma та print. Повна документація візуальної системи для внутрішньої команди й підрядників.',
     },
   }
   const contentByLang: Record<LangKey, BrandbookContent> = {
@@ -321,6 +325,91 @@ export default function BrandbookPage() {
       ctaStartValue: 'Başlangıç tarihini konuşalım',
       ctaNdaLabel: 'NDA',
       ctaNdaValue: 'talep uzerine',
+    },
+    uk: {
+      crumb: 'Брендбук',
+      heroTitlePre: 'Конституція',
+      heroTitleEm: 'вашого бренду.',
+      heroSub: 'Брендбук — головний документ бренду. Він відповідає на будь-яке запитання дизайнера, підрядника чи нового співробітника: як виглядає, звучить і відчувається ваш бренд.',
+      actionPrimary: 'Запросити кошторис',
+      actionSecondary: 'Формати',
+      stats: [
+        { num: '63', lbl: 'brandbook випущено' },
+        { num: '120+', lbl: 'сторінок у середньому' },
+        { num: '3', lbl: 'формати: PDF, Figma, print' },
+        { num: '∞', lbl: 'ітерації до затвердження' },
+      ],
+      structureTag: 'Структура',
+      structureTitlePre: 'Шість',
+      structureTitleEm: 'розділів,',
+      structureSub: 'Структура адаптується під проєкт, але ці шість блоків — основа кожного brandbook, який ми робимо.',
+      chapters: [
+        { n: '01', title: 'Про бренд', items: ['Місія та цінності', 'Історія та контекст', 'Позиціонування', 'Цільова аудиторія'] },
+        { n: '02', title: 'Голос бренду', items: ['Тон комунікації', 'Словник бренду', 'Приклади текстів', 'Чого уникати'] },
+        { n: '03', title: 'Візуальна система', items: ['Логосистема', 'Охоронні зони', 'Версії логотипа', 'Заборонені прийоми'] },
+        { n: '04', title: 'Колір & типографіка', items: ['Основна палітра', 'Додаткові кольори', 'Шрифтова пара', 'Ієрархія тексту'] },
+        { n: '05', title: 'Графічна мова', items: ['Патерни & текстури', 'Іконографіка', 'Фотостиль', 'Ілюстрація'] },
+        { n: '06', title: 'Носії', items: ['Ділова документація', 'Цифрові формати', 'Зовнішня реклама', 'Мерч & подарунки'] },
+      ],
+      formatsTag: 'Формати',
+      formatsTitlePre: 'Три формати —',
+      formatsTitleEm: 'один brandbook.',
+      formatsSub: 'Кожен формат розв’язує свою задачу. Ми робимо всі три в межах одного проєкту.',
+      formats: [
+        { fmt: 'PDF', icon: '📄', title: 'Masterbook PDF', desc: 'Повна версія на 80–150+ сторінок. Для друку, архіву та презентацій партнерам. Інтерактивні закладки.' },
+        { fmt: 'FIGMA', icon: '🎨', title: 'Figma Library', desc: 'Дизайн-бібліотека з компонентами, кольорами та типографікою. Дизайнери підключають і використовують миттєво.' },
+        { fmt: 'PRINT', icon: '📚', title: 'Друкована версія', desc: 'Тверда обкладинка, якісний папір. Для переговорних, подарунків партнерам і корпоративної айдентики.' },
+      ],
+      processTag: 'Як ми робимо',
+      processTitlePre: 'Brandbook —',
+      processTitleEm: 'підсумок',
+      processSub: 'Він створюється наприкінці, але вся робота — до нього. Без стратегії та айдентики не буває доброго brandbook.',
+      process: [
+        { n: '01', ha: 'Стратегія & ', he: 'дослідження', d: 'Позиціонування, аудиторія, конкуренти. Це перетворюється на розділ «Про бренд» і задає тон усьому документу. 1–2 тижні.' },
+        { n: '02', ha: 'Айдентика & ', he: 'візуальна мова', d: 'Логосистема, колір, типографіка, патерни. Кожен елемент — окремий розділ із правилами застосування. 3–5 тижнів.' },
+        { n: '03', ha: 'Верстка & ', he: 'приклади', d: 'Кожне правило супроводжується наочними прикладами — правильно/неправильно. Його читають, а не просто зберігають. 1–2 тижні.' },
+        { n: '04', ha: 'Фіналізація & ', he: 'передача', d: 'PDF, Figma-бібліотека, інструктаж команди. За потреби — друкована версія.' },
+      ],
+      pricingTag: 'Тарифи',
+      pricingTitlePre: 'Прозоре',
+      pricingTitleEm: 'ціноутворення.',
+      pricingSub: 'Ціни в євро. Brandbook як самостійний продукт або частина повного проєкту — фіксуємо вартість до старту.',
+      pricing: [
+        {
+          badge: 'БАЗОВИЙ',
+          name: 'Essential',
+          sub: 'Digital brandbook',
+          price: `${priceFrom} 2 500€`,
+          features: ['60–80 сторінок', 'PDF + Figma Kit', '4 розділи', 'Готовий бренд на вході', 'Термін: 3–4 тижні'],
+          cta: 'Обговорити',
+        },
+        {
+          badge: 'ПОПУЛЯРНИЙ',
+          name: 'Full Brandbook',
+          sub: 'Повний документ бренду',
+          price: `${priceFrom} 6 000€`,
+          features: ['100–160 сторінок', 'PDF + Figma + друк', 'Усі 6 розділів', 'Motion guidelines', 'Інструктаж команди', 'Термін: 5–8 тижнів'],
+          cta: 'Запросити кошторис',
+          featured: true,
+        },
+        {
+          badge: 'FLAGSHIP',
+          name: 'Brand System',
+          sub: 'Айдентика + brandbook під ключ',
+          price: `${priceFrom} 14 000€`,
+          features: ['Бренд-стратегія + айдентика', 'Повний brandbook', 'Figma-бібліотека', 'Носії та шаблони', 'Друкована версія'],
+          cta: 'Обговорити',
+        },
+      ],
+      ctaTitlePre: 'Потрібен brandbook для',
+      ctaTitleEm: 'вашого бренду?',
+      ctaSub: 'Покажіть нам поточні матеріали — оцінимо обсяг і запропонуємо план робіт за 45 хвилин.',
+      ctaSlotsLabel: 'Доступність проєктів',
+      ctaSlotsValue: 'Обговоримо терміни',
+      ctaStartLabel: 'Старт',
+      ctaStartValue: 'Обговоримо дату старту',
+      ctaNdaLabel: 'NDA',
+      ctaNdaValue: 'за запитом',
     },
   }
   const seo = seoByLang[langKey]

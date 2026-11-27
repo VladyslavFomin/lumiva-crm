@@ -124,10 +124,11 @@ function HeatVis({ tx }: { tx: HotelText }) {
 export default function HotelSolutionsPage() {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const tx = HOTEL_T[code === 'en' || code === 'tr' ? code : 'ru'];
+  const tx = HOTEL_T[code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru'];
   return (
     <SolutionShell activeKey="hotels">
       <SolutionHero
+        byRequest
         crumbs={tx.crumbs}
         kicker={tx.kicker}
         t1={tx.t1}
@@ -155,7 +156,7 @@ export default function HotelSolutionsPage() {
       <AiSection role="reservation_assistant" {...tx.ai} />
       <FaqSection {...tx.faq} />
       <SolMore active="hotels" {...tx.more} />
-      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} />
+      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} byRequest />
     </SolutionShell>
   );
 }

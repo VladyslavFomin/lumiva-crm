@@ -5,9 +5,9 @@ import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { fetchLoyaltyPublic, type LoyaltyPublic } from '../../api/hotelLoyaltyPublic';
 import './guest-request.css';
 
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-guest-lang';
-const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 
 export const HotelLoyaltyPublicPage: React.FC = () => {
   const { token = '' } = useParams();
@@ -21,7 +21,7 @@ export const HotelLoyaltyPublicPage: React.FC = () => {
   useEffect(() => { void ensureLanguageLoaded(lang).then(() => setReady((x) => x + 1)); }, [lang]);
   const t = useMemo(() => i18n.getFixedT(lang), [lang, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const k = (key: string, o?: Record<string, unknown>) => t(`publicPages.hotelLoyalty.${key}`, o);
-  const loc = lang === 'tr' ? 'tr-TR' : lang === 'en' ? 'en-GB' : 'ru-RU';
+  const loc = lang === 'tr' ? 'tr-TR' : lang === 'en' ? 'en-GB' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   const chooseLang = (l: L3) => { setLang(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* приватный режим */ } };
   if (failed) return <div className="gr"><div className="gr-card gr-center"><h1>{k('invalid')}</h1><p>{k('invalidHint')}</p></div></div>;
   if (!d) return <div className="gr"><div className="gr-card gr-center"><div className="gr-spin" /></div></div>;
@@ -32,7 +32,7 @@ export const HotelLoyaltyPublicPage: React.FC = () => {
     <div className="gr lp">
       <header className="gr-head">
         <div><div className="gr-hotel">{d.program}</div><div className="gr-room">{d.hotels.join(' · ')}</div></div>
-        <div className="gr-langs">{(['tr', 'en', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}</div>
+        <div className="gr-langs">{(['tr', 'en', 'uk', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}</div>
       </header>
       <div className="gr-card lp-card">
         <div className="lp-top"><span>{k('hello', { name: d.guestFirstName })}</span><em className="lp-no">№ {d.number}</em></div>

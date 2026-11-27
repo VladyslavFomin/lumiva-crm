@@ -38,7 +38,7 @@ export class YookassaBillingProvider {
     lineName: string;
     returnUrl: string;
     /** Покупка не тарифа (доп. слоты ИИ-отделов) — разбирается в verifyAndActivate. */
-    purchase?: { type: 'ai_office_slots'; extraSlots: number };
+    purchase?: { type: 'ai_office_slots' | 'ai_employee_slots'; extraSlots: number };
   }): Promise<{ url: string; ref: string }> {
     const creds = await this.getCreds();
     const result = await this.yookassa.createPayment(creds, {
@@ -76,6 +76,10 @@ export class YookassaBillingProvider {
 
     if (meta.purchaseType === 'ai_office_slots') {
       await this.planActivation.activateAiOfficeSlots({ tenantId, extraSlots: Number(meta.extraSlots) || 0, provider: 'yookassa', externalRef: paymentId });
+      return { ok: true, tenantId };
+    }
+    if (meta.purchaseType === 'ai_employee_slots') {
+      await this.planActivation.activateAiEmployeeSlots({ tenantId, extraSlots: Number(meta.extraSlots) || 0, provider: 'yookassa', externalRef: paymentId });
       return { ok: true, tenantId };
     }
     await this.planActivation.activatePaidCheckout({

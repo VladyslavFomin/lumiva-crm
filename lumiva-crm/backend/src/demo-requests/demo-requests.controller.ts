@@ -1,5 +1,7 @@
 import { Body, Controller, Get, Patch, Param, Post, UseGuards } from '@nestjs/common';
 import { PlatformAdminGuard } from '../platform-admin/platform-admin.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
+import { CurrentUser, type CurrentUserPayload } from '../common/decorators/current-user.decorator';
 import { DemoRequestsService } from './demo-requests.service';
 
 @Controller('public/demo-requests')
@@ -65,5 +67,21 @@ export class DemoRequestsPlatformController {
     @Body() body: { status: string },
   ) {
     return this.demoRequests.updateStatus(id, body.status);
+  }
+}
+
+/** CRM → экран платного модуля → «Запросить подключение» (заявка в pl1 «Запросы»). */
+@UseGuards(JwtAuthGuard)
+@Controller('module-requests')
+export class ModuleRequestsController {
+  constructor(private readonly demoRequests: DemoRequestsService) {}
+
+  @Post()
+  async create(@CurrentUser() user: CurrentUserPayload, @Body() body: { componentKey?: string }) {
+    return this.demoRequests.createModuleRequest({
+      tenantId: user.tenantId,
+      userId: user.userId ?? user.sub ?? user.id ?? null,
+      componentKey: String(body?.componentKey || ''),
+    });
   }
 }

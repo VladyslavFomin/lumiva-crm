@@ -52,9 +52,9 @@ const ru: ClientAccountsText = {
   t1: 'Финансовый профиль каждого клиента —',
   t2: 'в CRM и в его личном кабинете.',
   sub: 'Балансы в EUR и USD, реквизиты, операции, переводы между счетами с курсом и инвестиционный профиль клиента — в одной карточке CRM. Данные синхронизируются в обе стороны с личным кабинетом клиента на вашем сайте WordPress: команда и клиент видят одни и те же цифры.',
-  tryFree: 'Попробовать бесплатно',
+  tryFree: 'Обсудить подключение',
   demo: 'Записаться на демо',
-  demoNote: 'Пример на демо-данных',
+  demoNote: 'Подключаем по договорённости — настроим под ваш бизнес',
   stats: [
     { v: '2', l: 'валюты счёта — EUR и USD: у каждой свой баланс, IBAN и номер счёта' },
     { v: '3', l: 'статуса операции и перевода: в работе, выполнено, ошибка' },
@@ -151,7 +151,7 @@ const ru: ClientAccountsText = {
       { t: 'Права по ролям', d: 'Доступ к счетам клиентов открывается только нужным ролям — остальные сотрудники раздел не видят.', ic: 'shield' },
       { t: 'Поиск и фильтры', d: 'Список клиентов с поиском по имени и email и фильтром по подключённому сайту.', ic: 'filter' },
       { t: 'Аналитика по кнопке', d: 'Страница аналитики клиента обновляется прямо с сайта одной кнопкой — без ожидания синхронизации.', ic: 'chart' },
-      { t: 'Тариф Enterprise', d: 'Счета клиентов входят в тариф Enterprise и выше — и доступны в 14-дневном пробном периоде.', ic: 'spark' },
+      { t: 'Тариф и цена', d: 'В тарифах Enterprise и Ultimate включено, на остальных — модуль за 29 € в месяц; на пробном периоде бесплатно.', ic: 'spark' },
     ],
   },
   pair: {
@@ -195,7 +195,7 @@ const ru: ClientAccountsText = {
           { q: 'Что такое «Счета клиентов» в Lumiva?', a: 'Это финансовый профиль клиента в CRM, связанный с личным кабинетом клиента на вашем сайте WordPress. В CRM видны балансы, реквизиты, операции, переводы и аналитика, а клиент видит свои данные в кабинете — обе стороны синхронизированы.' },
           { q: 'Нужен ли сайт с личным кабинетом?', a: 'Да. Модуль работает в связке с личным кабинетом клиентов на WordPress: клиенты, операции и переводы хранятся и там, и в CRM. Сайт подключается к CRM по ключу доступа; можно подключить несколько сайтов.' },
           { q: 'В какую сторону идёт синхронизация?', a: 'В обе. Новые клиенты, изменения балансов, операции и переводы из кабинета приходят в CRM. То, что вы создали или исправили в CRM, уходит в кабинет клиента. Аналитику клиента можно в любой момент обновить с сайта.' },
-          { q: 'На каком тарифе доступен модуль?', a: 'На тарифе Enterprise и выше. В 14-дневном пробном периоде, который даётся при регистрации, он тоже доступен.' },
+          { q: 'На каком тарифе доступен модуль?', a: 'В тарифах Enterprise и Ultimate модуль включён. На Standard и Professional его можно подключить за 29 € в месяц. На 14-дневном пробном периоде — бесплатно.' },
         ],
       },
       {
@@ -234,9 +234,9 @@ const en: ClientAccountsText = {
   t1: 'Every client\'s financial profile —',
   t2: 'in the CRM and in their personal account.',
   sub: 'EUR and USD balances, bank details, operations, transfers between accounts with exchange rates and the client\'s investment profile — in one CRM card. The data syncs both ways with the client\'s personal account on your WordPress site: your team and the client see the same numbers.',
-  tryFree: 'Try for free',
+  tryFree: 'Discuss setup',
   demo: 'Book a demo',
-  demoNote: 'Example with demo data',
+  demoNote: 'Connected on request — we set it up for your business',
   stats: [
     { v: '2', l: 'account currencies — EUR and USD: each with its own balance, IBAN and account number' },
     { v: '3', l: 'operation and transfer statuses: in progress, done, failed' },
@@ -333,7 +333,7 @@ const en: ClientAccountsText = {
       { t: 'Role-based access', d: 'Client accounts are opened only to the roles that need them — other employees do not see the section.', ic: 'shield' },
       { t: 'Search and filters', d: 'A client list with search by name and email and a filter by connected site.', ic: 'filter' },
       { t: 'Analytics on demand', d: 'A client\'s analytics page refreshes straight from the website with one button — no waiting for sync.', ic: 'chart' },
-      { t: 'Enterprise plan', d: 'Client accounts are part of the Enterprise plan and above — and available in the 14-day trial.', ic: 'spark' },
+      { t: 'Plan and price', d: 'Included in Enterprise and Ultimate; on other plans it is a €29/month module, free during the trial.', ic: 'spark' },
     ],
   },
   pair: {
@@ -377,7 +377,7 @@ const en: ClientAccountsText = {
           { q: 'What are "Client accounts" in Lumiva?', a: 'A client\'s financial profile in the CRM, connected to the client\'s personal account on your WordPress site. The CRM shows balances, bank details, operations, transfers and analytics, and the client sees their data in the personal account — both sides are in sync.' },
           { q: 'Do we need a site with personal accounts?', a: 'Yes. The module works together with client personal accounts on WordPress: clients, operations and transfers are stored both there and in the CRM. The site connects to the CRM with an access key; several sites can be connected.' },
           { q: 'Which way does sync go?', a: 'Both ways. New clients, balance changes, operations and transfers from the portal arrive in the CRM. What you create or correct in the CRM goes to the client\'s personal account. A client\'s analytics can be refreshed from the site at any time.' },
-          { q: 'Which plan includes the module?', a: 'Enterprise and above. It is also available in the 14-day trial you get on sign-up.' },
+          { q: 'Which plan includes the module?', a: 'It is included in Enterprise and Ultimate. On Standard and Professional you can add it for €29 a month. It is free during the 14-day trial.' },
         ],
       },
       {
@@ -416,9 +416,9 @@ const tr: ClientAccountsText = {
   t1: 'Her müşterinin finansal profili —',
   t2: 'CRM\'de ve kendi hesabında.',
   sub: 'EUR ve USD bakiyeleri, banka bilgileri, işlemler, kurla hesaplar arası transferler ve müşterinin yatırım profili — tek bir CRM kartında. Veriler WordPress sitenizdeki müşteri paneliyle iki yönlü senkronize olur: ekibiniz ve müşteri aynı rakamları görür.',
-  tryFree: 'Ücretsiz deneyin',
+  tryFree: 'Kurulumu konuşalım',
   demo: 'Demo ayarlayın',
-  demoNote: 'Demo verilerle örnek',
+  demoNote: 'Talep üzerine bağlanır — işletmenize göre kuruyoruz',
   stats: [
     { v: '2', l: 'hesap para birimi — EUR ve USD: her birinin kendi bakiyesi, IBAN\'ı ve hesap numarası' },
     { v: '3', l: 'işlem ve transfer durumu: işlemde, tamamlandı, hata' },
@@ -515,7 +515,7 @@ const tr: ClientAccountsText = {
       { t: 'Role göre erişim', d: 'Müşteri hesapları yalnızca ihtiyacı olan rollere açılır — diğer çalışanlar bölümü görmez.', ic: 'shield' },
       { t: 'Arama ve filtreler', d: 'Ad ve e-postaya göre arama ve bağlı siteye göre filtreli müşteri listesi.', ic: 'filter' },
       { t: 'Düğmeyle analitik', d: 'Müşterinin analitik sayfası tek düğmeyle doğrudan siteden güncellenir — senkronizasyonu beklemeden.', ic: 'chart' },
-      { t: 'Enterprise planı', d: 'Müşteri hesapları Enterprise ve üzeri planlara dahildir — 14 günlük denemede de kullanılabilir.', ic: 'spark' },
+      { t: 'Plan ve fiyat', d: 'Enterprise ve Ultimate planlarına dahildir; diğer planlarda aylık 29 € tutarında bir modüldür, deneme süresinde ücretsizdir.', ic: 'spark' },
     ],
   },
   pair: {
@@ -559,7 +559,7 @@ const tr: ClientAccountsText = {
           { q: 'Lumiva\'da "Müşteri hesapları" nedir?', a: 'WordPress sitenizdeki müşteri kişisel paneline bağlı, CRM\'deki müşteri finansal profilidir. CRM bakiyeleri, banka bilgilerini, işlemleri, transferleri ve analitiği gösterir; müşteri verilerini kendi panelinde görür — iki taraf senkronizedir.' },
           { q: 'Kişisel panelli bir site gerekli mi?', a: 'Evet. Modül WordPress\'teki müşteri kişisel panelleriyle birlikte çalışır: müşteriler, işlemler ve transferler hem orada hem CRM\'de saklanır. Site CRM\'e erişim anahtarıyla bağlanır; birden fazla site bağlanabilir.' },
           { q: 'Senkronizasyon hangi yönde?', a: 'İki yönde. Panelden yeni müşteriler, bakiye değişiklikleri, işlemler ve transferler CRM\'e gelir. CRM\'de oluşturduğunuz veya düzelttiğiniz şey müşterinin paneline gider. Müşteri analitiği istediğiniz zaman siteden güncellenebilir.' },
-          { q: 'Modül hangi planda?', a: 'Enterprise ve üzeri. Kayıtta verilen 14 günlük denemede de kullanılabilir.' },
+          { q: 'Modül hangi planda?', a: 'Enterprise ve Ultimate planlarına dahildir. Standard ve Professional planlarında aylık 29 €’ya eklenebilir. 14 günlük deneme süresinde ücretsizdir.' },
         ],
       },
       {
@@ -592,4 +592,186 @@ const tr: ClientAccountsText = {
   cta: { k: 'Görmeye hazır mısınız?', t: 'Kişisel panelinizi bağlayalım ve müşteri hesaplarını 30 dakikada CRM\'de gösterelim.' },
 };
 
-export const CLIENT_ACCOUNTS_T: Record<'ru' | 'en' | 'tr', ClientAccountsText> = { ru, en, tr };
+const uk: ClientAccountsText = {
+  crumbs: ['Рішення', 'Рахунки клієнтів'],
+  kicker: 'Рішення · Рахунки клієнтів',
+  t1: 'Фінансовий профіль кожного клієнта —',
+  t2: 'у CRM і в його особистому кабінеті.',
+  sub: 'Баланси в EUR і USD, реквізити, операції, перекази між рахунками з курсом та інвестиційний профіль клієнта — в одній картці CRM. Дані синхронізуються в обидва боки з особистим кабінетом клієнта на вашому сайті WordPress: команда та клієнт бачать ті самі цифри.',
+  tryFree: 'Обговорити підключення',
+  demo: 'Записатися на демо',
+  demoNote: 'Підключаємо за домовленістю — налаштуємо під ваш бізнес',
+  stats: [
+    { v: '2', l: 'валюти рахунку — EUR і USD: у кожної свій баланс, IBAN і номер рахунку' },
+    { v: '3', l: 'статуси операції та переказу: у роботі, виконано, помилка' },
+    { v: '2', l: 'напрямки синхронізації: з особистого кабінету в CRM і назад' },
+    { v: '6', l: 'параметрів інвестиційного та кредитного профілю клієнта' },
+  ],
+  hero: {
+    client: 'ТОВ «Північний вітер»',
+    acc: 'Рахунок клієнта · особистий кабінет',
+    active: 'Синхронізовано',
+    bal: 'Баланс',
+    ops: 'Останні операції',
+    rows: [
+      ['Переказ EUR → USD', 'курс 1,08 · зараховано $5 400', '−€5 000', 'done'],
+      ['Оплата послуг', 'сьогодні · у роботі', '−€1 860', 'progress'],
+      ['Вхідний переказ', 'від клієнта #1042', '+$2 150', 'done'],
+    ],
+  },
+  prob: {
+    k: '01 · Задача',
+    t: 'Гроші клієнта живуть у трьох місцях одночасно.',
+    d: 'Баланс — в особистому кабінеті на сайті, історія операцій — у таблиці бухгалтера, параметри кредиту та інвестицій — у листуванні менеджера. Клієнт питає «скільки в мене на рахунку і що з учорашнім переказом», а відповідь збирають по шматочках. У Lumiva картка клієнта в CRM і його особистий кабінет на сайті — це ті самі дані.',
+  },
+  card: {
+    k: '02 · Картка клієнта',
+    t: 'Усе про гроші клієнта — на одному екрані.',
+    lede: 'Баланси, реквізити, профіль і операції клієнта зібрані в картці CRM — менеджеру не потрібно відкривати сайт чи просити вивантаження.',
+    items: [
+      { b: 'Баланси в EUR і USD', s: ' — окремо за кожною валютою, з IBAN і номером рахунку для кожної.' },
+      { b: 'Контакти та матеріали', s: ' — email, телефон, посилання на аналітику клієнта, список файлів і Telegram для зв\'язку.' },
+      { b: 'Інвестиційний профіль', s: ' — стиль інвестування, річна дохідність і дохід на місяць у відсотках.' },
+      { b: 'Кредит і обслуговування', s: ' — кредитне плече, щомісячне погашення та списання за обслуговування рахунку у відсотках.' },
+      { b: 'Операції та перекази', s: ' — уся історія клієнта в картці, із сумами, валютами та статусами.' },
+    ],
+    vis: {
+      client: 'ТОВ «Північний вітер»',
+      email: 'finance@example.com',
+      balances: 'Баланси',
+      profile: 'Профіль',
+      prof: [['Стиль', 'помірний'], ['Дохідність', '9% на рік'], ['Плече', '1:2'], ['Обслуговування', '0,2% на міс.']],
+      ops: 'Операції',
+      st: { progress: 'у роботі', done: 'виконано', fail: 'помилка' },
+      rows: [['Оплата послуг', 'EUR', -1860], ['Поповнення рахунку', 'USD', 4200], ['Комісія банку', 'EUR', -35]],
+    },
+  },
+  ops: {
+    k: '03 · Операції та перекази',
+    t: 'Кожен рух грошей — із сумою, валютою та статусом.',
+    d: 'Операції та перекази створюються в CRM або в особистому кабінеті й одразу видні з обох боків.',
+    items: [
+      { t: 'Операції', d: 'Витрати клієнта в EUR або USD із датою, назвою, описом і статусом.', ic: 'log' },
+      { t: 'Перекази між клієнтами', d: 'Відправник, отримувач, сума, призначення та нотатка — з прив\'язкою до обох клієнтів.', ic: 'pipe' },
+      { t: 'Конвертація', d: 'Переказ з EUR в USD і назад: курс і підсумкова сума зарахування зберігаються в переказі.', ic: 'chart' },
+      { t: 'Статуси', d: '«У роботі», «Виконано» або «Помилка» — і клієнт бачить те саме в особистому кабінеті.', ic: 'check' },
+      { t: 'Журнал усіх операцій', d: 'Окремий екран з усіма операціями та переказами всіх клієнтів, із пошуком і фільтрами.', ic: 'grid' },
+      { t: 'Правка з CRM', d: 'Помилилися в сумі чи статусі — правка в CRM іде в особистий кабінет клієнта.', ic: 'bolt' },
+    ],
+  },
+  sync: {
+    k: '04 · Синхронізація з особистим кабінетом',
+    t: 'CRM і особистий кабінет — ті самі дані.',
+    lede: 'Особистий кабінет клієнта працює на вашому сайті WordPress, а Lumiva тримає його дані в синхроні з CRM в обидва боки.',
+    items: [
+      { b: 'Підключення за токеном', s: ' — сайт з особистим кабінетом підключається до CRM ключем доступу, без програмістів.' },
+      { b: 'Кілька порталів', s: ' — якщо у вас кілька сайтів із кабінетами, кожен підключається окремо, а клієнти фільтруються за сайтом.' },
+      { b: 'З кабінету в CRM', s: ' — нові клієнти, зміни балансів, операції та перекази надходять у CRM автоматично.' },
+      { b: 'З CRM у кабінет', s: ' — клієнт, операція чи переказ, створені або виправлені в CRM, з\'являються в клієнта в кабінеті.' },
+      { b: 'Свіжі дані на запит', s: ' — аналітику клієнта можна оновити прямо із сайту однією кнопкою.' },
+    ],
+    vis: {
+      crm: 'Lumiva CRM',
+      portal: 'Особистий кабінет · WordPress',
+      log: 'Синхронізація',
+      rows: [['→ CRM', 'Новий клієнт · finance@example.com'], ['→ кабінет', 'Операція «Оплата послуг» · €1 860'], ['→ CRM', 'Статус переказу: виконано'], ['→ кабінет', 'Баланс EUR оновлено']],
+    },
+  },
+  analytics: {
+    k: '05 · Аналітика клієнта',
+    t: 'Куди йдуть гроші та скільки принесуть.',
+    lede: 'За кожним клієнтом CRM рахує баланси, витрати, перекази та очікуваний результат за інвестиціями, кредитом і обслуговуванням.',
+    items: [
+      { b: 'Баланси та витрати', s: ' — поточні баланси в EUR і USD та сума витрат за операціями.' },
+      { b: 'Перекази', s: ' — вхідні, вихідні та чистий потік за період.' },
+      { b: 'Інвестиції', s: ' — сума інвестицій за видами операцій, стиль і очікувана дохідність.' },
+      { b: 'Очікуваний результат', s: ' — дохід за інвестиціями, погашення кредиту та списання за обслуговування на місяць, підсумок за місяць і за рік.' },
+    ],
+    vis: { h: 'Аналітика · ТОВ «Північний вітер»', kpis: [['Баланс', '€48 200'], ['Витрати', '€6 940'], ['Очікувано на місяць', '+€310']], in: 'вхідні', out: 'вихідні', net: 'чистий потік', months: ['Лип', 'Сер', 'Вер', 'Жов'] },
+  },
+  access: {
+    k: '06 · Доступ і робота команди',
+    t: 'Фінанси клієнтів — лише тим, кому потрібно.',
+    d: 'Модуль вбудований у CRM: права, вкладки аналітики та пошук працюють так само, як в інших розділах.',
+    items: [
+      { t: 'Права за ролями', d: 'Доступ до рахунків клієнтів відкривається лише потрібним ролям — інші співробітники розділу не бачать.', ic: 'shield' },
+      { t: 'Пошук і фільтри', d: 'Список клієнтів із пошуком за ім\'ям та email і фільтром за підключеним сайтом.', ic: 'filter' },
+      { t: 'Аналітика за кнопкою', d: 'Сторінка аналітики клієнта оновлюється прямо із сайту однією кнопкою — без очікування синхронізації.', ic: 'chart' },
+      { t: 'Тариф і ціна', d: 'У тарифах Enterprise і Ultimate включено, на інших тарифах — модуль за 29 € на місяць; на пробному періоді безкоштовно.', ic: 'spark' },
+    ],
+  },
+  pair: {
+    spend: { title: 'Витрати клієнтів за місяцями · приклад', eur: 'EUR', usd: 'USD', rows: [['Липень', 18400, 9200], ['Серпень', 21600, 11800], ['Вересень', 19900, 14300], ['Жовтень', 24100, 12600]] },
+    tr: { title: 'Перекази за місяцями · приклад', inc: 'вхідні', out: 'вихідні', rows: [['Липень', 32000, 21500], ['Серпень', 28400, 26100], ['Вересень', 41200, 30800], ['Жовтень', 37600, 24900]] },
+  },
+  steps: {
+    k: '07 · Як це працює',
+    t: 'Від підключення сайту до повної картини за клієнтом.',
+    d: 'Чотири кроки — і фінансовий профіль клієнта видно команді в CRM і самому клієнту в кабінеті.',
+    n: 'Крок',
+    items: [
+      { t: 'Підключіть сайт', d: 'Сайт з особистим кабінетом на WordPress підключається до CRM за ключем доступу.' },
+      { t: 'Отримайте клієнтів', d: 'Клієнти, баланси в EUR і USD та реквізити підтягуються в CRM.' },
+      { t: 'Ведіть операції', d: 'Операції та перекази з курсом і статусом — із CRM або з кабінету, видно з обох боків.' },
+      { t: 'Дивіться аналітику', d: 'Витрати, перекази та очікуваний результат за кожним клієнтом — у його картці.' },
+    ],
+  },
+  compare: {
+    k: 'Порівняння',
+    t: 'Lumiva vs таблиця бухгалтера',
+    metric: 'Задача',
+    a: 'Lumiva',
+    b: 'Зазвичай',
+    rows: [
+      { metric: 'Баланс клієнта', lumiva: 'У картці CRM і в кабінеті клієнта — одні цифри', typical: 'Своя версія в бухгалтера, менеджера та клієнта' },
+      { metric: 'Перекази з конвертацією', lumiva: 'Курс і зарахована сума зберігаються в переказі', typical: 'Курс у коментарі або в голові' },
+      { metric: 'Статус операції', lumiva: '«У роботі», «виконано», «помилка» — бачить і клієнт', typical: 'Клієнт телефонує дізнатися, чи пройшов переказ' },
+      { metric: 'Очікуваний дохід', lumiva: 'Рахується за профілем клієнта автоматично', typical: 'Перерахунок вручну в окремій таблиці' },
+    ],
+  },
+  faq: {
+    k: 'FAQ',
+    t: 'Відповіді на часті питання',
+    note: 'Не знайшли відповідь?',
+    write: 'Напишіть нам',
+    groups: [
+      {
+        g: 'Як влаштований модуль',
+        items: [
+          { q: 'Що таке «Рахунки клієнтів» у Lumiva?', a: 'Це фінансовий профіль клієнта в CRM, пов\'язаний з особистим кабінетом клієнта на вашому сайті WordPress. У CRM видно баланси, реквізити, операції, перекази та аналітику, а клієнт бачить свої дані в кабінеті — обидві сторони синхронізовані.' },
+          { q: 'Чи потрібен сайт з особистим кабінетом?', a: 'Так. Модуль працює в зв\'язці з особистим кабінетом клієнтів на WordPress: клієнти, операції та перекази зберігаються і там, і в CRM. Сайт підключається до CRM за ключем доступу; можна підключити кілька сайтів.' },
+          { q: 'У який бік іде синхронізація?', a: 'В обидва. Нові клієнти, зміни балансів, операції та перекази з кабінету надходять у CRM. Те, що ви створили чи виправили в CRM, іде в кабінет клієнта. Аналітику клієнта можна будь-коли оновити із сайту.' },
+          { q: 'На якому тарифі доступний модуль?', a: 'У тарифах Enterprise і Ultimate модуль включено. На Standard і Professional його можна підключити за 29 € на місяць. На 14-денному пробному періоді — безкоштовно.' },
+        ],
+      },
+      {
+        g: 'Баланси, операції та перекази',
+        items: [
+          { q: 'Які валюти підтримуються?', a: 'EUR і USD. У кожної валюти свій баланс, IBAN і номер рахунку. Інші валюти в рахунках клієнтів поки не підтримуються.' },
+          { q: 'Як працюють перекази з конвертацією?', a: 'У переказі вказуються відправник, отримувач, сума, вихідна та цільова валюта й курс. Lumiva зберігає підсумкову суму зарахування, тому завжди видно, скільки пішло і скільки надійшло.' },
+          { q: 'Які статуси бувають в операцій?', a: '«У роботі», «Виконано» та «Помилка». Статус можна змінити в CRM — клієнт побачить оновлення у своєму кабінеті.' },
+          { q: 'Чи є ліміти, холди та автоблокування?', a: 'Ні. Кредитне плече та параметри погашення зберігаються в профілі клієнта й беруть участь у розрахунках аналітики, але лімітів, резервування коштів і автоматичного блокування операцій у модулі немає.' },
+        ],
+      },
+      {
+        g: 'Аналітика та звіти',
+        items: [
+          { q: 'Що показує аналітика клієнта?', a: 'Поточні баланси в EUR і USD, суму витрат, вхідні, вихідні та чисті перекази, інвестиції за видами операцій, а також очікуваний результат: дохід за інвестиціями, погашення кредиту та списання за обслуговування — за місяць і за рік.' },
+          { q: 'Чи можна сформувати PDF-виписку чи акт звірки?', a: 'Ні, генерації виписок і актів звірки в PDF у модулі немає. Дані операцій і переказів доступні в журналі з пошуком і фільтрами.' },
+          { q: 'Чи підтягуються операції з банку автоматично?', a: 'Ні, прямого підключення до банків немає. Операції потрапляють у CRM з особистого кабінету на сайті або створюються вручну в CRM.' },
+        ],
+      },
+      {
+        g: 'Доступ і початок роботи',
+        items: [
+          { q: 'Хто зі співробітників бачить рахунки клієнтів?', a: 'Лише ті, кому відкрито цей розділ у правах ролі. Інші співробітники розділу не бачать.' },
+          { q: 'Чи пов\'язані рахунки клієнтів з угодами та контактами CRM?', a: 'Поки це окремий розділ: клієнти рахунків ведуться за даними особистого кабінету й не пов\'язуються автоматично з контактами та угодами CRM.' },
+          { q: 'Як почати?', a: 'Зареєструйтеся — 14 днів тарифу Enterprise безкоштовно та без картки, — підключіть сайт з особистим кабінетом за ключем доступу, і клієнти підтягнуться в CRM. Якщо потрібна допомога з підключенням, запишіться на демо.' },
+        ],
+      },
+    ],
+  },
+  cta: { k: 'Готові подивитися?', t: 'Підключимо ваш особистий кабінет і покажемо рахунки клієнтів у CRM за 30 хвилин.' },
+};
+
+export const CLIENT_ACCOUNTS_T: Record<'ru' | 'en' | 'tr' | 'uk', ClientAccountsText> = { ru, en, tr, uk };

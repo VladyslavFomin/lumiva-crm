@@ -23,6 +23,10 @@ export class AiDepartment {
   @Column({ name: 'slot_y', type: 'int', default: 0 })
   slotY: number;
 
+  /** Этаж офиса (0 — первый): на этаже 8 комнат вокруг «Мозга». */
+  @Column({ type: 'int', default: 0 })
+  floor: number;
+
   @Column({ name: 'template_key', type: 'varchar', length: 40, nullable: true })
   templateKey: string | null;
 

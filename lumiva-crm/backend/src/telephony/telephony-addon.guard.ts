@@ -1,5 +1,6 @@
 // src/telephony/telephony-addon.guard.ts
 import { CanActivate, ExecutionContext, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isTelephonyActive } from '../tenants/telephony-access';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tenant } from '../tenants/tenant.entity';
@@ -22,7 +23,7 @@ export class TelephonyAddonGuard implements CanActivate {
     if (!tenantId) return false;
     const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
     if (!tenant) throw new NotFoundException('Tenant not found');
-    if (!tenant.telephonyAddonEnabled && !isTelephonyIncludedInPlan(tenant.plan)) {
+    if (!isTelephonyActive(tenant)) {
       throw new ForbiddenException('Telephony is not enabled for this tenant — it is a paid add-on');
     }
     return true;

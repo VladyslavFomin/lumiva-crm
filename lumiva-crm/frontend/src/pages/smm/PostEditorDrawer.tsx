@@ -9,13 +9,14 @@ import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import { useAlertModal } from '../../contexts/AlertModalContext';
 import { getSession } from '../../auth/session';
+import { BrandCardPanel, type BrandCardOpts } from './BrandCardPanel';
 import { CanvaPicker } from './CanvaPicker';
+import { MediaLibraryPicker } from './MediaLibraryPicker';
 import { DateInput } from '../../components/ui/DateInput';
 import { TimeInput } from '../../components/ui/TimeInput';
 import {
   contentApi,
   type Analytics,
-  type BrandLayout,
   type CanvaPreset,
   type CanvaStatus,
   type GammaDimensions,
@@ -86,8 +87,21 @@ export function PostEditorDrawer({
   const [bestTimes, setBestTimes] = useState<Analytics['bestTimes']>({});
   // бренд-накладка (SMM → Каналы → Бренд-кит)
   const [brandOn, setBrandOn] = useState(false);
-  const [brandHead, setBrandHead] = useState('');
-  const [brandLayout, setBrandLayout] = useState<'auto' | BrandLayout>('auto');
+  // какая картинка настраивается в «Бренд-карточке» (клик по миниатюре)
+  const [selIdx, setSelIdx] = useState(0);
+  const [moreSrc, setMoreSrc] = useState(false);
+  // выбор из «Медиа»
+  const [libOpen, setLibOpen] = useState(false);
+  // рубрики владельца (Контент-план → Баланс рубрик) — подсказки в поле «Рубрика»
+  const [rubricNames, setRubricNames] = useState<string[]>([]);
+  useEffect(() => {
+    contentApi
+      .settings()
+      .then((s) => setRubricNames(s.rubrics.map((r) => r.name)))
+      .catch(() => setRubricNames([]));
+  }, []);
+  // живое превью бренд-карточки — подставляется в телефон «как в ленте» вместо выбранной картинки
+  const [brandPv, setBrandPv] = useState<string | null>(null);
   useEffect(() => {
     contentApi.brandKit().then((x) => setBrandOn(x.enabled)).catch(() => setBrandOn(false));
     contentApi.canvaStatus().then(setCanva).catch(() => setCanva(null));
@@ -113,12 +127,31 @@ export function PostEditorDrawer({
   const [withImage, setWithImage] = useState(true);
   // Reels = одно видео: картинки ИИ не нужны, блок медиа принимает только видео
   const isReel = format === 'reel';
+  const isStory = format === 'story';
+  const phoneMedia = useMemo(
+    () => (brandPv && media[selIdx]?.kind === 'image' ? media.map((m, i) => (i === selIdx ? { ...m, url: brandPv } : m)) : brandPv && !media.length ? [{ url: brandPv, kind: 'image' as const, approved: null }] : media),
+    [brandPv, media, selIdx],
+  );
+  // сторис — вертикальная: размеры Canva/Gamma сразу 9:16
+  useEffect(() => {
+    if (!isStory) return;
+    setCanvaPreset('story');
+    setGammaDims('9x16');
+  }, [isStory]);
   const [imgPrompt, setImgPrompt] = useState('');
   const [step, setStep] = useState(-1);
   const [typing, setTyping] = useState(false);
   const [note, setNote] = useState('');
   const [comment, setComment] = useState('');
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
+  // высота заголовка по тексту
+  useEffect(() => {
+    const el = titleRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight}px`;
+  }, [title, loading]);
   const chById = useMemo(() => new Map(channels.map((c) => [c.id, c])), [channels]);
 
   const close = () => {
@@ -134,7 +167,12 @@ export function PostEditorDrawer({
     setFormat(p.format);
     setText(p.text || '');
     setMedia(p.media || []);
-    setBrandHead((p.media || []).find((m) => m.brand)?.brand?.headline || p.title || '');
+    setSelIdx((cur) => {
+      const ms = p.media || [];
+      if (ms[cur]?.kind === 'image') return cur;
+      const b = ms.findIndex((m) => m.brand);
+      return b >= 0 ? b : 0;
+    });
     setPlanId(p.planId);
     setVariants(p.variants.map((v) => ({ channelId: v.channelId, text: v.text || '', publishAt: toLocalInput(v.publishAt) })));
   };
@@ -150,11 +188,11 @@ export function PostEditorDrawer({
   }, [postId]);
 
   useEffect(() => {
-    const key = (e: KeyboardEvent) => e.key === 'Escape' && !canvaPick && close();
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && !canvaPick && !libOpen && close();
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [busy, canvaPick]);
+  }, [busy, canvaPick, libOpen]);
 
   // пока пост в очереди, обновляем статус сами: иначе после выхода остаются кнопки «Опубликовать»/«Сохранить»
   const queued = !!post && (post.status === 'scheduled' || post.variants.some((v) => v.status === 'publishing'));
@@ -288,14 +326,17 @@ export function PostEditorDrawer({
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [postIdForGamma, gammaJob?.status]);
-  // бренд: накладка на первую картинку (или карточка без фона) / новая картинка ИИ в стиле бренда + накладка
-  const runBrand = async (mode: 'overlay' | 'regen') => {
+  // бренд: карточка/накладка на выбранную картинку (или новая карточка) / новая картинка ИИ в стиле бренда + накладка
+  const runBrand = async (mode: 'overlay' | 'regen', o: BrandCardOpts) => {
     setBusy(mode === 'overlay' ? 'brand' : 'brandRegen');
     try {
       const saved = post ? await contentApi.update(post.id, body()) : await contentApi.create(body());
-      const first = (saved.media || [])[0];
-      const opts = { index: first?.kind === 'image' ? 0 : undefined, layout: brandLayout === 'auto' ? undefined : brandLayout, headline: brandHead.trim() || undefined };
-      const r = mode === 'overlay' ? await contentApi.postBrand(saved.id, opts) : await contentApi.postBrandRegenerate(saved.id, { ...opts, prompt: imgPrompt.trim() || undefined });
+      const ms = saved.media || [];
+      const index = o.index != null && ms[o.index]?.kind === 'image' ? o.index : undefined;
+      const opts = { index, layout: o.layout, headline: o.headline.trim(), sub: o.sub.trim(), kicker: o.kicker.trim(), badge: o.badge.trim(), figure: o.figure, fit: o.fit, fx: o.fx, fy: o.fy, pos: o.pos };
+      const r = mode === 'overlay' ? await contentApi.postBrand(saved.id, opts) : await contentApi.postBrandRegenerate(saved.id, { ...opts, layout: o.layout === 'photo' ? undefined : o.layout, prompt: imgPrompt.trim() || undefined });
+      // новая карточка встаёт первой — на неё и переключаемся
+      setSelIdx(index ?? 0);
       fill(r);
       onSaved(r);
       toast(k('brandDone'));
@@ -373,12 +414,50 @@ export function PostEditorDrawer({
     }
   };
 
+  /** Из «Медиа»: сервер копирует файлы в пост; видео = пост с одним видео (как при загрузке). */
+  const pickFromLibrary = async (ids: string[]) => {
+    setBusy('library');
+    try {
+      const r = await contentApi.fromLibrary(ids);
+      const video = r.items.find((x) => x.kind === 'video');
+      if (video) {
+        setMedia([video]);
+        if (format === 'carousel') setFormat('post');
+      } else {
+        const start = media.filter((x) => x.kind !== 'video').length;
+        setMedia((m) => [...m.filter((x) => x.kind !== 'video'), ...r.items].slice(0, 10));
+        // первое добавленное фото — сразу в «Бренд-карточку»
+        setSelIdx(start);
+      }
+      setLibOpen(false);
+      toast(r.skipped.length ? k('lib.addedSkipped', { n: r.items.length, names: r.skipped.join(', ') }) : k('lib.added', { count: r.items.length }));
+    } catch (e: any) {
+      showAlert(e?.message || k('uploadError'), { variant: 'error' });
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  // каналы со своим языком (Правила канала → Язык) среди выбранных
+  const langChans = variants.map((v) => chById.get(v.channelId)).filter((c): c is ContentChannel => !!c && !!c.rules?.lang);
+  /** Перевод основного текста в варианты каналов с языком: сохраняем пост, переводим, подтягиваем варианты. */
+  const translate = async () => {
+    const empty = langChans.every((c) => !variants.find((v) => v.channelId === c.id)?.text.trim());
+    const overwrite = !empty && (await showConfirm(k('translateOverwrite'), { confirmLabel: k('translateOverwriteYes'), cancelLabel: k('translateOnlyEmpty') }));
+    await run('translate', async () => {
+      const saved = post ? await contentApi.update(post.id, body()) : await contentApi.create(body());
+      const r = await contentApi.translatePost(saved.id, overwrite);
+      toast(r.translated ? k('translated', { count: r.translated }) : k('translatedNone'));
+      return r.post;
+    });
+  };
+
   const genImage = async () => {
     const prompt = imgPrompt.trim() || brief.trim() || text.slice(0, 400);
     if (!prompt) return showAlert(k('needPrompt'), { variant: 'error' });
     setBusy('image');
     try {
-      const r = await contentApi.image(prompt);
+      const r = await contentApi.image(prompt, isStory ? '1024x1792' : undefined);
       if (r.error) throw new Error(r.error === 'provider_quota' ? k('quota') : r.error);
       setMedia((m) => [...m, { url: r.url, kind: 'image', approved: null }]);
     } catch (e: any) {
@@ -413,7 +492,9 @@ export function PostEditorDrawer({
     const t1 = setTimeout(() => setStep(1), 900);
     const t2 = setTimeout(() => setStep(2), 1800);
     try {
-      const r = await contentApi.compose({ brief, channelIds: variants.map((v) => v.channelId), format, withImage: withImage && !isReel, imagePrompt: imgPrompt || undefined, lang: i18n.language });
+      // текст и картинка — отдельными запросами: вместе они не укладывались в минуту прокси (504)
+      const wantImage = withImage && !isReel;
+      const r = await contentApi.compose({ brief, channelIds: variants.map((v) => v.channelId), format, withImage: false, imagePrompt: imgPrompt || undefined, lang: i18n.language });
       clearTimeout(t1);
       clearTimeout(t2);
       setStep(2);
@@ -423,7 +504,16 @@ export function PostEditorDrawer({
       if (r.imagePrompt) setImgPrompt(r.imagePrompt);
       if (r.text) await reveal(r.text);
       setStep(3);
-      if (r.imageError) showAlert(`${k('imageFailed')}: ${r.imageError}`, { variant: 'error' });
+      if (wantImage) {
+        setBusy('image');
+        try {
+          const img = await contentApi.image((imgPrompt || r.imagePrompt || brief).trim(), isStory ? '1024x1792' : undefined);
+          if (img.error) throw new Error(img.error === 'provider_quota' ? k('quota') : img.error);
+          setMedia((m) => [...m, { url: img.url, kind: 'image', approved: null }]);
+        } catch (e: any) {
+          showAlert(`${k('imageFailed')}: ${e?.message || k('aiError')}`, { variant: 'error' });
+        }
+      }
     } catch (e: any) {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -496,12 +586,23 @@ export function PostEditorDrawer({
                   </span>
                 ) : null}
                 {post.abLabel ? <span className="sa-src">{k('abBadge', { label: post.abLabel })}</span> : null}
+                {post.ownerHold && ['review', 'draft', 'changes'].includes(post.status) ? <span className="sa-src sa-hold">{k('ownerHold')}</span> : null}
               </>
             ) : (
               k('kickerNew')
             )}
           </div>
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={k('titlePlaceholder')} autoFocus={!post} disabled={locked} />
+          {/* заголовок переносится по строкам (на телефоне длинный не помещается в одну) */}
+          <textarea
+            ref={titleRef}
+            rows={1}
+            value={title}
+            onChange={(e) => setTitle(e.target.value.replace(/\n/g, ' '))}
+            onKeyDown={(e) => e.key === 'Enter' && e.preventDefault()}
+            placeholder={k('titlePlaceholder')}
+            autoFocus={!post}
+            disabled={locked}
+          />
         </div>
         <button type="button" className="sa-rb" onClick={close} aria-label={k('close')}>
           <Ic n="x" />
@@ -617,6 +718,15 @@ export function PostEditorDrawer({
                 {!activeVar.text.trim() ? <p className="sa-hint" style={{ margin: '8px 0 0' }}>{k('usesMain')}</p> : null}
               </>
             )}
+            {!locked && langChans.length ? (
+              <div className="sa-xrow" style={{ marginTop: 8 }}>
+                <button type="button" className="sa-pill sm" disabled={!!busy || !text.trim()} onClick={() => void translate()}>
+                  <Ic n="spark" s={14} />
+                  {busy === 'translate' ? k('translating') : k('translate', { langs: [...new Set(langChans.map((c) => String(c.rules.lang).toUpperCase()))].join(', ') })}
+                </button>
+                <span className="sa-hint">{k('translateHint')}</span>
+              </div>
+            ) : null}
             <div className="sa-cnt">
               <span className={over ? 'over' : ''}>
                 {curText.length}
@@ -633,12 +743,18 @@ export function PostEditorDrawer({
             </div>
             <div className="sa-media">
               {media.map((m, i) => (
-                <div key={m.url} className={sx('sa-th', m.approved === true && 'ok', m.approved === false && 'rej')} style={{ ['--i' as any]: i }} title={m.note || undefined}>
+                <div
+                  key={m.url}
+                  className={sx('sa-th', m.approved === true && 'ok', m.approved === false && 'rej', brandOn && !isReel && m.kind === 'image' && selIdx === i && 'sel')}
+                  style={{ ['--i' as any]: i }}
+                  title={m.note || undefined}
+                  onClick={() => m.kind === 'image' && setSelIdx(i)}
+                >
                   <Thumb media={m} />
                   {m.brand ? <span className="sa-th-brand">{k('brandBadge')}</span> : null}
                   {m.kind === 'video' ? <span className="sa-th-kind">{k('video')}{m.size ? ` · ${Math.round(m.size / 1048576)} ${k('mb')}` : ''}</span> : null}
                   {!locked ? (
-                    <span className="bt">
+                    <span className="bt" onClick={(e) => e.stopPropagation()}>
                       {approver || !post ? (
                         <>
                           <button type="button" title={k('approveImage')} className={m.approved === true ? 'on' : ''} onClick={() => void reviewImage(i, true)}>
@@ -663,6 +779,12 @@ export function PostEditorDrawer({
                   {busy === 'upload' ? (uploadPct !== null ? `${uploadPct}%` : k('uploading')) : isReel ? k('addVideo') : a('ed.add')}
                 </button>
               ) : null}
+              {!locked && (isReel ? !media.some((m) => m.kind === 'video') : media.length < 10) ? (
+                <button type="button" className="sa-th add" disabled={!!busy} title={k('lib.hint')} onClick={() => setLibOpen(true)}>
+                  <Ic n="folder" s={22} />
+                  {busy === 'library' ? k('lib.adding') : k('lib.button')}
+                </button>
+              ) : null}
             </div>
             <input
               ref={fileRef}
@@ -673,6 +795,9 @@ export function PostEditorDrawer({
               onChange={(e) => void upload(e.target.files)}
             />
             {isReel && media.length && !media.some((m) => m.kind === 'video') ? <p className="sa-hint sa-warn-t">{k('reelNeedsVideo')}</p> : null}
+            {isStory ? <p className="sa-hint">{k('storyHint')}</p> : null}
+            {isStory && media.length > 1 ? <p className="sa-hint sa-warn-t">{k('storyOneMedia')}</p> : null}
+            {isStory && variants.some((v) => chById.get(v.channelId) && chById.get(v.channelId)!.network !== 'instagram') ? <p className="sa-hint sa-warn-t">{k('storyIgOnly')}</p> : null}
             {!locked && !isReel ? (
               <div className="sa-xrow">
                 <input className="sa-in" value={imgPrompt} placeholder={k('imagePromptPlaceholder')} onChange={(e) => setImgPrompt(e.target.value)} />
@@ -688,27 +813,24 @@ export function PostEditorDrawer({
               </div>
             ) : null}
             {!locked && !isReel && brandOn ? (
-              <div className="sa-xrow">
-                <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 13 }} title={k('brandTitle')}>
-                  B
-                </span>
-                <input className="sa-in" value={brandHead} maxLength={160} placeholder={k('brandHeadlinePh')} aria-label={k('brandHeadlinePh')} onChange={(e) => setBrandHead(e.target.value)} />
-                <select className="sa-sel" value={brandLayout} aria-label={k('brandLayout')} onChange={(e) => setBrandLayout(e.target.value as 'auto' | BrandLayout)}>
-                  {(['auto', 'photo', 'dark', 'light', 'accent'] as const).map((l) => (
-                    <option key={l} value={l}>
-                      {t(`crm.smm2.brand.layouts.${l}`)}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="sa-pill sm" disabled={!!busy || (!brandHead.trim() && !text.trim())} title={k('brandApplyHint')} onClick={() => void runBrand('overlay')}>
-                  {busy === 'brand' ? k('brandWorking') : k('brandApply')}
-                </button>
-                <button type="button" className="sa-pill sm" disabled={!!busy || (!text.trim() && !imgPrompt.trim())} title={k('brandRegenHint')} onClick={() => void runBrand('regen')}>
-                  <Ic n="spark" s={14} />
-                  {busy === 'brandRegen' ? k('generating') : k('brandRegen')}
-                </button>
-              </div>
+              <BrandCardPanel
+                media={media}
+                selIdx={selIdx}
+                title={title}
+                story={isStory}
+                busy={busy === 'brand' ? 'apply' : busy === 'brandRegen' ? 'regen' : null}
+                onApply={(o) => void runBrand('overlay', o)}
+                onRegen={(o) => void runBrand('regen', o)}
+                onPreview={setBrandPv}
+              />
             ) : null}
+            {!locked && (canva?.connected || (!isReel && gamma?.connected)) ? (
+              <button type="button" className="sa-lnk sa-more-src" aria-expanded={moreSrc} onClick={() => setMoreSrc((v) => !v)}>
+                {moreSrc ? k('moreSrcHide') : k('moreSrc')}
+              </button>
+            ) : null}
+            {moreSrc ? (
+              <>
             {!locked && canva?.connected ? (
               <div className="sa-xrow">
                 <span className="sa-net" style={{ width: 30, height: 30, fontWeight: 700, fontSize: 13 }}>
@@ -780,8 +902,19 @@ export function PostEditorDrawer({
                 ) : null}
               </div>
             ) : null}
+              </>
+            ) : null}
           </div>
 
+          {libOpen ? (
+            <MediaLibraryPicker
+              accept={isReel ? 'video' : 'any'}
+              max={isReel || isStory ? 1 : 10 - media.filter((x) => x.kind !== 'video').length}
+              busy={busy === 'library'}
+              onClose={() => setLibOpen(false)}
+              onPick={(ids) => void pickFromLibrary(ids)}
+            />
+          ) : null}
           {canvaPick && post ? (
             <CanvaPicker
               mode={canvaPick}
@@ -901,7 +1034,12 @@ export function PostEditorDrawer({
               </label>
               <label>
                 <span>{k('rubric')}</span>
-                <input className="sa-in" value={rubric} disabled={locked} placeholder={k('rubricPlaceholder')} onChange={(e) => setRubric(e.target.value)} />
+                <input className="sa-in" value={rubric} disabled={locked} placeholder={k('rubricPlaceholder')} list="sa-rubrics" onChange={(e) => setRubric(e.target.value)} />
+                <datalist id="sa-rubrics">
+                  {rubricNames.map((r) => (
+                    <option key={r} value={r} />
+                  ))}
+                </datalist>
               </label>
               <label>
                 <span>{k('plan')}</span>
@@ -932,7 +1070,7 @@ export function PostEditorDrawer({
                 })}
               </div>
             ) : null}
-            <Phone net={pvCh?.network || 'instagram'} name={pvCh?.accountName || ''} text={pvText} media={media} placeholder={a('textPh')} seed={post?.id} />
+            <Phone net={pvCh?.network || 'instagram'} name={pvCh?.accountName || ''} text={pvText} media={phoneMedia} placeholder={a('textPh')} seed={post?.id} format={format} />
           </div>
         </div>
       </div>

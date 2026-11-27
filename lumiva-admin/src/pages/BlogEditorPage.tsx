@@ -15,6 +15,7 @@ const LANGS = [
   { code: 'ru', label: 'Русский', flag: 'РУ' },
   { code: 'en', label: 'English', flag: 'EN' },
   { code: 'tr', label: 'Türkçe', flag: 'TR' },
+  { code: 'uk', label: 'Українська', flag: 'UA' },
 ]
 
 const CATEGORIES = [
@@ -78,7 +79,7 @@ const emptyLang = (): LangContent => ({
 
 const EMPTY: FormState = {
   langs: ['ru'],
-  langContent: { ru: emptyLang(), en: emptyLang(), tr: emptyLang() },
+  langContent: { ru: emptyLang(), en: emptyLang(), tr: emptyLang(), uk: emptyLang() },
   slug: '', author: '', tags: [], category: '', status: 'draft', sites: ['agency'],
 }
 
@@ -153,9 +154,15 @@ export default function BlogEditorPage() {
           content: '',
           blocks: toBlocks(post.translations?.tr?.blocks, post.translations?.tr?.content),
         }
+        const ukContent: LangContent = {
+          ...emptyLang(),
+          ...(post.translations?.uk ?? {}),
+          content: '',
+          blocks: toBlocks(post.translations?.uk?.blocks, post.translations?.uk?.content),
+        }
         setForm({
           langs:       Array.isArray(post.langs) ? post.langs.filter(Boolean) : ['ru'],
-          langContent: { ru: ruContent, en: enContent, tr: trContent },
+          langContent: { ru: ruContent, en: enContent, tr: trContent, uk: ukContent },
           slug:        post.slug        || '',
           author:      post.author      || '',
           tags:        Array.isArray(post.tags) ? post.tags.filter(Boolean) : [],
@@ -216,7 +223,7 @@ export default function BlogEditorPage() {
   // Shared by the bulk "Автоперевод" button (both langs) and per-language toggles
   // (one lang, fired the moment that language is switched on).
 
-  async function runTranslate(targetLangs: Array<'en' | 'tr'>) {
+  async function runTranslate(targetLangs: Array<'en' | 'tr' | 'uk'>) {
     const ru = form.langContent.ru
     if (!ru.title.trim() && !ru.blocks.length) {
       toast.error('Сначала заполните контент на русском')
@@ -225,7 +232,7 @@ export default function BlogEditorPage() {
     setTranslating(true)
     try {
       const existing: Record<string, any> = {}
-      for (const lang of ['en', 'tr'] as const) {
+      for (const lang of ['en', 'tr', 'uk'] as const) {
         const lc = form.langContent[lang]
         if (lc && (lc.title?.trim() || lc.blocks?.length)) {
           existing[lang] = { title: lc.title, excerpt: lc.excerpt, seoTitle: lc.seoTitle, seoDescription: lc.seoDescription, blocks: lc.blocks }
@@ -253,7 +260,7 @@ export default function BlogEditorPage() {
         }
       }
       setForm(f => ({ ...f, langContent: newLangContent, langs: newLangs }))
-      toast.success(`Переведено на ${targetLangs.map(l => l.toUpperCase()).join(' и ')}`)
+      toast.success(`Переведено на ${targetLangs.map(l => l.toUpperCase()).join(', ')}`)
     } catch {
       toast.error('Ошибка перевода. Попробуйте ещё раз.')
     } finally {
@@ -261,7 +268,7 @@ export default function BlogEditorPage() {
     }
   }
 
-  function handleAutoTranslate() { runTranslate(['en', 'tr']) }
+  function handleAutoTranslate() { runTranslate(['en', 'tr', 'uk']) }
 
   // ── Language toggles ──────────────────────────────────────────────────────────
   // Switching a language on immediately triggers translation for just that
@@ -277,7 +284,7 @@ export default function BlogEditorPage() {
     if (enabled) {
       const lc = form.langContent[code]
       const hasContent = lc && (lc.title?.trim() || lc.blocks?.length)
-      if (!hasContent) runTranslate([code as 'en' | 'tr'])
+      if (!hasContent) runTranslate([code as 'en' | 'tr' | 'uk'])
     }
   }
 
@@ -313,7 +320,7 @@ export default function BlogEditorPage() {
       seoDescription:  form.langContent.ru.seoDescription,
       // Other languages in translations
       translations: Object.fromEntries(
-        ['en', 'tr']
+        ['en', 'tr', 'uk']
           .filter(l => form.langs.includes(l))
           .map(l => [l, { ...form.langContent[l], content: '', blocks: form.langContent[l].blocks }])
       ),
@@ -428,7 +435,7 @@ export default function BlogEditorPage() {
                 onClick={handleAutoTranslate}
                 disabled={translating}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-medium transition-all disabled:opacity-60"
-                title="Перевести контент с RU на EN и TR автоматически"
+                title="Перевести контент с RU на EN, TR и UA автоматически"
                 style={{
                   background: translating ? '#f3f4f6' : '#fff5f2',
                   color: translating ? '#9ca3af' : 'var(--orange)',

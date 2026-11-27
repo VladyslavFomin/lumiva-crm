@@ -2,7 +2,8 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, LessThanOrEqual, Repository } from 'typeorm';
+import { Repository } from 'typeorm';
+import { currentCatalog } from '../billing/price-catalog';
 
 import { Tenant } from './tenant.entity';
 import { BillingAlertsService } from '../billing/billing-alerts.service';
@@ -31,12 +32,13 @@ export class TenantAccessExpiryScheduler {
   @Cron('20 * * * *')
   async notifyExpiredAccess(): Promise<void> {
     const now = new Date();
-    const expired = await this.tenantRepo.find({
-      where: {
-        activeUntil: LessThanOrEqual(now),
-        accessExpiredNotifiedAt: IsNull(),
-      },
-    });
+    // финмодель 2026-11-22: «доступ ограничен» = режим только чтения — после отсрочки (7 дней) или сразу после триала
+    const expired: Array<{ id: string; clientKey: string }> = await this.tenantRepo.query(
+      `SELECT id, "clientKey" FROM tenants
+        WHERE "activeUntil" <= now() AND access_expired_notified_at IS NULL
+          AND (trial_ends_at IS NOT NULL OR "activeUntil" <= now() - make_interval(days => $1))`,
+      [currentCatalog().graceDays],
+    );
 
     for (const tenant of expired) {
       try {

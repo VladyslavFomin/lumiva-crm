@@ -1,3 +1,4 @@
+import { AiOfficeCuratorReportService } from './ai-office-curator-report.service';
 import { Module, forwardRef } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AiDepartment } from './ai-department.entity';
@@ -62,7 +63,7 @@ import { CurrencyModule } from '../currency/currency.module';
   controllers: [AiOfficeController, AiOfficeOAuthCallbackController, AiOfficeDecideController, AiEmployeeBrainController],
   providers: [
     AiEmployeeBrainService, AiOfficeSchemaService, AiOfficeService, AiOfficeEngineService, AiBrainService, AiOfficeConnectorsService,
-    AiOfficeDataService, AiOfficeOAuthService, AiOfficeAutonomyService, AiOfficeCuratorService, AiOfficeProgramsService],
+    AiOfficeDataService, AiOfficeOAuthService, AiOfficeAutonomyService, AiOfficeCuratorService, AiOfficeProgramsService, AiOfficeCuratorReportService],
   exports: [AiOfficeService],
 })
 export class AiOfficeModule {}

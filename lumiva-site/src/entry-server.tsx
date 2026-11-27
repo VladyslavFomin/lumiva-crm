@@ -166,6 +166,43 @@ const PAGE_ROUTES = (
       <Route path="cookie-policy" element={<CookiePolicyPage />} />
     </Route>
 
+    <Route path="/uk" element={<Layout />}>
+      <Route index element={<HomePage />} />
+      <Route path="services" element={<ServicesPage />} />
+      <Route path="services/development" element={<DevelopmentPage />} />
+      <Route path="services/development/corporate-sites" element={<CorporateSitesPage />} />
+      <Route path="services/development/ecommerce" element={<EcommercePage />} />
+      <Route path="services/development/saas" element={<SaasPage />} />
+      <Route path="services/development/integrations" element={<IntegrationsPage />} />
+      <Route path="services/development/landings" element={<LandingsPage />} />
+      <Route path="services/development/configurators" element={<ConfiguratorsPage />} />
+      <Route path="services/development/mobile" element={<MobilePage />} />
+      <Route path="services/development/devops" element={<DevOpsPage />} />
+      <Route path="services/design" element={<DesignPage />} />
+      <Route path="services/design/brand-identity" element={<BrandIdentityPage />} />
+      <Route path="services/design/brandbook" element={<BrandbookPage />} />
+      <Route path="services/design/visual-identity" element={<VisualIdentityPage />} />
+      <Route path="services/design/product-ui" element={<ProductUIPage />} />
+      <Route path="services/design/packaging" element={<PackagingPage />} />
+      <Route path="services/design/editorial" element={<EditorialPage />} />
+      <Route path="services/design/motion" element={<MotionPage />} />
+      <Route path="services/design/environmental" element={<EnvironmentalPage />} />
+      <Route path="services/design/social" element={<SocialPage />} />
+      <Route path="services/analytics" element={<AnalyticsPage />} />
+      <Route path="services/strategy" element={<StrategyPage />} />
+      <Route path="services/performance" element={<PerformancePage />} />
+      <Route path="services/content" element={<ContentPage />} />
+      <Route path="services/seo" element={<SEOPage />} />
+      <Route path="services/smm" element={<SMMPage />} />
+      <Route path="blog" element={<BlogPage />} />
+      <Route path="blog/:slug" element={<BlogPostPage />} />
+      <Route path="cases" element={<CasesPage />} />
+      <Route path="cases/:slug" element={<CasePage />} />
+      <Route path="privacy-policy" element={<PrivacyPolicyPage />} />
+      <Route path="terms-of-service" element={<TermsOfServicePage />} />
+      <Route path="cookie-policy" element={<CookiePolicyPage />} />
+    </Route>
+
     <Route path="*" element={<NotFoundPage />} />
   </>
 )

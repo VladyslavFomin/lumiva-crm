@@ -9,7 +9,7 @@ import { Tenant } from '../tenants/tenant.entity';
 import { User } from '../users/user.entity';
 import { AiAgent } from '../ai-employees/ai-agent.entity';
 import { AiEmployeesService } from '../ai-employees/ai-employees.service';
-import { getAiEmployeeLimitForPlan, getAiEmployeeRole, planAllowsAiEmployeeRole } from '../ai-employees/ai-employee-role-catalog';
+import { getAiEmployeeLimitForPlan, extraEmployeeSlots, getAiEmployeeRole, planAllowsAiEmployeeRole } from '../ai-employees/ai-employee-role-catalog';
 import { Project } from '../projects/project.entity';
 import { ProjectsService } from '../projects/projects.service';
 import { ProjectStatusesService } from '../projects/project-statuses.service';
@@ -69,8 +69,9 @@ export class ReviewsAiService {
     const employee = active || all.find((a) => a.status !== 'disabled') || all[0] || null;
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     const role = getAiEmployeeRole('reviews_manager')!;
-    const limit = getAiEmployeeLimitForPlan(tenant?.plan);
-    const used = await this.aiAgents.count({ where: { tenantId, status: Not('disabled') as any } });
+    const limit = getAiEmployeeLimitForPlan(tenant?.plan, await extraEmployeeSlots((q, pp) => this.aiAgents.query(q, pp), tenantId));
+    // агенты ИИ-отделов в лимит сотрудников не входят
+    const used = await this.aiAgents.count({ where: { tenantId, status: Not('disabled') as any, departmentId: IsNull() } as any });
     const planAllowed = planAllowsAiEmployeeRole(tenant?.plan, role.minPlan);
     return {
       allowed: !!active,

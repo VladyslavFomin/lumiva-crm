@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import './public-header.css';
+import { legalVars } from '../../config/legalEntity';
 
 export const PublicFooter: React.FC = () => {
   const { t, i18n } = useTranslation();
@@ -12,7 +13,8 @@ export const PublicFooter: React.FC = () => {
     ru: { tagline: 'CRM с ИИ-командой для продаж, склада, бронирований и сервиса.', aura: 'Aura', crew: 'ИИ-сотрудники', depts: 'ИИ-отделы', login: 'Вход', data: 'Серверы в ЕС · ежедневные резервные копии' },
     en: { tagline: 'A CRM with an AI team for sales, stock, bookings and service.', aura: 'Aura', crew: 'AI employees', depts: 'AI departments', login: 'Log in', data: 'EU servers · daily backups' },
     tr: { tagline: 'Satış, depo, rezervasyon ve hizmet için YZ ekipli CRM.', aura: 'Aura', crew: 'YZ çalışanları', depts: 'YZ departmanları', login: 'Giriş', data: 'AB sunucuları · günlük yedekler' },
-  }[lang === 'en' || lang === 'tr' ? lang : 'ru'];
+    uk: { tagline: 'CRM із ШІ-командою для продажів, складу, бронювань і сервісу.', aura: 'Aura', crew: 'ШІ-співробітники', depts: 'ШІ-відділи', login: 'Вхід', data: 'Сервери в ЄС · щоденні резервні копії' },
+  }[lang === 'en' || lang === 'tr' || lang === 'uk' ? lang : 'ru'];
 
   const productLinks = [
     { to: '/#aura', label: FT.aura },
@@ -101,10 +103,12 @@ export const PublicFooter: React.FC = () => {
         <span className="lhh-ft-legal">
           <Link to="/privacy">{t('publicPages.footer.privacy', { defaultValue: 'Конфиденциальность' })}</Link>
           <Link to="/terms">{t('publicPages.footer.terms', { defaultValue: 'Условия использования' })}</Link>
+          <Link to="/refund">{t('publicPages.footer.refund', { defaultValue: 'Политика возвратов' })}</Link>
           <Link to="/security">{t('publicPages.footer.security', { defaultValue: 'Безопасность' })}</Link>
         </span>
         <span>{FT.data}</span>
       </div>
+      <div className="lhh-ft-op">{t('publicPages.footer.operator', legalVars(i18n.language))}</div>
     </footer>
   );
 };

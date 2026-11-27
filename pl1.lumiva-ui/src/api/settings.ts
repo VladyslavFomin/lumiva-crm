@@ -21,6 +21,16 @@ export interface PlatformSettings {
   iyzicoSandbox: boolean;
   yookassaShopId: string | null;
   yookassaSecretKey: string | null;
+  intlBillingProvider?: "stripe" | "paddle" | "wayforpay" | "mono";
+  monoToken?: string | null;
+  monoCurrency?: "UAH" | "EUR";
+  paddleApiKey?: string | null;
+  paddleClientToken?: string | null;
+  paddleWebhookSecret?: string | null;
+  paddleSandbox?: boolean;
+  wayforpayMerchantAccount?: string | null;
+  wayforpaySecretKey?: string | null;
+  wayforpayMerchantDomain?: string | null;
   billingPlans: BillingPlanContent[] | null;
   openAiApiKey: string | null;
   openAiBaseUrl: string | null;
@@ -32,6 +42,7 @@ export interface PlatformSettings {
   seoAiPriceInputPerMtokUsd?: string | null;
   seoAiPriceOutputPerMtokUsd?: string | null;
   aiImageCostCents: number | null;
+  aiEmployeeSlotEur?: number | null;
   stripePriceAiCredits: string | null;
   stripePriceStoragePack: string | null;
   aiCreditsPackAmountCents: number | null;

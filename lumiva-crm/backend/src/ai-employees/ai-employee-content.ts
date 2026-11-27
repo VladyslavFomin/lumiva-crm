@@ -19,4 +19,6 @@ export interface EmployeeContentHooks {
   bestTimesLine(tenantId: string, timezone: string): Promise<string>;
   /** Брендовые шаблоны Canva для промпта ('' если Canva не подключена). */
   canvaLine(tenantId: string): Promise<string>;
+  /** Правила владельца для контента (цель/инструкции/файлы отдела «Контент» и курируемых отделов). */
+  ownerContentRules(tenantId: string, agentId: string | null): Promise<string>;
 }

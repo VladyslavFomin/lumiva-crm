@@ -46,6 +46,7 @@ const AboutPage = lazy(() => import('../pages/public/AboutPage'));
 const ContactPage = lazy(() => import('../pages/public/ContactPage'));
 const FaqPage = lazy(() => import('../pages/public/FaqPage'));
 const TermsPage = lazy(() => import('../pages/public/TermsPage'));
+const RefundPage = lazy(() => import('../pages/public/RefundPage'));
 const ChangelogPage = lazy(() => import('../pages/public/ChangelogPage'));
 const AccessDeniedPage = lazy(() => import('../pages/AccessDeniedPage').then((m) => ({ default: m.AccessDeniedPage })));
 const TenantInactivePage = lazy(() => import('../pages/TenantInactivePage'));
@@ -127,6 +128,7 @@ const UtmLinksPage = lazy(() => import('../pages/marketing/UtmLinksPage').then((
 const SegmentsPage = lazy(() => import('../pages/marketing/SegmentsPage').then((m) => ({ default: m.SegmentsPage })));
 const SmmContentPage = lazy(() => import('../pages/smm/SmmContentPage').then((m) => ({ default: m.SmmContentPage })));
 const SeoPage = lazy(() => import('../pages/marketing/SeoPage').then((m) => ({ default: m.SeoPage })));
+const ProspectingPage = lazy(() => import('../pages/marketing/ProspectingPage').then((m) => ({ default: m.ProspectingPage })));
 const ReviewsPage = lazy(() => import('../pages/marketing/ReviewsPage').then((m) => ({ default: m.ReviewsPage })));
 const EmailTemplatesPage = lazy(() => import('../pages/marketing/EmailTemplatesPage').then((m) => ({ default: m.EmailTemplatesPage })));
 const EmailTemplateFormPage = lazy(() => import('../pages/marketing/EmailTemplateFormPage').then((m) => ({ default: m.EmailTemplateFormPage })));
@@ -148,6 +150,7 @@ const HelpdeskPage = lazy(() => import('../pages/helpdesk/HelpdeskPage').then((m
 const EsignPage = lazy(() => import('../pages/esign/EsignPage').then((m) => ({ default: m.EsignPage })));
 const MediaPage = lazy(() => import('../pages/media/MediaPage').then((m) => ({ default: m.MediaPage })));
 const MediaSharePage = lazy(() => import('../pages/media/MediaSharePage').then((m) => ({ default: m.MediaSharePage })));
+const ContentPlanSharePage = lazy(() => import('../pages/smm/ContentPlanSharePage').then((m) => ({ default: m.ContentPlanSharePage })));
 const EsignPublicPage = lazy(() => import('../pages/esign/EsignPublicPage').then((m) => ({ default: m.EsignPublicPage })));
 
 // NEW MODULES
@@ -431,6 +434,7 @@ export const AppRouter: React.FC = () => {
         <Route path="/contact"   element={<ContactPage />} />
         <Route path="/faq"       element={<FaqPage />} />
         <Route path="/terms"     element={<TermsPage />} />
+        <Route path="/refund"    element={<RefundPage />} />
         <Route path="/changelog" element={<ChangelogPage />} />
 
         {/* ПУБЛИЧНЫЕ РОУТЫ */}
@@ -529,6 +533,7 @@ export const AppRouter: React.FC = () => {
           }
         />
         <Route path="/m/:slug" element={<MediaSharePage />} />
+        <Route path="/cp/:token" element={<ContentPlanSharePage />} />
         <Route path="/g/:token" element={<GuestRequestPublicPage />} />
         <Route path="/c/:token" element={<PrecheckinPublicPage />} />
         <Route path="/hp/:token" element={<HotelPayPublicPage />} />
@@ -1063,6 +1068,14 @@ export const AppRouter: React.FC = () => {
           element={
             <ProtectedRoute>
               <SeoPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/marketing/prospecting"
+          element={
+            <ProtectedRoute>
+              <ProspectingPage />
             </ProtectedRoute>
           }
         />

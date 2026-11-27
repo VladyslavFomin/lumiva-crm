@@ -8,7 +8,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -19,7 +20,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -30,7 +32,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>1.0</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
@@ -41,7 +56,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -52,7 +68,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -63,7 +80,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.9</priority>
   </url>
@@ -74,7 +104,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -85,7 +116,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -96,7 +128,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -107,7 +152,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/corporate-sites/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/corporate-sites/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -118,7 +164,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/corporate-sites/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/corporate-sites/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -129,7 +176,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/corporate-sites/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/corporate-sites/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/corporate-sites/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/corporate-sites/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/corporate-sites/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/corporate-sites/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/corporate-sites/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/corporate-sites/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/corporate-sites/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -140,7 +200,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/ecommerce/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/ecommerce/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -151,7 +212,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/ecommerce/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/ecommerce/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -162,7 +224,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/ecommerce/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/ecommerce/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/ecommerce/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/ecommerce/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/ecommerce/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/ecommerce/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/ecommerce/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/ecommerce/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/ecommerce/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -173,7 +248,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/saas/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/saas/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -184,7 +260,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/saas/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/saas/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -195,7 +272,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/saas/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/saas/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/saas/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/saas/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/saas/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/saas/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/saas/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/saas/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/saas/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -206,7 +296,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/integrations/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/integrations/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -217,7 +308,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/integrations/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/integrations/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -228,7 +320,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/integrations/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/integrations/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/integrations/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/integrations/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/integrations/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/integrations/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/integrations/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/integrations/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/integrations/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -239,7 +344,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/landings/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/landings/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -250,7 +356,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/landings/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/landings/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -261,7 +368,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/landings/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/landings/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/landings/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/landings/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/landings/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/landings/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/landings/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/landings/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/landings/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -272,7 +392,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/configurators/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/configurators/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -283,7 +404,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/configurators/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/configurators/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -294,7 +416,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/configurators/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/configurators/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/configurators/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/configurators/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/configurators/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/configurators/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/configurators/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/configurators/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/configurators/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -305,7 +440,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/mobile/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/mobile/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -316,7 +452,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/mobile/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/mobile/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -327,7 +464,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/mobile/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/mobile/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/mobile/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/mobile/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/mobile/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/mobile/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/mobile/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/mobile/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/mobile/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -338,7 +488,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/devops/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/devops/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -349,7 +500,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/devops/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/devops/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -360,7 +512,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/devops/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/devops/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/devops/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/development/devops/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/development/devops/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/development/devops/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/development/devops/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/development/devops/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/development/devops/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -371,7 +536,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -382,7 +548,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -393,7 +560,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -404,7 +584,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brand-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brand-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -415,7 +596,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brand-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brand-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -426,7 +608,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brand-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brand-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brand-identity/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/brand-identity/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/brand-identity/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brand-identity/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brand-identity/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brand-identity/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brand-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -437,7 +632,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brandbook/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brandbook/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -448,7 +644,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brandbook/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brandbook/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -459,7 +656,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brandbook/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brandbook/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brandbook/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/brandbook/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/brandbook/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/brandbook/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/brandbook/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/brandbook/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/brandbook/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -470,7 +680,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/visual-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/visual-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -481,7 +692,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/visual-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/visual-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -492,7 +704,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/visual-identity/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/visual-identity/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/visual-identity/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/visual-identity/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/visual-identity/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/visual-identity/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/visual-identity/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/visual-identity/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/visual-identity/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -503,7 +728,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/product-ui/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/product-ui/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -514,7 +740,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/product-ui/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/product-ui/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -525,7 +752,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/product-ui/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/product-ui/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/product-ui/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/product-ui/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/product-ui/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/product-ui/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/product-ui/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/product-ui/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/product-ui/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.75</priority>
   </url>
@@ -536,7 +776,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/packaging/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/packaging/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -547,7 +788,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/packaging/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/packaging/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -558,7 +800,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/packaging/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/packaging/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/packaging/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/packaging/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/packaging/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/packaging/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/packaging/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/packaging/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/packaging/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -569,7 +824,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/editorial/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/editorial/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -580,7 +836,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/editorial/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/editorial/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -591,7 +848,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/editorial/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/editorial/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/editorial/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/editorial/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/editorial/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/editorial/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/editorial/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/editorial/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/editorial/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -602,7 +872,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/motion/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/motion/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -613,7 +884,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/motion/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/motion/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -624,7 +896,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/motion/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/motion/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/motion/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/motion/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/motion/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/motion/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/motion/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/motion/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/motion/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -635,7 +920,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/environmental/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/environmental/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -646,7 +932,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/environmental/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/environmental/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -657,7 +944,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/environmental/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/environmental/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/environmental/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/environmental/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/environmental/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/environmental/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/environmental/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/environmental/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/environmental/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -668,7 +968,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/social/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/social/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -679,7 +980,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/social/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/social/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -690,7 +992,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/social/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/social/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/social/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/design/social/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/design/social/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/design/social/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/design/social/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/design/social/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/design/social/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -701,7 +1016,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/analytics/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/analytics/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -712,7 +1028,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/analytics/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/analytics/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -723,7 +1040,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/analytics/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/analytics/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/analytics/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/analytics/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/analytics/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/analytics/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/analytics/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/analytics/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/analytics/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -734,7 +1064,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/strategy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/strategy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -745,7 +1076,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/strategy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/strategy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -756,7 +1088,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/strategy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/strategy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/strategy/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/strategy/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/strategy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/strategy/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/strategy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/strategy/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/strategy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -767,7 +1112,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/performance/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/performance/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -778,7 +1124,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/performance/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/performance/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -789,7 +1136,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/performance/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/performance/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/performance/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/performance/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/performance/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/performance/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/performance/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/performance/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/performance/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -800,7 +1160,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/content/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/content/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/content/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/content/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -811,7 +1172,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/content/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/content/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/content/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/content/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -822,7 +1184,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/content/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/content/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/content/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/content/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/content/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/content/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/content/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/content/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/content/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/content/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -833,7 +1208,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/seo/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/seo/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -844,7 +1220,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/seo/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/seo/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -855,7 +1232,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/seo/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/seo/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/seo/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/seo/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/seo/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/seo/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/seo/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/seo/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/seo/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -866,7 +1256,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/smm/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/smm/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -877,7 +1268,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/smm/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/smm/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -888,7 +1280,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/smm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/smm/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/smm/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/services/smm/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/services/smm/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/services/smm/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/services/smm/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/services/smm/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/services/smm/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -899,7 +1304,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/blog/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -910,7 +1316,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/blog/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -921,7 +1328,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/blog/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.85</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/blog/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/blog/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/blog/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.85</priority>
   </url>
@@ -932,7 +1352,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/privacy-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/privacy-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -943,7 +1364,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/privacy-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/privacy-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -954,7 +1376,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/privacy-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/privacy-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/privacy-policy/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/privacy-policy/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/privacy-policy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/privacy-policy/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/privacy-policy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/privacy-policy/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/privacy-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -965,7 +1400,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/terms-of-service/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/terms-of-service/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -976,7 +1412,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/terms-of-service/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/terms-of-service/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -987,7 +1424,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/terms-of-service/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/terms-of-service/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/terms-of-service/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/terms-of-service/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/terms-of-service/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/terms-of-service/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/terms-of-service/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/terms-of-service/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/terms-of-service/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -998,7 +1448,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cookie-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cookie-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -1009,7 +1460,8 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cookie-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cookie-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -1020,7 +1472,20 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cookie-policy/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cookie-policy/"/>
-    <lastmod>2026-11-04</lastmod>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cookie-policy/"/>
+    <lastmod>2026-11-22</lastmod>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/cookie-policy/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/cookie-policy/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cookie-policy/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cookie-policy/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cookie-policy/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cookie-policy/"/>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
@@ -1031,7 +1496,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1042,7 +1507,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1053,7 +1518,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/ROAS vs real profit: why the numbers in the advertising account lie/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1064,7 +1529,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1075,7 +1540,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1086,7 +1551,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/GoogleAds_CRM_how_to_link_an_advertising_account_with_a_sales_funnel/"/>
-    <lastmod>2026-11-02</lastmod>
+    <lastmod>2026-11-16</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1097,7 +1562,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1108,7 +1573,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1119,7 +1584,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/crm-without-team-discipline-why-the-tool-doesn-t-work-on-its-own/"/>
-    <lastmod>2026-11-03</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1130,7 +1595,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1141,7 +1606,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1152,7 +1617,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/whatsapp-and-crm-how-to-avoid-losing-customers-between-the-messaging-app-and-the-crm/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1163,7 +1628,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/UTM-tags-and-CRM/"/>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1174,7 +1639,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/UTM-tags-and-CRM/"/>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1185,7 +1650,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/UTM-tags-and-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/UTM-tags-and-CRM/"/>
-    <lastmod>2026-10-31</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1196,7 +1661,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1207,7 +1672,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1218,7 +1683,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/How-to-connect-a-form-from-a-website-to-CRM/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-20</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1229,7 +1694,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1240,7 +1705,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1251,7 +1716,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/blog/Why-SEO-traffic-doesnt-turn-into-leads/"/>
-    <lastmod>2026-11-01</lastmod>
+    <lastmod>2026-11-19</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1262,6 +1727,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cases/selectum-hotels/"/>
     <lastmod>2026-09-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1273,6 +1739,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cases/selectum-hotels/"/>
     <lastmod>2026-09-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1284,6 +1751,19 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cases/selectum-hotels/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cases/selectum-hotels/"/>
+    <lastmod>2026-09-02</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.8</priority>
+  </url>
+
+  <url>
+    <loc>https://lumiva.agency/uk/cases/selectum-hotels/</loc>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="ru" href="https://lumiva.agency/ru/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://lumiva.agency/tr/cases/selectum-hotels/"/>
+    <xhtml:link rel="alternate" hreflang="uk" href="https://lumiva.agency/uk/cases/selectum-hotels/"/>
     <lastmod>2026-09-02</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -1293,7 +1773,7 @@
     <loc>https://lumiva.agency/digital-marketing-agency-antalya/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/digital-marketing-agency-antalya/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/digital-marketing-agency-antalya/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1302,7 +1782,7 @@
     <loc>https://lumiva.agency/seo-agency-antalya/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/seo-agency-antalya/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/seo-agency-antalya/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1311,7 +1791,7 @@
     <loc>https://lumiva.agency/web-development-antalya/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/web-development-antalya/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/web-development-antalya/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1320,7 +1800,7 @@
     <loc>https://lumiva.agency/crm-development-turkey/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/crm-development-turkey/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/crm-development-turkey/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
@@ -1329,7 +1809,7 @@
     <loc>https://lumiva.agency/hotel-marketing-agency-turkey/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://lumiva.agency/hotel-marketing-agency-turkey/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://lumiva.agency/hotel-marketing-agency-turkey/"/>
-    <lastmod>2026-11-04</lastmod>
+    <lastmod>2026-11-22</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>

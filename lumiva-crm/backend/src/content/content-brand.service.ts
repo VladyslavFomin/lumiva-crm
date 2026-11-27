@@ -4,12 +4,13 @@ import { DataSource } from 'typeorm';
 import axios from 'axios';
 import { existsSync } from 'fs';
 import { mkdir, readFile, stat, writeFile } from 'fs/promises';
-import { dirname, extname } from 'path';
+import { dirname, extname, join } from 'path';
 import { randomUUID } from 'crypto';
 import { createCanvas, GlobalFonts, loadImage, type Image, type SKRSContext2D } from '@napi-rs/canvas';
 import { extractRelativePathFromPublicUrl, joinUploadsAbsolute } from '../common/uploads-root.util';
 import { ContentService, pgRows, type AiBrandFields, type ContentActor } from './content.service';
-import type { BrandOverlay, MediaItem } from './content-adapters';
+import { cleanFrame, type BrandFrame, type BrandOverlay, type MediaItem } from './content-adapters';
+export { cleanFrame, type BrandFrame };
 
 /**
  * Бренд-накладка (SMM → Бренд-кит): сервер сам собирает картинку поста в фирменном стиле —
@@ -23,6 +24,10 @@ import type { BrandOverlay, MediaItem } from './content-adapters';
 
 export const BRAND_LAYOUTS = ['photo', 'dark', 'light', 'accent'] as const;
 export type BrandLayout = (typeof BRAND_LAYOUTS)[number];
+/** Накладки на пост: макеты кита + «только лого» (чистое фото с логотипом, без текста) — его в ките по умолчанию не ставят. */
+export const OVERLAY_LAYOUTS = [...BRAND_LAYOUTS, 'logo'] as const;
+export type OverlayLayout = (typeof OVERLAY_LAYOUTS)[number];
+const isPhotoLike = (l: string) => l === 'photo' || l === 'logo';
 type KitColors = { ink: string; paper: string; accent: string; accent2: string };
 
 type KitRow = {
@@ -38,7 +43,41 @@ type KitRow = {
 };
 
 const W = 1080;
-const H = 1350;
+/**
+ * Персонажи ИИ-сотрудников (те же, что в «ИИ-сотрудниках»: AiCharacter.tsx, отрисованы в PNG скриптом
+ * frontend/scripts/export-ai-characters.cjs) — владелец хочет видеть «ИИ-команду» на постах.
+ * Ключ — роль, bg — цвет круга-подложки роли.
+ */
+export const AI_FIGURES: Record<string, { label: string; bg: string }> = {
+  lead_manager: { label: 'Lead manager', bg: '#ffe1d2' },
+  sales_manager: { label: 'Sales manager', bg: '#d3f1df' },
+  marketing_manager: { label: 'Marketing manager', bg: '#ffe8c4' },
+  support_manager: { label: 'Support manager', bg: '#fff0b3' },
+  project_manager: { label: 'Project manager', bg: '#ccecee' },
+  email_assistant: { label: 'Email assistant', bg: '#e7dffe' },
+  marketing_analyst: { label: 'Marketing analyst', bg: '#dbe5ff' },
+  smm_manager: { label: 'SMM manager', bg: '#ffd7ea' },
+  crm_analyst: { label: 'CRM analyst', bg: '#e3e6ee' },
+  reservation_assistant: { label: 'Booking assistant', bg: '#e6f4c2' },
+  seo_manager: { label: 'SEO manager', bg: '#dff4e6' },
+  reviews_manager: { label: 'Reviews manager', bg: '#ffdcdc' },
+  chat_operator: { label: 'Website chat operator', bg: '#d6f1ff' },
+  messenger_operator: { label: 'Messenger operator', bg: '#dcf6df' },
+};
+const figureFile = (role: string): string | null => {
+  for (const d of [join(process.cwd(), 'assets/ai-characters'), join(__dirname, '../../assets/ai-characters'), join(__dirname, '../../../assets/ai-characters')]) {
+    const f = join(d, `${role}.png`);
+    if (existsSync(f)) return f;
+  }
+  return null;
+};
+
+/** Высота ленты (4:5) и сторис (9:16). */
+const H_POST = 1350;
+const H_STORY = 1920;
+/** Сторис: сверху ~250px и снизу ~300px Instagram закрывает своим интерфейсом (аватар, «ответить»). */
+const STORY_SAFE_TOP = 250;
+const STORY_SAFE_BOTTOM = 300;
 const P = 84;
 const DEFAULT_COLORS: KitColors = { ink: '#111113', paper: '#F6F7FB', accent: '#C8F560', accent2: '#6E9FFF' };
 const FALLBACK_FONT = 'Inter';
@@ -220,7 +259,7 @@ export class ContentBrandService implements OnModuleInit {
   /** Строка для промптов ИИ-офиса / ИИ-сотрудников. */
   async promptLine(tenantId: string): Promise<string> {
     if (!(await this.enabled(tenantId))) return '';
-    return 'Brand overlay is ON: the server puts a headline, a small label and the company logo in the brand font on every post image (or makes a typographic brand card when there is no image). For each post add brand: { headline: "<the core message, ≤ 8 words, in the post language, no hashtags/emojis>", kicker?: "<rubric label, ≤ 3 words>", badge?: "<optional short tag, ≤ 2 words>", layout?: "dark" | "light" | "accent" (typographic brand cards — the default, no image prompt needed) | "photo" (only when a real-looking scene truly helps; then also give an image prompt with a calm empty lower half) }. Mix dark/light/accent across a plan like a real brand grid.';
+    return `Brand overlay is ON: the server puts a headline, a small label and the company logo in the brand font on every post image (or makes a typographic brand card when there is no image). For each post add brand: { headline: "<the core message, ≤ 8 words, in the post language, no hashtags/emojis>", kicker?: "<rubric label, ≤ 3 words>", badge?: "<optional short tag, ≤ 2 words>", sub?: "<stories only: one line under the headline, ≤ 90 chars — key fact or call to action>", figure?: "<an AI-employee character drawn on the card — use it on posts about the AI team, AI employees, automation or a task one of them does: ${Object.entries(AI_FIGURES).map(([k, v]) => `${k} (${v.label})`).join(', ')}>", layout?: "dark" | "light" | "accent" (typographic brand cards — the default, no image prompt needed) | "photo" (only when a real-looking scene truly helps; then also give an image prompt with a calm empty lower half) }. Mix dark/light/accent across a plan like a real brand grid. Stories get a vertical 9:16 card automatically. Put AI-employee characters on a good share of posts about the product/AI team (not on every post), each time the role that matches the topic.`;
   }
 
   // ───────────────────────── шрифты ─────────────────────────
@@ -389,7 +428,7 @@ export class ContentBrandService implements OnModuleInit {
     return { size: to, lines: this.wrap(ctx, text, maxW).slice(0, maxLines) };
   }
 
-  private glow(ctx: SKRSContext2D, x: number, y: number, r: number, color: string, alpha: number) {
+  private glow(ctx: SKRSContext2D, x: number, y: number, r: number, color: string, alpha: number, H: number) {
     const g = ctx.createRadialGradient(x, y, 0, x, y, r);
     g.addColorStop(0, this.rgba(color, alpha));
     g.addColorStop(1, this.rgba(color, 0));
@@ -402,47 +441,78 @@ export class ContentBrandService implements OnModuleInit {
     return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a})`;
   }
 
-  async render(tenantId: string, o: { layout: BrandLayout; headline: string; kicker?: string; badge?: string; bg?: Buffer | null }): Promise<Buffer> {
+  async render(tenantId: string, o: { layout: OverlayLayout; headline: string; kicker?: string; badge?: string; sub?: string; story?: boolean; figure?: string; bg?: Buffer | null } & BrandFrame): Promise<Buffer> {
+    const H = o.story ? H_STORY : H_POST;
+    const top = o.story ? STORY_SAFE_TOP : P;
     const kit = await this.row(tenantId);
     const r = await this.resolved(tenantId, kit);
     const fonts = await this.fontsFor(tenantId, r);
     const C = r.colors;
-    const layout: BrandLayout = o.layout === 'photo' && !o.bg ? 'dark' : o.layout;
+    const layout: OverlayLayout = isPhotoLike(o.layout) && !o.bg ? 'dark' : o.layout;
+    const textTop = layout === 'photo' && o.pos === 'top';
     const canvas = createCanvas(W, H);
     const ctx = canvas.getContext('2d');
-    const onDark = layout === 'photo' || layout === 'dark';
+    const onDark = isPhotoLike(layout) || layout === 'dark';
+    const figPath = o.figure && AI_FIGURES[o.figure] ? figureFile(o.figure) : null;
+    // размер персонажа (PNG 800×960): на фото чуть меньше — текст стоит слева от него
+    const figH = !figPath ? 0 : layout === 'photo' ? (o.story ? 700 : 540) : o.story ? 760 : 600;
+    const figW = Math.round(figH * (800 / 960));
     const fg = onDark ? '#FFFFFF' : C.ink;
 
     // фон
-    if (layout === 'photo' && o.bg) {
-      const img = await loadImage(o.bg);
-      const s = Math.max(W / img.width, H / img.height);
-      const dw = img.width * s;
-      const dh = img.height * s;
-      ctx.drawImage(img, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    if (isPhotoLike(layout) && o.bg) {
+      await this.drawPhoto(ctx, o.bg, W, H, o);
       // плавная кривая (без видимой «ступеньки» на светлых картинках)
-      const g = ctx.createLinearGradient(0, H * 0.18, 0, H);
-      for (const [t, a] of [[0, 0], [0.15, 0.08], [0.3, 0.28], [0.45, 0.58], [0.6, 0.82], [0.75, 0.93], [1, 0.97]] as const) g.addColorStop(t, this.rgba(C.ink, a));
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, W, H);
+      const curve = [[0, 0], [0.15, 0.08], [0.3, 0.28], [0.45, 0.58], [0.6, 0.82], [0.75, 0.93], [1, 0.97]] as const;
+      if (layout === 'logo') {
+        // только лого: лёгкая тень внизу, чтобы логотип читался на любом фото
+        const g = ctx.createLinearGradient(0, H * 0.7, 0, H);
+        g.addColorStop(0, this.rgba(C.ink, 0));
+        g.addColorStop(1, this.rgba(C.ink, 0.55));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      } else if (textTop) {
+        // текст сверху: тот же градиент, перевёрнутый, + лёгкая тень внизу под логотип
+        const g = ctx.createLinearGradient(0, H * 0.82, 0, 0);
+        for (const [t, a] of curve) g.addColorStop(t, this.rgba(C.ink, a));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+        const g2 = ctx.createLinearGradient(0, H * 0.75, 0, H);
+        g2.addColorStop(0, this.rgba(C.ink, 0));
+        g2.addColorStop(1, this.rgba(C.ink, 0.5));
+        ctx.fillStyle = g2;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const g = ctx.createLinearGradient(0, H * 0.18, 0, H);
+        for (const [t, a] of curve) g.addColorStop(t, this.rgba(C.ink, a));
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, W, H);
+      }
     } else if (layout === 'dark') {
       ctx.fillStyle = C.ink;
       ctx.fillRect(0, 0, W, H);
-      this.glow(ctx, W * 0.18, H * 0.86, W * 0.5, C.accent, 0.3);
-      this.glow(ctx, W * 0.92, H * 0.1, W * 0.7, C.accent2, 0.5);
+      this.glow(ctx, W * 0.18, H * 0.86, W * 0.5, C.accent, 0.3, H);
+      this.glow(ctx, W * 0.92, H * 0.1, W * 0.7, C.accent2, 0.5, H);
     } else if (layout === 'light') {
       ctx.fillStyle = C.paper;
       ctx.fillRect(0, 0, W, H);
-      this.glow(ctx, W * 0.15, H * 0.12, W * 0.55, C.accent, 0.35);
-      this.glow(ctx, W * 0.92, H * 0.88, W * 0.6, C.accent2, 0.22);
+      this.glow(ctx, W * 0.15, H * 0.12, W * 0.55, C.accent, 0.35, H);
+      this.glow(ctx, W * 0.92, H * 0.88, W * 0.6, C.accent2, 0.22, H);
     } else {
       ctx.fillStyle = C.accent;
       ctx.fillRect(0, 0, W, H);
-      this.glow(ctx, W * 0.85, H * 0.15, W * 0.7, '#FFFFFF', 0.35);
+      this.glow(ctx, W * 0.85, H * 0.15, W * 0.7, '#FFFFFF', 0.35, H);
     }
 
-    const maxW = W - P * 2;
-    const logoBottom = H - P + 6;
+    const logoBottom = o.story ? H - STORY_SAFE_BOTTOM : H - P + 6;
+    if (layout === 'logo') {
+      const L0 = r.logo ? await this.logo(r.logo.rel).catch(() => null) : null;
+      if (L0) this.drawLogo(ctx, L0, P, logoBottom, true, C);
+      return canvas.encode('jpeg', 92);
+    }
+
+    // на фото текст снизу слева — уже, чтобы не заходить на персонажа справа
+    const maxW = figPath && layout === 'photo' ? W - P - figW - 10 : W - P * 2;
 
     // рубрика
     const kicker = (o.kicker ?? r.kicker ?? '').toUpperCase().trim();
@@ -465,7 +535,7 @@ export class ContentBrandService implements OnModuleInit {
 
     // заголовок
     const headline = o.headline.replace(/\s+/g, ' ').trim();
-    const big = layout === 'photo' ? { from: 92, to: 52, lines: 4 } : { from: 116, to: 60, lines: 5 };
+    const big = layout === 'photo' ? { from: 92, to: 52, lines: o.story ? 5 : 4 } : figPath ? { from: 104, to: 56, lines: 4 } : { from: 116, to: 60, lines: o.story ? 6 : 5 };
     const fit = this.fitHeadline(ctx, fonts.heading, headline, maxW, big.lines, big.from, big.to);
     const lh = Math.round(fit.size * 1.06);
     try {
@@ -477,15 +547,18 @@ export class ContentBrandService implements OnModuleInit {
     ctx.fillStyle = fg;
     ctx.textBaseline = 'alphabetic';
     let yTop: number;
-    if (layout === 'photo' || layout === 'accent') {
+    // с персонажем текст всегда сверху (персонаж стоит внизу справа), в т.ч. на акцентной карточке
+    if ((layout === 'photo' && !textTop) || (layout === 'accent' && !figPath)) {
       // заголовок над логотипом, снизу вверх
-      const blockBottom = logoBottom - 104 - 56;
+      // заголовок снизу: место под подзаголовок и бейдж, чтобы они не наезжали на логотип
+      const blockBottom = logoBottom - 104 - 56 - (o.sub ? 150 : 0) - (o.badge && layout !== 'photo' ? 110 : 0);
       yTop = blockBottom - lh * fit.lines.length + fit.size;
-      if (layout === 'accent') drawKicker(P + 24);
+      if (layout === 'accent') drawKicker(top + 24);
       else drawKicker(yTop - fit.size - 30);
     } else {
-      drawKicker(P + 24);
-      yTop = P + 24 + 110 + fit.size;
+      drawKicker(top + 24);
+      // сторис: заголовок ближе к центру кадра, а не под верхним краем (на фото «сверху» — сразу под рубрикой)
+      yTop = (o.story && !figPath && !textTop ? top + 24 + 260 : top + 24 + (kicker || !textTop ? 110 : 40)) + fit.size;
     }
     ctx.font = `600 ${fit.size}px "${fonts.heading}"`;
     ctx.fillStyle = fg;
@@ -501,17 +574,43 @@ export class ContentBrandService implements OnModuleInit {
       /* — */
     }
 
+    // подзаголовок (сторис: ключевой факт / призыв — подписи у сторис нет, всё должно быть на картинке)
+    let subBottom = yTop + (fit.lines.length - 1) * lh;
+    if (o.sub?.trim()) {
+      ctx.font = `500 40px "${fonts.text}"`;
+      ctx.fillStyle = onDark ? this.rgba('#FFFFFF', 0.86) : this.rgba(C.ink, 0.78);
+      const subLines = this.wrap(ctx, o.sub.replace(/\s+/g, ' ').trim(), maxW).slice(0, 3);
+      subLines.forEach((l, i) => ctx.fillText(l, P, subBottom + 72 + i * 54));
+      subBottom += 72 + (subLines.length - 1) * 54;
+    }
+
     // бейдж под заголовком (только карточки)
     if (o.badge && layout !== 'photo') {
       ctx.font = `600 26px "${fonts.text}"`;
       const bw = ctx.measureText(o.badge).width + 44;
-      const by = yTop + (fit.lines.length - 1) * lh + 48;
+      const by = subBottom + 48;
       ctx.fillStyle = layout === 'accent' ? C.ink : C.accent;
       ctx.beginPath();
       ctx.roundRect(P, by, bw, 50, 25);
       ctx.fill();
       ctx.fillStyle = layout === 'accent' ? C.accent : C.ink;
       ctx.fillText(o.badge, P + 22, by + 34);
+    }
+
+    // персонаж ИИ-сотрудника: внизу справа, на круге цвета его роли, «стоит» на нижнем крае кадра
+    if (figPath) {
+      const img = await loadImage(await readFile(figPath));
+      const fh = figH;
+      const fw = Math.round((img.width / img.height) * fh);
+      const fx = W - fw - (o.story ? 10 : 20);
+      const fy = H - fh;
+      ctx.save();
+      ctx.fillStyle = this.rgba(AI_FIGURES[o.figure!].bg, onDark ? 0.9 : 1);
+      ctx.beginPath();
+      ctx.arc(fx + fw / 2, fy + fh * 0.5, fw * 0.46, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(img, fx, fy, fw, fh);
     }
 
     // логотип
@@ -521,10 +620,32 @@ export class ContentBrandService implements OnModuleInit {
     return canvas.encode('jpeg', 92);
   }
 
+  /** Фон-фото: «заполнить» со сдвигом кадра (fx/fy) или «целиком» поверх размытой копии. */
+  private async drawPhoto(ctx: SKRSContext2D, buf: Buffer, w: number, h: number, f: BrandFrame) {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const sharp = require('sharp');
+    // EXIF-поворот (фото с телефона) — до того, как отдать в canvas
+    const src: Buffer = await sharp(buf, { failOn: 'none' }).rotate().jpeg({ quality: 92 }).toBuffer().catch(() => buf);
+    const img = await loadImage(src);
+    if (f.fit === 'contain') {
+      const blur: Buffer | null = await sharp(src).resize(Math.round(w / 4), Math.round(h / 4), { fit: 'cover' }).blur(12).modulate({ brightness: 0.8 }).jpeg().toBuffer().catch(() => null);
+      if (blur) ctx.drawImage(await loadImage(blur), 0, 0, w, h);
+      const s = Math.min(w / img.width, h / img.height);
+      const dw = img.width * s;
+      const dh = img.height * s;
+      ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      return;
+    }
+    const s = Math.max(w / img.width, h / img.height);
+    const dw = img.width * s;
+    const dh = img.height * s;
+    ctx.drawImage(img, (w - dw) * (f.fx ?? 0.5), (h - dh) * (f.fy ?? 0.5), dw, dh);
+  }
+
   // ───────────────────────── посты ─────────────────────────
 
-  private pickLayout(kitLayout: string, want: string | undefined, hasBg: boolean, seq: number): BrandLayout {
-    if (want && (BRAND_LAYOUTS as readonly string[]).includes(want) && (want !== 'photo' || hasBg)) return want as BrandLayout;
+  private pickLayout(kitLayout: string, want: string | undefined, hasBg: boolean, seq: number): OverlayLayout {
+    if (want && (OVERLAY_LAYOUTS as readonly string[]).includes(want) && (!isPhotoLike(want) || hasBg)) return want as OverlayLayout;
     if ((BRAND_LAYOUTS as readonly string[]).includes(kitLayout) && (kitLayout !== 'photo' || hasBg)) return kitLayout as BrandLayout;
     // «авто»: фирменные карточки по очереди, фото — только когда его попросили явно
     return (['dark', 'light', 'accent'] as const)[seq % 3];
@@ -551,7 +672,7 @@ export class ContentBrandService implements OnModuleInit {
     tenantId: string,
     actor: ContentActor | null,
     postId: string,
-    o: { index?: number; layout?: string; headline?: string; kicker?: string; badge?: string; seq?: number; title?: string },
+    o: { index?: number; layout?: string; headline?: string; kicker?: string; badge?: string; sub?: string; story?: boolean; figure?: string; seq?: number; title?: string; frame?: BrandFrame },
   ) {
     const post = await this.content.getPost(tenantId, postId);
     const media = [...((post.media || []) as MediaItem[])];
@@ -567,12 +688,17 @@ export class ContentBrandService implements OnModuleInit {
       headline: (o.headline?.trim() || prev?.headline || this.headlineOf(o, String(post.text || ''))).slice(0, 160),
       kicker: o.kicker !== undefined ? o.kicker.trim().slice(0, 40) || undefined : prev?.kicker,
       badge: o.badge !== undefined ? o.badge.trim().slice(0, 30) || undefined : prev?.badge,
-      src: layout === 'photo' && srcUrl ? srcUrl : srcUrl || undefined,
+      sub: o.sub !== undefined ? o.sub.trim().slice(0, 140) || undefined : prev?.sub,
+      story: o.story ?? (post.format === 'story' || undefined),
+      figure: o.figure !== undefined ? (AI_FIGURES[o.figure] ? o.figure : undefined) : prev?.figure,
+      src: srcUrl || undefined,
+      ...(isPhotoLike(layout) ? { ...cleanFrame(prev), ...cleanFrame(o.frame) } : {}),
     };
-    if (!ov.headline) throw new BadRequestException('Нужен заголовок для картинки');
-    const buf = await this.render(tenantId, { layout, headline: ov.headline, kicker: ov.kicker, badge: ov.badge, bg: layout === 'photo' ? bg : null });
+    if (!ov.headline && layout !== 'logo') throw new BadRequestException('Нужен заголовок для картинки');
+    const buf = await this.render(tenantId, { layout, headline: ov.headline, kicker: ov.kicker, badge: ov.badge, sub: ov.sub, story: !!ov.story, figure: ov.figure, bg: isPhotoLike(layout) ? bg : null, fit: ov.fit, fx: ov.fx, fy: ov.fy, pos: ov.pos });
     const saved = await this.content.saveImage(tenantId, buf, '.jpg');
-    const item: MediaItem = { url: saved.url, kind: 'image', approved: null, note: 'Brand', brand: ov };
+    // откуда фото (Медиа) — сохраняем и у бренд-картинки
+    const item: MediaItem = { url: saved.url, kind: 'image', approved: null, note: 'Brand', brand: ov, ...(base?.origin ? { origin: base.origin } : {}) };
     if (i >= 0) media[i] = item;
     else media.unshift(item);
     const next = media.slice(0, 10);
@@ -581,26 +707,30 @@ export class ContentBrandService implements OnModuleInit {
     return this.content.getPost(tenantId, postId);
   }
 
-  async applyForAi(tenantId: string, postId: string, opts: AiBrandFields & { index?: number; seq?: number; title?: string; rubric?: string }) {
+  async applyForAi(tenantId: string, postId: string, opts: AiBrandFields & { index?: number; seq?: number; title?: string; rubric?: string; story?: boolean }) {
     await this.applyToPost(tenantId, null, postId, {
       index: opts.index,
       layout: opts.layout,
       headline: opts.headline,
       kicker: opts.kicker ?? opts.rubric,
       badge: opts.badge,
+      sub: opts.sub,
+      story: opts.story,
+      figure: opts.figure,
       seq: opts.seq,
       title: opts.title,
     });
   }
 
   /** Новая картинка ИИ (с бренд-стилем из «Мозга») + накладка; заменяет картинку index или добавляется первой. */
-  async regenerate(tenantId: string, actor: ContentActor, postId: string, o: { index?: number; prompt?: string; layout?: string; headline?: string; kicker?: string; badge?: string }) {
+  async regenerate(tenantId: string, actor: ContentActor, postId: string, o: { index?: number; prompt?: string; layout?: string; headline?: string; kicker?: string; badge?: string; figure?: string; sub?: string }) {
     const post = await this.content.getPost(tenantId, postId);
     const prompt = String(o.prompt || '').trim() || (await this.promptFromText(tenantId, String(post.text || '')));
-    const img = await this.content.aiImage(tenantId, actor.userId, prompt, '1024x1792');
+    const img = await this.content.aiImage(tenantId, actor.userId, prompt, post.format === 'story' ? '1024x1792' : '1024x1024');
     const media = [...((post.media || []) as MediaItem[])];
     const i = o.index != null && media[o.index] ? o.index : -1;
-    if (i >= 0) media[i] = { ...img, brand: media[i].brand ? { ...media[i].brand!, src: img.url } : undefined };
+    // новая картинка — кадр прежнего фото (сдвиг) к ней не относится
+    if (i >= 0) media[i] = { ...img, brand: media[i].brand ? { ...media[i].brand!, src: img.url, fx: undefined, fy: undefined } : undefined };
     else media.unshift(img);
     await this.content.savePost(tenantId, actor, postId, { media: media.slice(0, 10) });
     if (!(await this.enabled(tenantId))) return this.content.getPost(tenantId, postId);
@@ -611,6 +741,8 @@ export class ContentBrandService implements OnModuleInit {
       headline: o.headline ?? prev?.headline,
       kicker: o.kicker ?? prev?.kicker,
       badge: o.badge ?? prev?.badge,
+      figure: o.figure,
+      sub: o.sub ?? prev?.sub,
       title: post.title,
     });
   }
@@ -621,9 +753,32 @@ export class ContentBrandService implements OnModuleInit {
     return r?.imagePrompt || `Calm editorial visual about: ${text.slice(0, 300)}. Empty calm area in the lower half.`;
   }
 
-  async preview(tenantId: string, o: { layout?: string; headline?: string; kicker?: string; badge?: string }) {
-    const layout = (BRAND_LAYOUTS as readonly string[]).includes(String(o.layout)) && o.layout !== 'photo' ? (o.layout as BrandLayout) : 'dark';
-    const buf = await this.render(tenantId, { layout, headline: String(o.headline || 'Marketing that drives revenue.').slice(0, 160), kicker: o.kicker, badge: o.badge, bg: null });
-    return { dataUrl: `data:image/jpeg;base64,${buf.toString('base64')}` };
+  /**
+   * Превью карточки без сохранения (редактор поста — живое превью; Бренд-кит). Для «фото» фоном берётся
+   * src — только загрузка этой компании (content/<tenant>/…), чужие файлы и внешние адреса не читаем.
+   */
+  async preview(tenantId: string, o: { layout?: string; headline?: string; kicker?: string; badge?: string; sub?: string; figure?: string; story?: boolean; src?: string } & Record<string, any>) {
+    let bg: Buffer | null = null;
+    if (isPhotoLike(String(o.layout)) && o.src) {
+      const rel = extractRelativePathFromPublicUrl(String(o.src)) || '';
+      if (rel.startsWith(`content/${tenantId}/`) || rel.startsWith(`tenants/${tenantId}/`)) bg = await readFile(joinUploadsAbsolute(rel)).catch(() => null);
+    }
+    const layout: OverlayLayout = (OVERLAY_LAYOUTS as readonly string[]).includes(String(o.layout)) && (!isPhotoLike(String(o.layout)) || bg) ? (o.layout as OverlayLayout) : 'dark';
+    const buf = await this.render(tenantId, {
+      layout,
+      headline: String(o.headline || 'Marketing that drives revenue.').slice(0, 160),
+      kicker: o.kicker,
+      badge: o.badge,
+      sub: o.sub ? String(o.sub).slice(0, 140) : undefined,
+      figure: o.figure && AI_FIGURES[o.figure] ? o.figure : undefined,
+      story: !!o.story,
+      bg: isPhotoLike(layout) ? bg : null,
+      ...cleanFrame(o),
+    });
+    // превью — уменьшенная копия: быстрее летит в браузер при каждом изменении поля
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const small = await require('sharp')(buf).resize({ width: 540 }).jpeg({ quality: 82 }).toBuffer().catch(() => buf);
+    return { dataUrl: `data:image/jpeg;base64,${small.toString('base64')}` };
   }
+
 }

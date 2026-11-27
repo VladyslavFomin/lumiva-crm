@@ -27,10 +27,10 @@ function formatDate(d: string) {
 export default function BlogPage() {
   const { t, i18n } = useTranslation()
   const { p } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const locale = langKey === 'ru' ? 'ru-RU' : langKey === 'tr' ? 'tr-TR' : 'en-GB'
-  const issueAbbr = langKey === 'ru' ? 'вып.' : langKey === 'tr' ? 'sayi' : 'issue'
-  const articleFallback = langKey === 'ru' ? 'Статья' : langKey === 'tr' ? 'Yazi' : 'Article'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const locale = langKey === 'ru' ? 'ru-RU' : langKey === 'tr' ? 'tr-TR' : langKey === 'uk' ? 'uk-UA' : 'en-GB'
+  const issueAbbr = langKey === 'ru' ? 'вып.' : langKey === 'tr' ? 'sayi' : langKey === 'uk' ? 'вип.' : 'issue'
+  const articleFallback = langKey === 'ru' ? 'Статья' : langKey === 'tr' ? 'Yazi' : langKey === 'uk' ? 'Стаття' : 'Article'
 
   const hasCyrillic = (v: string) => /[А-Яа-яЁё]/.test(v || '')
 
@@ -75,7 +75,7 @@ export default function BlogPage() {
       .then(d => {
         const items = d.items || []
         // Hide clearly untranslated RU content on EN/TR listings.
-        const filtered = langKey === 'ru'
+        const filtered = langKey === 'ru' || langKey === 'uk'
           ? items
           : items.filter((post: any) => !hasCyrillic(`${post.title || ''} ${post.excerpt || ''}`))
         setPosts(filtered)

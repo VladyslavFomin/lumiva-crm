@@ -5,9 +5,9 @@ import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { fetchFeedback, openReview, submitFeedback, type HotelFeedbackInfo } from '../../api/hotelFeedbackPublic';
 import './guest-request.css';
 
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-guest-lang';
-const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 const PLATFORM: Record<string, string> = { google: 'Google', tripadvisor: 'Tripadvisor', booking: 'Booking.com', holidaycheck: 'HolidayCheck', expedia: 'Expedia', hotels: 'Hotels.com', yandex: 'Яндекс', trustyou: 'TrustYou', zoover: 'Zoover', otelpuan: 'OtelPuan', tatilsepeti: 'Tatilsepeti' };
 
 export const HotelFeedbackPublicPage: React.FC = () => {
@@ -51,7 +51,7 @@ export const HotelFeedbackPublicPage: React.FC = () => {
           <div className="gr-room">{k(`stage.${info.stage}`)}</div>
         </div>
         <div className="gr-langs">
-          {(['tr', 'en', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
+          {(['tr', 'en', 'uk', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
         </div>
       </header>
       {info.answered ? (

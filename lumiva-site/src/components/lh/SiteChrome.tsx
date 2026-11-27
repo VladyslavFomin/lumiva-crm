@@ -32,6 +32,7 @@ function useSwitchLang() {
     let base = cur
     if (cur.startsWith('/ru')) base = cur.slice(3) || '/'
     else if (cur.startsWith('/tr')) base = cur.slice(3) || '/'
+    else if (cur === '/uk' || cur.startsWith('/uk/')) base = cur.slice(3) || '/'
     const next = target === 'en' ? base || '/' : `/${target}${base === '/' ? '' : base}`
     i18n.changeLanguage(target)
     navigate(next + location.hash)
@@ -44,8 +45,8 @@ function LangPills() {
   const cur = agLang(i18n.language)
   return (
     <div className="ag-lang" role="group" aria-label="Language">
-      {(['en', 'ru', 'tr'] as Lang[]).map(l => (
-        <button key={l} type="button" className={l === cur ? 'on' : ''} onClick={() => sw(l)} aria-pressed={l === cur}>{l.toUpperCase()}</button>
+      {(['en', 'uk', 'ru', 'tr'] as Lang[]).map(l => (
+        <button key={l} type="button" lang={l} className={l === cur ? 'on' : ''} onClick={() => sw(l)} aria-pressed={l === cur}>{l === 'uk' ? 'UA' : l.toUpperCase()}</button>
       ))}
     </div>
   )

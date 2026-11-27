@@ -9,6 +9,11 @@ import { Repository } from 'typeorm';
 import { Tenant } from '../tenants/tenant.entity';
 import { defaultMonthlyAiIncludedCents } from './ai-plan-quota';
 import { AiUsageLog } from './ai-usage-log.entity';
+import { currentCatalog, type AiUnit } from '../billing/price-catalog';
+import { loadItems } from '../billing/billing-sync';
+import { aiUnitLimits } from './ai-units.util';
+import { getTenantAccessState } from '../tenants/tenant-status.util';
+import { currentPeriodYm as billingPeriodYm } from '../billing/billing-apply';
 
 function currentPeriodYm(): string {
   const d = new Date();
@@ -25,6 +30,18 @@ export function platformAiDisabledError() {
     message: 'ИИ платформы для этой компании отключён администратором. Подключите свой ключ ИИ (Интеграции → OpenAI / LLM) или свяжитесь с поддержкой.',
   });
 }
+/** Компания в режиме «только чтение» (триал кончился / отсрочка оплаты прошла) — ИИ не работает. */
+export const TENANT_READ_ONLY = 'TENANT_READ_ONLY';
+export function tenantReadOnlyError() {
+  return new BadRequestException({
+    code: TENANT_READ_ONLY,
+    message: 'Оплаченный период закончился — CRM работает только на просмотр. Оплатите тариф в разделе «Тарифы», чтобы продолжить.',
+  });
+}
+
+/** Лимит ИИ месяца исчерпан (финмодель: блок до следующего месяца или пакет). */
+export const AI_LIMIT_REACHED = 'AI_LIMIT_REACHED';
+
 export const isPlatformAiDisabledError = (e: unknown) =>
   (e as any)?.response?.code === AI_PLATFORM_DISABLED || /AI_PLATFORM_DISABLED|ИИ платформы для этой компании отключён/.test(String((e as any)?.message ?? ''));
 
@@ -78,9 +95,78 @@ export class AiQuotaService implements OnModuleInit {
     return disabled;
   }
 
-  /** Перед запросом на ключе платформы: отключён — ошибка, запрос не уходит. */
+  /** tenantId → режим «только чтение» (кэш 30 с). */
+  private readOnlyCache = new Map<string, { at: number; ro: boolean }>();
+
+  async isTenantReadOnly(tenantId: string | null | undefined): Promise<boolean> {
+    if (!tenantId) return false;
+    const hit = this.readOnlyCache.get(tenantId);
+    if (hit && Date.now() - hit.at < 30_000) return hit.ro;
+    const t = await this.tenants.findOne({ where: { id: tenantId } }).catch(() => null);
+    const st = getTenantAccessState(t);
+    const ro = st === 'read_only' || st === 'blocked';
+    this.readOnlyCache.set(tenantId, { at: Date.now(), ro });
+    return ro;
+  }
+
+  /** Перед запросом на ключе платформы: отключён или компания не оплатила — ошибка, запрос не уходит. */
   async assertPlatformAi(tenantId: string | null | undefined) {
     if (await this.isPlatformAiDisabled(tenantId)) throw platformAiDisabledError();
+    if (await this.isTenantReadOnly(tenantId)) throw tenantReadOnlyError();
+  }
+
+  /** Лимиты ИИ компании на текущий месяц (штуки) — для проверок и страницы «Тарифы». */
+  async unitLimits(tenantId: string): Promise<Record<AiUnit, number>> {
+    const q = (sql: string, p?: unknown[]) => this.tenants.query(sql, p);
+    const [t] = await q(`SELECT plan FROM tenants WHERE id = $1`, [tenantId]);
+    const [{ n }] = await q(`SELECT count(*)::int AS n FROM staff_users WHERE tenant_id = $1 AND is_active = true`, [tenantId]);
+    return aiUnitLimits(currentCatalog(), await loadItems(q, tenantId), t?.plan, Number(n) || 0);
+  }
+
+  /** taskId задач ИИ-офиса, уже засчитанных в этом процессе (одна задача = одна единица, сколько бы шагов ни было). */
+  private countedTasks = new Map<string, number>();
+
+  /**
+   * Засчитать единицу ИИ (диалог ИИ-сотрудника / задача ИИ-отдела / запрос ассистента). Атомарно:
+   * если used уже достиг лимита + пакетов — ошибка AI_LIMIT_REACHED, единица не списывается.
+   * Только для ключа платформы — со своим ключом (BYOK) компания платит провайдеру сама.
+   */
+  async consumeUnit(tenantId: string, unit: AiUnit, dedupeKey?: string | null): Promise<void> {
+    if (!tenantId) return;
+    if (await this.isTenantReadOnly(tenantId)) throw tenantReadOnlyError();
+    if (dedupeKey) {
+      const k = `${tenantId}:${unit}:${dedupeKey}`;
+      if (this.countedTasks.has(k)) return;
+      if (this.countedTasks.size > 5000) this.countedTasks.clear();
+      this.countedTasks.set(k, Date.now());
+    }
+    const limit = (await this.unitLimits(tenantId))[unit];
+    const ym = billingPeriodYm();
+    await this.tenants.query(
+      `INSERT INTO ai_unit_usage ("tenantId", "periodYm", "unit") VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+      [tenantId, ym, unit],
+    );
+    const rows = await this.tenants.query(
+      `UPDATE ai_unit_usage SET "used" = "used" + 1
+        WHERE "tenantId" = $1 AND "periodYm" = $2 AND "unit" = $3 AND "used" < $4 + "extra"
+        RETURNING "used"`,
+      [tenantId, ym, unit, limit],
+    );
+    const ok = Array.isArray(rows?.[0]) ? rows[0].length > 0 : (rows?.length ?? 0) > 0;
+    if (!ok) {
+      if (dedupeKey) this.countedTasks.delete(`${tenantId}:${unit}:${dedupeKey}`);
+      throw new BadRequestException({
+        code: AI_LIMIT_REACHED,
+        unit,
+        limit,
+        message:
+          unit === 'copilot_request'
+            ? 'Лимит запросов ИИ-ассистента на этот месяц исчерпан. Подключите ассистента для большего числа пользователей в разделе «Тарифы».'
+            : unit === 'employee_dialog'
+              ? 'Лимит диалогов ИИ-сотрудников на этот месяц исчерпан. Купите пакет +1 000 диалогов в разделе «Тарифы».'
+              : 'Лимит задач ИИ-отделов на этот месяц исчерпан. Купите пакет +1 000 задач в разделе «Тарифы».',
+      });
+    }
   }
 
   async platformAiAccess(tenantIds: string[]): Promise<Record<string, { disabled: boolean; reason: string | null; updatedBy: string | null; updatedAt: string | null }>> {
@@ -103,10 +189,12 @@ export class AiQuotaService implements OnModuleInit {
   }
 
   effectiveMonthlyIncludedCents(tenant: Tenant): number {
+    // + API-бюджет купленного/подаренного ИИ (цена позиций / наценку, billing-sync.ts)
+    const items = Number(tenant.aiItemsBudgetCents) || 0;
     if (tenant.aiMonthlyIncludedCents > 0) {
-      return tenant.aiMonthlyIncludedCents;
+      return tenant.aiMonthlyIncludedCents + items;
     }
-    return defaultMonthlyAiIncludedCents(tenant.plan);
+    return defaultMonthlyAiIncludedCents(tenant.plan) + items;
   }
 
   async ensurePeriod(tenant: Tenant): Promise<Tenant> {
@@ -143,7 +231,8 @@ export class AiQuotaService implements OnModuleInit {
       prepaidCents: prepaid,
       // ИИ платформы отключён — доступно 0 (проверки «хватает ли квоты» перед запросом тоже остановятся)
       platformAiDisabled: await this.isPlatformAiDisabled(tenantId),
-      totalAvailableCents: (await this.isPlatformAiDisabled(tenantId)) ? 0 : includedLeft + prepaid,
+      readOnly: await this.isTenantReadOnly(tenantId),
+      totalAvailableCents: (await this.isPlatformAiDisabled(tenantId)) || (await this.isTenantReadOnly(tenantId)) ? 0 : includedLeft + prepaid,
       storageUsedBytes: storageUsed.toString(),
       storageQuotaBytes: quotaTotal.toString(),
     };
@@ -168,6 +257,7 @@ export class AiQuotaService implements OnModuleInit {
   ): Promise<void> {
     if (costCents <= 0) return;
     // второй рубеж: если какой-то путь всё же сходил в ИИ платформы — дальше этот поток не идёт
+    if (await this.isTenantReadOnly(tenantId)) throw tenantReadOnlyError();
     if (await this.isPlatformAiDisabled(tenantId)) {
       this.log.warn(`platform AI used by disabled tenant ${tenantId} (${meta.kind}, ${costCents}¢) — blocking further calls`);
       throw platformAiDisabledError();

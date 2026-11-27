@@ -5,6 +5,7 @@
  */
 import React, { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useTranslation } from 'react-i18next';
 import type { ContentPost, MediaItem, Network, PostStatus } from '../../api/content';
 
 export const sx = (...a: Array<string | false | null | undefined | 0>) => a.filter(Boolean).join(' ');
@@ -71,6 +72,7 @@ const SI: Record<string, React.ReactNode> = {
       <path d="M21 16l-5-5-9 9" />
     </>
   ),
+  folder: <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />,
   refresh: (
     <>
       <path d="M20 11a8 8 0 10-2.3 6" />
@@ -241,15 +243,41 @@ export const useInd = (dep: unknown) => {
   useLayoutEffect(() => {
     upd();
   }, [dep, upd]);
+  // ширина вкладок меняется и после первой отрисовки: догрузился шрифт, появился счётчик «на согласовании»,
+  // сменился язык — плашка обязана ехать за ними, иначе белый текст активной вкладки оказывается на светлом фоне
   useEffect(() => {
     window.addEventListener('resize', upd);
     const t = setTimeout(upd, 300);
+    let alive = true;
+    (document as any).fonts?.ready?.then(() => alive && upd()).catch?.(() => undefined);
     return () => {
+      alive = false;
       window.removeEventListener('resize', upd);
       clearTimeout(t);
     };
   }, [upd]);
-  return [box, { width: st.w, transform: `translateX(${st.x}px)` }] as const;
+  // ResizeObserver на контейнер и каждую кнопку (border-box). Контейнер может появиться позже первого рендера
+  // (страница сначала показывает загрузку), а кнопки — меняться: переподключаем, когда набор элементов другой.
+  const ro = useRef<{ obs: ResizeObserver; els: Element[] } | null>(null);
+  useLayoutEffect(() => {
+    const el = box.current;
+    const els = el ? [el, ...Array.from(el.querySelectorAll('button'))] : [];
+    const cur = ro.current;
+    if (!cur || cur.els.length !== els.length || cur.els.some((x, i) => x !== els[i])) {
+      cur?.obs.disconnect();
+      ro.current = null;
+      if (els.length && typeof ResizeObserver !== 'undefined') {
+        const obs = new ResizeObserver(() => upd());
+        els.forEach((x) => obs.observe(x, { box: 'border-box' }));
+        ro.current = { obs, els };
+      }
+    }
+    // пересчёт после каждого рендера: setSt только при реальном изменении
+    const on = el?.querySelector('button.on') as HTMLElement | null;
+    if (on && (on.offsetWidth !== st.w || on.offsetLeft !== st.x)) setSt({ w: on.offsetWidth, x: on.offsetLeft });
+  });
+  useEffect(() => () => ro.current?.obs.disconnect(), []);
+  return [box, { width: st.w, transform: `translateX(${st.x}px)`, opacity: st.w ? 1 : 0 }] as const;
 };
 
 export function Seg<T extends string | number>({ items, value, onChange }: { items: Array<[T, string]>; value: T; onChange: (v: T) => void }) {
@@ -282,8 +310,32 @@ export const fmtT = (t: number | string | Date, locale: string) => new Date(t).t
 
 // ── превью «как в ленте» (из макета: телефон с шапкой, картинкой, действиями и текстом) ──
 const NCLS: Record<string, string> = { instagram: 'ig', facebook: 'fb', telegram: 'tg', linkedin: 'li', tiktok: 'tt', youtube: 'yt', threads: 'ig', vk: 'fb' };
-export function Phone({ net, name, text, media, placeholder, seed }: { net: Network; name: string; text: string; media: MediaItem[]; placeholder: string; seed?: string }) {
+export function Phone({ net, name, text, media, placeholder, seed, format }: { net: Network; name: string; text: string; media: MediaItem[]; placeholder: string; seed?: string; format?: string }) {
+  const { t } = useTranslation();
   const shown = media.filter((m) => m.approved !== false);
+  // сторис: вертикальный экран 9:16 без подписи — как её увидит зритель (картинка целиком, не обрезка квадратом)
+  if (format === 'story') {
+    return (
+      <div className="sa-story" key={`${net}-story`}>
+        <div className="sa-story-bar">
+          <i />
+        </div>
+        <div className="sa-story-hd">
+          <span className="av" />
+          <b>{name || '—'}</b>
+        </div>
+        {shown[0] ? (
+          <>
+            {shown[0].kind === 'image' ? <img className="bg" src={shown[0].url} alt="" aria-hidden /> : null}
+            {shown[0].kind === 'video' ? <video className="fg" src={shown[0].url} muted playsInline preload="metadata" /> : <img className="fg" src={shown[0].url} alt="" loading="lazy" />}
+          </>
+        ) : (
+          <Thumb seed={seed} cls="fg ph" />
+        )}
+        <div className="sa-story-ft">{t('crm.smm2.aura.storyNoCaption')}</div>
+      </div>
+    );
+  }
   return (
     <div className={`sa-phone ${NCLS[net] || 'ig'}`} key={net}>
       <div className="hd">

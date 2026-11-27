@@ -55,6 +55,7 @@ export const COMPONENT_KEYS = [
   'marketing_channels',
   'marketing_seo',
   'marketing_smm',
+  'marketing_prospecting',
   'marketing_integrations',
   'tools',
   'tools_integrations',
@@ -171,6 +172,7 @@ const COMPONENT_MIN_PLAN: Record<string, NormalizedTenantPlan> = {
   marketing_channels: 'standard',
   marketing_seo: 'standard',
   marketing_smm: 'standard',
+  marketing_prospecting: 'standard', // платная позиция «Поиск клиентов» на любом тарифе
   marketing_integrations: 'standard',
   tools: 'standard',
   tools_settings: 'standard',
@@ -186,7 +188,7 @@ const COMPONENT_MIN_PLAN: Record<string, NormalizedTenantPlan> = {
   whatsapp: 'professional',
   instagram: 'professional',
   chat: 'professional',
-  client_accounts: 'enterprise',
+  client_accounts: 'standard', // финмодель: модуль 29 € на любом тарифе, в Enterprise/Ultimate входит
   sms: 'standard',
   deduplication: 'standard',
   bookings: 'standard',
@@ -383,8 +385,24 @@ export function componentDefault(key: string, current: Record<string, boolean> |
 /**
  * Компоненты, которые у тенанта выключены, пока их явно не включат в pl1: «Сделки» нужны не всем
  * (у многих лид → проект/продажа без воронки), и появляться в меню сами они не должны.
+ * 2026-11-22: плюс то, что без настройки со стороны Lumiva у нового клиента не работает и выглядит
+ * сломанным — хелпдеск (привязан к сайтам клиента), кабинеты клиентов (нужен WP/сайт клиента),
+ * бронирования и отели (настройка под объект; на сайте помечены «по договорённости»).
+ * Действует только на новых тенантов: у существующих каждый ключ уже сохранён явно.
  */
-export const COMPONENT_DEFAULT_OFF = new Set<string>(['deals']);
+export const COMPONENT_DEFAULT_OFF = new Set<string>([
+  'deals',
+  'helpdesk',
+  'client_accounts',
+  'marketing_prospecting',
+  // Бронирования и отели — подключаем «по договорённости» (настройка под объект клиента); внутри
+  // отелей интеграции с внешними системами остаются выключенными, даже когда отели включены.
+  'bookings',
+  'hotels',
+  'hotels_channels',
+  'hotels_tour_operators',
+  'hotels_einvoice',
+]);
 
 export function buildPlanEntitlements(input: {
   plan?: string | null;

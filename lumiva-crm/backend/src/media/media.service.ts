@@ -439,6 +439,45 @@ export class MediaService {
     }
   }
 
+  // ───────────── для SMM: файлы медиатеки → посты ─────────────
+
+  /**
+   * Файлы для поста SMM (в порядке ids), только видимые сотруднику по отелям, с папкой и отелем —
+   * SMM копирует их к себе (картинки постов должны быть по публичной ссылке, файлы Медиа — закрыты).
+   */
+  async filesForContent(tenantId: string, ids: string[], acc: HotelAcc) {
+    const list = cleanIds(ids).slice(0, 20);
+    if (!list.length) return [];
+    const visible = new Set(await this.visibleFileIds(tenantId, list, acc));
+    const rows = await this.files.find({ where: { tenantId, id: In([...visible]) } });
+    const folders = await this.folders.find({ where: { tenantId, id: In([...new Set(rows.map((r) => r.folderId))]) }, select: ['id', 'name', 'hotelId'] });
+    const fById = new Map(folders.map((f) => [f.id, f]));
+    const hotelIds = [...new Set(folders.map((f) => f.hotelId).filter((x): x is string => !!x))];
+    const hotels = hotelIds.length ? await this.hotels.find({ where: { tenantId, id: In(hotelIds) }, select: ['id', 'name'] }) : [];
+    const hById = new Map(hotels.map((h) => [h.id, h.name]));
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return list
+      .map((id) => byId.get(id))
+      .filter((f): f is MediaFile => !!f)
+      .map((f) => {
+        const d = fById.get(f.folderId);
+        return { file: f, folderName: d?.name ?? null, hotelId: d?.hotelId ?? null, hotelName: d?.hotelId ? hById.get(d.hotelId) ?? null : null };
+      });
+  }
+
+  /** Байты оригинала (диск или облако). */
+  async fileBuffer(f: Pick<MediaFile, 'storagePath' | 'storageBackend'>): Promise<Buffer> {
+    const { stream } = await this.storage.getStream(f.storageBackend || 'local', f.storagePath);
+    const chunks: Buffer[] = [];
+    for await (const c of stream) chunks.push(Buffer.isBuffer(c) ? c : Buffer.from(c));
+    return Buffer.concat(chunks);
+  }
+
+  /** Скопировать оригинал в файл (видео — без загрузки целиком в память). */
+  async fileToPath(f: Pick<MediaFile, 'storagePath' | 'storageBackend'>, absPath: string): Promise<void> {
+    await this.storage.downloadToFile(f.storageBackend || 'local', f.storagePath, absPath);
+  }
+
   // ───────────── файлы ─────────────
 
   async listFiles(tenantId: string, folderId: string, q?: string, acc: HotelAcc = null) {

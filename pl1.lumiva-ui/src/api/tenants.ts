@@ -16,7 +16,7 @@ export type TenantPlan =
 export type CustomDomainStatus = "none" | "pending" | "active" | "failed";
 
 /** Провайдер оплаты тарифа. null — ещё не резолвился (авто-выбор при первом чекауте). */
-export type TenantPaymentProvider = "stripe" | "yookassa" | "iyzico";
+export type TenantPaymentProvider = "stripe" | "paddle" | "wayforpay" | "mono" | "yookassa" | "iyzico";
 
 /** Объект тенанта из платформенного API */
 export interface TenantSummary {

@@ -37,6 +37,11 @@ export interface BillingPlanContent {
   monthlyAmounts?: { eur?: number; rub?: number; try?: number };
 }
 
+/** Допустимые «международные» провайдеры оплаты тарифа (pl1 → Тарифы и оплата). */
+function normIntl(v: unknown): 'stripe' | 'paddle' | 'wayforpay' | 'mono' {
+  return v === 'paddle' || v === 'wayforpay' || v === 'mono' ? v : 'stripe';
+}
+
 @Injectable()
 export class PlatformSettingsService {
   constructor(
@@ -390,6 +395,16 @@ export class PlatformSettingsService {
     iyzicoSandbox?: boolean;
     yookassaShopId?: string | null;
     yookassaSecretKey?: string | null;
+    intlBillingProvider?: 'stripe' | 'paddle' | 'wayforpay' | 'mono';
+    paddleApiKey?: string | null;
+    paddleClientToken?: string | null;
+    paddleWebhookSecret?: string | null;
+    paddleSandbox?: boolean;
+    wayforpayMerchantAccount?: string | null;
+    wayforpaySecretKey?: string | null;
+    wayforpayMerchantDomain?: string | null;
+    monoToken?: string | null;
+    monoCurrency?: 'UAH' | 'EUR';
     billingPlans?: BillingPlanContent[] | null;
     openAiApiKey?: string | null;
     openAiBaseUrl?: string | null;
@@ -401,6 +416,7 @@ export class PlatformSettingsService {
     seoAiPriceInputPerMtokUsd?: string | null;
     seoAiPriceOutputPerMtokUsd?: string | null;
     aiImageCostCents?: number | null;
+    aiEmployeeSlotEur?: number | null;
     stripePriceAiCredits?: string | null;
     stripePriceStoragePack?: string | null;
     stripePriceTelephonyAddon?: string | null;
@@ -434,6 +450,16 @@ export class PlatformSettingsService {
         iyzicoSandbox: payload.iyzicoSandbox ?? true,
         yookassaShopId: payload.yookassaShopId ?? null,
         yookassaSecretKey: payload.yookassaSecretKey ?? null,
+        intlBillingProvider: normIntl(payload.intlBillingProvider),
+        paddleApiKey: payload.paddleApiKey ?? null,
+        paddleClientToken: payload.paddleClientToken ?? null,
+        paddleWebhookSecret: payload.paddleWebhookSecret ?? null,
+        paddleSandbox: payload.paddleSandbox ?? true,
+        wayforpayMerchantAccount: payload.wayforpayMerchantAccount ?? null,
+        wayforpaySecretKey: payload.wayforpaySecretKey ?? null,
+        wayforpayMerchantDomain: payload.wayforpayMerchantDomain ?? null,
+        monoToken: payload.monoToken ?? null,
+        monoCurrency: payload.monoCurrency === 'EUR' ? 'EUR' : 'UAH',
         billingPlans: this.sanitizeBillingPlans(payload.billingPlans),
         openAiApiKey: payload.openAiApiKey ?? null,
         openAiBaseUrl: payload.openAiBaseUrl ?? null,
@@ -445,6 +471,7 @@ export class PlatformSettingsService {
         seoAiPriceInputPerMtokUsd: payload.seoAiPriceInputPerMtokUsd ?? null,
         seoAiPriceOutputPerMtokUsd: payload.seoAiPriceOutputPerMtokUsd ?? null,
         aiImageCostCents: payload.aiImageCostCents ?? null,
+        aiEmployeeSlotEur: payload.aiEmployeeSlotEur ?? null,
         stripePriceAiCredits: payload.stripePriceAiCredits ?? null,
         stripePriceStoragePack: payload.stripePriceStoragePack ?? null,
         stripePriceTelephonyAddon: payload.stripePriceTelephonyAddon ?? null,
@@ -503,6 +530,16 @@ export class PlatformSettingsService {
       if (payload.iyzicoSandbox !== undefined) current.iyzicoSandbox = payload.iyzicoSandbox;
       if (payload.yookassaShopId !== undefined) current.yookassaShopId = payload.yookassaShopId;
       if (payload.yookassaSecretKey !== undefined) current.yookassaSecretKey = payload.yookassaSecretKey;
+      if (payload.intlBillingProvider !== undefined) current.intlBillingProvider = normIntl(payload.intlBillingProvider);
+      if (payload.paddleApiKey !== undefined) current.paddleApiKey = payload.paddleApiKey;
+      if (payload.paddleClientToken !== undefined) current.paddleClientToken = payload.paddleClientToken;
+      if (payload.paddleWebhookSecret !== undefined) current.paddleWebhookSecret = payload.paddleWebhookSecret;
+      if (payload.paddleSandbox !== undefined) current.paddleSandbox = payload.paddleSandbox;
+      if (payload.wayforpayMerchantAccount !== undefined) current.wayforpayMerchantAccount = payload.wayforpayMerchantAccount;
+      if (payload.wayforpaySecretKey !== undefined) current.wayforpaySecretKey = payload.wayforpaySecretKey;
+      if (payload.wayforpayMerchantDomain !== undefined) current.wayforpayMerchantDomain = payload.wayforpayMerchantDomain;
+      if (payload.monoToken !== undefined) current.monoToken = payload.monoToken;
+      if (payload.monoCurrency !== undefined) current.monoCurrency = payload.monoCurrency === 'EUR' ? 'EUR' : 'UAH';
       if (payload.billingPlans !== undefined) {
         current.billingPlans = payload.billingPlans ? this.sanitizeBillingPlans(payload.billingPlans) : null;
       }
@@ -524,6 +561,7 @@ export class PlatformSettingsService {
         current.seoAiPriceOutputPerMtokUsd = payload.seoAiPriceOutputPerMtokUsd;
       }
       if (payload.aiImageCostCents !== undefined) current.aiImageCostCents = payload.aiImageCostCents;
+      if (payload.aiEmployeeSlotEur !== undefined) current.aiEmployeeSlotEur = payload.aiEmployeeSlotEur == null ? null : Math.max(1, Math.min(10000, Math.round(Number(payload.aiEmployeeSlotEur)) || 60));
       if (payload.stripePriceAiCredits !== undefined) {
         current.stripePriceAiCredits = payload.stripePriceAiCredits;
       }

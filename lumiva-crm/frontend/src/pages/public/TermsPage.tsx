@@ -1,27 +1,30 @@
 import { useTranslation } from 'react-i18next';
 import { PublicPageLayout } from './PublicPageLayout';
+import { legalVars } from '../../config/legalEntity';
 
 interface TermsSection {
   title: string;
   content: string;
 }
 
-export default function TermsPage() {
-  const { t } = useTranslation();
-  const SECTIONS = t('publicPages.terms.sections', { returnObjects: true }) as TermsSection[];
+/** Юридическая страница из i18n: publicPages.<doc>.{title,subtitle,toc,sections,lastUpdated}. Реквизиты — config/legalEntity. */
+export function LegalDocPage({ doc }: { doc: 'terms' | 'refund' }) {
+  const { t, i18n } = useTranslation();
+  const vars = legalVars(i18n.language);
+  const SECTIONS = t(`publicPages.${doc}.sections`, { returnObjects: true, ...vars }) as TermsSection[];
 
   return (
     <PublicPageLayout
-      pageKey="terms"
-      title={t('publicPages.terms.title')}
-      subtitle={t('publicPages.terms.subtitle')}
+      pageKey={doc}
+      title={t(`publicPages.${doc}.title`)}
+      subtitle={t(`publicPages.${doc}.subtitle`)}
     >
       <div className="mt-10 grid lg:grid-cols-4 gap-8 items-start">
 
         {/* Table of contents */}
         <div className="lg:col-span-1 hidden lg:block">
           <div className="rounded-2xl border border-slate-200 bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] p-4 sticky top-24">
-            <div className="text-xs font-semibold text-slate-900 mb-3">{t('publicPages.terms.toc')}</div>
+            <div className="text-xs font-semibold text-slate-900 mb-3">{t(`publicPages.${doc}.toc`)}</div>
             <div className="flex flex-col gap-1">
               {SECTIONS.map((s) => (
                 <a
@@ -57,7 +60,7 @@ export default function TermsPage() {
 
             <div className="mt-10 pt-6 border-t border-slate-200">
               <p className="text-xs text-slate-400">
-                {t('publicPages.terms.lastUpdated')}{' '}
+                {t(`publicPages.${doc}.lastUpdated`)}{' '}
                 <a href="mailto:info@lumiva.agency" className="text-lumiva-accent underline">
                   info@lumiva.agency
                 </a>
@@ -68,4 +71,8 @@ export default function TermsPage() {
       </div>
     </PublicPageLayout>
   );
+}
+
+export default function TermsPage() {
+  return <LegalDocPage doc="terms" />;
 }

@@ -11,7 +11,23 @@ export type SolKey = 'analytics' | 'marketing' | 'sales' | 'client-accounts' | '
 const SOL_KEYS: SolKey[] = ['analytics', 'marketing', 'sales', 'client-accounts', 'products', 'warehouse', 'booking', 'hotels', 'pms', 'reviews', 'media', 'documents', 'support', 'smm'];
 const href = (k: SolKey) => '/solutions/' + k;
 
-const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
+const MORE: Record<'ru' | 'en' | 'tr' | 'uk', Record<SolKey, string>> = {
+  uk: {
+    analytics: 'Дашборди з блоків, Aura за запитом словами та звіти за розкладом.',
+    marketing: 'Рекламні кабінети, UTM, ROI за клієнтами, SEO та розсилки.',
+    sales: 'Заявки з ваших сайтів, статуси, схвалення та оплата за посиланням.',
+    'client-accounts': 'Особисті кабінети клієнтів, баланси та операції в синхроні з порталом.',
+    products: 'Каталог із варіантами, цінами за валютами та публікацією на сайти.',
+    warehouse: 'Залишки за складами, переміщення та дозамовлення через ШІ-відділ.',
+    booking: 'Записи, графіки співробітників, лист очікування та аналітика завантаження.',
+    hotels: 'Номерний фонд, тарифи за ринками, пейсинг і стійка реєстрації.',
+    pms: 'Шахматка, прибирання, фоліо та каса, нічний аудит, канали та e-Fatura.',
+    reviews: 'Відгуки з усіх майданчиків, теми, чернетки відповідей і сповіщення про негатив.',
+    media: 'Медіатека та посилання для партнерів із паролем, строком і лідом у CRM.',
+    documents: 'Договори та КП із шаблонів, підпис клієнта за посиланням.',
+    support: 'Тікети, WhatsApp, Telegram, чат сайту та дзвінки в одному вікні.',
+    smm: 'Контент-план, погодження та публікація в 8 соцмереж.',
+  },
   ru: {
     analytics: 'Дашборды из блоков, Aura по запросу словами и отчёты по расписанию.',
     marketing: 'Рекламные кабинеты, UTM, ROI по клиентам, SEO и рассылки.',
@@ -62,10 +78,10 @@ const MORE: Record<'ru' | 'en' | 'tr', Record<SolKey, string>> = {
   },
 };
 
-function useLang(): 'ru' | 'en' | 'tr' {
+function useLang(): 'ru' | 'en' | 'tr' | 'uk' {
   const { i18n } = useTranslation();
   const c = (i18n.language || 'ru').slice(0, 2);
-  return c === 'en' || c === 'tr' ? c : 'ru';
+  return c === 'en' || c === 'tr' || c === 'uk' ? c : 'ru';
 }
 
 /** Липкие вкладки между решениями (как в макете). */

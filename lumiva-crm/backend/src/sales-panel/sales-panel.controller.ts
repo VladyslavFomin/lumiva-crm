@@ -40,12 +40,17 @@ export class SalesPanelController {
   ) {}
 
   @Get('search')
-  async search(@Query() query: SearchProspectsDto) {
+  async search(@Query() query: SearchProspectsDto, @Request() req: any) {
     return this.salesPanel.search({
       city: query.city,
       businessType: query.businessType,
       pageToken: query.pageToken,
       refresh: query.refresh === 'true',
+      context: {
+        tenantId: null,
+        userId: req.user?.userId ?? req.user?.id ?? req.user?.sub ?? 'platform-admin',
+        source: 'sales_panel',
+      },
     });
   }
 
@@ -57,6 +62,15 @@ export class SalesPanelController {
   @Get('prospects/:id')
   async findOne(@Param('id') id: string) {
     return this.salesPanel.findOne(id);
+  }
+
+  @Post('prospects/:id/contacts')
+  async contacts(@Param('id') id: string, @Request() req: any) {
+    return this.salesPanel.getContacts(id, {
+      tenantId: null,
+      userId: req.user?.userId ?? req.user?.id ?? req.user?.sub ?? 'platform-admin',
+      source: 'sales_panel',
+    });
   }
 
   @Get('prospects/:id/invitations')

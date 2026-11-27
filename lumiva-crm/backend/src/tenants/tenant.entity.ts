@@ -184,6 +184,10 @@ export class Tenant {
   @Column({ name: 'ai_monthly_included_cents', type: 'int', default: 0 })
   aiMonthlyIncludedCents: number;
 
+  /** API-бюджет ИИ из позиций подписки (цена ИИ / наценку), центы в месяц — пишет только billing-sync.ts. */
+  @Column({ name: 'ai_items_budget_cents', type: 'int', default: 0 })
+  aiItemsBudgetCents: number;
+
   /**
    * Шаблон письма CRM с плейсхолдерами {{contentHtml}}, {{contentText}}, {{headline}}, {{tenantName}}.
    * Если null — используется встроенная обёртка в стиле транзакционных писем Lumiva.
@@ -209,7 +213,25 @@ export class Tenant {
    * вручную из pl1. null — ещё не резолвился (тенант ни разу не доходил до чекаута).
    */
   @Column({ name: 'payment_provider', type: 'varchar', length: 16, nullable: true })
-  paymentProvider: 'stripe' | 'yookassa' | 'iyzico' | null;
+  paymentProvider: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono' | null;
+
+  /** Доп. места пользователей сверх тарифа (tenants/user-seats.ts): сколько, до какого числа, последний платёж */
+  @Column({ name: 'user_extra_seats', type: 'int', default: 0 })
+  userExtraSeats: number;
+
+  @Column({ name: 'user_seats_until', type: 'timestamptz', nullable: true })
+  userSeatsUntil: Date | null;
+
+  @Column({ name: 'user_seats_last_payment', type: 'varchar', length: 200, nullable: true })
+  userSeatsLastPayment: string | null;
+
+  /** Телефония предоплатой (mono / WayForPay / Paddle): действует до этой даты. Stripe-подписка — telephonyAddonEnabled. */
+  @Column({ name: 'telephony_until', type: 'timestamptz', nullable: true })
+  telephonyUntil: Date | null;
+
+  /** Paddle customer id (ctm_…) — для портала покупателя (карта, счета, отмена телефонии) */
+  @Column({ type: 'text', nullable: true })
+  paddleCustomerId: string | null;
 
   /**
    * IP-телефония — платный добавок поверх любого тарифа (не входит ни в один план по умолчанию,

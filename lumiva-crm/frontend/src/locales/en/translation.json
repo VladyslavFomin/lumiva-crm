@@ -1360,7 +1360,8 @@
       "automationsList": "Scenarios",
       "integrationsAll": "All integrations",
       "groupTeam": "Team",
-      "groupData": "Data"
+      "groupData": "Data",
+      "marketingProspecting": "Prospecting"
     },
     "aiEmployees": {
       "badge": {
@@ -2030,6 +2031,20 @@
             "Services and prices from your brief",
             "Hand-off to a manager",
             "Replies in the client’s language"
+          ]
+        },
+        "lead_finder": {
+          "title": "AI Lead Finder",
+          "shortTitle": "Lead Finder",
+          "department": "Sales",
+          "jobTitle": "AI Lead Finder",
+          "description": "Every day finds new companies that match your target profile (countries, cities, business types) on Google Maps, collects their emails from their websites, scores how well they fit and files them into folders in Marketing → Prospecting — so your sales team always has a qualified pipeline.",
+          "functions": [
+            "Daily search by your target profile",
+            "Emails from company websites",
+            "Fit scoring: hot / warm / cold",
+            "Folders by country, city and business type",
+            "Daily search report"
           ]
         }
       },
@@ -2913,6 +2928,25 @@
         "bodyPlaceholder": "# Title\n\nWrite in Markdown: rules, steps, sample answers…",
         "editorHint": "The employee will read it before its next action.",
         "untitled": "Document"
+      },
+      "seats": {
+        "more": "Add seat",
+        "title": "AI employee seats",
+        "sub": "{{included}} in your plan · {{used}} of {{limit}} used",
+        "close": "Close",
+        "body": "Each AI employee is a specialist: analyst, SEO, head of an AI-office department or chat operator. One is included in your plan, each next one is 79 € a month (500 dialogs). Adding mid-period costs the remaining days; after that it is part of your subscription invoice.",
+        "activeUntil": "{{n}} extra seats active until {{date}}",
+        "total": "× {{price}} € = {{total}} € per month",
+        "pay": "Pay {{total}} €",
+        "paying": "Opening checkout…",
+        "upgrade": "Or upgrade the plan",
+        "note": "Employees hired earlier stay — the limit only blocks hiring a new one.",
+        "paid": "Seats paid — you can hire now",
+        "notPaid": "Payment did not go through",
+        "error": "Something went wrong"
+      },
+      "leadFinder": {
+        "tab": "Search profile"
       }
     },
     "settings": {
@@ -3128,7 +3162,7 @@
         "billing": {
           "activeUntil": "Subscription active until",
           "unlimited": "No date limit",
-          "hint": "Compare plans and pay for the one you need below — via Stripe, without leaving the page."
+          "hint": "Compare plans and pay for the one you need below — by card on a secure payment page."
         },
         "sessions": {
           "hint": "Staff and last login. Disabling access applies to the CRM account.",
@@ -17419,7 +17453,29 @@
           "status": "Status"
         }
       },
-      "title": "Employees"
+      "title": "Employees",
+      "seats": {
+        "bar": "Users: {{used}} of {{limit}}",
+        "barExtra": "({{included}} in plan + {{n}} extra)",
+        "barFull": "all seats are taken",
+        "buy": "Add seats",
+        "title": "User seats",
+        "sub": "{{included}} in your plan · {{used}} of {{limit}} used",
+        "body": "Each employee with access (including invited ones) takes a seat. Seats above your plan are added to the subscription: mid-period you pay for the remaining days, then they are part of your invoice. Set how many extra seats you need in total.",
+        "activeUntil": "{{n}} extra seats active until {{date}}",
+        "month": "Monthly",
+        "year": "Yearly (−20%)",
+        "totalMonth": "× {{price}} € = {{total}} € per month",
+        "totalYear": "× {{price}} € = {{total}} € per year",
+        "pay": "Pay {{total}} €",
+        "paying": "Opening checkout…",
+        "upgrade": "Or upgrade the plan",
+        "note": "Active employees are never switched off by the limit — it only blocks adding a new one.",
+        "paid": "Seats paid — you can add employees now",
+        "pending": "Payment is processing — seats will be added automatically in a couple of minutes",
+        "notPaid": "Payment did not go through",
+        "error": "Something went wrong"
+      }
     },
     "products": {
       "list": {
@@ -26900,9 +26956,9 @@
         "recipeSaved": "Recipe saved",
         "period": {
           "7": "7 days",
+          "30": "30 days",
           "month": "This month",
-          "prev": "Last month",
-          "30": "30 days"
+          "prev": "Last month"
         },
         "rep": {
           "sales": "Sales at list price",
@@ -27134,7 +27190,7 @@
           "subtitle": "Twilio Voice — call right from the CRM",
           "loading": "Loading…",
           "planIncludedNote": "Included free with your Ultimate plan.",
-          "addonPriceNote": "Paid add-on — +€14/mo on top of any plan",
+          "addonPriceNote": "€14/mo. Calls go through your own Twilio account: the number and minutes are billed by Twilio at their rates.",
           "connectBtn": "Connect",
           "connectingBtn": "Opening checkout…",
           "connectedActive": "Connected and active",
@@ -27158,7 +27214,9 @@
           "disconnectConfirmTitle": "Disconnect",
           "disconnectConfirmBody": "Disconnect telephony? Calls will become unavailable.",
           "disconnectConfirmBtn": "Disconnect",
-          "cancel": "Cancel"
+          "cancel": "Cancel",
+          "paidUntil": "Telephony is paid until {{date}}. Renew manually — €14 per month.",
+          "renewBtn": "Renew for a month"
         },
         "sms": {
           "title": "SMS provider",
@@ -31381,7 +31439,15 @@
       "inProjectsHint_one": "Connected to {{count}} project or deal",
       "inProjectsHint_other": "Connected to {{count}} projects or deals",
       "deleteFolderProjects_one": "This folder (or a subfolder) is connected to {{count}} project — it will disappear there too.",
-      "deleteFolderProjects_other": "This folder (or a subfolder) is connected to {{count}} projects — it will disappear there too."
+      "deleteFolderProjects_other": "This folder (or a subfolder) is connected to {{count}} projects — it will disappear there too.",
+      "dlqTitle": "Photo quality",
+      "dlqHint": "Download photos in original size or scaled down — no cropping, proportions kept.",
+      "dlqHintFolder": "Photos in this folder can be downloaded in original size or scaled down — no cropping, proportions kept.",
+      "dlqOriginal": "Original",
+      "dlqOriginalSub": "Full size, as uploaded",
+      "dlqSmallerSub": "Sides at {{n}}% of the original, much lighter file",
+      "dlqNote": "Videos, PDF, HEIC and GIF are downloaded as is. The original in the library is not changed.",
+      "dlqCancel": "Cancel"
     },
     "home": {
       "metrics": {
@@ -31825,7 +31891,8 @@
         "review": "Approvals",
         "posts": "Posts",
         "channels": "Channels",
-        "analytics": "Analytics"
+        "analytics": "Analytics",
+        "comments": "Comments"
       },
       "status": {
         "draft": "Draft",
@@ -31928,7 +31995,17 @@
         "periodTo": "To",
         "periodHint": "Optional. The dates this plan covers.",
         "periodInvalid": "“To” date is before “From” date",
-        "noPeriod": "no period"
+        "noPeriod": "no period",
+        "share": "Link for client",
+        "shareCopy": "Copy client link",
+        "shareOn": "{{n}} of {{total}} approved",
+        "shareOff": "Turn link off",
+        "shareOffConfirm": "Turn the link off? The client will no longer be able to open the plan.",
+        "shareCopied": "Link copied — send it to the client",
+        "shareCopyManual": "Copy the link for the client",
+        "clientTitle": "Client approval",
+        "clientText": "Send the client a link — they review the plan’s posts on their phone without logging in and approve or request changes.",
+        "clientPlan": "Plan"
       },
       "review": {
         "emptyTitle": "Nothing to approve",
@@ -32034,7 +32111,17 @@
         "gammaAdded": "Gamma connected",
         "gammaChecking": "Checking the key…",
         "gammaConnect": "Connect Gamma",
-        "gammaWhere": "Where to get the key"
+        "gammaWhere": "Where to get the key",
+        "lang": "Channel language",
+        "langAsWritten": "As the post is written",
+        "langs": {
+          "ru": "Русский",
+          "en": "English",
+          "tr": "Türkçe",
+          "de": "Deutsch"
+        },
+        "utm": "UTM tags on links",
+        "utmHint": "Links in posts get tags — Analytics shows which post brought a lead."
       },
       "analytics": {
         "days": "{{n}} days",
@@ -32083,7 +32170,15 @@
         "abResult": "Result",
         "abWinner": "{{label}} wins",
         "abWaiting": "Waiting for both metrics",
-        "abEmpty": "No tests — press “A/B test” in the post editor. Compared by ER once both variants have metrics."
+        "abEmpty": "No tests — press “A/B test” in the post editor. Compared by ER once both variants have metrics.",
+        "leads": {
+          "title": "Leads from posts",
+          "hint": "leads that came through links in posts (UTM tags are added automatically)",
+          "total": "leads in {{n}} days",
+          "empty": "No leads from post links yet. Add a link to your site or form to posts — tags are added automatically and leads will show up here.",
+          "n_one": "{{count}} lead",
+          "n_other": "{{count}} leads"
+        }
       },
       "editor": {
         "title": "Post",
@@ -32217,7 +32312,91 @@
         "brandRegenHint": "A new AI image in the brand guide colors and style + brand overlay (description from the field above or the post text)",
         "brandWorking": "Building…",
         "brandDone": "On-brand image is ready",
-        "brandBadge": "Brand"
+        "brandBadge": "Brand",
+        "storyHint": "A story is a vertical 9:16 frame (1080×1920) with no caption: everything important must be on the image. A square image is placed in full on a blurred background when published, without cropping.",
+        "storyOneMedia": "A story takes one image or one video — keep just one.",
+        "storyIgOnly": "Stories are published to Instagram only — this post will not go out to the other selected channels.",
+        "brandFigure": "AI employee on the image",
+        "brandFigureHint": "An AI-employee character is placed on the brand card, bottom right",
+        "brandFigureNone": "No employee",
+        "bc": {
+          "title": "Brand card",
+          "hint": "Click an image above to set it up. The preview updates instantly.",
+          "style": "Style",
+          "headline": "Headline on the image",
+          "headlinePh": "The core message, up to 8 words",
+          "tooLong": "A long headline gets small — keep it under 60 characters",
+          "sub": "Subheadline",
+          "subPh": "Optional: one line under the headline",
+          "subPhStory": "For stories: key fact or call to action",
+          "kicker": "Rubric",
+          "kickerPh": "e.g. Case study",
+          "badge": "Badge",
+          "badgePh": "e.g. New",
+          "figure": "AI employee on the image",
+          "figureNone": "No employee",
+          "figurePhoto": "Employees go on cards only (dark, light, accent), not on photos",
+          "apply": "Apply to image",
+          "applyNew": "Create card",
+          "applying": "Applying…",
+          "regen": "New AI image",
+          "regenHint": "AI draws a new background from the image description and applies this card",
+          "regenerating": "Drawing…",
+          "target": "Editing image #{{n}}",
+          "targetNew": "No images yet — a new card will be created",
+          "fit": "Frame",
+          "fit_cover": "Fill",
+          "fit_contain": "Whole photo",
+          "pos": "Text",
+          "pos_bottom": "Text at bottom",
+          "pos_top": "Text at top",
+          "panHint": "Drag the preview to move the frame",
+          "panReset": "Center the frame again",
+          "fromMedia": "From Media: {{name}}",
+          "logoOnlyHint": "Clean photo with just the logo in the corner — no text."
+        },
+        "moreSrc": "More sources: Canva, Gamma",
+        "moreSrcHide": "Hide Canva and Gamma",
+        "lib": {
+          "button": "From Media",
+          "hint": "Take a photo or video from Media",
+          "adding": "Adding…",
+          "title": "Photos and videos from Media",
+          "close": "Close",
+          "loading": "Loading…",
+          "loadError": "Could not open Media",
+          "empty": "There are no folders in Media yet",
+          "noHotel": "No hotel",
+          "folders": "Folders",
+          "collapse": "Collapse",
+          "expand": "Expand",
+          "search": "Search by file name",
+          "pickFolder": "Pick a folder on the left",
+          "noFiles": "No photos or videos in this folder",
+          "noVideos": "No videos in this folder",
+          "otherHidden_one": "{{count}} more file (PDF etc.) can’t go into a post",
+          "otherHidden_other": "{{count}} more files (PDF etc.) can’t go into a post",
+          "otherHiddenVideo_one": "{{count}} file hidden — Reels need a video",
+          "otherHiddenVideo_other": "{{count}} files hidden — Reels need a video",
+          "selected": "{{n}} of {{max}} selected",
+          "selectOne": "You can pick one file",
+          "cancel": "Cancel",
+          "add_one": "Add {{count}}",
+          "add_other": "Add {{count}}",
+          "added_one": "{{count}} file added from Media",
+          "added_other": "{{count}} files added from Media",
+          "addedSkipped": "Added: {{n}}. Not suitable: {{names}}"
+        },
+        "translate": "Translate for channels ({{langs}})",
+        "translating": "Translating…",
+        "translateHint": "The post text is translated into the variants of channels with a set language — you can edit them.",
+        "translateOverwrite": "Some channels already have their own text. Overwrite it with the translation?",
+        "translateOverwriteYes": "Overwrite",
+        "translateOnlyEmpty": "Only empty ones",
+        "translated_one": "Translated for {{count}} channel",
+        "translated_other": "Translated for {{count}} channels",
+        "translatedNone": "Nothing to translate: channels already have their own text",
+        "ownerHold": "Prices/offers — waiting for your approval"
       },
       "canva": {
         "designsTitle": "Canva designs",
@@ -32280,7 +32459,8 @@
         "src": {
           "manual": "Manual",
           "ai_office": "AI content department",
-          "ai_employee": "AI SMM employee"
+          "ai_employee": "AI SMM employee",
+          "event": "Events"
         },
         "pipe": {
           "title": "Content pipeline",
@@ -32487,7 +32667,8 @@
           "profilesHint": "Followers and reach of profiles synced from Meta and VK or added manually.",
           "show": "Show",
           "hide": "Hide"
-        }
+        },
+        "storyNoCaption": "Stories have no caption — viewers only see the image"
       },
       "brand": {
         "title": "Brand kit",
@@ -32531,7 +32712,8 @@
           "photo": "Photo + text",
           "dark": "Dark card",
           "light": "Light card",
-          "accent": "Accent card"
+          "accent": "Accent card",
+          "logo": "Logo only"
         },
         "save": "Save",
         "saving": "Saving…",
@@ -32550,6 +32732,98 @@
           "light": "01 / Case",
           "accent": "Numbers"
         }
+      },
+      "growth": {
+        "rubrics": "Rubric mix",
+        "edit": "Edit",
+        "setup": "Set up",
+        "rubricName": "Rubric",
+        "remove": "Remove",
+        "addRubric": "Rubric",
+        "sum": "Total share: {{n}}% (aim for 100%)",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saving": "Saving…",
+        "saved": "Rubrics saved — AI will keep this mix",
+        "error": "Something went wrong",
+        "planned": "Planned for 14 days: {{n}} posts. The line is the target.",
+        "need_one": "{{count}} post short",
+        "need_other": "{{count}} posts short",
+        "rubricsEmpty": "Set rubrics and their shares (\"Cases 30%, Tips 30%…\") — the plan shows what is missing and AI fills the gaps.",
+        "evTitle": "Repeat the best",
+        "evHint": "posts older than 45 days that did better than usual",
+        "vsMedian": "×{{n}} vs usual",
+        "recycle": "Refresh and repeat",
+        "recycling": "Preparing…",
+        "recycled": "A fresh version is ready — check it and set a date",
+        "evpTitle": "Auto posts from events",
+        "evpText": "Turn on events — once a day (10:15 Turkey time) the CRM drafts posts for you. They go to the \"Events\" plan: holidays and sales already dated, the rest without a date. You publish.",
+        "ev": {
+          "lowOccupancy": "Free dates at the hotel",
+          "lowOccupancyHint": "3+ nights below 40% occupancy in the next month — a \"rooms available\" post, no invented discounts.",
+          "hotelPromos": "Hotel offers",
+          "hotelPromosHint": "A new offer in Hotels (early booking, last minute, SPO) — announced with its real conditions.",
+          "products": "New products",
+          "productsHint": "A new product with photo and price.",
+          "priceDrops": "Price drops",
+          "priceDropsHint": "A product got cheaper — \"was / now\".",
+          "productSales": "Product sales",
+          "productSalesHint": "A sale price is set — a post on the sale start date.",
+          "holidays": "Special holidays",
+          "holidaysHint": "A greeting on the morning of the holiday, prepared in advance. Pick holidays below."
+        },
+        "evRun": "Check now",
+        "evRunning": "Checking…",
+        "evCreated_one": "{{count}} draft is ready — see the \"Events\" plan",
+        "evCreated_other": "{{count}} drafts are ready — see the \"Events\" plan",
+        "evNone": "No new events for posts",
+        "other_one": "{{count}} more post outside these rubrics",
+        "other_other": "{{count}} more posts outside these rubrics",
+        "holChoose": "Holidays: {{n}} selected",
+        "holLead": "Prepare",
+        "holLeadN_one": "{{count}} day before",
+        "holLeadN_other": "{{count}} days before",
+        "market": {
+          "intl": "international",
+          "tr": "Turkey",
+          "ru": "Russia"
+        },
+        "evChannels": "Channels:"
+      },
+      "comments": {
+        "fNew": "New",
+        "fNeg": "Negative",
+        "fAll": "All",
+        "sync": "Refresh",
+        "syncing": "Collecting…",
+        "synced_one": "{{count}} new comment",
+        "synced_other": "{{count}} new comments",
+        "syncedNone": "No new comments",
+        "checked": "checked {{at}}",
+        "auto": "collected automatically every 15 minutes",
+        "permTitle": "No access to comments.",
+        "permText": "Reconnect Meta in Channels: the connection now asks for permission to read and answer comments.",
+        "errTitle": "Could not collect comments:",
+        "toChannels": "To channels",
+        "emptyNew": "No new comments",
+        "emptyAll": "No comments yet",
+        "emptyText": "Comments under your Instagram and Facebook posts from the last 30 days will appear here.",
+        "someone": "User",
+        "s": {
+          "pos": "Positive",
+          "neu": "Neutral",
+          "neg": "Negative"
+        },
+        "inThread": "in a thread",
+        "closed": "Closed without a reply",
+        "replyPh": "Reply…",
+        "aiDraft": "AI draft — edit if needed",
+        "reply": "Reply",
+        "sending": "Sending…",
+        "sent": "Reply published",
+        "noReply": "No reply",
+        "openPost": "Open post",
+        "error": "Something went wrong"
       }
     },
     "lostReason": {
@@ -32573,6 +32847,77 @@
         "deal": {
           "wonAmountRequired": "a won deal needs an amount"
         }
+      }
+    },
+    "moduleOnRequest": {
+      "badge": "paid",
+      "badgeLong": "Paid module · connected on request",
+      "subtitle": "This module is connected on request",
+      "how": "We connect and configure this module for your business. The price depends on scope and setup — send a request and we'll get in touch with the terms and price.",
+      "request": "Request connection",
+      "sending": "Sending…",
+      "sent": "Request sent — we'll get back to you within one business day.",
+      "again": "Send again",
+      "error": "Could not send the request",
+      "modules": {
+        "helpdesk": {
+          "name": "Helpdesk",
+          "what": "Customer requests from your websites, email and messengers in one queue: statuses, owners, response times and full conversation history."
+        },
+        "client_accounts": {
+          "name": "Client accounts",
+          "what": "Your clients' finances and personal portals on your website: balances, charges, transfers and statements your clients see themselves."
+        },
+        "bookings": {
+          "name": "Bookings",
+          "what": "Online booking: schedules, services and staff, payments, client reminders and booking via your website and messengers."
+        },
+        "hotels": {
+          "name": "Hotels (PMS)",
+          "what": "Hotel management: room grid, reservations, check-in and check-out, rates and seasons, cashier, housekeeping, guests, reviews and occupancy analytics."
+        },
+        "hotels_channels": {
+          "name": "Sales channels (Channex)",
+          "what": "Sync rates, availability and reservations with Booking.com, Expedia and other platforms via the Channex channel manager."
+        },
+        "hotels_tour_operators": {
+          "name": "Tour operators",
+          "what": "Reservations from tour operators: import from Sejour, Excel and emails, reconciliation and settlements with partners."
+        },
+        "marketing_smm": {
+          "name": "Social media",
+          "what": "Content plan and social publishing: post and story generation, branded images, scheduling and auto-publishing."
+        },
+        "hotels_reviews": {
+          "name": "Reviews & reputation",
+          "what": "Collect guest reviews from platforms, reply with AI in the guest’s language, analyse complaints and rating per property."
+        },
+        "marketing_prospecting": {
+          "name": "Prospecting",
+          "what": "Find companies by country, city and business type: the base with emails is sorted into folders, AI employees find new ones and send cooperation offers from your mailbox — always with an unsubscribe link."
+        }
+      },
+      "badgePaid": "Paid module",
+      "subtitlePaid": "Added right away, the price is shown before you pay",
+      "howPaid": "Price: {price}. During the trial it is free and goes into your first invoice. In a paid period you only pay for the remaining days.",
+      "qtyLabel": "Quantity",
+      "connect": "Add",
+      "payNow": "Pay now: {eur} €, then it is part of your invoice.",
+      "freeNow": "Added right away, billed in your invoice.",
+      "confirm": "Confirm",
+      "cancel": "Cancel",
+      "allPrices": "All prices and subscription",
+      "included": "Included in your plan — contact support if the section is turned off."
+    },
+    "billingState": {
+      "readOnly": "Your paid period has ended — the CRM is view-only. Your data is safe.",
+      "grace": "Your subscription is unpaid — a grace period is running. Pay to keep the CRM from going view-only.",
+      "cta": "Pay now",
+      "readOnlyError": "Your paid period has ended — changes are unavailable. Pay for a plan in Settings → Company → Billing.",
+      "aiLimit": {
+        "copilot_request": "The AI assistant request limit for this month is used up. Add the assistant for more users in Billing.",
+        "employee_dialog": "The AI employee dialog limit for this month is used up. Buy a +1,000 dialogs pack in Billing.",
+        "office_task": "The AI department task limit for this month is used up. Buy a +1,000 tasks pack in Billing."
       }
     }
   },
@@ -32749,7 +33094,7 @@
       "pricingSub": "Plans differ by modules, storage and support level. No hidden fees.",
       "perMonth": "/mo",
       "perYearNote": "billed yearly",
-      "perUser": "+ €5/mo per additional user",
+      "perUser": "+ €5–7/mo per additional user",
       "plans": {
         "standard": {
           "sub": "Core CRM for daily sales and marketing work.",
@@ -32944,7 +33289,7 @@
           ]
         ]
       ],
-      "deptK": "AI departments · Enterprise and Ultimate",
+      "deptK": "AI departments",
       "deptT": "Whole departments of agents connected to your services",
       "deptD": "Requests, messages and ad data go to the right department. Agents hand tasks to each other and return results to the CRM.",
       "deptHub": "Lumiva AI core",
@@ -32969,7 +33314,7 @@
       "startK": "03 · Getting started",
       "priceYear": "Yearly",
       "priceMonth": "Monthly",
-      "priceUpTo": "up to −20%",
+      "priceUpTo": "−15%",
       "priceMonthly": "€{{v}} billed monthly",
       "priceHot": "Popular",
       "endK": "Start today",
@@ -33043,7 +33388,8 @@
       "terms": "Terms",
       "changelog": "Changelog",
       "openCrmHint": "Open your CRM — logged in as this workspace",
-      "openCrmCta": "Open CRM"
+      "openCrmCta": "Open CRM",
+      "refund": "Refunds"
     },
     "common": {
       "kicker": "Lumiva CRM",
@@ -33214,11 +33560,11 @@
             },
             {
               "q": "How does billing work?",
-              "a": "Monthly or yearly. Yearly billing gives a 10% to 20% discount depending on the plan. Payment by bank card: iyzico and PayTR in Turkey, YooKassa in Russia, Stripe elsewhere."
+              "a": "Monthly or yearly, paid in advance; yearly payment saves 15%. One invoice per period covers the plan, extra users, modules and AI. If you save your card at payment, the subscription renews automatically — you get a reminder 3 days before the charge, and auto-renewal can be turned off in Billing. Pay by card, Apple Pay or Google Pay on the secure plata by mono (monobank) page; prices are in euros and charged in hryvnias at the day's rate. Any payment can be refunded within 14 days — see the Refund Policy."
             },
             {
               "q": "Can I cancel my subscription?",
-              "a": "Yes, at any time. If the plan is not renewed, access to the CRM is paused and your data is not deleted."
+              "a": "Yes, at any time: turn auto-renewal off in Billing. If a period is not paid, the CRM keeps working for 7 days and then becomes view-only. Your data is not deleted."
             },
             {
               "q": "Are there discounts for nonprofits and schools?",
@@ -33275,49 +33621,69 @@
     },
     "terms": {
       "title": "Terms of Service",
-      "subtitle": "Terms and conditions for using the Lumiva CRM platform. Last updated: April 2026.",
-      "toc": "Table of contents",
-      "lastUpdated": "Last updated: April 18, 2026. If you have any questions, email us at",
+      "subtitle": "The agreement between you and the provider of Lumiva CRM. Last updated: November 23, 2026.",
+      "toc": "Contents",
+      "lastUpdated": "Last updated: November 23, 2026. Questions about these Terms — email us at",
       "sections": [
         {
-          "title": "1. General provisions",
-          "content": "These Terms of Service (the \"Agreement\") govern the relationship between Lumiva LLC (the \"Company\") and the user of the Lumiva CRM platform (the \"User\").\n\nBy using the Lumiva CRM platform, the User confirms agreement with the terms of this Agreement. If the User does not agree with these terms, they must stop using the platform."
+          "title": "1. Who we are and what these Terms cover",
+          "content": "These Terms of Service (the \"Terms\") are a binding agreement between {{seller}} (\"Lumiva\", \"we\", \"us\"), the provider of the Lumiva CRM platform at crm.lumiva.agency (the \"Service\"), and the person or organization that creates an account or uses the Service (the \"Customer\", \"you\").\n\nIf you accept these Terms on behalf of an organization, you confirm that you are authorized to bind it.\n\nThe Service is intended for business use by persons aged 18 or over. By registering or using the Service you accept these Terms, our Privacy Policy and our Refund Policy, which form part of these Terms."
         },
         {
-          "title": "2. Description of the service",
-          "content": "Lumiva CRM is a cloud platform for customer relationship management, business process automation, and analytics. The platform is provided on a SaaS (Software as a Service) model.\n\nThe Company reserves the right to change functionality, add or remove modules, and change technical specifications with prior notice to users."
+          "title": "2. The Service",
+          "content": "Lumiva CRM is a cloud (SaaS) platform for customer relationship management, sales, bookings, marketing, automation and AI-assisted features. The set of features available to you depends on your plan and add-ons.\n\nWe develop the Service continuously and may add, change or remove features. If we remove a feature that is material to a plan you have already prepaid, we will tell you in advance and, at your request, refund the unused part of the prepaid period.\n\nSome features work through third-party services that you choose to connect (for example WhatsApp, Telegram, Google, Meta, telephony or payment providers). Their availability and terms are set by those third parties."
         },
         {
-          "title": "3. Registration and account",
-          "content": "3.1. To use the platform, the User must register with a valid email address and create a secure password.\n\n3.2. The User must provide accurate information at registration and keep it up to date.\n\n3.3. The User is responsible for the confidentiality of their account credentials and for all actions taken through their account.\n\n3.4. If unauthorized access to the account is discovered, the User must notify the Company immediately."
+          "title": "3. Account and security",
+          "content": "3.1. Provide accurate information when registering and keep it up to date.\n\n3.2. You are responsible for keeping your credentials confidential and for all actions taken in your account, including by employees you invite.\n\n3.3. Tell us immediately at {{email}} if you suspect unauthorized access to your account.\n\n3.4. We may temporarily restrict an account if we reasonably believe it is compromised or used in breach of these Terms, and we will tell you why."
         },
         {
-          "title": "4. Payment terms",
-          "content": "4.1. The platform is provided on a subscription basis. Pricing is calculated based on the selected plan and the number of users.\n\n4.2. Payment is made in advance for the chosen period (monthly or annually).\n\n4.3. Upon cancellation of a subscription, no refund is issued for the unused period unless otherwise stated by the plan.\n\n4.4. The Company may change pricing with at least 30 days' notice before the change takes effect."
+          "title": "4. Free trial",
+          "content": "New accounts receive a free trial (currently 14 days). No payment details are required to start it, and it does not turn into a paid subscription by itself.\n\nWhen the trial ends, the CRM becomes view-only until you choose and pay for a plan. Your data is kept as described in section 10."
         },
         {
-          "title": "5. Rights and obligations of the parties",
-          "content": "5.1. The User must:\n• use the platform only for lawful purposes;\n• not infringe the rights of third parties while using the platform;\n• not attempt unauthorized access to other users' data;\n• comply with applicable data protection law.\n\n5.2. The Company must:\n• maintain platform availability of at least 99.9% per month;\n• give at least 24 hours' notice of scheduled maintenance;\n• store User data in accordance with the Privacy Policy."
+          "title": "5. Plans, prices and payment",
+          "content": "5.1. Current prices are shown on the Pricing page and in your account (Settings → Company → Billing). A subscription consists of a plan and the add-ons you enable and is paid in advance for one month or one year; yearly payment comes with a 15% discount.\n\n5.2. If you saved your card at payment and did not turn auto-renewal off, the subscription renews automatically: on the last day of the paid period the invoice amount for the next period is charged to the card. We e-mail you the amount and the invoice details 3 days before the charge. You can turn auto-renewal off or remove the card at any time in the Billing section — renewal is then paid manually via a link. Without a saved card the subscription does not renew automatically.\n\n5.3. Add-ons — users beyond those included in your plan, modules, AI employees, AI departments and the AI office, the AI assistant, IP telephony — are part of the same subscription invoice. Adding one mid-period is charged pro rata for the remaining days; reducing or removing one takes effect from the next period. AI products have monthly limits shown on the Pricing page. AI limit packs, implementation and AI department setup are one-off purchases. IP telephony requires your own Twilio account — calls and numbers are billed by Twilio.\n\n5.4. Prices are shown in euros. The provider is not registered for VAT, so no VAT is added. When you pay in Ukrainian hryvnias, the euro price is converted at the exchange rate on the day of payment; the exact amount is shown on the payment page before you pay. Your bank may charge its own conversion fee. If a tax is due in your country on purchases of services from abroad (for example under the reverse-charge rule), you pay it under your local rules.\n\n5.5. We may change prices with at least 30 days' notice. A change never affects a period you have already paid for."
         },
         {
-          "title": "6. Intellectual property",
-          "content": "6.1. All rights to the Lumiva CRM platform, including source code, design, databases, and documentation, belong to the Company.\n\n6.2. Data uploaded by the User to the platform remains the User's property. The Company does not claim rights to user data.\n\n6.3. The User is granted a limited, non-exclusive license to use the platform in accordance with the terms of this Agreement."
+          "title": "6. Payment processing",
+          "content": "Payments are made by bank card (Visa, Mastercard), Apple Pay or Google Pay on the secure payment page of plata by mono — the internet acquiring service of monobank (JSC \"Universal Bank\", Ukraine). The seller is {{seller}}; the money is credited to the seller's business account.\n\nIn some cases payment may be accepted through another provider (for example WayForPay or iyzico); the provider is always named on the payment page.\n\nCard details are entered only on the payment provider's page. We never receive or store full card numbers."
         },
         {
-          "title": "7. Data confidentiality",
-          "content": "7.1. The Company processes personal data in accordance with the Privacy Policy and applicable data protection law, including, where the User is in Russia, Federal Law No. 152-FZ \"On Personal Data.\"\n\n7.2. User data is not shared with third parties except as required by law or necessary to provide the service (for example, payment providers).\n\n7.3. Detailed information about data processing is set out in the Privacy Policy."
+          "title": "7. Refunds",
+          "content": "Refunds are governed by our Refund Policy (crm.lumiva.agency/refund), which forms part of these Terms.\n\nIn short: you can request a full refund of any payment within 14 days of the payment date, and we refund in other cases described in the policy (for example, a duplicate charge or a long outage on our side)."
         },
         {
-          "title": "8. Limitation of liability",
-          "content": "8.1. The platform is provided \"as is.\" The Company does not guarantee uninterrupted, error-free operation.\n\n8.2. The Company is not liable for indirect losses, lost profits, or data loss arising from use or inability to use the platform.\n\n8.3. The Company's maximum liability is limited to the amount paid by the User over the last 3 months of using the service."
+          "title": "8. Acceptable use",
+          "content": "You agree not to use the Service to:\n• break the law or infringe the rights of others;\n• send spam or unsolicited bulk messages, or breach the rules of messaging platforms (WhatsApp, Telegram, e-mail, SMS);\n• upload or process personal data without a lawful basis;\n• attempt to gain unauthorized access to the Service or other customers' data, test its vulnerabilities without our written permission, or overload it;\n• copy, decompile or resell the Service without our written agreement.\n\nYou are responsible for the content you upload and for having a lawful basis for processing your own customers' personal data in the Service."
         },
         {
-          "title": "9. Changes and termination",
-          "content": "9.1. The Company may change the terms of this Agreement with at least 14 days' notice to the User.\n\n9.2. The User may terminate this Agreement at any time by sending a notice to info@lumiva.agency.\n\n9.3. Upon termination, User data is retained for 30 days and then deleted."
+          "title": "9. Your data and our intellectual property",
+          "content": "9.1. Data you upload to the Service (\"Customer Data\") remains yours. You give us the right to host and process it only to provide the Service to you.\n\n9.2. For personal data of your customers you are the controller and we are the processor. A Data Processing Agreement (DPA) is available on request at {{email}}.\n\n9.3. The Service, its software, design and documentation belong to us. While your account is active, you have a limited, non-exclusive, non-transferable right to use the Service under these Terms.\n\n9.4. AI features generate content automatically, and it may be inaccurate. Review important AI output before relying on it. We do not use your Customer Data to train general-purpose AI models.\n\n9.5. You can export your data at any time using the export tools in the Service or by asking us."
         },
         {
-          "title": "10. Governing law",
-          "content": "This Agreement is governed by the laws of the Russian Federation. All disputes are resolved in court at the Company's place of registration.\n\nFor questions related to this Agreement, contact: info@lumiva.agency"
+          "title": "10. Term, suspension and termination",
+          "content": "10.1. You may stop using the Service and request deletion of your account at any time by writing to {{email}}.\n\n10.2. If a paid period ends and no payment is received, the Service keeps working as usual for 7 days (grace period). After that the account becomes view-only: data can be viewed and exported but not changed. If a trial ends without payment, view-only mode starts immediately. We keep your data for at least 30 days after that so you can renew or export it.\n\n10.3. We may suspend or terminate an account for a material breach of these Terms (for example spam, fraud or abuse). Where reasonable, we will warn you first and give you time to fix the issue.\n\n10.4. After an account is deleted, its data is erased within 30 days and disappears from backups as they rotate, except records we must keep by law (for example payment records)."
+        },
+        {
+          "title": "11. Availability and support",
+          "content": "We work to keep the Service available and announce planned maintenance in advance whenever possible. We do not guarantee a specific uptime percentage unless agreed in a separate written agreement.\n\nSupport is available by e-mail at {{email}}, through the chat on our website and in the Service."
+        },
+        {
+          "title": "12. Limitation of liability",
+          "content": "12.1. To the extent permitted by law, the Service is provided \"as is\" and \"as available\".\n\n12.2. We are not liable for indirect or consequential losses, lost profits, or losses caused by your actions or by third-party services you connect.\n\n12.3. Our total liability under these Terms is limited to the amount you paid us in the 12 months before the event giving rise to the claim.\n\n12.4. Nothing in these Terms limits liability that cannot be limited by law, or the mandatory rights of consumers."
+        },
+        {
+          "title": "13. Changes to these Terms",
+          "content": "We may update these Terms. We will notify you of material changes by e-mail or in the Service at least 14 days before they take effect. If you do not agree with the changes, you may stop using the Service before they take effect and ask for a refund of the unused part of any prepaid period."
+        },
+        {
+          "title": "14. Governing law and disputes",
+          "content": "These Terms are governed by the laws of Ukraine. We will first try to resolve any dispute by negotiation — write to {{email}}. If that fails, the dispute is resolved by the courts of Ukraine.\n\nIf you are a consumer, you keep the protection of the mandatory laws of your country of residence and may bring a claim in its courts."
+        },
+        {
+          "title": "15. Contact details",
+          "content": "Provider of the Service: {{sellerDetails}}.\n\nFor any questions about these Terms, payments or refunds, write to {{email}}."
         }
       ]
     },
@@ -33623,7 +33989,7 @@
         "Data access is role-restricted, and critical actions are logged in an audit trail.",
         "Export or deletion of data is available on request, within agreed timeframes."
       ],
-      "lastUpdatedBadge": "Last updated: April 19, 2026",
+      "lastUpdatedBadge": "Last updated: November 23, 2026",
       "gdprBadge": "GDPR compliant",
       "toc": "Table of contents",
       "footerTitle": "Still have questions?",
@@ -33635,12 +34001,12 @@
         {
           "id": "general",
           "title": "1. General provisions",
-          "content": "This Privacy Policy (the \"Policy\") describes how Lumiva CRM (the \"Company\", \"we\", \"us\") collects, uses, stores, and protects the personal data of users of the lumiva.agency platform (the \"Platform\", \"Service\").\n\nBy using the Platform, you agree to the terms of this Policy. If you do not agree, please stop using the Service.\n\nThe Policy applies to all users: individuals, organization representatives, and any other people interacting with the Platform. It covers all products, websites, and mobile apps operating under the Lumiva CRM brand."
+          "content": "This Privacy Policy (the \"Policy\") explains how {{seller}} (\"we\", \"us\"), the provider of Lumiva CRM, collects, uses, stores and protects personal data of users of crm.lumiva.agency and the Lumiva CRM apps (the \"Service\").\n\nWe are the controller of the personal data of our customers and website visitors. For the data you store about your own customers in the CRM, you are the controller and we act as your processor (see section 10).\n\nWe process personal data in accordance with the Law of Ukraine \"On Personal Data Protection\" and, where it applies to you, the EU General Data Protection Regulation (GDPR)."
         },
         {
           "id": "data-collected",
           "title": "2. What data we collect",
-          "content": "**2.1 Data you provide directly:**\n- First name, last name, or a display name\n- Email address\n- Phone number (when filling out forms)\n- Organization name and job title\n- Payment details (processed by the payment provider, not stored on our servers)\n- Any data entered into the CRM (contacts, deals, notes, files)\n\n**2.2 Data collected automatically:**\n- IP address and country/city-level geolocation\n- Browser type, operating system, screen resolution\n- Login date and time, session duration\n- Pages and features you visit and use\n- UTM tags and referral sources\n- Error and crash data (logs)\n\n**2.3 Data from third-party sources:**\n- Information from connected integrations (Google Analytics, Meta Ads, AmoCRM, and others) — only to the extent you explicitly authorized when connecting\n- Publicly available profile data (if you sign in via OAuth)"
+          "content": "**2.1 Data you provide directly:**\n- First name, last name, or a display name\n- Email address\n- Phone number (when filling out forms)\n- Organization name and job title\n- Payment details (processed by the payment provider; we never receive or store the full card number — for auto-renewal we keep only a card token and the masked number)\n- Any data entered into the CRM (contacts, deals, notes, files)\n\n**2.2 Data collected automatically:**\n- IP address and country/city-level geolocation\n- Browser type, operating system, screen resolution\n- Login date and time, session duration\n- Pages and features you visit and use\n- UTM tags and referral sources\n- Error and crash data (logs)\n\n**2.3 Data from third-party sources:**\n- Information from connected integrations (Google Analytics, Meta Ads, AmoCRM, and others) — only to the extent you explicitly authorized when connecting\n- Publicly available profile data (if you sign in via OAuth)"
         },
         {
           "id": "purpose",
@@ -33655,12 +34021,12 @@
         {
           "id": "storage",
           "title": "5. Storage and protection of data",
-          "content": "**5.1 Where data is stored:**\nData is stored on servers in a data center in the European Union (Lithuania). A database backup is created daily.\n\n**5.2 Retention periods:**\n- Account and CRM data: for the full term of the contract + 30 days after account deletion\n- Financial documents: 5 years (legal requirement)\n- Technical logs: 90 days\n- Support request data: 2 years\n\n**5.3 Protection measures:**\n- Encryption in transit: HTTPS (TLS)\n- Passwords stored only as hashes\n- Two-factor authentication for users\n- User action log\n- Multi-tenant architecture: each account is isolated at the database level\n- Restricted staff access to data — only on a documented need basis and on request\n\n**5.4 Incident notification:**\nIn the event of a data breach that could pose a risk to your rights, we will notify you and the relevant regulators within the timeframes required by law (no later than 72 hours)."
+          "content": "**5.1 Where data is stored:**\nThe Service runs on servers in a data center in the European Union (Vilnius, Lithuania; provider — Hostinger). The database is backed up daily.\n\n**5.2 Retention periods:**\n- Account and CRM data: for as long as the account exists, and up to 30 days after deletion (backups rotate within a further period)\n- Payment and accounting records: for the period required by tax law (in Ukraine — at least 3 years)\n- Technical logs: up to 90 days\n- Support conversations: up to 2 years\n\n**5.3 Protection measures:**\n- Encryption in transit (HTTPS/TLS)\n- Passwords stored only as hashes\n- Optional two-factor sign-in\n- Audit log of user actions\n- Every record is bound to its company, and access is checked on the server for every request\n- Staff access to customer data only when needed to help you, at your request\n\n**5.4 Incident notification:**\nIf a data breach may put your rights at risk, we will notify you and, where required, the supervisory authority without undue delay (for GDPR — within 72 hours of becoming aware of it)."
         },
         {
           "id": "sharing",
           "title": "6. Sharing data with third parties",
-          "content": "We **do not sell** your personal data to third parties.\n\n**6.1 Contractors and sub-processors:**\nWe may share data with trusted service providers who help us operate: cloud infrastructure, payment systems, support services. Every sub-processor is bound by a contract requiring data protection standards no less strict than ours.\n\n**6.2 Integrations you choose:**\nIf you connect third-party services (Google, Meta, Telegram, etc.), data is shared with those services per their own privacy policies. You can disconnect an integration at any time.\n\n**6.3 Corporate transactions:**\nIn the event of a merger, acquisition, or sale of assets, your data may be transferred to the new owner — with notice to you and your rights preserved.\n\n**6.4 Legal requirements:**\nWe may disclose data in response to a valid request from government authorities, courts, or regulators. In such cases, we aim to notify you unless prohibited by law."
+          "content": "We **do not sell** personal data.\n\n**6.1 Service providers (sub-processors):**\n- Hostinger (Lithuania) — servers and hosting\n- Backblaze — storage of backup copies\n- plata by mono / monobank (JSC \"Universal Bank\", Ukraine) — card payment processing\n- WayForPay (Ukraine), iyzico (Turkey), Stripe — payment processing for some countries or earlier payments\n- OpenAI and Anthropic — AI features; only the data you send to an AI feature is transmitted, and under their API terms it is not used to train their models\n- Twilio — IP telephony, if you enable it\n\n**6.2 Integrations you choose:**\nIf you connect third-party services (Google, Meta, WhatsApp, Telegram and others), data is exchanged with them on your instruction and under their own privacy policies. You can disconnect an integration at any time.\n\n**6.3 Business transfers:**\nIf the Service is transferred to another owner, your data may be transferred with it — you will be notified and your rights will be preserved.\n\n**6.4 Legal requirements:**\nWe may disclose data in response to a lawful request of a court or public authority. Where permitted, we will notify you."
         },
         {
           "id": "rights",
@@ -33669,13 +34035,13 @@
         },
         {
           "id": "cookies",
-          "title": "8. Cookies",
-          "content": "**8.1 What cookies are:**\nCookies are small text files stored by your browser. We use them to run the Service, for analytics, and for personalization.\n\n**8.2 Types of cookies:**\n\n*Essential (technical)* — required for the Platform to work: authentication, security, load balancing. Cannot be disabled.\n\n*Analytics* — help us understand how the Service is used (Google Analytics 4, Yandex Metrica). Data is anonymized. Can be disabled in settings.\n\n*Marketing* — used to show relevant ads (Meta Pixel, Google Ads). Set only with your consent.\n\n**8.3 Managing cookies:**\nYou can manage cookies via your browser settings or the consent banner on first visit. Disabling analytics cookies does not affect CRM functionality."
+          "title": "8. Cookies and browser storage",
+          "content": "We use only what is necessary for the Service to work: cookies and browser storage (localStorage) for sign-in, security, language and interface settings, and the support chat.\n\nWe do not place advertising cookies or third-party analytics trackers on our website. If that ever changes, we will update this Policy and ask for your consent first.\n\nYou can clear cookies and browser storage in your browser settings; you will then need to sign in again."
         },
         {
           "id": "transfers",
           "title": "9. Cross-border data transfers",
-          "content": "If you are located in the EU/EEA, the UK, or another jurisdiction with cross-border transfer restrictions, we apply appropriate safeguards:\n\n- Standard Contractual Clauses (SCCs) approved by the European Commission\n- Transfers to countries with an adequacy decision\n- Specific legal mechanisms for particular jurisdictions\n\nA list of countries and mechanisms used is available on request at info@lumiva.agency."
+          "content": "Your data is stored in the European Union. Some providers listed in section 6 process data outside the EU (for example in the United States, the United Kingdom, Ukraine or Turkey).\n\nFor such transfers we rely on adequacy decisions of the European Commission (for example for the United Kingdom) or on Standard Contractual Clauses, and choose providers with appropriate security measures. Details are available on request at {{email}}."
         },
         {
           "id": "dpa",
@@ -33700,7 +34066,7 @@
         {
           "id": "contacts",
           "title": "14. Contact us",
-          "content": "For privacy questions, exercising your rights, or inquiries related to data processing:\n\n**Email:** info@lumiva.agency\n**General questions:** info@lumiva.agency\n**Contact form:** lumiva.agency/contact\n\nA Data Protection Officer (DPO) has been appointed and is reachable at the contacts above.\n\nIf you believe your rights have been violated, you also have the right to lodge a complaint with the supervisory authority in your country (in Russia — Roskomnadzor, in the EU — your member state's supervisory authority)."
+          "content": "Controller: {{sellerDetails}}.\n\nFor privacy questions or to exercise your rights, write to **{{email}}**. We respond within 30 days.\n\nIf you believe your rights have been violated, you may lodge a complaint with a supervisory authority: in Ukraine — the Ukrainian Parliament Commissioner for Human Rights (ombudsman.gov.ua); in the EU — the data protection authority of your country."
         }
       ]
     },
@@ -33818,7 +34184,9 @@
       "rights": "All rights reserved.",
       "privacy": "Privacy Policy",
       "terms": "Terms of Service",
-      "security": "Security"
+      "security": "Security",
+      "refund": "Refund Policy",
+      "operator": "Lumiva CRM is provided by {{seller}}. Card payments are processed by plata by mono (monobank)."
     },
     "apiDocs": {
       "pageTitle": "API reference",
@@ -34004,7 +34372,14 @@
       "viewList": "List",
       "collapseAll": "Collapse all",
       "expandAll": "Expand all",
-      "jumpTo": "Jump to…"
+      "jumpTo": "Jump to…",
+      "dlqTitle": "Photo quality",
+      "dlqSub": "No cropping — only the size is reduced.",
+      "dlqOriginal": "Original",
+      "dlqOriginalSub": "Full size",
+      "dlqSmallerSub": "{{n}}% of the original, lighter",
+      "dlqNote": "Videos and PDF are downloaded as is.",
+      "dlqNext": "Continue"
     },
     "guestCare": {
       "title": "How can we help?",
@@ -34212,6 +34587,96 @@
       },
       "pendingShort": "pending",
       "foot": "Show your card number at reception to pay with points or get your discount."
+    },
+    "contentPlan": {
+      "kicker": "Content plan for approval",
+      "posts_one": "{{count}} post",
+      "posts_other": "{{count}} posts",
+      "left_one": "{{count}} waiting for a decision",
+      "left_other": "{{count}} waiting for a decision",
+      "allDone": "all decisions made",
+      "how": "Look through the posts and press \"Approve\" or write what to change.",
+      "st": {
+        "ok": "Approved",
+        "warn": "Changes requested",
+        "wait": "Waiting"
+      },
+      "fmt": {
+        "post": "Post",
+        "carousel": "Carousel",
+        "story": "Story",
+        "reel": "Reels",
+        "article": "Article"
+      },
+      "more": "Show more",
+      "less": "Show less",
+      "noDate": "no date yet",
+      "changesAsked": "Changes requested:",
+      "kind": {
+        "approved": "approved",
+        "changes": "asked for changes",
+        "comment": "comment"
+      },
+      "notePh": "Comment or what to change (optional for \"Approve\")",
+      "approve": "Approve",
+      "changes": "Request changes",
+      "needNote": "Write what to change",
+      "approvedToast": "Thank you! The post is approved",
+      "changesToast": "Thank you! The team will fix the post",
+      "whoTitle": "What is your name?",
+      "whoText": "The team will see your name next to your decision.",
+      "whoPh": "Name",
+      "continue": "Continue",
+      "notFound": "Link not found",
+      "notFoundText": "It may have been turned off. Ask the team for a new one.",
+      "footer": "Your decisions appear in the team’s CRM right away."
+    },
+    "refund": {
+      "title": "Refund Policy",
+      "subtitle": "When and how we refund payments for Lumiva CRM. Last updated: November 23, 2026.",
+      "toc": "Contents",
+      "lastUpdated": "Last updated: November 23, 2026. To request a refund, email us at",
+      "sections": [
+        {
+          "title": "1. Scope",
+          "content": "This policy applies to all payments for Lumiva CRM: the subscription (plan, extra users, modules, AI products, IP telephony), one-off purchases (AI limit packs, implementation, AI department setup) and pro-rata charges for add-ons enabled mid-period. It is part of our Terms of Service. The seller is {{seller}}."
+        },
+        {
+          "title": "2. 14-day money-back guarantee",
+          "content": "You can request a full refund of any payment within 14 days of the payment date. You do not need to give a reason.\n\nAfter the refund, whatever that payment bought is withdrawn: the plan period, slots or seats return to the state they were in before the payment.\n\nFor AI credit packs, the full amount is refunded if the credits have not been spent; if some have been spent, we refund the unspent part."
+        },
+        {
+          "title": "3. After 14 days",
+          "content": "After 14 days a payment is not refundable, except in the cases in section 4.\n\nIf auto-renewal is on, the subscription renews automatically; we send a reminder with the amount 3 days before the charge. To stop renewal, turn auto-renewal off or remove the card in the Billing section before the renewal date — the next period will not be charged. If an automatic renewal went through and you did not intend to renew, write to us within 14 days and we will refund it in full (section 2)."
+        },
+        {
+          "title": "4. When we refund at any time",
+          "content": "Regardless of the 14-day period, we refund:\n• duplicate or erroneous charges — in full;\n• the unused part of a prepaid period if the Service was unavailable through our fault for more than 72 hours in a row;\n• the unused part of a prepaid period if we discontinue the Service or a paid feature material to your plan;\n• the unused part of a prepaid period if you do not accept changes to our Terms (section 13 of the Terms);\n• in any other case where the law requires a refund."
+        },
+        {
+          "title": "5. How to request a refund",
+          "content": "Write to {{email}} from the account owner's e-mail address and include the company name in Lumiva CRM and the payment date (or the payment number from the receipt).\n\nWe reply within 2 business days and, once a refund is approved, issue it through the payment provider the same or the next business day."
+        },
+        {
+          "title": "6. How the money is returned",
+          "content": "The refund goes back to the card used for the payment, in the currency of the payment. Banks usually credit it within 5–10 business days, sometimes up to 30 days depending on the card issuer.\n\nIf the euro price was converted into hryvnias at payment, the refund is made in the hryvnia amount actually paid; exchange-rate differences and your bank's conversion fees are not compensated."
+        },
+        {
+          "title": "7. Consumer rights",
+          "content": "If you buy as a consumer in the EU, the UK or another country with a statutory right of withdrawal, this policy does not limit that right. Your statutory rights always apply in addition to this policy."
+        },
+        {
+          "title": "8. Chargebacks",
+          "content": "Please contact us before opening a dispute with your bank — we resolve most questions within a day. While a chargeback is being reviewed, access paid for with the disputed payment may be suspended."
+        },
+        {
+          "title": "9. Contact",
+          "content": "{{sellerDetails}}.\n\nRefund requests: {{email}}."
+        }
+      ]
+    },
+    "pricingLegal": {
+      "note": "Prices are in euros, VAT is not charged (the provider is not a VAT payer). Payment by card via plata by mono, charged in hryvnias at the day's exchange rate. 14-day money-back guarantee."
     }
   },
   "lang": {
@@ -34264,7 +34729,15 @@
       "approved": "approved · 7 d",
       "revised": "sent back",
       "escalated": "passed to you",
-      "approvedBy": "✓ Approved by curator {{name}}"
+      "approvedBy": "✓ Approved by curator {{name}}",
+      "report": "Curator report",
+      "reporting": "Preparing the report…",
+      "reportHint": "Arrives by itself every Monday at 9:00 — to your email and notifications. Its \"focus for the week\" sets the department plan.",
+      "noneTitle": "This department has no curator",
+      "noneText": "The department only does your assignments, automations and CRM events, and everything \"for approval\" goes to you. A curator — an AI employee — plans the department’s work, approves it (autopilot) and sends a weekly report.",
+      "assign": "Assign a curator",
+      "allReports": "All reports",
+      "planNeedsCurator": "Only a curator can plan the department’s work — assign one in the department settings"
     },
     "safety": {
       "ads": "Allow AI departments to change ads in the ad accounts",
@@ -34320,9 +34793,9 @@
       "ultimate": "Ultimate"
     },
     "lock": {
-      "title": "AI departments are available on Enterprise and Ultimate",
-      "text": "Departments of AI agents work on their own: they take tasks from automations and from the department goal, get your approval on what matters and write findings to the Brain. Enterprise includes 3 departments, Ultimate includes 5.",
-      "cta": "Change plan"
+      "title": "AI departments are a separate service",
+      "text": "Departments of AI agents work on their own: they take tasks from automations and department goals, check important things with you and write conclusions to the Brain. An AI department is 199 € a month, the AI office (3 departments + BI) is 449 €.",
+      "cta": "Choose a plan"
     },
     "office": {
       "title": "Office",
@@ -34773,7 +35246,7 @@
     },
     "plan": {
       "title": "Plan & departments",
-      "sub": "AI departments are available on {{plan}} and above. The plan includes {{included}} departments, each additional one is {{price}} € per month.",
+      "sub": "An AI department is {{price}} € a month (3 agents + knowledge base, 2,000 tasks). The AI office is 3 departments, up to 10 agents + BI, 6,000 tasks.",
       "billing": "CRM plan",
       "slots": "Department slots",
       "usedOf": "{{used}} of {{total}} used",
@@ -34783,34 +35256,34 @@
       "free": "Free",
       "afterPay": "after payment",
       "extraDepts": "Extra departments",
-      "planLine": "{{plan}}, departments: {{count}}",
+      "planLine": "Included in {{plan}}",
       "extraLine": "Extra departments · {{n}} × {{price}} €",
       "total": "Total for AI departments",
       "mo": "mo",
       "rate": "Today's rate: 1 € = {{rate}} {{sign}}",
-      "activeUntil": "Extra slots paid: {{n}}, until {{date}}.",
+      "activeUntil": "Departments paid: {{n}}, until {{date}}.",
       "redirecting": "Redirecting to payment…",
       "nothingToPay": "No extra slots needed",
-      "renew": "Renew for a month · {{amount}} €",
-      "payN": "Pay for slots: {{count}} · {{amount}} €",
-      "note": "Paid by card for a month, renewed manually — like the CRM plan. Rubles and lira at the rate on the payment day.",
-      "proPrice": "AI employees",
-      "includedN": "Departments included: {{count}}",
+      "renew": "No change · {{amount}} € / mo",
+      "payN": "Add departments: {{count}} · {{amount}} € / mo",
+      "note": "Adding mid-period costs only the remaining days; after that departments are part of your subscription invoice. Free during the trial.",
+      "proPrice": "{{price}} € / mo",
+      "includedN": "Departments: {{count}}",
       "perMonth": "{{price}} € / mo",
       "yourPlan": "your plan",
-      "extraCard": "Extra department",
-      "proF1": "Individual AI employees",
-      "proF2": "No departments or office",
-      "proF3": "Permissions and approvals",
-      "entF1": "3 departments included",
-      "entF2": "Up to 8 agents per department",
-      "entF3": "Office, Brain, action log",
-      "entF4": "Lumiva AI key or your own key",
-      "ultF1": "5 departments included",
-      "extraF1": "One more room in the office",
-      "extraF2": "Own prompts, permissions, budget",
-      "extraF3": "Set up in a minute",
-      "extraF4": "Paid by card monthly",
+      "extraCard": "Done-for-you setup",
+      "proF1": "3 agents + knowledge base",
+      "proF2": "2,000 tasks a month",
+      "proF3": "+1,000 tasks pack — 90 €",
+      "entF1": "3 departments, up to 10 agents",
+      "entF2": "BI analytics per department",
+      "entF3": "6,000 tasks a month",
+      "entF4": "+1,000 tasks pack — 80 €",
+      "ultF1": "Department set up for you",
+      "extraF1": "We fit the department to your processes",
+      "extraF2": "Prompts, permissions, knowledge base",
+      "extraF3": "We train your team",
+      "extraF4": "Whole AI office — 790 €",
       "deptsInSub": "Departments in subscription",
       "agentsCol": "Agents",
       "engineCol": "Engine",
@@ -34819,8 +35292,11 @@
       "byokSpend": "on your key",
       "noDepts": "No departments yet",
       "foot": "Lumiva AI usage is charged to the company AI quota and shown per department. Usage on your own key is billed by the provider directly.",
-      "paid": "Payment received — slots added",
-      "notPaid": "The payment was not confirmed. If you were charged, contact support."
+      "paid": "Done — departments added",
+      "notPaid": "The payment was not confirmed. If you were charged, contact support.",
+      "deptCard": "AI department",
+      "officeCard": "AI office",
+      "setupPrice": "from {{price}} € one-off"
     },
     "lang": {
       "ru": "Русский",
@@ -35025,6 +35501,15 @@
       "smmNone": "No channels yet — Marketing → SMM → Channels",
       "smmChannel": "SMM channel",
       "smmManaged": "Which channels the department sees — Marketing → SMM → Channels"
+    },
+    "cab": {
+      "title": "Offices · AI employees",
+      "hint": "Drag an employee onto a department — they become its head: plan the work, approve it and send reports. One employee heads at most 2 departments.",
+      "drag": "Drag onto a department",
+      "leads": "heads: {{list}}",
+      "assigned": "{{name}} now heads «{{dept}}»",
+      "floors": "Floors",
+      "floor": "Floor {{n}}"
     }
   },
   "pdfViewer": {

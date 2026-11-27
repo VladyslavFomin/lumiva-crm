@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
+import { Cron } from '@nestjs/schedule';
 import { In, IsNull, Repository } from 'typeorm';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import { dirname, extname } from 'path';
@@ -197,6 +198,17 @@ export class AiBrainService {
         scores.set(r.id, { fileId: r.file_id, text: r.text, s: (prev?.s ?? 0) + 0.55 * sim });
       }
     }
+    // заметки, которые писали сами агенты (source 'agent'), — вес ниже: их десятки, и они вытесняли из окна
+    // файлы владельца (2026-11-21: 93 заметки агентов против 6 файлов владельца в отделе «Контент»)
+    if (scores.size) {
+      const agentFiles = new Set<string>(
+        (
+          await this.files.find({ where: { tenantId, id: In([...new Set([...scores.values()].map((x) => x.fileId))]), source: 'agent' }, select: ['id'] })
+        ).map((f) => f.id),
+      );
+      for (const v of scores.values()) if (agentFiles.has(v.fileId)) v.s *= 0.6;
+    }
+
     const top = [...scores.values()].sort((a, b) => b.s - a.s).slice(0, k);
     if (!top.length) return [];
     const files = await this.files.find({ where: { tenantId, id: In([...new Set(top.map((t) => t.fileId))]) }, select: ['id', 'name', 'departmentId'] });
@@ -485,9 +497,43 @@ export class AiBrainService {
   }
 
   /** После рестарта: доиндексировать то, что не успело. */
+  /**
+   * Дозаполнить эмбеддинги фрагментам, которые проиндексировались без них (у ключа ИИ кончились кредиты,
+   * сеть моргнула): раньше такие файлы навсегда оставались без поиска по смыслу (2026-11-21: оба брендбука).
+   * Раз в час и после старта; первая же ошибка ИИ останавливает проход до следующего часа.
+   */
+  @Cron('23 * * * *')
+  async retryMissingEmbeddings(): Promise<number> {
+    const files: Array<{ id: string; tenant_id: string; department_id: string | null }> = await this.files.query(
+      `SELECT f.id, f.tenant_id, f.department_id FROM ai_brain_files f
+        WHERE f.index_status = 'ready' AND EXISTS (SELECT 1 FROM ai_brain_chunks c WHERE c.file_id = f.id AND c.embedding IS NULL)
+        ORDER BY f.updated_at DESC LIMIT 30`,
+    );
+    let done = 0;
+    for (const f of files) {
+      const rows = await this.chunks.find({ where: { fileId: f.id, embedding: IsNull() }, select: ['id', 'text'], order: { ord: 'ASC' } });
+      try {
+        for (let i = 0; i < rows.length; i += EMBED_BATCH) {
+          const batch = rows.slice(i, i + EMBED_BATCH);
+          const r = await this.openai.embed(batch.map((c) => c.text), EMBED_DIMS, f.tenant_id);
+          for (let k = 0; k < batch.length; k++) if (r.vectors[k]) await this.chunks.update({ id: batch[k].id }, { embedding: r.vectors[k] });
+          await this.quota.chargeCents(f.tenant_id, r.costCents, { kind: 'embedding', model: 'text-embedding-3-small', promptTokens: r.tokens, completionTokens: 0, sessionId: null, departmentId: f.department_id }).catch(() => undefined);
+          done += batch.length;
+        }
+        await this.files.update({ id: f.id }, { indexError: null });
+      } catch (e) {
+        this.log.warn(`embeddings retry stopped (file ${f.id}): ${(e as Error).message}`);
+        break;
+      }
+    }
+    if (done) this.log.log(`embeddings retry: ${done} chunks filled`);
+    return done;
+  }
+
   async resumePending(): Promise<void> {
     const rows = await this.files.find({ where: { indexStatus: In(['pending', 'indexing']) }, select: ['id'], take: 200 });
     for (const r of rows) await this.index(r.id);
+    await this.retryMissingEmbeddings().catch(() => 0);
   }
 
   // ───────────────────────── поиск ─────────────────────────
@@ -573,6 +619,41 @@ export class AiBrainService {
     return top
       .filter((t) => byId.has(t.fileId))
       .map((t) => ({ fileId: t.fileId, fileName: byId.get(t.fileId)!.name, folder: byId.get(t.fileId)!.departmentId, text: t.text, score: Math.round(t.s * 1000) / 1000 }));
+  }
+
+  /**
+   * Файлы ВЛАДЕЛЬЦА для отдела (его папка, не заметки агентов; + личные файлы куратора отдела) — целиком,
+   * в пределах budget символов. Это правила владельца: длина текстов, язык, стиль, что показывать на картинках.
+   * Поиск по фрагментам их терял: короткая русская заметка не находилась по английской задаче (полнотекстовый
+   * поиск не переводит, а семантический выключен, когда у ключа ИИ нет кредитов), а окно из 6 фрагментов
+   * занимали заметки агентов. Инструкции сначала (md/редактор), потом документы (PDF/DOCX), свежие раньше.
+   */
+  async ownerNotes(tenantId: string, departmentId: string, budget = 14_000): Promise<Array<{ fileId: string; fileName: string; text: string }>> {
+    const rows: Array<{ id: string; name: string; body: string }> = await this.files.query(
+      `SELECT f.id, f.name, COALESCE(NULLIF(f.body_md, ''), f.text_content) AS body
+         FROM ai_brain_files f
+        WHERE f.tenant_id = $1 AND f.source <> 'agent'
+          AND (f.department_id = $2
+            OR (f.agent_id IS NOT NULL AND f.agent_id = (SELECT d.curator_agent_id FROM ai_departments d WHERE d.id = $2)))
+          AND length(COALESCE(NULLIF(f.body_md, ''), f.text_content, '')) > 20
+        ORDER BY (f.type IN ('md', 'txt')) DESC, f.updated_at DESC
+        LIMIT 20`,
+      [tenantId, departmentId],
+    ).catch(() => []);
+    const out: Array<{ fileId: string; fileName: string; text: string }> = [];
+    const seen = new Set<string>();
+    let left = budget;
+    for (const r of rows) {
+      const body = String(r.body || '').trim();
+      // один и тот же PDF часто загружают дважды (оригинал + _compressed)
+      const key = body.replace(/\s+/g, ' ').slice(0, 400);
+      if (!body || seen.has(key) || left < 300) continue;
+      seen.add(key);
+      const text = body.length > left ? `${body.slice(0, left)}…` : body;
+      left -= text.length;
+      out.push({ fileId: r.id, fileName: r.name, text });
+    }
+    return out;
   }
 
   /**

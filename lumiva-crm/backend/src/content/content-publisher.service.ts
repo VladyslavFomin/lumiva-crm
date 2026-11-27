@@ -1,4 +1,5 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { postUtmContent, tagLinks, utmSlug } from './content-utm';
 import { ModuleRef } from '@nestjs/core';
 import { Cron } from '@nestjs/schedule';
 import { InjectDataSource } from '@nestjs/typeorm';
@@ -107,14 +108,30 @@ export class ContentPublisherService {
     const adapter = ADAPTERS[channel.network as Network];
     const signature = channel.rules?.signature ? `\n\n${channel.rules.signature}` : '';
     const hashtags = channel.rules?.hashtags ? `\n\n${channel.rules.hashtags}` : '';
+    // язык канала задан, а вариант пуст (пост создан до настройки) — переводим перед выходом, иначе уйдёт не на том языке
+    let vText = v.text as string | null;
+    if (!String(vText || '').trim() && channel.rules?.lang) {
+      const tr = await this.content.translateText(post.tenant_id, String(post.text || ''), [channel.rules.lang]).catch(() => ({}) as Record<string, string>);
+      if (tr[channel.rules.lang]) {
+        vText = tr[channel.rules.lang];
+        await this.q(`UPDATE content_variants SET text = $2 WHERE id = $1`, [v.id, vText]);
+      }
+    }
+    const raw = `${(vText || post.text || '').trim()}${signature}${hashtags}`.trim();
+    // UTM на ссылки: заявка с сайта несёт utm_content поста → в аналитике видно, какой пост её принёс (выключается в правилах канала)
+    const text = channel.rules?.utm === false ? raw : tagLinks(raw, { network: channel.network, campaign: utmSlug(post.rubric), content: postUtmContent(post.id) });
     const input = {
-      text: `${(v.text || post.text || '').trim()}${signature}${hashtags}`.trim(),
+      text,
       media: ((post.media || []) as MediaItem[]).filter((m) => m.approved !== false),
       format: post.format,
     };
     const invalid = adapter.validate(input);
     try {
       if (invalid) throw new Error(invalid);
+      // сторис Instagram: картинка не 9:16 → вертикальная копия без обрезки (иначе Instagram срезает края)
+      if (input.format === 'story' && input.media[0]?.kind === 'image') {
+        input.media = [await this.content.storyReady(input.media[0]).catch(() => input.media[0])];
+      }
       const creds = await this.content.credentialsFor(channel);
       const r = await adapter.publish(input, creds);
       await this.q(

@@ -242,6 +242,14 @@ async function request<T>(path: string, options: ApiRequestInit = {}): Promise<T
       return new Promise<T>(() => {});
     }
 
+    // финмодель 2026-11-22: неоплаченная компания — только просмотр; лимит ИИ месяца исчерпан
+    if (data?.code === 'TENANT_READ_ONLY') {
+      throw new ApiError(i18n.t('crm.billingState.readOnlyError', { defaultValue: msg }), res.status, data.code, data);
+    }
+    if (data?.code === 'AI_LIMIT_REACHED') {
+      throw new ApiError(i18n.t(`crm.billingState.aiLimit.${data?.unit}`, { defaultValue: msg }), res.status, data.code, data);
+    }
+
     if (data?.code === 'STORAGE_FULL') {
       throw new ApiError(i18n.t('crm.errors.storageFull', { defaultValue: msg }), res.status, data.code, data);
     }
@@ -533,7 +541,7 @@ export async function createCheckoutSession(payload: {
   period?: 'month' | 'year';
   successUrl: string;
   cancelUrl: string;
-}): Promise<{ id: string; url: string | null; provider: 'stripe' | 'yookassa' | 'iyzico'; ref?: string }> {
+}): Promise<{ id: string; url: string | null; provider: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono'; ref?: string }> {
   return request('/billing/checkout-session', {
     method: 'POST',
     body: JSON.stringify(payload),
@@ -675,3 +683,153 @@ export const api = {
       method: 'DELETE',
     }),
 };
+
+/* ── Места пользователей сверх тарифа (2026-11-22) ── */
+export interface UserSeatsInfo {
+  included: number;
+  extraActive: number;
+  extraUntil: string | null;
+  limit: number;
+  used: number;
+  priceMonthEur: number;
+  priceMonthEurYearly: number;
+}
+export async function fetchUserSeats(): Promise<UserSeatsInfo> {
+  return request('/billing/user-seats', { method: 'GET' });
+}
+export async function checkoutUserSeats(payload: { extraSeats: number; period: 'month' | 'year' }): Promise<{ url: string | null; provider: string }> {
+  const origin = window.location.origin;
+  return request('/billing/checkout-user-seats', {
+    method: 'POST',
+    body: JSON.stringify({
+      ...payload,
+      successUrl: `${origin}/staff?seatspaid=1&session_id={CHECKOUT_SESSION_ID}`,
+      cancelUrl: `${origin}/staff`,
+    }),
+  });
+}
+export interface BillingProviderInfo {
+  provider: string;
+  chargeCurrency: 'EUR' | 'UAH' | 'RUB' | 'TRY';
+  eurRate: number | null;
+  hasCardPortal: boolean;
+}
+export async function fetchBillingProviderInfo(): Promise<BillingProviderInfo> {
+  return request('/billing/provider-info', { method: 'GET' });
+}
+
+/** Запрос на подключение платного модуля «по запросу» → заявка в pl1 «Запросы». */
+export async function requestModule(componentKey: string): Promise<{ ok: boolean }> {
+  return request('/module-requests', { method: 'POST', body: JSON.stringify({ componentKey }) });
+}
+
+// ───────── Подписка по финмодели (2026-11-22): прайс, позиции, разовые покупки, автосписание ─────────
+
+export type SubscriptionItemKey =
+  | 'user_seat' | 'ai_copilot' | 'ai_employee' | 'ai_department' | 'ai_office'
+  | 'client_accounts' | 'bookings' | 'pms' | 'reviews' | 'smm' | 'prospecting' | 'telephony';
+export type OneOffKey = 'pack_employee_dialogs' | 'pack_department_tasks' | 'pack_office_tasks' | 'setup_ai_department' | 'setup_ai_office' | 'implementation';
+export type TenantAccessState = 'trial' | 'active' | 'grace' | 'read_only' | 'blocked';
+
+export interface PricingCatalog {
+  yearlyDiscountPct: number;
+  trialDays: number;
+  trialMaxUsers: number;
+  graceDays: number;
+  plans: Array<{ code: 'standard' | 'professional' | 'enterprise' | 'ultimate'; monthEur: number; includedUsers: number; extraUserMonthEur: number; includedAiEmployees: number; onRequest?: boolean }>;
+  items: Array<{
+    key: SubscriptionItemKey; group: 'ai' | 'module' | 'addon'; title: string; unit: 'item' | 'user' | 'room' | 'object';
+    monthEur: number; minMonthEur: number | null; includedIn: string[]; single: boolean; maxQty: number;
+    limit: { unit: string; perQty: number } | null; components: string[];
+  }>;
+  oneOff: Array<{ key: OneOffKey; title: string; eur: number; byPlan: Record<string, number> | null; pack: { unit: string; units: number } | null }>;
+}
+
+export interface QuoteLine { key: string; kind: 'plan' | 'item'; title: string; qty: number; unit: string; monthEur: number; periodEur: number; source: 'paid' | 'gift' | 'included' }
+export interface BillingQuote {
+  plan: string; period: 'month' | 'year'; months: number; lines: QuoteLine[];
+  subtotalEur: number; discountPct: number; discountEur: number; totalEur: number; totalMonthEur: number;
+  upgradeHint: { plan: string; monthEur: number; currentMonthEur: number } | null;
+}
+
+export interface BillingOverview {
+  state: TenantAccessState;
+  plan: string;
+  period: 'month' | 'year';
+  activeUntil: string | null;
+  trialEndsAt: string | null;
+  users: number;
+  quote: BillingQuote | null;
+  items: Array<{ id: string; itemKey: SubscriptionItemKey; source: 'paid' | 'gift'; quantity: number; nextQuantity: number | null; title: string }>;
+  usage: Record<'employee_dialog' | 'office_task' | 'copilot_request', { used: number; limit: number }>;
+  discount: { pct: number; until: string | null; note: string | null } | null;
+  autopay: { available: boolean; enabled: boolean; cardMask: string | null };
+  provider: string;
+  invoices: Array<{
+    id: string; number: number; kind: string; period: string | null; lines: Array<{ key: string; title: string; qty: number; periodEur: number; source?: string }>;
+    subtotalEurCents: number; discountEurCents: number; totalEurCents: number; chargedMinor: number | null; currency: string | null;
+    provider: string; autopay: boolean; status: string; periodFrom: string | null; periodTo: string | null; createdAt: string; paidAt: string | null;
+    dueAt?: string | null; months?: number | null; graceUntil?: string | null;
+  }>;
+  bank: BankInvoiceInfo;
+  catalog: PricingCatalog;
+}
+
+/** Оплата по счёту для компаний (банковский перевод на счёт ФОП). */
+export interface BankBuyer { name: string; taxId?: string; vatId?: string; address?: string; country: string; email?: string }
+export interface BankInvoiceInfo { currencies: Array<'UAH' | 'EUR'>; months: number[]; requisites: BankBuyer | null }
+
+export async function createBankInvoice(payload: { plan: string; months: number; currency?: 'UAH' | 'EUR'; buyer: BankBuyer }): Promise<{ id: string; number: number; no: string; total: number; currency: string; dueAt: string }> {
+  return request('/billing/bank-invoices', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function cancelBankInvoice(id: string): Promise<{ ok: boolean }> {
+  return request(`/billing/bank-invoices/${id}/cancel`, { method: 'POST' });
+}
+
+/** Скачать PDF счёта или акта (с токеном — ссылкой открыть нельзя). */
+export async function downloadBankInvoicePdf(id: string, kind: 'invoice' | 'act', filename: string): Promise<void> {
+  const token = getAccessToken();
+  const res = await fetch(`${API_BASE}/billing/bank-invoices/${id}/pdf?kind=${kind}`, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!res.ok) throw new Error(`PDF ${res.status}`);
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export async function fetchPricing(lang?: string): Promise<PricingCatalog> {
+  return request(`/billing/pricing${lang ? `?lang=${encodeURIComponent(lang)}` : ''}`, { method: 'GET', skipUnauthorizedRedirect: true } as any);
+}
+
+export async function fetchBillingOverview(): Promise<BillingOverview> {
+  return request('/billing/overview', { method: 'GET' });
+}
+
+export async function fetchBillingAccess(): Promise<{ state: TenantAccessState; activeUntil: string | null; trialEndsAt: string | null }> {
+  return request('/billing/access', { method: 'GET' });
+}
+
+export async function previewBillingItem(key: SubscriptionItemKey, qty: number): Promise<{ current: number; target: number; payNowEur: number; scheduled: boolean; unit: string }> {
+  return request(`/billing/items/${key}/preview?qty=${qty}`, { method: 'GET' });
+}
+
+export async function changeBillingItem(payload: { key: SubscriptionItemKey; qty: number; successUrl: string; cancelUrl: string }): Promise<{ applied: boolean; scheduled?: boolean; effectiveAt?: string; url: string | null; payNowEur?: number }> {
+  return request('/billing/items', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function enableIncludedBillingItem(key: SubscriptionItemKey): Promise<{ applied: boolean; components: string[] }> {
+  return request(`/billing/items/${key}/enable-included`, { method: 'POST' });
+}
+
+export async function buyBillingOneOff(payload: { key: OneOffKey; successUrl: string; cancelUrl: string }): Promise<{ url: string | null; eur: number }> {
+  return request('/billing/one-off', { method: 'POST', body: JSON.stringify(payload) });
+}
+
+export async function setBillingAutopay(payload: { enabled: boolean; forgetCard?: boolean }): Promise<{ ok: boolean }> {
+  return request('/billing/autopay', { method: 'POST', body: JSON.stringify(payload) });
+}

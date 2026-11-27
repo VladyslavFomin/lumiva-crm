@@ -20,18 +20,25 @@ const CURS: Array<{ code: string; sym: string; rate: number }> = [
   { code: 'TRY', sym: '₺', rate: 37 },
   { code: 'RUB', sym: '₽', rate: 95 },
 ];
+/** Украинская версия: без российских площадок и рубля (2026-11-23). */
+const CH_UK = CH.slice(0, 2);
+const CURS_UK: Array<{ code: string; sym: string; rate: number }> = [
+  { code: 'EUR', sym: '€', rate: 1 },
+  { code: 'UAH', sym: '₴', rate: 45 },
+  { code: 'TRY', sym: '₺', rate: 37 },
+];
 
 function compact(n: number, loc: string) {
   return n.toLocaleString(loc, { notation: n >= 10000 ? 'compact' : 'standard', maximumFractionDigits: 1 });
 }
 
 /* ─── визуал: кабинеты и трафик в одной валюте ─── */
-function AdsVis({ tx, loc }: { tx: MarketingText; loc: string }) {
+function AdsVis({ tx, loc, chans, curs }: { tx: MarketingText; loc: string; chans: typeof CH; curs: typeof CURS }) {
   const ref = useRef<HTMLDivElement>(null);
   const on = useInView(ref);
   const tick = useTick(on, 1800);
-  const cur = CURS[Math.floor(tick / 4) % CURS.length];
-  const open = tick % CH.length;
+  const cur = curs[Math.floor(tick / 4) % curs.length];
+  const open = tick % chans.length;
   const v = tx.ads.vis;
   const money = (eur: number) => cur.sym + compact(Math.round(eur * cur.rate), loc);
   return (
@@ -39,7 +46,7 @@ function AdsVis({ tx, loc }: { tx: MarketingText; loc: string }) {
       <div className="fv-h">
         <span>{v.h}</span>
         <span className="mk-cur" aria-label={v.cur}>
-          {CURS.map((c) => (
+          {curs.map((c) => (
             <span key={c.code} className={c.code === cur.code ? 'on' : ''}>
               {c.code}
             </span>
@@ -53,7 +60,7 @@ function AdsVis({ tx, loc }: { tx: MarketingText; loc: string }) {
             <span key={c}>{c}</span>
           ))}
         </div>
-        {CH.map((r, i) => (
+        {chans.map((r, i) => (
           <React.Fragment key={r.n}>
             <div className={'mk-row' + (i === open ? ' on' : '')}>
               <span>
@@ -91,7 +98,7 @@ function AdsVis({ tx, loc }: { tx: MarketingText; loc: string }) {
           </span>
           {v.synced}
         </span>
-        <span>{CH.reduce((a, r) => a + r.leads, 0)} {tx.pair.ch.leads}</span>
+        <span>{chans.reduce((a, r) => a + r.leads, 0)} {tx.pair.ch.leads}</span>
       </div>
       <DemoNote>{tx.demoNote}</DemoNote>
     </div>
@@ -246,9 +253,11 @@ function RoiVis({ tx, loc }: { tx: MarketingText; loc: string }) {
 export default function MarketingPage() {
   const { i18n, t } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = MARKETING_T[lang];
-  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : 'ru-RU';
+  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
+  const chans = lang === 'uk' ? CH_UK : CH;
+  const curs = lang === 'uk' ? CURS_UK : CURS;
   const ch = tx.pair.ch;
   const seo = tx.pair.seo;
   const seoRows = useMemo(
@@ -278,7 +287,7 @@ export default function MarketingPage() {
       />
       <Problem {...tx.prob} />
       <ModRow k={tx.ads.k} t={tx.ads.t} lede={tx.ads.lede} items={tx.ads.items}>
-        <AdsVis tx={tx} loc={loc} />
+        <AdsVis tx={tx} loc={loc} chans={chans} curs={curs} />
       </ModRow>
       <CardsSection {...tx.sources} />
       <div style={{ marginTop: 30 }}>
@@ -295,10 +304,10 @@ export default function MarketingPage() {
           <div className="lh-rv">
             <BarsCard
               title={ch.title}
-              legend={CH.map((r) => ({ c: r.c, l: r.n }))}
-              rows={CH.map((r, i) => ({
+              legend={chans.map((r) => ({ c: r.c, l: r.n }))}
+              rows={chans.map((r, i) => ({
                 n: r.n,
-                segs: CH.map((_, j) => (j === i ? r.spend : 0)),
+                segs: chans.map((_, j) => (j === i ? r.spend : 0)),
                 max: 2480,
                 meta: `${r.leads} ${ch.leads} · €${(r.spend / r.leads).toLocaleString(loc, { maximumFractionDigits: 1 })} ${ch.cpl}`,
                 val: '€' + r.spend.toLocaleString(loc),

@@ -39,7 +39,7 @@ function Spark({ data, color = 'var(--a-c1)' }: { data: number[]; color?: string
 
 function deltaText(f: Fmt, d: { kind: 'pct' | 'pp'; value: number }) {
   const sign = d.value > 0 ? '+' : d.value < 0 ? '−' : '';
-  const v = Math.abs(d.value).toLocaleString(f.lang.startsWith('en') ? 'en-US' : f.lang.startsWith('tr') ? 'tr-TR' : 'ru-RU', { maximumFractionDigits: 1 });
+  const v = Math.abs(d.value).toLocaleString(f.lang.startsWith('en') ? 'en-US' : f.lang.startsWith('tr') ? 'tr-TR' : f.lang.startsWith('uk') ? 'uk-UA' : 'ru-RU', { maximumFractionDigits: 1 });
   return d.kind === 'pp' ? `${sign}${v} ${f.t('crm.aura.unit.pp')}` : `${sign}${v}%`;
 }
 

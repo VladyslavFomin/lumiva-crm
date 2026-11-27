@@ -12,6 +12,7 @@ import { AutomationsService } from '../automations/automations.service';
 import { TriggerEvent } from '../automations/automation.entity';
 import { normalizeCountryList } from '../common/countries';
 import { occupancyGuestsFromLabel } from './hotel-occupancy.util';
+import { assertUsageLimit } from '../billing/usage-limits';
 
 const clampInt = (v: unknown, min: number, max: number) => Math.min(max, Math.max(min, Math.round(Number(v) || 0)));
 /** Взрослые/дети размещения: явные из запроса, иначе из названия (SGL → 1, 2 AD + 1 CHD → 2 + 1) */
@@ -60,6 +61,8 @@ export class HotelRoomTypesService {
   }
 
   async create(tenantId: string, hotelId: string, dto: Partial<HotelRoomType>) {
+    // лимит номеров PMS: у нового типа физических номеров ещё нет — считается его «количество»
+    await assertUsageLimit((sql, params) => this.repo.query(sql, params), tenantId, 'pms', Math.max(0, Number(dto.quantity) || 0));
     const existingCount = await this.repo.count({ where: { tenantId, hotelId } });
     const roomType = await this.repo.save(
       this.repo.create({
@@ -103,6 +106,11 @@ export class HotelRoomTypesService {
     const previousBasePrice = rt.basePrice;
     const previousOffset = rt.ppNetOffset;
     const previousStopSale = rt.stopSale;
+    // лимит номеров PMS: «количество» считается, только пока у типа нет активных физических номеров
+    if (dto.quantity !== undefined && Number(dto.quantity) > (rt.quantity || 0)) {
+      const [u] = await this.repo.query(`SELECT count(*)::int AS n FROM hotel_room_units WHERE "tenantId" = $1 AND "roomTypeId" = $2 AND active = true`, [tenantId, rt.id]);
+      if (!Number(u?.n)) await assertUsageLimit((sql, params) => this.repo.query(sql, params), tenantId, 'pms', Number(dto.quantity) - (rt.quantity || 0));
+    }
 
     // Базовый тип у отеля ровно один: true — переносим отметку сюда, false игнорируем (снять можно только выбрав другой)
     const { isBaseRoomType: makeBase, periodPP: _pp, id: _id, tenantId: _t, hotelId: _h, createdAt: _c, updatedAt: _u, ...normalized } = dto as any;

@@ -276,7 +276,7 @@ export class PlatformTenantsController {
       ownerName?: string | null;
       ownerEmail?: string | null;
       notes?: string | null;
-      paymentProvider?: 'stripe' | 'yookassa' | 'iyzico' | null;
+      paymentProvider?: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono' | null;
     },
   ) {
     const tenant = await this.tenants.platformUpdateTenant(id, body);

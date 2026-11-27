@@ -226,15 +226,16 @@ function AnalyticsVis({ tx }: { tx: ClientAccountsText }) {
 export default function ClientAccountsSolutionsPage() {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = CLIENT_ACCOUNTS_T[lang];
-  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : 'ru-RU';
+  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   const sp = tx.pair.spend;
   const tr = tx.pair.tr;
   const k = (n: number) => '€' + (n / 1000).toLocaleString(loc, { maximumFractionDigits: 1 }) + 'K';
   return (
     <SolutionShell activeKey="client-accounts">
       <SolutionHero
+        byRequest
         crumbs={tx.crumbs}
         kicker={tx.kicker}
         t1={tx.t1}
@@ -284,7 +285,7 @@ export default function ClientAccountsSolutionsPage() {
       <StepsSection {...tx.steps} />
       <CompareSection {...tx.compare} />
       <FaqSection {...tx.faq} />
-      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} />
+      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} byRequest />
     </SolutionShell>
   );
 }

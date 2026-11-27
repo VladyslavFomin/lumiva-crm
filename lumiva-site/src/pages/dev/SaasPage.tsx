@@ -9,10 +9,10 @@ import { SEO_DEV } from '../../content/seo/dev'
 export default function SaasPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const stat2Unit = langKey === 'ru' ? 'нед' : langKey === 'tr' ? 'hf' : 'w'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
-  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : 'mo'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const stat2Unit = langKey === 'ru' ? 'нед' : langKey === 'tr' ? 'hf' : langKey === 'uk' ? 'тиж' : 'w'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
+  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : langKey === 'uk' ? 'міс' : 'mo'
 
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.deliv-row, .chip, .tier, .pmini-row, .cm')
@@ -26,7 +26,7 @@ export default function SaasPage() {
     return () => observer.disconnect()
   }, [])
 
-  const stacksByLang: Record<'en' | 'ru' | 'tr', Record<string, string[]>> = {
+  const stacksByLang: Record<'en' | 'ru' | 'tr' | 'uk', Record<string, string[]>> = {
     en: {
       Frontend: ['Next.js', 'React', 'TypeScript', 'Tailwind', 'Radix UI', 'Recharts', 'TanStack Query'],
       'Backend & Auth': ['Node.js', 'Python · FastAPI', 'Go', 'PostgreSQL', 'Redis', 'Prisma', 'JWT / OAuth2', 'Keycloak'],
@@ -44,6 +44,12 @@ export default function SaasPage() {
       'Backend ve Auth': ['Node.js', 'Python · FastAPI', 'Go', 'PostgreSQL', 'Redis', 'Prisma', 'JWT / OAuth2', 'Keycloak'],
       'Billing ve Odeme': ['Stripe', 'Paddle', 'LemonSqueezy', 'RevenueCat', 'Webhook altyapisi'],
       'Infra ve Gozlemlenebilirlik': ['Docker', 'Kubernetes', 'AWS / GCP', 'Sentry', 'OpenTelemetry', 'Grafana', 'PagerDuty'],
+    },
+    uk: {
+      Frontend: ['Next.js', 'React', 'TypeScript', 'Tailwind', 'Radix UI', 'Recharts', 'TanStack Query'],
+      'Backend та Auth': ['Node.js', 'Python · FastAPI', 'Go', 'PostgreSQL', 'Redis', 'Prisma', 'JWT / OAuth2', 'Keycloak'],
+      'Білінг і платежі': ['Stripe', 'Paddle', 'LemonSqueezy', 'RevenueCat', 'Webhook-інфраструктура'],
+      'Infra та observability': ['Docker', 'Kubernetes', 'AWS / GCP', 'Sentry', 'OpenTelemetry', 'Grafana', 'PagerDuty'],
     },
   }
   const stacks = stacksByLang[langKey]

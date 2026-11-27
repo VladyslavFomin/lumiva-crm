@@ -179,7 +179,9 @@ const DEFAULT_BILLING_PLANS: BillingPlanContent[] = [
   },
 ];
 
-type BillingProviderId = "stripe" | "yookassa" | "iyzico";
+type BillingProviderId = "stripe" | "paddle" | "wayforpay" | "mono" | "yookassa" | "iyzico";
+type IntlProvider = "stripe" | "paddle" | "wayforpay" | "mono";
+const INTL_PROVIDERS: IntlProvider[] = ["stripe", "paddle", "wayforpay", "mono"];
 const DEFAULT_IMAGE_MODEL = "gpt-image-2.5-flare";
 
 const resolveImageModel = (model?: string | null) => {
@@ -201,7 +203,28 @@ const BILLING_PROVIDER_TABS: Array<{
     label: "Stripe",
     currencyKey: "eur",
     symbol: "€",
-    hint: "Используется по умолчанию для всех тенантов, кроме ru/tr.",
+    hint: "Международные тенанты (все, кроме ru/tr), если выше выбран Stripe.",
+  },
+  {
+    id: "paddle",
+    label: "Paddle",
+    currencyKey: "eur",
+    symbol: "€",
+    hint: "Merchant of Record: Paddle сам считает и платит НДС/налоги покупателя. Международные тенанты, если выше выбран Paddle. Цены в EUR — общие со Stripe.",
+  },
+  {
+    id: "wayforpay",
+    label: "WayForPay",
+    currencyKey: "eur",
+    symbol: "€",
+    hint: "Назначается тенанту вручную в карточке («Провайдер оплаты») или всем международным тенантам селектором выше. Цены в EUR (общие со Stripe), списание в UAH по курсу на день оплаты. НДС покупателя не платит.",
+  },
+  {
+    id: "mono",
+    label: "plata by mono",
+    currencyKey: "eur",
+    symbol: "€",
+    hint: "Оплата на счёт ФОП в monobank. Назначается тенанту вручную или всем международным тенантам селектором выше. Цены в EUR (общие со Stripe); списание в UAH по курсу или в EUR — по настройке ниже. НДС покупателя не платит.",
   },
   {
     id: "yookassa",
@@ -249,6 +272,16 @@ const PlatformSettingsPage: React.FC = () => {
     iyzicoSandbox: true,
     yookassaShopId: "",
     yookassaSecretKey: "",
+    intlBillingProvider: "stripe" as IntlProvider,
+    monoToken: "",
+    monoCurrency: "UAH" as "UAH" | "EUR",
+    paddleApiKey: "",
+    paddleClientToken: "",
+    paddleWebhookSecret: "",
+    paddleSandbox: true,
+    wayforpayMerchantAccount: "",
+    wayforpaySecretKey: "",
+    wayforpayMerchantDomain: "",
     billingPlans: DEFAULT_BILLING_PLANS as BillingPlanContent[],
     openAiApiKey: "",
     openAiBaseUrl: "https://api.openai.com/v1",
@@ -260,6 +293,7 @@ const PlatformSettingsPage: React.FC = () => {
     seoAiPriceInputPerMtokUsd: "",
     seoAiPriceOutputPerMtokUsd: "",
     aiImageCostCents: "8",
+    aiEmployeeSlotEur: "60",
     stripePriceAiCredits: "",
     stripePriceStoragePack: "",
     aiCreditsPackAmountCents: "1000",
@@ -282,6 +316,9 @@ const PlatformSettingsPage: React.FC = () => {
     stripe: stripeConfigured,
     yookassa: !!form.yookassaShopId.trim() && !!form.yookassaSecretKey.trim(),
     iyzico: !!form.iyzicoApiKey.trim() && !!form.iyzicoSecretKey.trim(),
+    paddle: !!form.paddleApiKey.trim() && !!form.paddleClientToken.trim() && !!form.paddleWebhookSecret.trim(),
+    wayforpay: !!form.wayforpayMerchantAccount.trim() && !!form.wayforpaySecretKey.trim(),
+    mono: !!form.monoToken.trim(),
   };
 
   const loadHealth = async () => {
@@ -319,6 +356,16 @@ const PlatformSettingsPage: React.FC = () => {
         iyzicoSandbox: data.iyzicoSandbox !== false,
         yookassaShopId: data.yookassaShopId || "",
         yookassaSecretKey: data.yookassaSecretKey || "",
+        intlBillingProvider: INTL_PROVIDERS.includes(data.intlBillingProvider as IntlProvider) ? (data.intlBillingProvider as IntlProvider) : "stripe",
+        monoToken: data.monoToken || "",
+        monoCurrency: data.monoCurrency === "EUR" ? "EUR" : "UAH",
+        paddleApiKey: data.paddleApiKey || "",
+        paddleClientToken: data.paddleClientToken || "",
+        paddleWebhookSecret: data.paddleWebhookSecret || "",
+        paddleSandbox: data.paddleSandbox !== false,
+        wayforpayMerchantAccount: data.wayforpayMerchantAccount || "",
+        wayforpaySecretKey: data.wayforpaySecretKey || "",
+        wayforpayMerchantDomain: data.wayforpayMerchantDomain || "",
         billingPlans: data.billingPlans && data.billingPlans.length ? data.billingPlans : DEFAULT_BILLING_PLANS,
         openAiApiKey: data.openAiApiKey || "",
         openAiBaseUrl: data.openAiBaseUrl || "https://api.openai.com/v1",
@@ -331,6 +378,7 @@ const PlatformSettingsPage: React.FC = () => {
         seoAiPriceOutputPerMtokUsd: data.seoAiPriceOutputPerMtokUsd || "",
         aiImageCostCents:
           data.aiImageCostCents != null ? String(data.aiImageCostCents) : "8",
+        aiEmployeeSlotEur: data.aiEmployeeSlotEur != null ? String(data.aiEmployeeSlotEur) : "60",
         stripePriceAiCredits: data.stripePriceAiCredits || "",
         stripePriceStoragePack: data.stripePriceStoragePack || "",
         aiCreditsPackAmountCents:
@@ -402,6 +450,16 @@ const PlatformSettingsPage: React.FC = () => {
         iyzicoSandbox: form.iyzicoSandbox,
         yookassaShopId: form.yookassaShopId.trim() || null,
         yookassaSecretKey: form.yookassaSecretKey.trim() || null,
+        intlBillingProvider: form.intlBillingProvider,
+        monoToken: form.monoToken.trim() || null,
+        monoCurrency: form.monoCurrency,
+        paddleApiKey: form.paddleApiKey.trim() || null,
+        paddleClientToken: form.paddleClientToken.trim() || null,
+        paddleWebhookSecret: form.paddleWebhookSecret.trim() || null,
+        paddleSandbox: form.paddleSandbox,
+        wayforpayMerchantAccount: form.wayforpayMerchantAccount.trim() || null,
+        wayforpaySecretKey: form.wayforpaySecretKey.trim() || null,
+        wayforpayMerchantDomain: form.wayforpayMerchantDomain.trim() || null,
         openAiApiKey: form.openAiApiKey.trim() || null,
         openAiBaseUrl: form.openAiBaseUrl.trim() || null,
         openAiModel: form.openAiModel.trim() || null,
@@ -412,6 +470,7 @@ const PlatformSettingsPage: React.FC = () => {
         seoAiPriceInputPerMtokUsd: form.seoAiPriceInputPerMtokUsd.trim() || null,
         seoAiPriceOutputPerMtokUsd: form.seoAiPriceOutputPerMtokUsd.trim() || null,
         aiImageCostCents: parseInt(form.aiImageCostCents, 10) || null,
+        aiEmployeeSlotEur: parseInt(form.aiEmployeeSlotEur, 10) || null,
         stripePriceAiCredits: form.stripePriceAiCredits.trim() || null,
         stripePriceStoragePack: form.stripePriceStoragePack.trim() || null,
         aiCreditsPackAmountCents: parseInt(form.aiCreditsPackAmountCents, 10) || null,
@@ -550,8 +609,25 @@ const PlatformSettingsPage: React.FC = () => {
           </div>
           <p className="text-sm text-slate-400 mt-1">
             Провайдер выбирается автоматически по языку интерфейса тенанта (ru → ЮKassa, tr → iyzico,
-            иначе → Stripe). На каждой вкладке — сумма по тарифам в своей валюте и ключи этого провайдера.
+            иначе → международный провайдер ниже). WayForPay назначается тенанту вручную. На каждой
+            вкладке — сумма по тарифам в своей валюте и ключи этого провайдера.
           </p>
+          <label className="mt-3 flex flex-wrap items-center gap-3 text-sm text-slate-300">
+            Международные тенанты платят через
+            <select
+              value={form.intlBillingProvider}
+              onChange={(e) => setForm((s) => ({ ...s, intlBillingProvider: e.target.value as IntlProvider }))}
+              className="rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-sm text-slate-100"
+            >
+              <option value="stripe">Stripe</option>
+              <option value="paddle">Paddle</option>
+              <option value="wayforpay">WayForPay</option>
+              <option value="mono">plata by mono</option>
+            </select>
+            {form.intlBillingProvider !== "stripe" && !billingProviderConfigured[form.intlBillingProvider] && (
+              <span className="text-xs text-amber-300">заполните ключи этого провайдера, иначе оплата будет падать</span>
+            )}
+          </label>
         </div>
 
         <div className="flex gap-1 rounded-2xl border border-slate-800 bg-slate-950/60 p-1">
@@ -722,6 +798,120 @@ const PlatformSettingsPage: React.FC = () => {
                       />
                       Sandbox
                     </label>
+                  </div>
+                )}
+
+                {tab.id === "paddle" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      API key (server)
+                      <input
+                        value={form.paddleApiKey}
+                        onChange={(e) => setForm((s) => ({ ...s, paddleApiKey: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder="pdl_live_apikey_..."
+                      />
+                    </label>
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      Client-side token
+                      <input
+                        value={form.paddleClientToken}
+                        onChange={(e) => setForm((s) => ({ ...s, paddleClientToken: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder="live_..."
+                      />
+                    </label>
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500 md:col-span-2">
+                      Webhook secret
+                      <input
+                        value={form.paddleWebhookSecret}
+                        onChange={(e) => setForm((s) => ({ ...s, paddleWebhookSecret: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder="pdl_ntfset_..."
+                      />
+                    </label>
+                    <label className="flex items-center gap-2 text-[11px] uppercase tracking-[0.2em] text-slate-500 md:col-span-2">
+                      <input
+                        type="checkbox"
+                        checked={form.paddleSandbox}
+                        onChange={(e) => setForm((s) => ({ ...s, paddleSandbox: e.target.checked }))}
+                      />
+                      Sandbox
+                    </label>
+                    <div className="md:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-5 text-slate-400">
+                      В кабинете Paddle: Checkout → Checkout settings → Default payment link ={" "}
+                      <code className="text-slate-200">{crmApiBase}/billing/paddle/pay</code> (домен нужно одобрить).
+                      Notifications → destination <code className="text-slate-200">{crmApiBase}/billing/paddle/webhook</code>,
+                      события: transaction.completed, transaction.paid, transaction.payment_failed, subscription.canceled,
+                      subscription.past_due.
+                    </div>
+                  </div>
+                )}
+
+                {tab.id === "wayforpay" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      Merchant account
+                      <input
+                        value={form.wayforpayMerchantAccount}
+                        onChange={(e) => setForm((s) => ({ ...s, wayforpayMerchantAccount: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder=""
+                      />
+                    </label>
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      Secret key (merchant secret)
+                      <input
+                        value={form.wayforpaySecretKey}
+                        onChange={(e) => setForm((s) => ({ ...s, wayforpaySecretKey: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder=""
+                      />
+                    </label>
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500 md:col-span-2">
+                      Merchant domain
+                      <input
+                        value={form.wayforpayMerchantDomain}
+                        onChange={(e) => setForm((s) => ({ ...s, wayforpayMerchantDomain: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder="crm.lumiva.agency"
+                      />
+                    </label>
+                    <div className="md:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-5 text-slate-400">
+                      Callback (serviceUrl) передаётся автоматически:{" "}
+                      <code className="text-slate-200">{crmApiBase}/billing/wayforpay/callback</code>. Домен — тот, что
+                      указан в кабинете мерчанта.
+                    </div>
+                  </div>
+                )}
+
+                {tab.id === "mono" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      X-Token
+                      <input
+                        value={form.monoToken}
+                        onChange={(e) => setForm((s) => ({ ...s, monoToken: e.target.value }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                        placeholder="токен из web.monobank.ua (тестовый — api.monobank.ua)"
+                      />
+                    </label>
+                    <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+                      Валюта списания
+                      <select
+                        value={form.monoCurrency}
+                        onChange={(e) => setForm((s) => ({ ...s, monoCurrency: e.target.value === "EUR" ? "EUR" : "UAH" }))}
+                        className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+                      >
+                        <option value="UAH">UAH (EUR × курс на день оплаты)</option>
+                        <option value="EUR">EUR (если mono включил вам валюту)</option>
+                      </select>
+                    </label>
+                    <div className="md:col-span-2 rounded-2xl border border-slate-800 bg-slate-900/40 px-4 py-3 text-xs leading-5 text-slate-400">
+                      Вебхук и адрес возврата передаются автоматически:{" "}
+                      <code className="text-slate-200">{crmApiBase}/billing/mono/webhook</code>. В кабинете mono ничего
+                      прописывать не нужно — только скопировать токен.
+                    </div>
                   </div>
                 )}
 
@@ -1189,6 +1379,15 @@ const PlatformSettingsPage: React.FC = () => {
               value={form.aiImageCostCents}
               onChange={(e) => setForm((s) => ({ ...s, aiImageCostCents: e.target.value }))}
               className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+            />
+          </label>
+          <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">
+            Доп. место ИИ-сотрудника (€ в месяц)
+            <input
+              value={form.aiEmployeeSlotEur}
+              onChange={(e) => setForm((s) => ({ ...s, aiEmployeeSlotEur: e.target.value }))}
+              className="mt-2 w-full rounded-2xl border border-slate-800 bg-slate-900 px-4 py-3 text-sm text-slate-100"
+              placeholder="60"
             />
           </label>
           <label className="text-[11px] uppercase tracking-[0.2em] text-slate-500">

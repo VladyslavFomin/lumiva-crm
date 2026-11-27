@@ -57,6 +57,8 @@ export const TelephonySettingsPage: React.FC = () => {
   // ─── Telephony (Twilio Voice) ─────────────────────────────────────────────
   const [addonEnabled, setAddonEnabled] = useState<boolean | null>(null);
   const [includedInPlan, setIncludedInPlan] = useState(false);
+  /** предоплата через mono / WayForPay / Paddle — до какой даты действует (продление вручную) */
+  const [paidUntil, setPaidUntil] = useState<string | null>(null);
   const [activating, setActivating] = useState(false);
   const [telConfig, setTelConfig] = useState<TelephonyConfigDto | null>(null);
   const [telLoading, setTelLoading] = useState(true);
@@ -91,6 +93,7 @@ export const TelephonySettingsPage: React.FC = () => {
       const status = await fetchTelephonyStatus();
       setAddonEnabled(status.enabled);
       setIncludedInPlan(status.includedInPlan);
+      setPaidUntil(status.until ?? null);
       if (status.enabled) {
         const data = await fetchTelephonyConfig();
         setTelConfig(data);
@@ -254,6 +257,14 @@ export const TelephonySettingsPage: React.FC = () => {
             <>
               {includedInPlan && (
                 <p style={{ fontSize: 12, color: '#1f8a5e', marginBottom: 10 }}>{t('crm.telephony.settings.voice.planIncludedNote')}</p>
+              )}
+              {!includedInPlan && paidUntil && (
+                <p style={{ fontSize: 12, color: 'var(--fg-3)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                  {t('crm.telephony.settings.voice.paidUntil', { date: new Date(paidUntil).toLocaleDateString() })}
+                  <button className="btn btn-secondary btn-sm" onClick={handleActivate} disabled={activating}>
+                    {activating ? t('crm.telephony.settings.voice.connectingBtn') : t('crm.telephony.settings.voice.renewBtn')}
+                  </button>
+                </p>
               )}
               <div className="provider-card">
                 <div className="provider-logo">TW</div>

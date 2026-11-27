@@ -69,14 +69,19 @@ function trUrl(basePath) {
   return `${BASE_URL}/tr${basePath}/`
 }
 
-function urlEntry({ loc, enHref, ruHref, trHref, priority, changefreq, lastmod }) {
+function ukUrl(basePath) {
+  if (basePath === '/') return `${BASE_URL}/uk/`
+  return `${BASE_URL}/uk${basePath}/`
+}
+
+function urlEntry({ loc, enHref, ruHref, trHref, ukHref, priority, changefreq, lastmod }) {
   return `  <url>
     <loc>${loc}</loc>
     <xhtml:link rel="alternate" hreflang="x-default" href="${enHref}"/>
     <xhtml:link rel="alternate" hreflang="en" href="${enHref}"/>
     <xhtml:link rel="alternate" hreflang="ru" href="${ruHref}"/>
     <xhtml:link rel="alternate" hreflang="tr" href="${trHref}"/>
-    <lastmod>${lastmod || TODAY}</lastmod>
+${ukHref ? `    <xhtml:link rel="alternate" hreflang="uk" href="${ukHref}"/>\n` : ''}    <lastmod>${lastmod || TODAY}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
   </url>`
@@ -117,7 +122,7 @@ async function fetchProductionSlugs() {
     for (const url of matches) {
       const path = url.replace(BASE_URL, '').replace(/\/+$/, '')
       const parts = path.split('/').filter(Boolean)
-      const langOffset = parts[0] === 'ru' || parts[0] === 'tr' ? 1 : 0
+      const langOffset = parts[0] === 'ru' || parts[0] === 'tr' || parts[0] === 'uk' ? 1 : 0
       const section = parts[langOffset]
       const slug = parts[langOffset + 1]
       if (section === 'blog' && slug) blog.add(slug)
@@ -153,12 +158,15 @@ async function generate() {
     const en = toUrl(pagePath)
     const ru = ruUrl(pagePath)
     const tr = trUrl(pagePath)
+    const uk = ukUrl(pagePath)
     // EN canonical
-    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, priority, changefreq }))
+    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority, changefreq }))
     // RU canonical
-    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, priority, changefreq }))
+    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority, changefreq }))
     // TR canonical
-    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, priority, changefreq }))
+    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority, changefreq }))
+    // UK canonical
+    entries.push(urlEntry({ loc: uk, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority, changefreq }))
   }
 
   // Blog posts
@@ -169,9 +177,13 @@ async function generate() {
     const en = `${BASE_URL}/blog/${slug}/`
     const ru = `${BASE_URL}/ru/blog/${slug}/`
     const tr = `${BASE_URL}/tr/blog/${slug}/`
-    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
-    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
-    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
+    // украинская версия статьи — только если перевод есть (иначе hreflang uk указывал бы на русский текст)
+    const hasUk = Array.isArray(post.langs) && post.langs.includes('uk')
+    const uk = hasUk ? `${BASE_URL}/uk/blog/${slug}/` : null
+    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    if (hasUk) entries.push(urlEntry({ loc: uk, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
   }
 
   // Case pages
@@ -182,9 +194,11 @@ async function generate() {
     const en = `${BASE_URL}/cases/${slug}/`
     const ru = `${BASE_URL}/ru/cases/${slug}/`
     const tr = `${BASE_URL}/tr/cases/${slug}/`
-    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
-    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
-    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, priority: '0.8', changefreq: 'monthly', lastmod }))
+    const uk = `${BASE_URL}/uk/cases/${slug}/`
+    entries.push(urlEntry({ loc: en, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    entries.push(urlEntry({ loc: ru, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    entries.push(urlEntry({ loc: tr, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
+    entries.push(urlEntry({ loc: uk, enHref: en, ruHref: ru, trHref: tr, ukHref: uk, priority: '0.8', changefreq: 'monthly', lastmod }))
   }
 
   // English-only pages — single language, x-default + en hreflang only

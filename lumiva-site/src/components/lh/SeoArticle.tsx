@@ -6,12 +6,12 @@ import { agLang, type AgLang } from './agText'
 
 export type SeoPart = { h: string; p?: string[]; ul?: string[] }
 export type SeoArt = { kick: string; title: string; lead: string; parts: SeoPart[]; facts?: [string, string][] }
-export type SeoSet = Record<string, Record<AgLang, SeoArt>>
+export type SeoSet = Record<string, Record<Exclude<AgLang, 'uk'>, SeoArt> & { uk?: SeoArt }>
 
-const TOC: Record<AgLang, string> = { en: 'On this page', ru: 'В этой статье', tr: 'Bu sayfada' }
-const MIN: Record<AgLang, string> = { en: 'min read', ru: 'мин чтения', tr: 'dk okuma' }
+const TOC: Record<AgLang, string> = { en: 'On this page', ru: 'В этой статье', tr: 'Bu sayfada', uk: 'У цій статті' }
+const MIN: Record<AgLang, string> = { en: 'min read', ru: 'мин чтения', tr: 'dk okuma', uk: 'хв читання' }
 
-const slugify = (s: string, i: number) => 'sa-' + i + '-' + s.toLowerCase().replace(/[^a-zа-яёçğıöşü0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40)
+const slugify = (s: string, i: number) => 'sa-' + i + '-' + s.toLowerCase().replace(/[^a-zа-яёіїєґçğıöşü0-9]+/gi, '-').replace(/^-|-$/g, '').slice(0, 40)
 
 export default function SeoArticle({ set, slug }: { set: SeoSet; slug: string }) {
   const { i18n } = useTranslation()

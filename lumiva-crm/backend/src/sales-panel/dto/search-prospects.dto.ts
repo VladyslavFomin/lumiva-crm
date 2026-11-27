@@ -13,7 +13,7 @@ export class SearchProspectsDto {
   @IsString()
   pageToken?: string;
 
-  /** Re-fetch Place Details even if we already have a cached (non-stale) copy. */
+  /** Retained for compatibility; contact details are now fetched by the contacts action. */
   @IsOptional()
   @IsBooleanString()
   refresh?: string;

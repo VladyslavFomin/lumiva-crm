@@ -144,6 +144,35 @@ async function bootstrap() {
     }),
   );
 
+  // Paddle подписывает сырые байты (Paddle-Signature: ts;h1 = HMAC-SHA256 от `${ts}:${raw}`).
+  expressApp.use(
+    '/v1/billing/paddle/webhook',
+    express.json({
+      limit: '2mb',
+      verify: (req, _res, buf) => {
+        (req as any).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
+  // mono подписывает сырое тело вебхука (X-Sign, ECDSA).
+  expressApp.use(
+    '/v1/billing/mono/webhook',
+    express.json({
+      limit: '1mb',
+      verify: (req, _res, buf) => {
+        (req as any).rawBody = Buffer.from(buf);
+      },
+    }),
+  );
+  // WayForPay шлёт callback JSON-ом, но порой с form-urlencoded content-type — берём сырое тело любого типа.
+  expressApp.use('/v1/billing/wayforpay/callback', express.raw({ type: () => true, limit: '1mb' }), (req: any, _res: any, next: any) => {
+    if (Buffer.isBuffer(req.body)) {
+      req.rawBody = req.body;
+      req.body = {};
+    }
+    next();
+  });
+
   // Отчёт аналитики на почту несёт снимки блоков (PNG base64) — стандартные 100kb не хватит.
   expressApp.use('/v1/custom-objects/:objectId/analytics-report-email', express.json({ limit: '20mb' }));
 

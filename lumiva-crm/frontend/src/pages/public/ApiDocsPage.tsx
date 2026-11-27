@@ -89,7 +89,7 @@ export default function ApiDocsPage() {
             title={ad('sections.products.ingestTitle')}
             description={ad('sections.products.ingestDesc')}
           >
-            <CodeBlock>{`curl -X POST ${BASE_URL}/public/products/ingest \\\n  -H "X-Api-Token: YOUR_TOKEN" \\\n  -H "X-Idempotency-Key: order-8842" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "sku": "ROOM-STD-01",\n    "name": "Стандартный номер",\n    "price": 4200,\n    "currency": "RUB",\n    "status": "active",\n    "lowStockThreshold": 3\n  }'`}</CodeBlock>
+            <CodeBlock>{`curl -X POST ${BASE_URL}/public/products/ingest \\\n  -H "X-Api-Token: YOUR_TOKEN" \\\n  -H "X-Idempotency-Key: order-8842" \\\n  -H "Content-Type: application/json" \\\n  -d '{\n    "sku": "ROOM-STD-01",\n    "name": "Standard room",\n    "price": 120,\n    "currency": "EUR",\n    "status": "active",\n    "lowStockThreshold": 3\n  }'`}</CodeBlock>
           </Endpoint>
           <Endpoint
             method="PATCH"

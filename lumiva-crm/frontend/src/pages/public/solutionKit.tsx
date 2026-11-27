@@ -127,6 +127,8 @@ export function SolutionHero(p: {
   stats: Array<{ v: string; l: string }>;
   /** Свой визуал вместо дашборда Aura (когда у Aura нет данных для этого решения). */
   visual?: React.ReactNode;
+  /** Модуль подключается «по договорённости» (выключен у новых компаний): главная кнопка ведёт на контакты. */
+  byRequest?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
@@ -167,7 +169,7 @@ export function SolutionHero(p: {
           </h1>
           <p className="lp-sub">{p.sub}</p>
           <div className="lp-cta">
-            <button type="button" className="lh-btn lg" onClick={() => navigate('/?mode=signup')}>
+            <button type="button" className="lh-btn lg" onClick={() => navigate(p.byRequest ? '/contact' : '/?mode=signup')}>
               {p.tryFree}
               <Icon name="arrow" size={15} stroke={2} />
             </button>
@@ -453,7 +455,7 @@ export function FaqSection(p: { k: string; t: string; note: string; write: strin
   );
 }
 
-export function CtaBox({ k, t, demo, tryFree, demoTo = '/contact' }: { k: string; t: string; demo: string; tryFree: string; demoTo?: string }) {
+export function CtaBox({ k, t, demo, tryFree, demoTo = '/contact', byRequest = false }: { k: string; t: string; demo: string; tryFree: string; demoTo?: string; byRequest?: boolean }) {
   const navigate = useNavigate();
   return (
     <section className="lp-sec">
@@ -471,9 +473,12 @@ export function CtaBox({ k, t, demo, tryFree, demoTo = '/contact' }: { k: string
             {demo}
             <Icon name="arrow" size={15} stroke={2} />
           </Link>
+          {/* «по договорённости»: вторая кнопка не ведёт в регистрацию — модуля у новой компании не будет */}
+          {!byRequest && (
           <button type="button" className="lh-btn gh lg" onClick={() => navigate('/?mode=signup')}>
             {tryFree}
           </button>
+          )}
         </div>
       </div>
     </section>

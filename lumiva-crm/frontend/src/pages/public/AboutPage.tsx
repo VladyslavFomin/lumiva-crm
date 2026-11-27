@@ -124,7 +124,7 @@ function Timeline({ tx }: { tx: AboutText }) {
 export default function AboutPage() {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const tx = ABOUT_T[code === 'en' || code === 'tr' ? code : 'ru'];
+  const tx = ABOUT_T[code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru'];
   const pal = AI_ROLE_PALETTE.lead_manager;
   return (
     <SolutionShell activeKey="about">

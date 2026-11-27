@@ -1,13 +1,13 @@
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { In, LessThan, Not, Repository } from 'typeorm';
+import { In, LessThan, Not, Repository, IsNull } from 'typeorm';
 import { SeoAiAgent } from './seo-ai-agent.entity';
 import { SeoAiReport } from './seo-ai-report.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { User } from '../users/user.entity';
 import { AiAgent } from '../ai-employees/ai-agent.entity';
 import {
-  getAiEmployeeLimitForPlan,
+  getAiEmployeeLimitForPlan, extraEmployeeSlots,
   getAiEmployeeRole,
   planAllowsAiEmployeeRole,
 } from '../ai-employees/ai-employee-role-catalog';
@@ -81,8 +81,9 @@ export class SeoAiService {
     const employee = active || employees.find((a) => a.status !== 'disabled') || employees[0] || null;
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     const role = getAiEmployeeRole('seo_manager')!;
-    const limit = getAiEmployeeLimitForPlan(tenant?.plan);
-    const used = await this.aiAgents.count({ where: { tenantId, status: Not('disabled') as any } });
+    const limit = getAiEmployeeLimitForPlan(tenant?.plan, await extraEmployeeSlots((q, pp) => this.aiAgents.query(q, pp), tenantId));
+    // агенты ИИ-отделов в лимит сотрудников не входят
+    const used = await this.aiAgents.count({ where: { tenantId, status: Not('disabled') as any, departmentId: IsNull() } as any });
     const planAllowed = planAllowsAiEmployeeRole(tenant?.plan, role.minPlan);
     return {
       allowed: !!active,

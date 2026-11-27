@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import './public-header.css';
 import { useTranslation } from 'react-i18next';
 import { setAppLanguage } from '../../i18n';
+import { SEO_META, SEO_META_UK } from '../../seo-config';
 import {
   clearSession,
   getAccessToken,
@@ -23,7 +24,7 @@ type PageKey =
   | 'solutions' | 'analytics' | 'marketing' | 'sales' | 'warehouse' | 'client-accounts' | 'products'
   | 'booking' | 'hotels' | 'pms' | 'reviews' | 'media' | 'documents' | 'support' | 'smm'
   | 'blog' | 'privacy' | 'security' | 'compare' | 'pricing' | 'features'
-  | 'about' | 'contact' | 'faq' | 'terms' | 'changelog' | 'home';
+  | 'about' | 'contact' | 'faq' | 'terms' | 'refund' | 'changelog' | 'home';
 
 interface PublicHeaderProps {
   activeKey?: PageKey;
@@ -87,8 +88,9 @@ const I = {
   ),
 };
 
-type Lang = 'ru' | 'en' | 'tr';
+type Lang = 'ru' | 'en' | 'tr' | 'uk';
 const LANGS: Array<[Lang, string, string]> = [
+  ['uk', 'UK', 'Українська'],
   ['ru', 'RU', 'Русский'],
   ['en', 'EN', 'English'],
   ['tr', 'TR', 'Türkçe'],
@@ -111,6 +113,12 @@ const HT: Record<Lang, Record<string, string>> = {
     auraN: 'Aura', crewN: 'YZ çalışanları', deptsN: 'YZ departmanları', platform: 'YZ platformu', product: 'Ürün',
     login: 'Giriş yap', start: 'Ücretsiz başla', openCrm: 'CRM’i aç', profile: 'Profilim', settings: 'Şirket ayarları',
     logout: 'Çıkış', logoutFull: 'Hesaptan çıkış', menu: 'Menü', close: 'Kapat', lang: 'Dil',
+  },
+  uk: {
+    ai: 'ШІ', aura: 'Дашборди за одним запитом', crew: 'Ролі, доступи, журнал дій', depts: 'Команди ШІ-агентів',
+    auraN: 'Aura', crewN: 'ШІ-співробітники', deptsN: 'ШІ-відділи', platform: 'ШІ-платформа', product: 'Продукт',
+    login: 'Увійти', start: 'Почати безкоштовно', openCrm: 'Відкрити CRM', profile: 'Особистий кабінет', settings: 'Налаштування компанії',
+    logout: 'Вийти', logoutFull: 'Вийти з акаунта', menu: 'Меню', close: 'Закрити', lang: 'Мова',
   },
 };
 
@@ -149,7 +157,7 @@ function formatSessionUserLabel(user: unknown): string {
 export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeKey }) => {
   const { t, i18n } = useTranslation();
   const location = useLocation();
-  const currentLang = (i18n.language || 'ru').slice(0, 2) as 'ru' | 'en' | 'tr';
+  const currentLang = (i18n.language || 'ru').slice(0, 2) as Lang;
   const [mobileOpen, setMobileOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [tenantSession, setTenantSession] = useState<TenantSessionChip | null>(null);
@@ -217,8 +225,16 @@ export const PublicHeader: React.FC<PublicHeaderProps> = ({ activeKey }) => {
     };
   }, [refreshTenantSession]);
 
-  const lang: Lang = currentLang === 'en' || currentLang === 'tr' ? currentLang : 'ru';
+  const lang: Lang = currentLang === 'en' || currentLang === 'tr' || currentLang === 'uk' ? currentLang : 'ru';
   const ht = HT[lang];
+  // заголовок вкладки и описание: пререндер отдаёт русские, для украинского языка подменяем на клиенте
+  useEffect(() => {
+    const path = window.location.pathname.replace(/\/$/, '') || '/';
+    const meta = lang === 'uk' ? SEO_META_UK[path] || SEO_META_UK['/'] : lang === 'ru' ? SEO_META[path] : null;
+    if (!meta) return;
+    document.title = meta.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
+  }, [lang]);
   const isActive = (key: PageKey) => activeKey === key;
   const [langOpen, setLangOpen] = useState(false);
   const [acctOpen, setAcctOpen] = useState(false);

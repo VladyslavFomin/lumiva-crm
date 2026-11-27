@@ -39,6 +39,7 @@ export const AI_ROLE_PALETTE: Record<string, Palette> = {
   reviews_manager: { bg: '#ffdcdc', d: '#e04848' },
   chat_operator: { bg: '#d6f1ff', d: '#2a9fd6' },
   messenger_operator: { bg: '#dcf6df', d: '#2fae4a' },
+  lead_finder: { bg: '#d2eff4', d: '#0e7490' },
 };
 
 const CHARS: Record<string, CharDef> = {
@@ -56,6 +57,7 @@ const CHARS: Record<string, CharDef> = {
   reviews_manager: { skin: '#f6d0b5', hair: 'bob', hc: '#7a3b22', hs: '#5a2a16', suit: ['#ff8a8a', '#e04848'], collar: '#ffd166', item: 'phone' },
   chat_operator: { skin: '#c98a64', hair: 'long', hc: '#2a1d1a', hs: '#3a2a24', headset: true, suit: ['#6fd3ff', '#2a9fd6'], collar: '#ff8fb8', item: 'clip' },
   messenger_operator: { skin: '#f0b48e', hair: 'short', hc: '#5a3a24', hs: '#7a5236', headset: true, suit: ['#7ee08a', '#2fae4a'], collar: '#4a8be0', item: 'phone' },
+  lead_finder: { skin: '#e8b892', hair: 'long', hc: '#c9772f', hs: '#a35a1c', visor: true, suit: ['#5cc6d8', '#0e7490'], collar: '#ffd166', item: 'tablet' },
 };
 
 export function AiCharacter({ role = 'lead_manager', mood = 'on' }: { role?: string; mood?: AiMood }) {

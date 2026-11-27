@@ -1,5 +1,6 @@
 // src/telephony/telephony-status.controller.ts
 import { Controller, Get, Query, UseGuards } from '@nestjs/common';
+import { isTelephonyActive } from '../tenants/telephony-access';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Tenant } from '../tenants/tenant.entity';
@@ -25,10 +26,15 @@ export class TelephonyStatusController {
   ) {}
 
   @Get('status')
-  async status(@CurrentUser() user: CurrentUserPayload): Promise<{ enabled: boolean; includedInPlan: boolean }> {
+  async status(@CurrentUser() user: CurrentUserPayload): Promise<{ enabled: boolean; includedInPlan: boolean; until: Date | null }> {
     const tenant = await this.tenantRepo.findOne({ where: { id: user.tenantId } });
     const includedInPlan = isTelephonyIncludedInPlan(tenant?.plan);
-    return { enabled: !!tenant?.telephonyAddonEnabled || includedInPlan, includedInPlan };
+    return {
+      enabled: isTelephonyActive(tenant),
+      includedInPlan,
+      // предоплата через mono / WayForPay / Paddle — до какой даты (null — подписка Stripe или не куплено)
+      until: tenant?.telephonyUntil && new Date(tenant.telephonyUntil).getTime() > Date.now() ? tenant.telephonyUntil : null,
+    };
   }
 
   @Get('analytics')

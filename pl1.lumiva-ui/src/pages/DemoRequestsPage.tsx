@@ -117,12 +117,18 @@ const DemoRequestsPage: React.FC = () => {
                 </div>
               </div>
               <div className="text-[12px] text-slate-400">
-                {r.topic && <div>Тема: {r.topic}</div>}
+                {r.topic === "module" ? (
+                  <div className="mb-1 inline-block rounded-md bg-amber-500/20 px-2 py-0.5 text-amber-200">
+                    Подключение модуля — клиент CRM
+                  </div>
+                ) : (
+                  r.topic && <div>Тема: {r.topic}</div>
+                )}
                 {r.company && <div>Компания: {r.company}</div>}
                 {r.teamSize && <div>Команда: {r.teamSize}</div>}
                 {r.ordersPerMonth && <div>Заказов/мес: {r.ordersPerMonth}</div>}
                 {r.message && (
-                  <div className="mt-1 whitespace-pre-wrap text-slate-300">{r.message}</div>
+                  <div className="mt-1 whitespace-pre-wrap text-slate-300">{r.message.replace(/^\[module:[a-z_]+\]\s*/, "")}</div>
                 )}
                 <div>Создано: {new Date(r.createdAt).toLocaleString()}</div>
               </div>

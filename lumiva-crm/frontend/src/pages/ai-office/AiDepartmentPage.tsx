@@ -50,6 +50,9 @@ export function AiDepartmentPage() {
   const [ask, setAsk] = useState('');
   const [asking, setAsking] = useState(false);
   const [planning, setPlanning] = useState(false);
+  // отчёт куратора «сейчас» (markdown); null — закрыто
+  const [reporting, setReporting] = useState(false);
+  const [report, setReport] = useState<string | null>(null);
   const [dept, setDept] = useState<OfficeDepartment | null>(null);
   const [all, setAll] = useState<OfficeDepartment[]>([]);
   const [tasks, setTasks] = useState<OfficeTask[]>([]);
@@ -225,6 +228,42 @@ export function AiDepartmentPage() {
             <div><b>{dept.curator.week.revised}</b><span>{t('aiOffice.curator.revised')}</span></div>
             <div><b>{dept.curator.week.escalated}</b><span>{t('aiOffice.curator.escalated')}</span></div>
           </div>
+          <div className="acts">
+            <button
+              className="ofp-btn"
+              disabled={reporting}
+              onClick={async () => {
+                setReporting(true);
+                try {
+                  const r = await aiOfficeApi.curatorReport(dept.id);
+                  setReport(r.contentMd);
+                } catch (err) {
+                  notify.error(err);
+                } finally {
+                  setReporting(false);
+                }
+              }}
+            >
+              {reporting ? t('aiOffice.curator.reporting') : t('aiOffice.curator.report')}
+            </button>
+            <span className="ofp-k" style={{ textTransform: 'none', letterSpacing: 0 }}>{t('aiOffice.curator.reportHint')}</span>
+          </div>
+        </div>
+      )}
+      {!dept.curator && (
+        <div className="ofp-card odp-nocur">
+          <b>{t('aiOffice.curator.noneTitle')}</b>
+          <span>{t('aiOffice.curator.noneText')}</span>
+          <Link to={`/ai-office/departments/${dept.id}/edit`} className="ofp-btn">{t('aiOffice.curator.assign')}</Link>
+        </div>
+      )}
+      {report !== null && (
+        <div className="lv-backdrop odp-rep-back" onMouseDown={(e) => e.target === e.currentTarget && setReport(null)}>
+          <div className="lv-dialog odp-rep" role="dialog" aria-modal="true">
+            <button className="ofp-btn odp-rep-x" onClick={() => setReport(null)} aria-label="×">×</button>
+            <pre>{report}</pre>
+            <Link to="/ai-employees/reports" className="ofp-btn">{t('aiOffice.curator.allReports')}</Link>
+          </div>
         </div>
       )}
 
@@ -342,7 +381,8 @@ export function AiDepartmentPage() {
           </div>
           <button
             className="ofp-btn"
-            disabled={planning || !dept.mission.trim() || !on}
+            title={!dept.curator ? t('aiOffice.curator.planNeedsCurator') : undefined}
+            disabled={planning || !dept.mission.trim() || !on || !dept.curator}
             onClick={async () => {
               setPlanning(true);
               try {

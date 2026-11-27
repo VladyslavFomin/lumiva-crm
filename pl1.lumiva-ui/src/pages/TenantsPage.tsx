@@ -30,6 +30,9 @@ const PLAN_OPTIONS: TenantPlan[] = [
 
 const PAYMENT_PROVIDER_OPTIONS: TenantPaymentProvider[] = [
   "stripe",
+  "paddle",
+  "wayforpay",
+  "mono",
   "yookassa",
   "iyzico",
 ];
@@ -1263,7 +1266,7 @@ const TenantsPage: React.FC = () => {
                   <option value="">— авто (по uiLanguage) —</option>
                   {PAYMENT_PROVIDER_OPTIONS.map((p) => (
                     <option key={p} value={p}>
-                      {p}
+                      {p === "stripe" ? "международный (Stripe/Paddle — по настройке платформы)" : p}
                     </option>
                   ))}
                 </select>

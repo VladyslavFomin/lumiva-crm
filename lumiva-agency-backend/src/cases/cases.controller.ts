@@ -26,7 +26,7 @@ export class CasesController {
   @ApiBearerAuth()
   async translate(@Body() body: { targetLangs: string[]; existing?: Record<string, any>; [key: string]: any }) {
     const { targetLangs, existing, ...content } = body
-    const targets = (targetLangs ?? ['en', 'tr']).filter(l => l !== 'ru')
+    const targets = (targetLangs ?? ['en', 'tr', 'uk']).filter(l => l !== 'ru')
     const results: Record<string, any> = {}
     for (const lang of targets) {
       results[lang] = await this.translator.translateContent(content, 'ru', lang, existing?.[lang] ?? {})

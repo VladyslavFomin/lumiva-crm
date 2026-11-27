@@ -458,7 +458,7 @@ export const auDetectSources = (p: string): AuraSourceKey[] => {
 
 /* ---------- форматирование ---------- */
 
-export const auLocale = (lang: string) => (lang.startsWith('tr') ? 'tr-TR' : lang.startsWith('en') ? 'en-US' : 'ru-RU');
+export const auLocale = (lang: string) => (lang.startsWith('tr') ? 'tr-TR' : lang.startsWith('en') ? 'en-US' : lang.startsWith('uk') ? 'uk-UA' : 'ru-RU');
 
 export function auFmt(n: number | null | undefined, format: 'int' | 'money' | 'pct' | 'num', currency: string, lang: string, opts: { unit?: 'pcs'; t?: TFunction; compact?: boolean } = {}): string {
   if (n == null || !Number.isFinite(n)) return '—';

@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import {
   searchSalesProspects,
   fetchSalesProspects,
+  fetchSalesProspectContacts,
   fetchInvitationsForProspect,
   fetchSalesTemplates,
   sendSalesInvitation,
@@ -55,6 +56,7 @@ const SalesPanelPage: React.FC = () => {
 
   const [usage, setUsage] = useState<SalesSearchUsage | null>(null);
   const [quotaExceeded, setQuotaExceeded] = useState(false);
+  const [contactsLoadingId, setContactsLoadingId] = useState<string | null>(null);
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [batchLoading, setBatchLoading] = useState(false);
@@ -148,6 +150,20 @@ const SalesPanelPage: React.FC = () => {
       setError(getApiErrorMessage(e));
     } finally {
       setSearching(false);
+    }
+  };
+
+  const handleGetContacts = async (prospect: SalesProspect) => {
+    setContactsLoadingId(prospect.id);
+    setError(null);
+    try {
+      const updated = await fetchSalesProspectContacts(prospect.id);
+      setProspects((prev) => prev.map((row) => (row.id === updated.id ? updated : row)));
+      setToast(`Контакты получены: ${updated.name}`);
+    } catch (e) {
+      setError(getApiErrorMessage(e));
+    } finally {
+      setContactsLoadingId(null);
     }
   };
 
@@ -591,10 +607,12 @@ const SalesPanelPage: React.FC = () => {
                 />
               </th>
               <th>Бизнес</th>
+              <th>Рейтинг</th>
               <th>Телефон</th>
               <th>Email</th>
               <th>Сайт</th>
               <th>Адрес</th>
+              <th>Координаты</th>
               <th>Статус</th>
               <th className="pl1-col-actions">Действия</th>
             </tr>
@@ -602,7 +620,7 @@ const SalesPanelPage: React.FC = () => {
           <tbody>
             {prospects.length === 0 && !loading && (
               <tr>
-                <td colSpan={8} className="pl1-table-empty">
+                <td colSpan={10} className="pl1-table-empty">
                   Ничего не найдено. Укажите город и тип бизнеса и нажмите «Искать».
                 </td>
               </tr>
@@ -622,6 +640,11 @@ const SalesPanelPage: React.FC = () => {
                   {p.searchCity && (
                     <div className="text-[11px] text-slate-500">{p.searchCity}</div>
                   )}
+                </td>
+                <td>
+                  {p.rating != null
+                    ? `${Number(p.rating).toFixed(1)} · ${p.userRatingsTotal ?? 0}`
+                    : "—"}
                 </td>
                 <td>{p.phone || "—"}</td>
                 <td>
@@ -654,8 +677,28 @@ const SalesPanelPage: React.FC = () => {
                     {p.formattedAddress || "—"}
                   </div>
                 </td>
+                <td className="whitespace-nowrap text-xs text-slate-400">
+                  {p.lat != null && p.lng != null
+                    ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`
+                    : "—"}
+                </td>
                 <td>{statusPill(p.outreachStatus)}</td>
                 <td className="pl1-col-actions">
+                  {(!p.detailsFetchedAt ||
+                    Date.now() - new Date(p.detailsFetchedAt).getTime() >= 30 * 24 * 60 * 60 * 1000) && (
+                    <button
+                      type="button"
+                      className="pl1-link-button"
+                      onClick={() => void handleGetContacts(p)}
+                      disabled={contactsLoadingId === p.id}
+                    >
+                      {contactsLoadingId === p.id
+                        ? "Получаем…"
+                        : p.phone || p.website || p.email
+                          ? "Обновить контакты"
+                          : "Получить контакты"}
+                    </button>
+                  )}
                   {p.outreachStatus !== "skipped" && (
                     <button
                       type="button"
@@ -712,7 +755,7 @@ const SalesPanelPage: React.FC = () => {
 
             {loading && (
               <tr>
-                <td colSpan={8} className="pl1-table-empty">
+                <td colSpan={10} className="pl1-table-empty">
                   Загрузка…
                 </td>
               </tr>

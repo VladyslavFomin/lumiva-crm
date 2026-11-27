@@ -15,7 +15,7 @@ export type Mismatch = { kind: 'not_marked' | 'amount' | 'failed'; saleId: strin
 /** Сверка: оплата прошла, а продажа не отмечена; суммы/валюты расходятся; клиент пытался оплатить и не смог. */
 export async function reconcile(db: Q, tenantId: string): Promise<Mismatch[]> {
   const rows: any[] = await db.query(
-    `SELECT p.provider, p.status pstatus, p.amount pamount, p.currency pcur, COALESCE(p."paidAt", p."updatedAt") at, p."failReason" reason,
+    `SELECT p.provider, p.status pstatus, p.amount pamount, p.currency pcur, COALESCE(p."paidAt", p."updatedAt") AS "at", p."failReason" reason,
             s.id sale_id, s.status sstatus, s.amount samount, s.currency scur, COALESCE(NULLIF(c."fullName", ''), l.name, s."guestName") client,
             EXISTS (SELECT 1 FROM payments p2 WHERE p2."saleId" = s.id AND p2.status = 'paid') has_paid
        FROM payments p JOIN sales s ON s.id = p."saleId" LEFT JOIN contacts c ON c.id = s.contact_id LEFT JOIN leads l ON l.id = s.lead_id

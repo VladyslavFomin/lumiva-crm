@@ -118,4 +118,14 @@ export interface OfficeHooks {
   actionsPromptFor(ctx: OfficeRunContext): string;
   /** Проверка действия агента отдела до создания: коннектор, область доступа, правило о персональных данных. */
   preflight(tenantId: string, ctx: OfficeRunContext, actionType: string, payload: Record<string, any>): Promise<string | null>;
+  /** Отделы, которые курирует ИИ-сотрудник (он их руководитель): для промпта и права assign_to_department. */
+  curatedDepartments(tenantId: string, agentId: string): Promise<Array<{ id: string; name: string; templateKey: string | null; mission: string; open: number; waiting: number; state: string }>>;
+  /** Поручение куратора своему отделу → задача отдела (source = curator). */
+  assignFromCurator(tenantId: string, agentId: string, payload: Record<string, any>): Promise<{ taskId: string; departmentId: string }>;
 }
+
+/**
+ * ИИ-сотрудник-куратор не делает производственную работу сам (решение 2026-11-22): он поручает её своему
+ * отделу этим действием. Внутреннее действие — без согласования, право — у любого куратора отдела.
+ */
+export const ASSIGN_DEPT_ACTION = 'assign_to_department';

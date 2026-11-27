@@ -46,7 +46,7 @@ export async function receptionPack(db: Q, tenantId: string, tz: string, focus: 
       [tenantId, focus.id, tz],
     );
     if (r) {
-      const act: any[] = await db.query(`SELECT type, description, "createdAt" at FROM reservation_activity WHERE "reservationId" = $1 ORDER BY "createdAt" DESC LIMIT 10`, [r.id]).catch(() => []);
+      const act: any[] = await db.query(`SELECT type, description, "createdAt" AS "at" FROM reservation_activity WHERE "reservationId" = $1 ORDER BY "createdAt" DESC LIMIT 10`, [r.id]).catch(() => []);
       out.push(
         `THIS BOOKING (kind "booking", id ${r.id}): ${clip(r.service, 80) || 'service'} · ${r.starts} — ${r.ends} (${tz}) · status ${r.status} · confirmation ${r.conf} · payment ${r.pay}${r.price ? ` · ${r.price} ${r.currency ?? ''}` : ''} · ${r.participants} pers. · source ${r.source}\n` +
           `Client: ${clip(r.customer, 80)} · email ${r.email ? 'yes' : 'NO'} · phone ${r.phone ? 'yes' : 'no'}${r.lead_id ? ` · leadId ${r.lead_id}` : ''}` +

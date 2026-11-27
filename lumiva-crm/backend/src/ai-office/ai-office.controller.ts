@@ -1,3 +1,4 @@
+import { AiOfficeCuratorReportService } from './ai-office-curator-report.service';
 import {
   Body,
   Controller,
@@ -70,6 +71,7 @@ export class AiOfficeController {
     private readonly data: AiOfficeDataService,
     private readonly autonomy: AiOfficeAutonomyService,
     private readonly programs: AiOfficeProgramsService,
+    private readonly curatorReports: AiOfficeCuratorReportService,
   ) {}
 
   // ── офис ──
@@ -201,10 +203,17 @@ export class AiOfficeController {
     return this.engine.planNow(user.tenantId, id);
   }
 
+  /** Отчёт куратора за неделю — сейчас (тот же, что приходит по понедельникам). */
+  @Post('departments/:id/curator-report')
+  async curatorReport(@CurrentUser() user: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string) {
+    await this.office.getDeptEntity(user.tenantId, id);
+    return this.curatorReports.run(user.tenantId, id, false);
+  }
+
   @Post('departments/:id/move')
-  move(@CurrentUser() user: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: { slot?: [number, number] }) {
+  move(@CurrentUser() user: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: { slot?: [number, number]; floor?: number }) {
     const s = Array.isArray(body?.slot) ? body.slot : [0, 0];
-    return this.office.moveDepartment(user.tenantId, id, [Number(s[0]), Number(s[1])]);
+    return this.office.moveDepartment(user.tenantId, id, [Number(s[0]), Number(s[1])], body?.floor != null ? Number(body.floor) : undefined);
   }
 
   // ── задачи ──

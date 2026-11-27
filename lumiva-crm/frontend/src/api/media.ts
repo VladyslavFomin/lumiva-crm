@@ -200,6 +200,28 @@ export async function downloadMediaStatsCsv(link: string, period: MediaPeriod) {
 }
 
 /** Браузерная загрузка по тикету — без blob в памяти (архивы бывают по несколько ГБ). */
+// ───────────── качество фото при скачивании ─────────────
+// Сервер делает уменьшенную копию на лету (стороны × N%, без обрезки); видео/PDF/HEIC отдаются как есть.
+export const MEDIA_DL_SCALES = [100, 70, 50] as const;
+export type MediaDlScale = (typeof MEDIA_DL_SCALES)[number];
+const RESIZABLE_EXT = new Set(['jpg', 'jpeg', 'png', 'webp', 'avif', 'tif', 'tiff']);
+export const isResizablePhoto = (f: { kind: string; ext: string }) => f.kind === 'image' && RESIZABLE_EXT.has((f.ext || '').toLowerCase());
+export const scaledDims = (f: { width: number | null; height: number | null }, scale: number) =>
+  f.width && f.height ? `${Math.round((f.width * scale) / 100)} × ${Math.round((f.height * scale) / 100)}` : null;
+export const withDlScale = (url: string, scale: MediaDlScale) => (scale >= 100 ? url : `${url}${url.includes('?') ? '&' : '?'}q=${scale}`);
+const DLQ_KEY = 'lumiva-media-dlq';
+export function loadDlScale(): MediaDlScale {
+  try {
+    const n = Number(localStorage.getItem(DLQ_KEY));
+    return (MEDIA_DL_SCALES as readonly number[]).includes(n) ? (n as MediaDlScale) : 100;
+  } catch {
+    return 100;
+  }
+}
+export function saveDlScale(s: MediaDlScale) {
+  try { localStorage.setItem(DLQ_KEY, String(s)); } catch { /* приватный режим */ }
+}
+
 export function startBrowserDownload(path: string) {
   const a = document.createElement('a');
   a.href = mediaUrl(path)!;

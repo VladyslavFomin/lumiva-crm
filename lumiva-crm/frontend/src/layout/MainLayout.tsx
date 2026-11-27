@@ -1,5 +1,6 @@
 // src/layout/MainLayout.tsx
 import { setCompanyFormat } from '../utils/companyFormat';
+import { ModuleOnRequest, ON_REQUEST_COMPONENTS } from '../components/billing/ModuleOnRequest';
 import { AiActivityFab } from '../components/ai/AiActivityFab';
 import React, { useEffect, useMemo, useReducer, useState, useRef } from 'react';
 import { bookingNavItems } from '../pages/bookings/bookingNav';
@@ -46,7 +47,7 @@ import {
   fetchCompanySettings,
   TENANT_BRANDING_EVENT,
 } from '../api/settings';
-import { resolvePublicAssetUrl, readForbiddenNotice, clearForbiddenNotice, persistForbiddenNotice } from '../api/client';
+import { resolvePublicAssetUrl, readForbiddenNotice, clearForbiddenNotice, persistForbiddenNotice, fetchBillingAccess, type TenantAccessState } from '../api/client';
 import { withTimeout, DEFAULT_FETCH_TIMEOUT_MS } from '../utils/withTimeout';
 import { AiAssistantPanel } from '../components/ai/AiAssistantPanel';
 import { CommandPalette } from '../components/CommandPalette';
@@ -85,7 +86,7 @@ interface MainLayoutProps {
  * Подпункт меню. С children — это папка третьего уровня (например «Отели → Ресепшн → Касса»):
  * сама никуда не ведёт, её path — путь первого доступного вложенного пункта (для ключей и поиска).
  */
-type NavChild = { label: string; path: string; matchPaths?: string[]; countBadge?: NavCountBadge; children?: NavChild[] };
+type NavChild = { label: string; path: string; matchPaths?: string[]; countBadge?: NavCountBadge; children?: NavChild[]; locked?: boolean };
 type NavSectionId =
   | 'main'
   | 'sales'
@@ -109,6 +110,8 @@ type NavItem = {
   matchPaths?: string[];
   /** Пункт-контейнер («Мессенджеры», «Интеграции»): виден, если доступен хоть один вложенный пункт; ведёт на первый из них. */
   container?: boolean;
+  /** Платный модуль «по запросу», не подключён у компании: виден в меню с пометкой, открывает ModuleOnRequest. */
+  locked?: boolean;
 };
 
 /** Конечные пункты (без папок) — для подсветки, поиска по меню и заголовка шапки. */
@@ -305,6 +308,18 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
   const [tenantComponents, setTenantComponents] = useState<TenantComponent[]>([]);
   const [componentsLoaded, setComponentsLoaded] = useState(false);
   const billingLocked = isBillingLocked();
+  // финмодель 2026-11-22: просрочка = «только просмотр» на сервере; здесь только плашка с состоянием
+  const [accessState, setAccessState] = useState<TenantAccessState | null>(null);
+  useEffect(() => {
+    let alive = true;
+    const load = () => fetchBillingAccess().then((r) => alive && setAccessState(r.state)).catch(() => undefined);
+    void load();
+    const id = window.setInterval(load, 10 * 60_000);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+    };
+  }, []);
   const billingOverlay = billingLocked && location.pathname !== '/app/billing';
   useEffect(() => {
     setToursBlocked('billing', billingOverlay);
@@ -1355,6 +1370,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           },
           { label: t('crm.nav.marketingSeo'), path: '/app/marketing/seo' },
           { label: t('crm.nav.marketingSmm'), path: '/app/marketing/smm' },
+          { label: t('crm.nav.marketingProspecting'), path: '/app/marketing/prospecting' },
         ],
       },
 
@@ -1610,6 +1626,8 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (p.startsWith('/projects')) return 'projects';
     if (p.startsWith('/deals')) return 'deals';
     if (p.startsWith('/sales')) return 'sales';
+    if (p.startsWith('/marketing/smm')) return 'marketing_smm';
+    if (p.startsWith('/marketing/prospecting')) return 'marketing_prospecting';
     if (p.startsWith('/marketing/traffic')) return 'marketing_traffic';
     if (p.startsWith('/marketing/campaigns')) return 'marketing_campaigns';
     if (p.startsWith('/marketing/roi')) return 'marketing_roi';
@@ -1619,6 +1637,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (p.startsWith('/marketing/segments')) return 'marketing_segments';
     if (p.startsWith('/marketing/seo')) return 'marketing_seo';
     if (p.startsWith('/marketing/smm')) return 'marketing_smm';
+    if (p.startsWith('/marketing/prospecting')) return 'marketing_prospecting';
     if (p.startsWith('/marketing')) return 'marketing';
     if (p.startsWith('/integrations-hub?tab=marketing')) return 'marketing_integrations';
     if (p.startsWith('/contacts/duplicates')) return 'deduplication';
@@ -1706,6 +1725,19 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
       return true;
     }
     return component ? component.enabled : true;
+  };
+
+  /**
+   * Платные модули «по запросу» (2026-11-22): если не подключены, пункт меню остаётся видимым с
+   * пометкой «платно», а страница показывает экран с кнопкой «Запросить подключение» (заявка в pl1).
+   */
+  const onRequestKeyFor = (componentKey: string | null): string | null => {
+    if (!componentKey || !componentsLoaded || tenantComponents.length === 0) return null;
+    // раздел отелей при выключенных «Отелях» — это запрос на сами отели
+    const key = componentKey.startsWith('hotels_') && !isComponentEnabled('hotels') ? 'hotels' : componentKey;
+    if (!ON_REQUEST_COMPONENTS.has(key)) return null;
+    const c = tenantComponents.find((x) => x.key === key);
+    return c && !c.enabled ? key : null;
   };
 
   const permissionForPath = (path: string): PermissionKey | null => {
@@ -1804,8 +1836,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
   // страницу (и, тем более, слать её собственные API-запросы, которые вернут сырой 403).
   const currentRoutePerm = permissionForPath(location.pathname);
   const currentRouteComponentKey = componentKeyForPath(location.pathname + location.search);
+  const routeOnRequestKey = onRequestKeyFor(currentRouteComponentKey);
   const routeAllowed =
-    isComponentEnabled(currentRouteComponentKey) && canAccess(currentRoutePerm);
+    (isComponentEnabled(currentRouteComponentKey) || !!routeOnRequestKey) && canAccess(currentRoutePerm);
 
   useEffect(() => {
     // staffLoaded — иначе currentStaff ещё undefined (staff=[] не успел прийти) и canAccess()
@@ -1828,7 +1861,12 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           const kids = filterNavChildren(child.children) ?? [];
           return kids.length ? { ...child, path: kids[0].path, children: kids } : null;
         }
-        if (!isComponentEnabled(componentKeyForPath(child.path))) return null;
+        const childKey = componentKeyForPath(child.path);
+        if (!isComponentEnabled(childKey)) {
+          // интеграции внутри подключённых «Отелей» (Channex, туроператоры) — тоже «по запросу»
+          if (onRequestKeyFor(childKey) && isComponentEnabled('hotels')) return canAccess(permissionForPath(child.path)) ? { ...child, locked: true } : null;
+          return null;
+        }
         return canAccess(permissionForPath(child.path)) ? child : null;
       })
       .filter(Boolean) as NavChild[];
@@ -1841,7 +1879,10 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     }
     // Проверка компонента
     const componentKey = item.path === '/app/automations' ? 'tools_automation' : componentKeyForPath(item.path);
-    if (!isComponentEnabled(componentKey)) return null;
+    if (!isComponentEnabled(componentKey)) {
+      if (onRequestKeyFor(componentKey) && canAccess(permissionForPath(item.path))) return { ...item, children: undefined, locked: true };
+      return null;
+    }
 
     // Проверка прав доступа
     const perm = permissionForPath(item.path);
@@ -1911,11 +1952,28 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     }
   };
 
+  /** Пометка закрытого раздела в меню: «платно», либо «в тарифе», если позиция уже входит в тариф (нужно только включить). */
+  const lockedBadgeText = (path: string): string => {
+    const key = onRequestKeyFor(componentKeyForPath(path));
+    const comp = key ? tenantComponents.find((c) => c.key === key) : null;
+    if (!comp?.includedInPlan) return t('crm.moduleOnRequest.badge');
+    const l = (i18n.language || 'ru').slice(0, 2);
+    return l === 'en' ? 'in plan' : l === 'tr' ? 'planda' : l === 'uk' ? 'у тарифі' : 'в тарифе';
+  };
+
   const renderNavBadge = (
     item: NavItem,
     sectionActive: boolean,
     compact: boolean,
   ): React.ReactNode => {
+    if (item.locked) {
+      if (compact) return <span className="absolute -right-0.5 -top-0.5 h-2 w-2 rounded-full bg-amber-400 border border-[#fafafa] z-10" />;
+      return (
+        <span className={`ml-auto shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-semibold ${sectionActive ? 'bg-white/20 text-white' : 'bg-amber-100 text-amber-800'}`}>
+          {lockedBadgeText(item.path)}
+        </span>
+      );
+    }
     if (!item.countBadge) return null;
     if (item.countBadge === 'chat' || item.countBadge === 'approvals') {
       const count = item.countBadge === 'chat' ? unreadChats : pendingApprovalsCount;
@@ -2145,6 +2203,9 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
   );
 
   const renderChildBadge = (child: NavChild): React.ReactNode => {
+    if (child.locked) {
+      return <span className="ml-auto shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">{lockedBadgeText(child.path)}</span>;
+    }
     if (child.countBadge !== 'approvals') return null;
     if (pendingApprovalsCount <= 0) return null;
     return (
@@ -2648,6 +2709,22 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           </div>
         </header>
 
+        {(accessState === 'read_only' || accessState === 'grace') && !billingLocked && (
+          <div
+            className={`flex items-center justify-between gap-3 border-b px-3 py-2 text-xs md:px-6 ${
+              accessState === 'read_only' ? 'border-[#f0c8cf] bg-[#fbecef] text-[#9a1f31]' : 'border-[#f0d9a8] bg-[#fbf2dc] text-[#7a4a09]'
+            }`}
+          >
+            <span className="font-medium">{t(accessState === 'read_only' ? 'crm.billingState.readOnly' : 'crm.billingState.grace')}</span>
+            <button
+              type="button"
+              onClick={() => navigate('/settings?tab=billing')}
+              className="shrink-0 rounded-lg border border-current bg-white px-2.5 py-1 font-medium"
+            >
+              {t('crm.billingState.cta')}
+            </button>
+          </div>
+        )}
         {trialDaysLeft !== null && !billingLocked && !trialBannerDismissed && (
           <div className="flex items-center justify-between gap-3 border-b border-amber-200 bg-amber-50 px-3 py-2 text-xs md:px-6">
             <span className="font-medium text-amber-900">
@@ -3279,7 +3356,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
           ) : (
             <div className="relative">
               <div ref={pageContentRef} className={billingLocked ? 'pointer-events-none blur-[2px] select-none' : ''}>
-                {children}
+                {routeOnRequestKey ? <ModuleOnRequest componentKey={routeOnRequestKey} /> : children}
               </div>
               {billingLocked && location.pathname !== '/app/billing' && (
                 <div className="lv-backdrop fixed inset-0 z-[8500] flex items-start justify-center bg-slate-950/45 px-3 py-6 backdrop-blur-sm md:items-center md:px-6">

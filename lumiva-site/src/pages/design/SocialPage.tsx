@@ -23,9 +23,9 @@ const PROCESS = [
 export default function SocialPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
-  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : 'mo'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
+  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : langKey === 'uk' ? 'міс' : 'mo'
 
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.reveal')
@@ -88,7 +88,7 @@ export default function SocialPage() {
           </div>
 
           <div className="r1" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
-            {PLATFORMS.map((plat, i) => (
+            {PLATFORMS.map(pl => (langKey === 'uk' && pl.name === 'VK' ? { name: 'TikTok', handle: '@brand', color: '#111111' } : pl)).map((plat, i) => (
               <div key={i} className="reveal" style={{
                 border: '1px solid var(--line)',
                 borderRadius: 'var(--radius)',

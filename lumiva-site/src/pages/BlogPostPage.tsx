@@ -40,6 +40,16 @@ const CAT_LABELS: Record<string, Record<string, string>> = {
     analytics:   'Analitik & Veri',
     culture:     'Kültür & Ekip',
   },
+  uk: {
+    brand:       'Бренд & айдентика',
+    performance: 'Performance & ROI',
+    strategy:    'Стратегія & ринки',
+    web:         'Web & UX',
+    content:     'Контент & продакшн',
+    smm:         'SMM & ком’юніті',
+    analytics:   'Аналітика & дані',
+    culture:     'Культура & команда',
+  },
 }
 
 // ─── UI strings (all languages) ───────────────────────────────────────────────
@@ -187,6 +197,48 @@ const UI: Record<string, {
     unavailableSub: 'Dergide mevcut Türkçe yazıları inceleyebilirsiniz.',
     emailLabel:     'E-posta',
   },
+  uk: {
+    journal:        'Журнал Lumiva',
+    home:           'Головна',
+    journalCrumb:   'Журнал',
+    articleFallback:'Стаття',
+    toc:            'Зміст',
+    darkMode:       'Темна тема',
+    bigFont:        'Більший шрифт',
+    toTop:          '↑ Нагору',
+    share:          'Поділитися',
+    copyLink:       'Скопіювати посилання',
+    copied:         'Скопійовано',
+    sectionLabel:   'Розділ',
+    dateLabel:      'Дата',
+    readLabel:      'Читання',
+    viewsLabel:     'Перегляди',
+    published:      'Опубліковано',
+    minSuffix:      'хв',
+    authorRole:     'Журнал Lumiva',
+    authorBio:      'Автор статей про маркетинг, дизайн і бізнес у Lumiva.',
+    allArticles:    'Усі статті',
+    ctaTitle:       'Обговоримо ваш проєкт?',
+    ctaText:        'За 45 хвилин розберемо ваші цілі, покажемо релевантні кейси й запропонуємо стратегію під ваш бізнес.',
+    ctaMeeting:     'Запросити зустріч',
+    ctaAll:         'Усі статті',
+    ctaSlotsLabel:  'Доступність проєктів',
+    ctaSlotsVal:    'Обговоримо терміни',
+    ctaStartLabel:  'Старт',
+    ctaStartVal:    'Обговоримо дату старту',
+    ctaReplyLabel:  'Відповідь',
+    ctaReplyVal:    '≤ 1 робочий день',
+    ctaNdaLabel:    'NDA',
+    ctaNdaVal:      'за запитом',
+    relNext:        'Далі',
+    relTitle:       'Читайте більше.',
+    relAll:         'Усі статті',
+    notFound:       'Статтю не знайдено',
+    allPosts:       'Усі статті',
+    unavailable:    'Ця стаття поки недоступна українською.',
+    unavailableSub: 'Перегляньте статті журналу, які вже є українською.',
+    emailLabel:     'Email',
+  },
 }
 
 // ─── Markdown ─────────────────────────────────────────────────────────────────
@@ -280,7 +332,7 @@ function parseContent(text: string): Seg[] {
 
 function formatDate(d: string, lang: string) {
   if (!d) return ''
-  const locale = lang === 'en' ? 'en-GB' : lang === 'tr' ? 'tr-TR' : 'ru-RU'
+  const locale = lang === 'en' ? 'en-GB' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU'
   return new Date(d).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' })
 }
 function readMins(content: string) {
@@ -352,7 +404,7 @@ export default function BlogPostPage() {
   const { p } = useLangPath()
   const { slug } = useParams()
   const lang = i18n.language || 'ru'
-  const langKey = lang.startsWith('ru') ? 'ru' : lang.startsWith('tr') ? 'tr' : 'en'
+  const langKey = lang.startsWith('ru') ? 'ru' : lang.startsWith('tr') ? 'tr' : lang?.startsWith('uk') ? 'uk' : 'en'
   const isRu = langKey === 'ru'
 
   const ui = UI[langKey] ?? UI.ru
@@ -446,6 +498,15 @@ export default function BlogPostPage() {
   if (notFound || !post) return (
     <div className="wrap" style={{ paddingTop: 80, paddingBottom: 80, textAlign: 'center' }}>
       <p style={{ color: 'var(--muted)' }}>{ui.notFound}</p>
+      <Link to={p('/blog')} style={{ color: 'var(--accent)' }}>← {ui.allPosts}</Link>
+    </div>
+  )
+
+  // Украинский перевод статьи ещё не сделан — не показываем русский оригинал под /uk.
+  if (langKey === 'uk' && Array.isArray(post.langs) && !post.langs.includes('uk')) return (
+    <div className="wrap" style={{ paddingTop: 80, paddingBottom: 80, textAlign: 'center' }}>
+      <p style={{ fontSize: 20, marginBottom: 8 }}>{ui.unavailable}</p>
+      <p style={{ color: 'var(--muted)', marginBottom: 16 }}>{ui.unavailableSub}</p>
       <Link to={p('/blog')} style={{ color: 'var(--accent)' }}>← {ui.allPosts}</Link>
     </div>
   )
@@ -627,7 +688,7 @@ export default function BlogPostPage() {
           </div>
           <div className="rail-meta">
             {catLabel && <div className="row"><span>{ui.sectionLabel}</span><span className="v">{catLabel}</span></div>}
-            {post.publishedAt && <div className="row"><span>{ui.dateLabel}</span><span className="v">{new Date(post.publishedAt).toLocaleDateString(langKey === 'en' ? 'en-GB' : langKey === 'tr' ? 'tr-TR' : 'ru-RU', { month: 'short', year: 'numeric' })}</span></div>}
+            {post.publishedAt && <div className="row"><span>{ui.dateLabel}</span><span className="v">{new Date(post.publishedAt).toLocaleDateString(langKey === 'en' ? 'en-GB' : langKey === 'tr' ? 'tr-TR' : langKey === 'uk' ? 'uk-UA' : 'ru-RU', { month: 'short', year: 'numeric' })}</span></div>}
             <div className="row"><span>{ui.readLabel}</span><span className="v">{mins} {ui.minSuffix}</span></div>
             {post.viewCount > 0 && <div className="row"><span>{ui.viewsLabel}</span><span className="v">{post.viewCount}</span></div>}
           </div>
@@ -639,7 +700,7 @@ export default function BlogPostPage() {
         <div className="wrap">
           <div className="grid">
             <div>
-              <h2>{ui.ctaTitle.replace('?', '')} <em>{isRu ? 'проект?' : langKey === 'tr' ? 'mı?' : 'project?'}</em></h2>
+              <h2>{ui.ctaTitle.replace('?', '')} <em>{isRu ? 'проект?' : langKey === 'tr' ? 'mı?' : langKey === 'uk' ? 'проєкт?' : 'project?'}</em></h2>
               <p>{ui.ctaText}</p>
               <div className="actions">
                 <Link to={p('/#contact')} className="btn btn-primary">{ui.ctaMeeting} <span className="arrow">↗</span></Link>

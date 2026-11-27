@@ -16,7 +16,9 @@ import { User } from '../users/user.entity';
 import { LoginDto } from './dto/login.dto';
 import { StaffUser } from '../staff/staff-user.entity';
 import { SignupDto } from './dto/signup.dto';
-import { getTenantBlockReason } from '../tenants/tenant-status.util';
+import { getTenantAccessState, getTenantBlockReason } from '../tenants/tenant-status.util';
+import { currentCatalog } from '../billing/price-catalog';
+import { syncTenantBillingState } from '../billing/billing-sync';
 import { TenantLogsService } from '../tenants/tenant-logs.service';
 import { StaffUsersService } from '../staff/staff-users.service';
 import { buildPlanEntitlements, normalizeTenantPlan } from '../tenants/plan-entitlements';
@@ -333,9 +335,10 @@ export class AuthService {
 
     const accessToken = await this.jwtService.signAsync(payload);
 
-    const billingLocked =
-      normalizeTenantPlan(tenant.plan) === 'free_locked' ||
-      tenantBlockReason === 'expired';
+    // финмодель 2026-11-22: просрочка = «только чтение» после 7 дней отсрочки (а не сразу экран оплаты)
+    const accessState = getTenantAccessState(tenant);
+    const billingLocked = normalizeTenantPlan(tenant.plan) === 'free_locked';
+    void tenantBlockReason;
 
     return {
       accessToken,
@@ -343,6 +346,7 @@ export class AuthService {
       tenantId: tenant.id,
       tenantPlan: normalizeTenantPlan(tenant.plan),
       billingLocked,
+      accessState,
       tenantActiveUntil: tenant.activeUntil,
       tenantTrialEndsAt: tenant.trialEndsAt,
       tenant: {
@@ -400,7 +404,7 @@ export class AuthService {
     // механизм, что уже блокирует доступ по истечении оплаченного периода (getTenantBlockReason /
     // billingLocked); trialEndsAt — отдельная метка именно триала для tenant-trial.scheduler.ts
     // (billing.service.ts обнуляет её при настоящей оплате, чтобы шедулер не откатил плательщика).
-    const trialEndsAt = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000);
+    const trialEndsAt = new Date(Date.now() + currentCatalog().trialDays * 24 * 60 * 60 * 1000);
     const tenant = this.tenantRepo.create({
       clientKey: normalizedClientKey,
       name: dto.companyName.trim(),
@@ -422,6 +426,8 @@ export class AuthService {
     tenant.enabledModules = entitlements.enabledModules;
     tenant.enabledComponents = entitlements.enabledComponents;
     await this.tenantRepo.save(tenant);
+    // платные модули (соцсети и т.п.) закрыты, пока их не подключат — на триале подключение бесплатное
+    await syncTenantBillingState((sql, p) => this.tenantRepo.query(sql, p), tenant.id).catch(() => undefined);
 
     const passwordHash = await bcrypt.hash(dto.password, 10);
     const user = this.userRepo.create({

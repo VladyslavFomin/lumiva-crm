@@ -430,8 +430,8 @@
 @keyframes saSlide{from{transform:translateX(105%)}}
 .sa-dhd{display:flex;align-items:flex-start;gap:14px;padding:24px 28px 18px}
 .sa-dhd .k{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--tx3)}
-.sa-dhd input{width:100%;margin-top:6px;border:0;outline:none;background:none;font-size:30px;font-weight:600;letter-spacing:-.035em;padding:0}
-.sa-dhd input::placeholder{color:var(--tx4)}
+.sa-dhd :is(input,textarea){display:block;width:100%;margin-top:6px;border:0;outline:none;background:none;font-size:30px;font-weight:600;letter-spacing:-.035em;padding:0;resize:none;overflow:hidden;line-height:1.15;color:var(--tx);font-family:inherit}
+.sa-dhd :is(input,textarea)::placeholder{color:var(--tx4)}
 .sa-dbody{flex:1;overflow-y:auto;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;padding:0 28px 20px}
 .sa-dmain,.sa-dside{display:flex;flex-direction:column;gap:20px;min-width:0}
 .sa-sec{padding:20px;border-radius:26px;background:var(--glass);border:1px solid var(--gl-b);animation:saUp .55s var(--ease) both;animation-delay:calc(var(--i,0)*70ms + 150ms)}
@@ -622,9 +622,10 @@
 .sa-hc .b{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
 .sa-hc .b b{display:block;font-size:22px;font-weight:600;letter-spacing:-.03em;color:var(--tx)}
 .sa-hc .b small{font-size:11px;color:var(--tx3)}
-.sa-hc svg{width:96px;height:32px;overflow:visible;flex-shrink:0}
-.sa-hc svg path{fill:none;stroke:var(--tx);stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:saDraw 1.4s var(--ease) .5s forwards}
-.sa-hc.bad svg path{stroke:var(--err)}
+/* только график подписчиков (.b) — иконка сети в .t рисуется своими правилами .sa-net */
+.sa-hc .b svg{width:96px;height:32px;overflow:visible;flex-shrink:0}
+.sa-hc .b svg path{fill:none;stroke:var(--tx);stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-dasharray:1;stroke-dashoffset:1;animation:saDraw 1.4s var(--ease) .5s forwards}
+.sa-hc.bad .b svg path{stroke:var(--err)}
 
 /* журнал */
 .sa-log{display:flex;flex-direction:column}
@@ -655,7 +656,7 @@
 .sa-root{width:100%}
 /* шрифты — токены дизайн-системы: узкий Barlow/Roboto Condensed у заголовков и цифр, без отрицательного трекинга */
 .sa-shell :is(h1,h2,h3,h4),
-.sa-shell :is(.sa-kpi .v,.sa-big b,.sa-ch-st b,.sa-hc .b b,.sa-clock .cell b,.sa-stage .v,.sa-tlc .tm b,.sa-ring .c b,.sa-best b,.sa-top3 .er,.sa-top3 .rk,.sa-wd-h b,.sa-empty b,.sa-range,.sa-dhd input){font-family:var(--ff-heading);letter-spacing:0}
+.sa-shell :is(.sa-kpi .v,.sa-big b,.sa-ch-st b,.sa-hc .b b,.sa-clock .cell b,.sa-stage .v,.sa-tlc .tm b,.sa-ring .c b,.sa-best b,.sa-top3 .er,.sa-top3 .rk,.sa-wd-h b,.sa-empty b,.sa-range,.sa-dhd input,.sa-dhd textarea){font-family:var(--ff-heading);letter-spacing:0}
 .sa-shell h3,.sa-shell h4{margin:0}
 .sa-dot.err,.sa-dot.err::after{background:var(--err)}
 .sa-dot.off,.sa-dot.off::after{background:var(--tx4)}
@@ -770,3 +771,234 @@
 /* календарь: значки сетей у сгруппированного поста */
 .sa-it .tm .sa-it-nets{display:inline-flex;gap:2px;margin-left:6px;vertical-align:middle}
 .sa-it .tm .sa-it-nets>*{flex-shrink:0}
+
+/* превью сторис: экран 9:16, картинка целиком поверх размытой копии (как при публикации), без подписи */
+.sa-story{position:relative;aspect-ratio:9/16;width:100%;max-width:300px;margin:0 auto;border-radius:26px;overflow:hidden;background:#111;color:#fff;font-size:12px;box-shadow:0 18px 36px -24px rgba(0,0,0,.5);animation:saFade .45s both}
+.sa-story .bg{position:absolute;inset:-24px;width:calc(100% + 48px);height:calc(100% + 48px);object-fit:cover;filter:blur(22px) brightness(.75)}
+.sa-story .fg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.sa-story .fg.ph{object-fit:cover}
+.sa-story-bar{position:absolute;top:10px;left:10px;right:10px;z-index:2;height:3px;border-radius:3px;background:rgba(255,255,255,.35);overflow:hidden}
+.sa-story-bar i{display:block;width:38%;height:100%;background:#fff}
+.sa-story-hd{position:absolute;top:22px;left:12px;right:12px;z-index:2;display:flex;align-items:center;gap:8px;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+.sa-story-hd b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-story-hd .av{width:26px;height:26px;border-radius:50%;background:var(--inv);flex-shrink:0;box-shadow:0 0 0 2px #fff}
+.sa-story-ft{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:22px 12px 12px;font-size:11px;line-height:1.35;color:rgba(255,255,255,.85);background:linear-gradient(transparent,rgba(0,0,0,.55))}
+
+/* «Бренд-карточка» в редакторе: живое превью слева, поля справа; выбранная миниатюра — с обводкой */
+.sa-th{cursor:pointer}
+.sa-th.sel{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--tx)}
+.sa-bc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:20px;margin-top:16px;padding:16px;border-radius:20px;border:1px solid var(--ln);background:var(--card)}
+.sa-bc-pv{display:flex;flex-direction:column;gap:8px}
+.sa-bc-img{position:relative;width:100%;aspect-ratio:4/5;border-radius:14px;overflow:hidden;background:var(--soft);border:1px solid var(--ln2);transition:opacity .25s}
+.sa-bc-img.story{aspect-ratio:9/16}
+.sa-bc-img.busy{opacity:.55}
+.sa-bc-img img{display:block;width:100%;height:100%;object-fit:cover}
+.sa-bc-f{display:flex;flex-direction:column;gap:12px;min-width:0}
+.sa-bc-h{display:flex;flex-direction:column;gap:2px}
+.sa-bc-h b{font-size:15px;font-weight:600;color:var(--tx)}
+.sa-bc-seg{display:flex;gap:6px;flex-wrap:wrap}
+.sa-bc-seg button{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--ln);background:var(--card);font-size:13px;color:var(--tx2);transition:background .2s,color .2s,border-color .2s}
+.sa-bc-seg button.on{background:var(--inv);border-color:var(--inv);color:var(--inv-tx)}
+.sa-bc-l{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12.5px;color:var(--tx3)}
+.sa-bc-l span{display:flex;justify-content:space-between;gap:8px}
+.sa-bc-l em{font-style:normal;font-family:var(--ff-mono);font-size:11px}
+.sa-bc-l em.over{color:var(--err,#c0392b)}
+.sa-bc-l .sa-in{width:100%;height:40px;border-radius:12px;padding:0 12px;font-size:13.5px}
+.sa-bc-l textarea.sa-in{height:auto;padding:10px 12px;resize:vertical;line-height:1.35;font-family:inherit}
+.sa-bc-l .sa-sel{height:40px}
+.sa-bc-l small{font-size:12px}
+.sa-bc-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sa-bc-a{display:flex;gap:8px;flex-wrap:wrap;margin-top:2px}
+.sa-more-src{margin-top:14px;display:inline-block;font-size:13px;color:var(--tx2)}
+.sa-bc-img.pan{cursor:grab;touch-action:none}.sa-bc-img.pan:active{cursor:grabbing}
+.sa-bc-frame{display:flex;flex-direction:column;gap:8px}
+.sa-bc-seg.sm button{height:30px;padding:0 12px;font-size:12.5px}
+.sa-bc-orig{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.sa-bc{grid-template-columns:1fr}.sa-bc-pv{max-width:220px}}
+
+/* телефон «как в ленте»: картинка в своих пропорциях, как показывает сеть (выше 4:5 — обрезается до 4:5) */
+.sa-phone{container-type:inline-size}
+.sa-phone .im.real{aspect-ratio:auto}
+.sa-phone .im.real img,.sa-phone .im.real video{position:static;width:100%;height:auto;max-height:125cqw;object-fit:cover}
+.sa-phone.tg .im.real img,.sa-phone.tg .im.real video{max-height:none}
+
+/* ── Телефон (≤ 760px): ничего не выходит за края (аудит 2026-11-21, 390px) ── */
+/* подпись в «телефоне»: обрезка по строкам без отступа снизу — иначе в padding просвечивает следующая строка */
+.sa-phone .tx{padding-bottom:0;margin-bottom:12px}
+.sa-day .num .dw{display:none}
+.sa-dbody{align-content:start}
+/* нижняя панель редактора: ссылки-кнопки того же размера, поле «Что поправить» не сжимается в пару букв */
+.sa-dft{flex-wrap:wrap}
+.sa-dft .sa-lnk{font-size:13px}
+.sa-ftnote{min-width:260px}
+@media (max-width:760px){
+  /* обзор: «Выйдет следующим» — телефон-превью схлопывался до 8px, чипы каналов уезжали за край */
+  .sa-next2-pv{width:100%;max-width:280px}
+  .sa-meta{max-width:100%}
+  .sa-meta .sa-chip{white-space:normal;height:auto;min-height:30px;padding:5px 12px;line-height:1.3;max-width:100%;text-align:left}
+  /* «Ближайшие 7 дней» — список дней сверху вниз вместо ленты вбок */
+  .sa-week{grid-template-columns:minmax(0,1fr);overflow:visible;gap:10px}
+  .sa-wd{min-height:0}
+  .sa-wd-add{flex:none;flex-direction:row;height:44px}
+  .sa-wc{display:grid;grid-template-columns:72px minmax(0,1fr);grid-template-rows:auto auto auto;column-gap:12px;row-gap:4px;align-items:start}
+  .sa-wc .im{grid-row:1 / span 3;aspect-ratio:1;width:72px}
+  /* контент-план: панель инструментов, неделя списком, месяц — только цветные метки */
+  .sa-ptools{gap:8px}
+  .sa-ptools .sa-seg{flex-basis:100%}
+  .sa-range{flex:1;min-width:0;font-size:15px}
+  .sa-ptools .sa-sp{display:none}
+  .sa-ptools .sa-sel{width:100%}
+  .sa-cal.week{grid-template-columns:minmax(0,1fr);overflow:visible;gap:8px}
+  .sa-cal.week .sa-dow{display:none}
+  .sa-cal.week .sa-day{min-height:0}
+  .sa-cal.week .sa-day .num{justify-content:flex-start;gap:8px}
+  .sa-cal.week .sa-day .num .dw{display:inline;flex:1;text-transform:capitalize;color:var(--tx3);font-size:12.5px}
+  .sa-cal.week .sa-day .add{opacity:1;transform:none}
+  .sa-cal.month .sa-it{padding:0;height:6px;min-height:6px;border-radius:3px;background:none;overflow:hidden}
+  .sa-cal.month .sa-it::before{left:0;right:0;top:0;bottom:0;width:auto}
+  .sa-cal.month .sa-it > *{display:none}
+  /* посты: статус под названием, а не съедает ширину */
+  .sa-row{grid-template-columns:52px minmax(0,1fr);row-gap:4px}
+  .sa-row>:nth-child(1){grid-row:1 / span 2}
+  .sa-row>:nth-child(4){grid-column:2;justify-self:start}
+  /* редактор */
+  .sa-dhd :is(input,textarea){font-size:22px}
+  .sa-pick button{width:100%;height:auto;min-height:40px;padding:5px 12px 5px 6px;text-align:left;line-height:1.3}
+  .sa-pick button .ck{margin-left:auto;flex-shrink:0}
+  .sa-ai-h{flex-wrap:wrap}
+  .sa-ai-h span{margin-left:0;flex-basis:100%}
+  .sa-ai-row{flex-direction:column}
+  .sa-ai-row input{flex:none;width:100%}
+  /* бренд-кит: рубрика и раскладка — друг под другом */
+  .sa-bk-c .sa-xrow{flex-wrap:wrap}
+  .sa-bk-c .sa-xrow > .sa-in,.sa-bk-c .sa-xrow > .sa-sel{flex:1 1 100%;width:100%}
+  .sa-ai-go{justify-content:center}
+  .sa-dft .sa-lnk{padding:6px 8px}
+  .sa-ftnote{min-width:0}
+}
+
+/* Аналитика → «Заявки с постов» (лиды по UTM поста) */
+.sa-leads{display:grid;grid-template-columns:180px minmax(0,1fr) minmax(0,1.2fr);gap:28px;align-items:start}
+.sa-leads-n b{display:block;font-family:var(--ff-heading);font-size:56px;line-height:1;color:var(--tx)}
+.sa-leads-n small{display:block;margin-top:8px;font-size:12.5px;color:var(--tx3)}
+.sa-leads-r{display:flex;flex-direction:column;gap:10px}
+.sa-leads-r .row{display:grid;grid-template-columns:minmax(0,120px) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;color:var(--tx2)}
+.sa-leads-r .row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-leads-r .row i{display:block;height:8px;border-radius:4px;background:var(--inv);transform-origin:left;animation:saGrowX 1s var(--ease) both .2s}
+.sa-leads-r .row em{font-style:normal;font-family:var(--ff-mono);font-size:12px;color:var(--tx)}
+.sa-leads-p{display:flex;flex-direction:column;gap:6px}
+.sa-leads-p button{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;border:0;background:var(--card);text-align:left;min-width:0;transition:background .2s}
+.sa-leads-p button:hover{background:var(--card-h)}
+.sa-leads-p b{flex:1;min-width:0;font-size:13px;font-weight:500;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-leads-p em{font-style:normal;font-size:12px;color:var(--tx3);white-space:nowrap}
+@media (max-width:980px){.sa-leads{grid-template-columns:1fr;gap:18px}}
+.sa-chk{display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--tx);cursor:pointer;margin-top:12px}
+.sa-chk input{margin-top:2px;accent-color:var(--inv);width:16px;height:16px;flex-shrink:0}
+
+/* Баланс рубрик (Контент-план) */
+.sa-rbx{display:flex;flex-direction:column;gap:12px}
+.sa-rbx .row{display:flex;flex-direction:column;gap:5px}
+.sa-rbx .h{display:flex;justify-content:space-between;gap:10px;font-size:13px}
+.sa-rbx .h b{font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-rbx .h span{font-family:var(--ff-mono);font-size:12px;color:var(--tx);white-space:nowrap}
+.sa-rbx .h em{font-style:normal;color:var(--tx3)}
+.sa-rbx .bar{position:relative;height:8px;border-radius:4px;background:var(--soft2)}
+.sa-rbx .bar .ac{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--inv);transform-origin:left;animation:saGrowX 1s var(--ease) both .2s}
+.sa-rbx .bar .ac.low{background:var(--warn)}
+.sa-rbx .bar .tg{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;border-radius:1px;background:var(--tx);z-index:1}
+.sa-rbx small{font-size:11.5px}
+.sa-rbx-ed{display:flex;flex-direction:column;gap:8px}
+.sa-rbx-ed .row{display:flex;align-items:center;gap:6px}
+.sa-rbx-ed .row .sa-in{flex:1;min-width:0;height:36px}
+.sa-rbx-ed .row .sa-in.pct{flex:0 0 64px}
+.sa-rbx-a{display:flex;justify-content:flex-end;gap:8px}
+
+/* Повторить лучшее (Обзор) */
+.sa-evg{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.sa-evg .it{display:grid;grid-template-columns:64px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;row-gap:10px;align-items:center;padding:12px;border-radius:20px;background:var(--card);animation:saUp .5s var(--ease) both;animation-delay:calc(var(--i,0)*60ms)}
+.sa-evg .im{width:64px;height:64px;border-radius:14px;grid-row:1}
+.sa-evg .b{min-width:0}
+.sa-evg .b b{display:block;font-size:13.5px;font-weight:600;color:var(--tx);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-evg .b small{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:4px;font-size:12px;color:var(--tx3)}
+.sa-evg .sa-pill{grid-column:1 / -1;justify-self:start}
+
+/* Контент-план: ссылка согласования для клиента */
+.sa-share{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:8px}
+.sa-share .sa-lnk{padding:4px 6px;font-size:12.5px}
+.sa-share .sa-lnk.mut{color:var(--tx3)}
+/* Посты из событий */
+.sa-evp-l{display:flex;flex-direction:column;gap:2px}
+/* Комментарии */
+.sa-cm{display:flex;flex-direction:column;gap:12px}
+.sa-cm-it{display:grid;grid-template-columns:260px minmax(0,1fr);gap:18px;padding:16px;border-radius:24px;background:var(--card);animation:saUp .45s var(--ease) both;animation-delay:calc(var(--i,0)*35ms)}
+.sa-cm-it.neg{box-shadow:inset 0 0 0 1.5px var(--err)}
+.sa-cm-post{display:flex;gap:10px;align-items:flex-start;border:0;background:none;text-align:left;padding:0;min-width:0}
+.sa-cm-post .im{width:52px;height:52px;border-radius:12px;flex-shrink:0}
+.sa-cm-post b{display:block;font-size:13px;font-weight:600;color:var(--tx);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.sa-cm-post small{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:12px;color:var(--tx3)}
+.sa-cm-b{display:flex;flex-direction:column;gap:8px;min-width:0}
+.sa-cm-b .h{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.sa-cm-b .h b{font-size:14px;color:var(--tx)}
+.sa-cm-b .h .tm{margin-left:auto}
+.sa-cm-b .tx{margin:0;font-size:14px;line-height:1.5;color:var(--tx);white-space:pre-wrap;word-break:break-word}
+.sa-cm-b .rp{margin:0;display:flex;gap:6px;align-items:flex-start;font-size:13px;color:var(--tx2);padding:8px 12px;border-radius:12px;background:var(--soft)}
+.sa-cm-ta{width:100%;min-height:64px;height:auto;padding:10px 14px;border-radius:16px;resize:vertical;line-height:1.45}
+.sa-cm-b .a{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+@media (max-width:760px){.sa-cm-it{grid-template-columns:1fr;gap:12px}}
+
+/* ── Текст не выходит за свои блоки (аудит по границам родителя, 2026-11-22, 1024–1440 + 390) ── */
+/* выпадающие списки: Safari считает ширину select по самому длинному варианту — длинное название плана вылезало за панель */
+.sa-shell select.sa-sel{max-width:100%;min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.sa-fields label,.sa-bc-l{min-width:0}
+.sa-fields .sa-in{font-size:13.5px}
+/* «Ближайшие 7 дней»: статус, время и сети в узкой карточке дня — переносятся, а не торчат */
+.sa-wd,.sa-wc{min-width:0}
+.sa-wc .r{flex-wrap:wrap;row-gap:4px}
+.sa-wc .ns{flex-wrap:wrap}
+.sa-wc .sa-st{max-width:100%;height:auto;min-height:20px;padding:2px 8px;line-height:1.25;white-space:normal}
+/* чипы «Выйдет следующим» с длинными названиями каналов */
+.sa-meta .sa-chip{white-space:normal;height:auto;min-height:30px;padding:5px 12px;line-height:1.3;max-width:100%;text-align:left}
+/* список постов: колонки статуса и даты узкие на 1024–1280 */
+.sa-row>*{min-width:0}
+.sa-row .sa-st{max-width:100%;height:auto;min-height:24px;line-height:1.25;white-space:normal}
+.sa-row .mn{white-space:normal}
+/* календарь: время и сети внутри узкой ячейки */
+.sa-cal .sa-day{min-width:0}
+.sa-cal .sa-it{min-width:0;overflow:hidden}
+.sa-cal .sa-it .tm{min-width:0}
+@media (max-width:1280px){.sa-cal.month .sa-it .tm,.sa-cal.month .sa-it .sa-it-nets{display:none}.sa-cal.month .sa-it{min-height:14px}}
+/* бренд-кит: рубрика + раскладка + кнопка — переносятся */
+.sa-bk-c .sa-xrow{flex-wrap:wrap}
+/* статус в списке постов: колонка по ширине самого статуса */
+@media (min-width:901px){.sa-rh,.sa-row{grid-template-columns:56px minmax(0,2.2fr) minmax(0,1fr) max-content minmax(0,1fr) minmax(0,.8fr)}}
+/* неделя в календаре: на средних экранах колонки не уже 120px — лента прокручивается, а не сжимает текст */
+@media (max-width:1180px) and (min-width:761px){.sa-cal.week{grid-template-columns:repeat(7,minmax(120px,1fr));overflow-x:auto}}
+/* бренд-кит: в одну колонку раньше, чтобы строка логотипа не сжималась */
+@media (max-width:1180px){.sa-bk{grid-template-columns:minmax(0,1fr)}}
+/* «Согласование клиентом» во вкладке «Согласование» */
+.sa-clb{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;padding:18px 22px}
+.sa-clb .t{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1 1 280px}
+.sa-clb .t b{font-size:15px;font-weight:600;color:var(--tx)}
+.sa-clb .c{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;min-width:0}
+.sa-clb .c .sa-sel{max-width:320px}
+.sa-clb .nm{font-size:13px;font-weight:500;color:var(--tx);max-width:320px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sa-share .sa-pill{height:32px}
+/* Автопосты из событий (Контент-план) */
+.sa-evp-l{display:flex;flex-direction:column;gap:2px}
+.sa-evp-it{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:10px 0;border-top:1px solid var(--ln)}
+.sa-evp-it:first-child{border-top:0}
+.sa-evp-it>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sa-evp-it b{font-size:13.5px;font-weight:600;color:var(--tx)}
+.sa-evp-it small{font-size:12px;color:var(--tx3);line-height:1.4}
+.sa-evp-hol{margin-top:6px;display:flex;flex-direction:column;gap:8px}
+.sa-evp-hol>.sa-lnk{align-self:flex-start;padding:4px 0}
+.sa-evp-lead{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--tx2)}
+.sa-evp-lead .sa-sel{height:34px}
+.sa-evp-hl{display:flex;flex-direction:column;max-height:320px;overflow-y:auto;padding-right:4px}
+.sa-evp-hl .sa-chk{margin-top:8px}
+.sa-evp-hl em{font-style:normal}
+.sa-evp-ch{margin-top:14px;display:flex;flex-direction:column;gap:8px}
+.sa-evp-ch .sa-chips button{display:inline-flex;align-items:center;gap:6px;max-width:100%}
+.sa-share .sa-pill{max-width:100%;height:auto;min-height:32px;white-space:normal;text-align:left;line-height:1.25;padding-top:6px;padding-bottom:6px}
+.sa-pr>div{min-width:0}
+.sa-src.sa-hold{border-style:solid;border-color:var(--warn);color:var(--warn-tx);background:var(--warn-bg)}

@@ -1,4 +1,5 @@
 // src/media/media.controller.ts
+import { parseDlScale } from './media-image.util';
 import { Body, Controller, Delete, Get, Param, Patch, Post, Query, Req, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Request, Response } from 'express';
@@ -184,8 +185,8 @@ export class MediaPublicController {
   }
 
   @Get('download/:ticket')
-  dl(@Param('ticket') ticket: string, @Res() res: Response) {
-    return this.pub.streamTicket(ticket, res);
+  dl(@Param('ticket') ticket: string, @Query('q') q: string, @Res() res: Response) {
+    return this.pub.streamTicket(ticket, res, parseDlScale(q));
   }
 
   @Get('s/:slug')

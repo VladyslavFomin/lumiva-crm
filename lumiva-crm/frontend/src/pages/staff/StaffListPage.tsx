@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { PageHero } from '../../components/ui';
+import { UserSeatsBar, UserSeatsModal, useUserSeats } from '../../components/billing/UserSeatsBar';
 
 import {
   fetchStaff,
@@ -37,6 +38,8 @@ interface DialogState {
 
 export const StaffListPage: React.FC = () => {
   const { t } = useTranslation();
+  const { seats, reload: reloadSeats } = useUserSeats();
+  const [seatsOpen, setSeatsOpen] = useState(false);
   const navigate = useNavigate();
 
   const [items, setItems] = useState<StaffUser[]>([]);
@@ -123,6 +126,7 @@ export const StaffListPage: React.FC = () => {
       });
 
       setItems((prev) => [...prev, u]);
+      reloadSeats();
 
       setDialog({
         kind: 'info',
@@ -136,6 +140,10 @@ export const StaffListPage: React.FC = () => {
       setNewRole('manager');
     } catch (e: any) {
       console.error(e);
+      if (e?.code === 'USER_SEATS_LIMIT') {
+        setSeatsOpen(true);
+        return;
+      }
       setError(e.message || t('crm.staff.errors.create'));
     } finally {
       setCreating(false);
@@ -149,6 +157,7 @@ export const StaffListPage: React.FC = () => {
       setItems((prev) =>
         prev.map((u) => (u.id === id ? { ...u, isActive: false } : u)),
       );
+      reloadSeats();
     } catch (e: any) {
       console.error(e);
       setError(e.message || t('crm.staff.errors.deactivate'));
@@ -172,8 +181,13 @@ export const StaffListPage: React.FC = () => {
       setItems((prev) =>
         prev.map((u) => (u.id === id ? { ...u, isActive: true } : u)),
       );
+      reloadSeats();
     } catch (e: any) {
       console.error(e);
+      if (e?.code === 'USER_SEATS_LIMIT') {
+        setSeatsOpen(true);
+        return;
+      }
       setError(e.message || t('crm.staff.errors.activate'));
     }
   };
@@ -270,6 +284,8 @@ export const StaffListPage: React.FC = () => {
         <PageHelpButton topic="staff" />
         {/* HEADER */}
         <PageHero className="!mb-0" title={t('crm.staff.title')} subtitle={t('crm.staff.subtitle')} />
+        <UserSeatsBar seats={seats} onBuy={() => setSeatsOpen(true)} onReturn={reloadSeats} />
+        <UserSeatsModal open={seatsOpen} onClose={() => setSeatsOpen(false)} seats={seats} />
 
         {/* Ошибка */}
         {error && (

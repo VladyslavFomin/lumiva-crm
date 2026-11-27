@@ -31,7 +31,9 @@ import {
 import { InsightsView, KnowledgeView } from './AiKnowledgeInsightsViews';
 import { AiAgentWorkPanel } from './AiAgentWorkPanel';
 import { AiAnalystReportPanel } from './AiAnalystReportPanel';
+import { SeatsModal, useSeatPaymentReturn } from './SeatsModal';
 import { AiReviewsWorkPanel } from './AiReviewsWorkPanel';
+import { AiLeadFinderPanel } from './AiLeadFinderPanel';
 import { AiChatOperatorPanel } from './AiChatOperatorPanel';
 import { AiMessengerOperatorPanel } from './AiMessengerOperatorPanel';
 import {
@@ -1428,6 +1430,8 @@ function DashboardView() {
   const [error, setError] = useState('');
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [ownKeyModalOpen, setOwnKeyModalOpen] = useState(false);
+  // возврат с оплаты доп. мест — подтвердить и перечитать тариф
+  useSeatPaymentReturn(() => void load(true));
   const [filter, setFilter] = useState<'all' | 'active' | 'paused' | 'setup_required' | 'pending'>('all');
   const [missed, setMissed] = useState<AiMissedWork | null>(null);
   const [hire, setHire] = useState<{ role: AiEmployeeRoleKey | null } | null>(null);
@@ -1514,6 +1518,9 @@ function DashboardView() {
                     {plan.unlimited || plan.limit == null
                       ? t('crm.aiEmployees.v3.planPillUnlimited', { plan: labelize(plan.plan) })
                       : t('crm.aiEmployees.v3.planPill', { plan: labelize(plan.plan), used: plan.used, limit: plan.limit })}
+                    <button type="button" className="e3-seat-btn" onClick={() => setUpgradeOpen(true)}>
+                      + {t('crm.aiEmployees.seats.more')}
+                    </button>
                   </span>
                 ) : null}
               </div>
@@ -1708,7 +1715,7 @@ function DashboardView() {
           <E3Hire roles={freeRoles} initialRole={hire.role} onClose={() => setHire(null)} onLimit={() => setUpgradeOpen(true)} />
         ) : null}
       </div>
-      <UpgradeModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} plan={data?.plan} />
+      <SeatsModal open={upgradeOpen} onClose={() => setUpgradeOpen(false)} plan={data?.plan} />
     </MainLayout>
   );
 }
@@ -2498,9 +2505,9 @@ export function AiEmployeeProfilePage() {
   const [openaiConnectionId, setOpenaiConnectionId] = useState('');
   const [allConnections, setAllConnections] = useState<IntegrationConnectionDto[]>([]);
   const [assignments, setAssignments] = useState<AiAgentAssignmentItem[]>([]);
-  const [tab, setTab] = useState<'overview' | 'chat' | 'reviews' | 'access' | 'work' | 'brain' | 'journal'>(() => {
+  const [tab, setTab] = useState<'overview' | 'chat' | 'reviews' | 'leadfinder' | 'access' | 'work' | 'brain' | 'journal'>(() => {
     const q = new URLSearchParams(window.location.search).get('tab');
-    return q === 'journal' || q === 'reviews' || q === 'access' || q === 'work' || q === 'chat' || q === 'brain' ? q : 'overview';
+    return q === 'journal' || q === 'reviews' || q === 'leadfinder' || q === 'access' || q === 'work' || q === 'chat' || q === 'brain' ? q : 'overview';
   });
   const [journalFilter, setJournalFilter] = useState<'all' | 'appr' | 'log' | 'rep' | 'err'>('all');
   const [accessOpen, setAccessOpen] = useState(true);
@@ -2615,6 +2622,8 @@ export function AiEmployeeProfilePage() {
             : []),
         // менеджер отзывов: сводка, напоминания, черновики, инсайты по отзывам отелей
         ...(agent.role === 'reviews_manager' ? [{ key: 'reviews' as const, label: t('crm.aiEmployees.reviewsWork.tab'), icon: ICON.chat, badge: 0 }] : []),
+        // агент поиска лидов: целевой профиль, лимит, запуск
+        ...(agent.role === 'lead_finder' ? [{ key: 'leadfinder' as const, label: t('crm.aiEmployees.leadFinder.tab'), icon: ICON.eye, badge: 0 }] : []),
         {
           key: 'access' as const,
           // у аналитика вместо «Доступов» — настройка отчёта (какие данные и когда)
@@ -2868,6 +2877,7 @@ export function AiEmployeeProfilePage() {
             ) : null}
             {tab === 'access' && detail?.role?.reportOnly && agent ? <AiAnalystReportPanel agentId={agent.id} /> : null}
             {tab === 'reviews' && agent ? <AiReviewsWorkPanel agentStatus={agent.status} /> : null}
+            {tab === 'leadfinder' && agent ? <AiLeadFinderPanel agentId={agent.id} agentStatus={agent.status} /> : null}
             {tab === 'access' && !detail?.role?.reportOnly ? (
               <>
                 <div className="e2-grid2">

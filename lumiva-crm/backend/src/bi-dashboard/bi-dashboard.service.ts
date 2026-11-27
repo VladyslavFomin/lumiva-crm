@@ -1,5 +1,6 @@
 // src/bi-dashboard/bi-dashboard.service.ts
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
+import { isTelephonyActive } from '../tenants/telephony-access';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
@@ -181,7 +182,7 @@ export class BiDashboardService {
     const toStr = to.toISOString().slice(0, 10);
 
     const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
-    const telephonyEnabled = !!tenant?.telephonyAddonEnabled || isTelephonyIncludedInPlan(tenant?.plan);
+    const telephonyEnabled = isTelephonyActive(tenant);
 
     const [
       allLeadsRaw,

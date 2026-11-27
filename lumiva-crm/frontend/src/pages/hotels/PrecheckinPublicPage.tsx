@@ -5,13 +5,13 @@ import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { cancelPrecheckinRequest, fetchPrecheckin, scanPrecheckinDocument, submitPrecheckin, type PrecheckinGuest, type PrecheckinInfo, type PrecheckinOffer } from '../../api/hotelPrecheckinPublic';
 import './guest-request.css';
 
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-guest-lang';
-const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 const initialLang = (country: string | null): L3 => {
   try { const s = pick(localStorage.getItem(LANG_KEY)); if (s) return s; } catch { /* приватный режим */ }
   try { for (const l of navigator.languages || [navigator.language]) { const p = pick((l || '').slice(0, 2).toLowerCase()); if (p) return p; } } catch { /* нет navigator */ }
-  return country === 'TR' ? 'tr' : ['RU', 'UA', 'BY', 'KZ'].includes(country || '') ? 'ru' : 'en';
+  return country === 'TR' ? 'tr' : country === 'UA' ? 'uk' : ['RU', 'BY', 'KZ'].includes(country || '') ? 'ru' : 'en';
 };
 const blank = (): PrecheckinGuest => ({ fullName: '', birthDate: '', gender: '', nationalityCode: null, documentType: 'passport', passportNumber: '', passportExpiry: '' });
 const offerKey = (o: { kind: string; roomTypeId?: string; extraServiceId?: string }) => `${o.kind}:${o.roomTypeId || o.extraServiceId || ''}`;
@@ -59,7 +59,7 @@ export const PrecheckinPublicPage: React.FC = () => {
   const t = useMemo(() => i18n.getFixedT(lang), [lang, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const k = (key: string, o?: Record<string, unknown>) => t(`publicPages.precheckin.${key}`, o);
   useEffect(() => { if (info) document.title = `${info.hotel.name} · ${k('title')}`; }, [info, lang, ready]); // eslint-disable-line react-hooks/exhaustive-deps
-  const loc = lang === 'tr' ? 'tr-TR' : lang === 'ru' ? 'ru-RU' : 'en-GB';
+  const loc = lang === 'tr' ? 'tr-TR' : lang === 'ru' ? 'ru-RU' : lang === 'uk' ? 'uk-UA' : 'en-GB';
   const money = (v: number) => { try { return new Intl.NumberFormat(loc, { style: 'currency', currency: info?.hotel.currency || 'EUR', maximumFractionDigits: 0 }).format(v); } catch { return `${Math.round(v)} ${info?.hotel.currency || ''}`; } };
   const d = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(loc, { day: 'numeric', month: 'long' });
   const chooseLang = (l: L3) => { setLang(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* приватный режим */ } };
@@ -119,7 +119,7 @@ export const PrecheckinPublicPage: React.FC = () => {
           <div className="gr-room">{k('booking', { code: r.code })}</div>
         </div>
         <div className="gr-langs">
-          {(['tr', 'en', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
+          {(['tr', 'en', 'uk', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
         </div>
       </header>
 

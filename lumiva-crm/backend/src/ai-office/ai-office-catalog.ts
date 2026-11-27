@@ -1,3 +1,4 @@
+import { currentCatalog } from '../billing/price-catalog';
 /**
  * ИИ-офис: справочники, общие для бэкенда и фронтенда.
  *
@@ -216,15 +217,33 @@ export const OFFICE_SLOTS: Array<[number, number]> = [
 ];
 
 export const OFFICE_MAX_AGENTS = 8;
-export const OFFICE_MAX_DEPARTMENTS = OFFICE_SLOTS.length;
+/** Комнат на этаже; этажей сколько угодно (2026-11-22) — верхняя граница только от здравого смысла. */
+export const OFFICE_ROOMS_PER_FLOOR = OFFICE_SLOTS.length;
+export const OFFICE_MAX_DEPARTMENTS = 40;
 
-/** Сколько отделов входит в тариф (решение владельца 2026-10-07). */
-export function includedDepartmentsForPlan(plan: string): number {
+/** ИИ-сотрудники, входящие в тариф (решение владельца 2026-11-22), и цена доп. места по умолчанию (pl1 меняет). */
+export function includedEmployeesForPlan(plan: string): number {
   if (plan === 'ultimate') return 5;
   if (plan === 'enterprise') return 3;
+  if (plan === 'professional') return 2;
+  if (plan === 'standard') return 1;
   return 0;
 }
-export const OFFICE_EXTRA_SLOT_EUR = 200;
+export const AI_EMPLOYEE_EXTRA_SLOT_EUR_DEFAULT = 79;
+/** Один ИИ-сотрудник руководит не больше чем этим числом отделов. */
+export const CURATOR_MAX_DEPARTMENTS = 2;
+
+/**
+ * Сколько отделов входит в тариф. Финмодель 2026-11-22: ни сколько — ИИ-отдел (199 €) и ИИ-офис (449 €, 3 отдела)
+ * продаются позициями подписки (billing_subscription_items → ai_office_extra_slots, см. billing-sync.ts).
+ */
+export function includedDepartmentsForPlan(_plan: string): number {
+  return 0;
+}
+/** Цена ИИ-отдела в месяц — из прайса (pl1 → «Цены»). */
+export function officeDepartmentEur(): number {
+  return currentCatalog().items.ai_department.monthEur;
+}
 
 // ───────────────────────── KPI для карточки отдела ─────────────────────────
 

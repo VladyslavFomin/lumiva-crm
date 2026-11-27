@@ -1,5 +1,6 @@
 /* SEO-статьи подстраниц разработки (en / ru / tr). */
 import type { SeoSet } from '../../components/lh/SeoArticle'
+import { UK_DEV } from './uk-dev'
 
 export const SEO_DEV: SeoSet = {
   'corporate-sites': {
@@ -139,3 +140,5 @@ export const SEO_DEV: SeoSet = {
     ] },
   },
 }
+
+for (const k in UK_DEV) if (SEO_DEV[k]) SEO_DEV[k].uk = UK_DEV[k]

@@ -47,6 +47,9 @@ export class MediaFile {
   @Column({ type: 'varchar', length: 8, default: 'local' }) storageBackend: 'local' | 's3';
   /** PDF перепакован для браузера (media-pdf.util): null — ещё нет, false — оставлен как есть (подпись, шифр, ошибка) */
   @Column({ type: 'boolean', nullable: true }) pdfOptimized: boolean | null;
+  /** Короткое описание для ИИ (SMM выбирает фото в посты); aiCaptionAt — когда пробовали (null — ещё нет) */
+  @Column({ type: 'text', nullable: true }) aiCaption: string | null;
+  @Column({ type: 'timestamptz', nullable: true }) aiCaptionAt: Date | null;
   @Column({ type: 'integer', default: 0 }) downloads: number;
   @Column({ type: 'timestamptz', nullable: true }) lastDownloadAt: Date | null;
   @Column({ type: 'varchar', length: 255, nullable: true }) lastDownloadBy: string | null;

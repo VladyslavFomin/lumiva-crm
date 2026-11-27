@@ -1,4 +1,5 @@
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
+import { CONTENT_FORMAT_RULES } from '../content/content-prompt';
 import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -15,12 +16,15 @@ import { AiEmployeesService } from '../ai-employees/ai-employees.service';
 import { AiBrainService } from './ai-brain.service';
 import {
   OFFICE_COLORS,
-  OFFICE_EXTRA_SLOT_EUR,
+  officeDepartmentEur,
   OFFICE_KPIS,
   OFFICE_MAX_AGENTS,
   OFFICE_PERM_CATEGORIES,
   OFFICE_RULES,
   OFFICE_SLOTS,
+  OFFICE_MAX_DEPARTMENTS,
+  OFFICE_ROOMS_PER_FLOOR,
+  CURATOR_MAX_DEPARTMENTS,
   OFFICE_TEMPLATES,
   OFFICE_WORK_HOURS,
   getOfficeTemplate,
@@ -146,6 +150,58 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     this.aiEmployees.registerOfficeHooks(this);
   }
 
+  // ───────────────────────── куратор (ИИ-сотрудник) → отдел ─────────────────────────
+
+  async curatedDepartments(tenantId: string, agentId: string) {
+    const list = await this.depts.find({ where: { tenantId, curatorAgentId: agentId } });
+    const out: Array<{ id: string; name: string; templateKey: string | null; mission: string; open: number; waiting: number; state: string }> = [];
+    for (const d of list) {
+      const [c] = await this.tasks.query(
+        `SELECT count(*) FILTER (WHERE status IN ('backlog','progress','blocked'))::int open, count(*) FILTER (WHERE status = 'waiting')::int waiting
+           FROM ai_office_tasks WHERE tenant_id = $1 AND department_id = $2`,
+        [tenantId, d.id],
+      );
+      // состояние работы отдела — для контента реальные цифры плана; остальным — последние готовые задачи
+      let state = '';
+      if (d.templateKey === 'content') {
+        const [k] = await this.tasks
+          .query(
+            `SELECT count(DISTINCT p.id) FILTER (WHERE v.publish_at BETWEEN now() AND now() + interval '14 days')::int next14,
+                    count(DISTINCT p.id) FILTER (WHERE p.status = 'review')::int review,
+                    count(DISTINCT p.id) FILTER (WHERE v.status = 'published' AND v.published_at > now() - interval '7 days')::int pub7
+               FROM content_posts p JOIN content_variants v ON v.post_id = p.id WHERE p.tenant_id = $1`,
+            [tenantId],
+          )
+          .catch(() => [{}]);
+        state = `posts planned next 14 days: ${k?.next14 ?? 0}, waiting for approval: ${k?.review ?? 0}, published last 7 days: ${k?.pub7 ?? 0}`;
+      }
+      const done = await this.tasks.find({ where: { tenantId, departmentId: d.id, status: 'done' as any }, order: { finishedAt: 'DESC' } as any, take: 3, select: ['title'] });
+      if (done.length) state += `${state ? '; ' : ''}recently done: ${done.map((t) => `«${t.title}»`).join(', ')}`;
+      out.push({ id: d.id, name: d.name, templateKey: d.templateKey ?? null, mission: String(d.mission || '').slice(0, 400), open: c?.open ?? 0, waiting: c?.waiting ?? 0, state });
+    }
+    return out;
+  }
+
+  async assignFromCurator(tenantId: string, agentId: string, p: Record<string, any>) {
+    const deptId = String(p.departmentId || '');
+    const dept = await this.depts.findOne({ where: { tenantId, id: deptId, curatorAgentId: agentId } });
+    if (!dept) throw new Error('assign_to_department: you can assign only to a department you curate (departmentId from YOUR DEPARTMENTS)');
+    const title = String(p.title || '').trim();
+    if (!title) throw new Error('assign_to_department: title is required');
+    const t = await this.createTask(tenantId, {
+      departmentId: dept.id,
+      title,
+      details: String(p.task || p.details || '').slice(0, 6000),
+      priority: Number(p.priority) || 2,
+      source: 'curator',
+      sourceRef: `curator:${agentId}`,
+    });
+    const curator = await this.agents.findOne({ where: { id: agentId }, select: ['id', 'name'] });
+    const lang = await this.langOf(tenantId, dept.id);
+    await this.addEvent({ tenantId, departmentId: dept.id, taskId: (t as any).id, agentId, kind: 'curator', text: ot(lang, 'curator_assigned', { curator: curator?.name || '', title }) });
+    return { taskId: String((t as any).id), departmentId: dept.id };
+  }
+
   // ───────────────────────── общее ─────────────────────────
 
   /** Язык отдела (на нём агенты пишут задачи, итоги и журнал); без отдела — язык компании. */
@@ -198,21 +254,23 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     const used = await this.depts.count({ where: { tenantId } });
     return {
       plan,
-      available: included > 0,
+      // финмодель: отделы покупаются позициями подписки на любом тарифе
+      available: plan !== 'free_locked',
       included,
       extraSlots,
       extraActive,
       slotsUntil: until,
-      capacity: included > 0 ? Math.min(OFFICE_SLOTS.length, included + extraActive) : 0,
+      capacity: plan !== 'free_locked' ? Math.min(OFFICE_MAX_DEPARTMENTS, included + extraActive) : 0,
       used,
-      maxDepartments: OFFICE_SLOTS.length,
-      extraPriceEur: OFFICE_EXTRA_SLOT_EUR,
+      maxDepartments: OFFICE_MAX_DEPARTMENTS,
+      roomsPerFloor: OFFICE_ROOMS_PER_FLOOR,
+      extraPriceEur: officeDepartmentEur(),
     };
   }
 
   private assertPlan(plan: Awaited<ReturnType<AiOfficeService['planInfo']>>) {
     if (!plan.available) {
-      throw new ForbiddenException({ code: 'AI_OFFICE_PLAN', message: 'AI departments are available on Enterprise and Ultimate plans' });
+      throw new ForbiddenException({ code: 'AI_OFFICE_PLAN', message: 'Choose a plan first' });
     }
   }
 
@@ -281,6 +339,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
       name: d.name,
       color: d.color,
       slot: [d.slotX, d.slotY] as [number, number],
+      floor: d.floor ?? 0,
       templateKey: d.templateKey,
       mission: d.mission,
       systemPrompt: d.systemPrompt,
@@ -379,17 +438,23 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     this.assertPlan(plan);
     if (plan.used >= plan.capacity) {
       throw new BadRequestException({
-        code: plan.used >= OFFICE_SLOTS.length ? 'AI_OFFICE_FULL' : 'AI_OFFICE_SLOT_REQUIRED',
-        message: plan.used >= OFFICE_SLOTS.length ? 'The office is full' : 'No free paid department slot — add one in the plan page',
+        code: plan.used >= OFFICE_MAX_DEPARTMENTS ? 'AI_OFFICE_FULL' : 'AI_OFFICE_SLOT_REQUIRED',
+        message: plan.used >= OFFICE_MAX_DEPARTMENTS ? 'The office is full' : 'No free paid department slot — add one in the plan page',
         capacity: plan.capacity,
         used: plan.used,
       });
     }
     const lang = normLang(input.language) ?? (await this.langOf(tenantId));
     const tpl = getOfficeTemplate(input.templateKey);
-    const existing = await this.depts.find({ where: { tenantId }, select: ['id', 'slotX', 'slotY', 'color', 'sort'] });
-    const taken = new Set(existing.map((d) => `${d.slotX},${d.slotY}`));
-    const slot = OFFICE_SLOTS.find(([x, y]) => !taken.has(`${x},${y}`));
+    const existing = await this.depts.find({ where: { tenantId }, select: ['id', 'slotX', 'slotY', 'floor', 'color', 'sort'] });
+    const taken = new Set(existing.map((d) => `${d.floor ?? 0}:${d.slotX},${d.slotY}`));
+    // первая свободная комната: этаж за этажом (8 комнат на этаже)
+    let floor = 0;
+    let slot: [number, number] | undefined;
+    for (; floor < Math.ceil(OFFICE_MAX_DEPARTMENTS / OFFICE_ROOMS_PER_FLOOR); floor++) {
+      slot = OFFICE_SLOTS.find(([x, y]) => !taken.has(`${floor}:${x},${y}`));
+      if (slot) break;
+    }
     if (!slot) throw new BadRequestException({ code: 'AI_OFFICE_FULL', message: 'The office is full' });
     const usedColors = new Set(existing.map((d) => d.color));
 
@@ -420,6 +485,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
         language: lang,
         slotX: slot[0],
         slotY: slot[1],
+        floor,
         sort: Math.max(-1, ...existing.map((d) => d.sort)) + 1,
         status: 'active',
         createdBy: userId,
@@ -515,10 +581,15 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
   }
 
   /** Куратор — только ИИ-сотрудник этой компании (не агент другого отдела). */
-  private async validCurator(tenantId: string, id: string | null): Promise<string | null> {
+  private async validCurator(tenantId: string, id: string | null, deptId?: string): Promise<string | null> {
     if (!id) return null;
     const a = await this.agents.findOne({ where: { tenantId, id: String(id), departmentId: IsNull() } });
     if (!a) throw new BadRequestException('Curator must be one of your AI employees');
+    // один сотрудник руководит не больше CURATOR_MAX_DEPARTMENTS отделами (решение 2026-11-22)
+    const others = (await this.depts.find({ where: { tenantId, curatorAgentId: a.id }, select: ['id'] })).filter((d) => d.id !== deptId);
+    if (others.length >= CURATOR_MAX_DEPARTMENTS) {
+      throw new BadRequestException({ code: 'CURATOR_LIMIT', message: `${a.name} уже руководит ${others.length} отделами — один ИИ-сотрудник руководит не больше чем ${CURATOR_MAX_DEPARTMENTS}. Назначьте другого сотрудника.` });
+    }
     return a.id;
   }
 
@@ -529,7 +600,7 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     const dept = await this.getDeptEntity(tenantId, id);
     const fields = this.normalizeInput(input, dept, 'en');
     if (fields.engine) await this.assertEngine(tenantId, fields.engine);
-    if (input.curatorAgentId !== undefined) fields.curatorAgentId = await this.validCurator(tenantId, input.curatorAgentId);
+    if (input.curatorAgentId !== undefined) fields.curatorAgentId = await this.validCurator(tenantId, input.curatorAgentId, dept.id);
     Object.assign(dept, fields);
     await this.depts.save(dept);
     this.invalidate(dept.id);
@@ -551,18 +622,19 @@ export class AiOfficeService implements OnModuleInit, OfficeHooks {
     return this.getDepartment(tenantId, dept.id);
   }
 
-  async moveDepartment(tenantId: string, id: string, slot: [number, number]) {
+  async moveDepartment(tenantId: string, id: string, slot: [number, number], floorIn?: number) {
     const dept = await this.getDeptEntity(tenantId, id);
     if (!OFFICE_SLOTS.some(([x, y]) => x === slot[0] && y === slot[1])) throw new BadRequestException('Unknown slot');
-    const other = await this.depts.findOne({ where: { tenantId, slotX: slot[0], slotY: slot[1] } });
+    const floor = Number.isInteger(floorIn) && floorIn! >= 0 && floorIn! < Math.ceil(OFFICE_MAX_DEPARTMENTS / OFFICE_ROOMS_PER_FLOOR) ? floorIn! : (dept.floor ?? 0);
+    const other = await this.depts.findOne({ where: { tenantId, floor, slotX: slot[0], slotY: slot[1] } });
     if (other && other.id !== dept.id) {
-      // поменять комнаты местами (уникальный индекс по слоту — через временный слот)
-      const [ox, oy] = [dept.slotX, dept.slotY];
+      // поменять комнаты местами (уникальный индекс по месту — через временное)
+      const [ox, oy, of] = [dept.slotX, dept.slotY, dept.floor ?? 0];
       await this.depts.update({ id: other.id }, { slotX: 99, slotY: 99 });
-      await this.depts.update({ id: dept.id }, { slotX: slot[0], slotY: slot[1] });
-      await this.depts.update({ id: other.id }, { slotX: ox, slotY: oy });
+      await this.depts.update({ id: dept.id }, { slotX: slot[0], slotY: slot[1], floor });
+      await this.depts.update({ id: other.id }, { slotX: ox, slotY: oy, floor: of });
     } else {
-      await this.depts.update({ id: dept.id }, { slotX: slot[0], slotY: slot[1] });
+      await this.depts.update({ id: dept.id }, { slotX: slot[0], slotY: slot[1], floor });
     }
     return this.listDepartments(tenantId);
   }
@@ -1518,7 +1590,7 @@ ${[...products.map((p) => line('product', p)), ...services.map((p) => line('serv
       const minHours = task && (task as any).source === 'program' ? Math.min(s.minHoursPerClient, 20) : s.minHoursPerClient;
       if (!isReply && minHours > 0) {
         const r: Array<{ at: Date }> = await this.depts.query(
-          `SELECT created_at at FROM ai_agent_actions WHERE tenant_id = $1 AND action_type LIKE 'send\_%' AND status IN ('pending','approved','executed')
+          `SELECT created_at AS "at" FROM ai_agent_actions WHERE tenant_id = $1 AND action_type LIKE 'send\_%' AND status IN ('pending','approved','executed')
              AND (payload->>'leadId' = $2 OR (target_type = 'lead' AND target_id::text = $2)) AND created_at > now() - make_interval(hours => $3) ORDER BY created_at DESC LIMIT 1`,
           [tenantId, leadId, minHours],
         );
@@ -1861,7 +1933,7 @@ ${[...products.map((p) => line('product', p)), ...services.map((p) => line('serv
     const chLines = (ctx.contentChannels || []).map((c) => `${c.id} = ${c.network} ${c.accountName} (mode: ${c.autonomy})`).join('; ');
     const contentLine =
       ctx.allowed.has('content_plan') && ctx.contentChannels?.length
-        ? `Content & publishing (one engine for all networks — Marketing → SMM):\n- content_plan: payload { title, posts: [{ channelIds: [ids from: ${chLines}], publishAt: "YYYY-MM-DD HH:mm" (department time zone ${ctx.department.timezone || 'UTC'}), title, rubric?, text (main text), variants?: { "<network>": "<text adapted to that network>" }, imagePrompt?: "<English prompt for an image without text on it>" }] } — puts the posts into the company content plan. What happens next depends on each channel's mode: "suggest" — saved as drafts for a human, "assisted" — every post goes to human approval, "auto" — published by itself at its time once a human approves the plan. Instagram posts need an image (give imagePrompt). The brand palette and visual style from the Brain are appended to every image prompt automatically — describe the concrete subject and composition, never vague words like "brand colors". Limits: instagram ≤ 2200 chars and ≤ 30 hashtags, linkedin ≤ 3000 (professional, ≤ 3 hashtags), telegram ≤ 1000 with an image, vk ≤ 15000 (≤ 5 hashtags), threads ≤ 500. Follow the content instructions .md in the Brain (tone, rubrics, frequency, forbidden topics); never invent prices, facts or promises.\n${ctx.contentBestTimes ? `${ctx.contentBestTimes}\n` : ''}${ctx.contentCanva ? `${ctx.contentCanva}\n` : ''}`
+        ? `Content & publishing (one engine for all networks — Marketing → SMM):\n- content_plan: payload { title, posts: [{ channelIds: [ids from: ${chLines}], publishAt: "YYYY-MM-DD HH:mm" (department time zone ${ctx.department.timezone || 'UTC'}), title, rubric?, format?: "post"|"carousel"|"story"|"reel" (reel only with a video id in mediaIds), mediaIds?: [ids from MEDIA LIBRARY], text (main text), variants?: { "<network>": "<text adapted to that network>" }, imagePrompt?: "<English prompt for an image without text on it>" }] } — puts the posts into the company content plan. What happens next depends on each channel's mode: "suggest" — saved as drafts for a human, "assisted" — every post goes to human approval, "auto" — published by itself at its time once a human approves the plan. Instagram posts need an image (give imagePrompt). The brand palette and visual style from the Brain are appended to every image prompt automatically — describe the concrete subject and composition, never vague words like "brand colors". Limits: instagram ≤ 2200 chars and ≤ 30 hashtags, linkedin ≤ 3000 (professional, ≤ 3 hashtags), telegram ≤ 1000 with an image, vk ≤ 15000 (≤ 5 hashtags), threads ≤ 500. Follow the content instructions .md in the Brain (tone, rubrics, frequency, forbidden topics); never invent prices, facts or promises.\n${CONTENT_FORMAT_RULES}\n${ctx.contentBestTimes ? `${ctx.contentBestTimes}\n` : ''}${ctx.contentCanva ? `${ctx.contentCanva}\n` : ''}`
         : '';
     const planLine = '';
     const tgLine = ctx.allowed.has('publish_telegram_post') && ctx.telegramBots?.length
@@ -2029,6 +2101,8 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
         departmentId: agent.departmentId,
         agentId: agent.id,
         source: 'ai_office',
+        // одобрил куратор отдела → автопилот: план утверждён им, посты без цен/акций одобрены (с ценами — владельцу)
+        autopilot: p.approvedByCurator ? { curator: String(p.approvedByCurator) } : undefined,
         planTitle: String(p.title || 'Контент-план'),
         posts: (Array.isArray(p.posts) ? p.posts : []).map((x: any) => ({
           channelIds: Array.isArray(x?.channelIds) ? x.channelIds.map(String) : [],
@@ -2036,10 +2110,13 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
           text: String(x?.text ?? ''),
           title: x?.title ? String(x.title) : undefined,
           rubric: x?.rubric ? String(x.rubric) : undefined,
+          format: x?.format ? String(x.format) : undefined,
           variants: x?.variants && typeof x.variants === 'object' ? x.variants : undefined,
           imagePrompt: x?.imagePrompt ? String(x.imagePrompt) : undefined,
           canvaTemplate: x?.canvaTemplate && typeof x.canvaTemplate === 'object' ? x.canvaTemplate : undefined,
           canvaDesignId: x?.canvaDesignId ? String(x.canvaDesignId).slice(0, 120) : undefined,
+          // настоящие фото/видео из «Медиа» (ссылки из каталога MEDIA LIBRARY)
+          mediaIds: Array.isArray(x?.mediaIds) ? x.mediaIds.map((v: unknown) => String(v || '').trim().toLowerCase()).filter((v: string) => /^[0-9a-f-]{8,36}$/.test(v)).slice(0, 10) : undefined,
           canvaImagePrompt: x?.canvaImagePrompt ? String(x.canvaImagePrompt).slice(0, 3000) : undefined,
           // бренд-накладка: заголовок/рубрика на картинке (SMM → Бренд-кит)
           brand:
@@ -2048,6 +2125,8 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
                   headline: x.brand.headline ? String(x.brand.headline).slice(0, 160) : undefined,
                   kicker: x.brand.kicker ? String(x.brand.kicker).slice(0, 40) : undefined,
                   badge: x.brand.badge ? String(x.brand.badge).slice(0, 30) : undefined,
+                  sub: x.brand.sub ? String(x.brand.sub).slice(0, 140) : undefined,
+                  figure: x.brand.figure ? String(x.brand.figure).slice(0, 40) : undefined,
                   layout: x.brand.layout ? String(x.brand.layout).slice(0, 16) : undefined,
                 }
               : undefined,
@@ -2059,6 +2138,7 @@ DATA ACCESS: if the task needs a data source of YOUR area that is marked NOT AVA
         })),
         timezone: dept?.timezone || 'UTC',
         withImages: true,
+        ownerRules: dept ? `${dept.mission || ''}\n${dept.systemPrompt || ''}` : '',
       });
       if (!r.posts) {
         await this.contentSvc().deletePlanIfEmpty(tenantId, r.planId).catch(() => undefined);

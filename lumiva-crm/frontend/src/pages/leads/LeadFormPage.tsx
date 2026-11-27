@@ -1680,17 +1680,20 @@ export const LeadFormPage: React.FC = () => {
 
             {/* ── strip ──────────────────────────────────────────── */}
             <div className="ld-strip">
-              <div>
-                <span className="kick">{t('crm.leadCard.strip.amount')}</span>
-                <b className="big">
-                  {amountFmt} <small>{lead.currency}</small>
-                </b>
-              </div>
+              {leadBlockOn('amount') && (
+                <div>
+                  <span className="kick">{t('crm.leadCard.strip.amount')}</span>
+                  <b className="big">
+                    {amountFmt} <small>{lead.currency}</small>
+                  </b>
+                </div>
+              )}
               <div>
                 <span className="kick">{t('crm.leadCard.strip.owner')}</span>
                 <b className="ell">{ownerNames[0] || t('crm.leadCard.strip.noOwner')}</b>
                 {ownerNames.length > 1 && <span className="mut ell">{t('crm.leadCard.strip.moreOwners', { count: ownerNames.length - 1 })}</span>}
               </div>
+              {leadBlockOn('tasks') && (
               <div>
                 <span className="kick">{t('crm.leadCard.strip.nextStep')}</span>
                 <b className="ell">{nextTask ? nextTask.title : lead.tasks.length ? t('crm.leadCard.strip.allDone') : t('crm.leadCard.strip.noSteps')}</b>
@@ -1698,6 +1701,8 @@ export const LeadFormPage: React.FC = () => {
                   {nextTask?.deadline ? t('crm.leadCard.strip.until', { date: fmtDate(nextTask.deadline) }) : nextTask ? t('crm.leadCard.strip.noDeadline') : ' '}
                 </span>
               </div>
+              )}
+              {(leadBlockOn('chat') || leadBlockOn('calls')) && (
               <div>
                 <span className="kick">{t('crm.leadCard.strip.lastContact')}</span>
                 {lastActivity ? (
@@ -1712,6 +1717,8 @@ export const LeadFormPage: React.FC = () => {
                   <b className="mut">{t('crm.leadCard.strip.noContact')}</b>
                 )}
               </div>
+              )}
+              {leadBlockOn('ai') && (
               <div>
                 <span className="kick">AI Score</span>
                 {aiScore?.ok && typeof aiScore.score === 'number' ? (
@@ -1726,6 +1733,7 @@ export const LeadFormPage: React.FC = () => {
                   <b className="mut">{t('crm.leadCard.strip.notScored')}</b>
                 )}
               </div>
+              )}
             </div>
 
             <div className="ld-grid">

@@ -5,6 +5,16 @@ import { DemoRequest } from './demo-request.entity';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
 import { TenantsService } from '../tenants/tenants.service';
 
+/** Модули «по запросу» (как ON_REQUEST_COMPONENTS во фронтенде) и их названия для заявки в pl1. */
+export const MODULE_REQUEST_LABELS: Record<string, string> = {
+  helpdesk: 'Хелпдеск',
+  client_accounts: 'Счета клиентов',
+  bookings: 'Бронирования',
+  hotels: 'Отели (PMS)',
+  hotels_channels: 'Каналы продаж (Channex)',
+  hotels_tour_operators: 'Туроператоры',
+};
+
 @Injectable()
 export class DemoRequestsService implements OnModuleInit {
   private readonly logger = new Logger(DemoRequestsService.name);
@@ -104,6 +114,49 @@ export class DemoRequestsService implements OnModuleInit {
       );
     });
     return saved;
+  }
+
+  /**
+   * Запрос клиента на подключение платного модуля «по запросу» (2026-11-22, экран ModuleOnRequest
+   * в CRM). Попадает в те же «Запросы» pl1 (topic='module', tenantId заполнен) + Telegram.
+   * Повтор того же модуля от той же компании за 3 дня не создаёт новую заявку.
+   */
+  async createModuleRequest(input: { tenantId: string; userId?: string | null; componentKey: string }) {
+    const label = MODULE_REQUEST_LABELS[input.componentKey];
+    if (!label) throw new BadRequestException('Unknown module');
+    const rows: any[] = await this.ds.query(
+      `SELECT t.name AS "tenantName", t.plan, u.email, u.name AS "userName", u.phone
+         FROM tenants t LEFT JOIN users u ON u.id = $2 AND u."tenantId" = t.id
+        WHERE t.id = $1`,
+      [input.tenantId, input.userId || null],
+    );
+    const r = rows[0];
+    if (!r) throw new NotFoundException('Tenant not found');
+    const marker = `[module:${input.componentKey}]`;
+    const recent = await this.ds.query(
+      `SELECT id FROM demo_requests WHERE "tenantId" = $1 AND topic = 'module' AND message LIKE $2
+          AND "createdAt" > now() - interval '3 days' LIMIT 1`,
+      [input.tenantId, `${marker}%`],
+    );
+    if (recent.length) return { ok: true, id: recent[0].id, duplicate: true };
+    const parts = String(r.userName || '').trim().split(/\s+/).filter(Boolean);
+    const saved = await this.repo.save(
+      this.repo.create({
+        firstName: (parts.shift() || r.email || 'CRM').slice(0, 120),
+        lastName: parts.join(' ').slice(0, 120),
+        email: String(r.email || 'unknown@lumiva.agency').slice(0, 180),
+        phone: r.phone ? String(r.phone).slice(0, 40) : null,
+        contactMethod: 'email',
+        topic: 'module',
+        company: String(r.tenantName || '').slice(0, 200) || null,
+        message: `${marker} Запрос на подключение модуля «${label}». Компания: ${r.tenantName} (тариф ${r.plan}).`,
+        status: 'new',
+        tenantId: input.tenantId,
+        provisionedAt: null,
+      }),
+    );
+    this.notifyTelegram(saved).catch((err) => this.logger.warn(`Telegram notify failed for module request ${saved.id}: ${String(err)}`));
+    return { ok: true, id: saved.id };
   }
 
   async listAll() {

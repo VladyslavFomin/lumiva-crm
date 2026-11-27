@@ -5,6 +5,7 @@ import { PageHelpButton } from '../../components/help/PageHelpButton';
 import { PageHero } from '../../components/ui';
 import { useTranslation } from 'react-i18next';
 import { useLostReasons } from '../../hooks/useCrmDictionary';
+import { useLeadBlocks } from '../../hooks/useLeadBlocks';
 import {
   fetchLostLeadsStats,
   type LostLeadsStats,
@@ -104,6 +105,9 @@ export const LostLeadsPage: React.FC = () => {
 
   const presetLabel = (p: PeriodPreset) => t(`crm.leads.lost.presets.${p}`);
 
+  // «Сумма и канал» выключен в «Структуре CRM» — суммы проигранных лидов не показываем
+  const showAmount = useLeadBlocks()('amount');
+
   const ManagerTooltip: React.FC<any> = ({ active, payload, label }) => {
     if (!active || !payload || !payload.length) return null;
     const row = payload[0].payload as LostLeadManagerStat;
@@ -112,12 +116,12 @@ export const LostLeadsPage: React.FC = () => {
         <div className="font-medium">{label}</div>
         <div className="mt-1 flex flex-col gap-0.5">
           <span>{t('crm.leads.lost.tooltip.lost', { count: row.lost })}</span>
-          <span>
+          {showAmount && <span>
             {t('crm.leads.lost.tooltip.amount', {
               amount: row.amount.toLocaleString(locale),
               currency,
             })}
-          </span>
+          </span>}
         </div>
       </div>
     );
@@ -166,7 +170,7 @@ export const LostLeadsPage: React.FC = () => {
         {!loading && !error && stats && (
           <>
             {/* KPI */}
-            <section data-tour="lost-kpis" className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
+            <section data-tour="lost-kpis" className={`grid grid-cols-1 gap-3 ${showAmount ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} md:gap-4`}>
               <div className="rounded-[14px] border border-slate-200 bg-white px-4 py-4 shadow-sm">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">
                   {t('crm.leads.lost.kpi.lostTitle')}
@@ -179,7 +183,7 @@ export const LostLeadsPage: React.FC = () => {
                 </p>
               </div>
 
-              <div className="rounded-[14px] border border-rose-100 bg-rose-50 px-4 py-4 shadow-sm">
+              {showAmount && <div className="rounded-[14px] border border-rose-100 bg-rose-50 px-4 py-4 shadow-sm">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-rose-600">
                   {t('crm.leads.lost.kpi.amountTitle')}
                 </div>
@@ -193,7 +197,7 @@ export const LostLeadsPage: React.FC = () => {
                 <p className="mt-1 text-[11px] text-rose-600/80">
                   {t('crm.leads.lost.kpi.amountHint')}
                 </p>
-              </div>
+              </div>}
 
               <div className="rounded-[14px] border border-slate-200 bg-white px-4 py-4 shadow-sm">
                 <div className="text-[11px] uppercase tracking-[0.18em] text-slate-500">
@@ -296,15 +300,17 @@ export const LostLeadsPage: React.FC = () => {
                         <th className="py-1.5 px-3 text-right font-normal">
                           {t('crm.leads.lost.tableManagers.headers.lost')}
                         </th>
+                        {showAmount && (
                         <th className="py-1.5 px-3 text-right font-normal">
                           {t('crm.leads.lost.tableManagers.headers.amount')}
                         </th>
+                        )}
                       </tr>
                     </thead>
                     <tbody>
                       {managers.length === 0 && (
                         <tr>
-                          <td colSpan={3} className="py-3 text-center text-slate-500">
+                          <td colSpan={showAmount ? 3 : 2} className="py-3 text-center text-slate-500">
                             {t('crm.leads.lost.tableManagers.empty')}
                           </td>
                         </tr>
@@ -319,6 +325,7 @@ export const LostLeadsPage: React.FC = () => {
                           <td className="py-1.5 px-3 text-right text-slate-700">
                             {row.lost}
                           </td>
+                          {showAmount && (
                           <td className="py-1.5 px-3 text-right text-rose-600 font-mono">
                             {row.amount.toLocaleString(locale, {
                               minimumFractionDigits: 0,
@@ -326,6 +333,7 @@ export const LostLeadsPage: React.FC = () => {
                             })}{' '}
                             {currency}
                           </td>
+                          )}
                         </tr>
                       ))}
                     </tbody>
@@ -363,9 +371,11 @@ export const LostLeadsPage: React.FC = () => {
                       <th className="py-1.5 px-3 text-left font-normal">
                         {t('crm.leads.lost.tableLeads.headers.reason')}
                       </th>
+                      {showAmount && (
                       <th className="py-1.5 px-3 text-right font-normal">
                         {t('crm.leads.lost.tableLeads.headers.amount')}
                       </th>
+                      )}
                       <th className="py-1.5 pl-3 text-right font-normal">
                         {t('crm.leads.lost.tableLeads.headers.created')}
                       </th>
@@ -374,7 +384,7 @@ export const LostLeadsPage: React.FC = () => {
                   <tbody>
                     {items.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="py-3 text-center text-slate-500">
+                        <td colSpan={showAmount ? 5 : 4} className="py-3 text-center text-slate-500">
                           {t('crm.leads.lost.tableLeads.empty')}
                         </td>
                       </tr>
@@ -394,6 +404,7 @@ export const LostLeadsPage: React.FC = () => {
                         <td className="py-1.5 px-3 text-slate-600">
                           {row.lostReason ? reasonsDict.label(row.lostReason) : '—'}
                         </td>
+                        {showAmount && (
                         <td className="py-1.5 px-3 text-right text-rose-600 font-mono">
                           {row.amount.toLocaleString(locale, {
                             minimumFractionDigits: 0,
@@ -401,6 +412,7 @@ export const LostLeadsPage: React.FC = () => {
                           })}{' '}
                           {row.currency}
                         </td>
+                        )}
                         <td className="py-1.5 pl-3 text-right text-slate-500">
                           {new Date(row.createdAt).toLocaleDateString(locale)}
                         </td>

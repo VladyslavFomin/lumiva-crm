@@ -19,7 +19,10 @@ export interface SalesProspect {
   emailStatus: SalesEmailStatus;
   rating: string | null;
   userRatingsTotal: number | null;
+  lat: number | null;
+  lng: number | null;
   googleMapsUrl: string | null;
+  detailsFetchedAt: string | null;
   outreachStatus: SalesOutreachStatus;
   lastContactedAt: string | null;
   lastRepliedAt: string | null;
@@ -126,6 +129,19 @@ export async function fetchSalesProspects(params?: {
 export async function fetchSalesProspect(id: string): Promise<SalesProspect> {
   try {
     const res = await apiClient.get<SalesProspect>(`/platform/sales-panel/prospects/${id}`);
+    return res.data;
+  } catch (err) {
+    throw new Error(getApiErrorMessage(err));
+  }
+}
+
+export async function fetchSalesProspectContacts(id: string): Promise<SalesProspect> {
+  try {
+    const res = await apiClient.post<SalesProspect>(
+      `/platform/sales-panel/prospects/${id}/contacts`,
+      undefined,
+      { timeout: 60000 },
+    );
     return res.data;
   } catch (err) {
     throw new Error(getApiErrorMessage(err));

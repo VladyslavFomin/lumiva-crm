@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Delete, ForbiddenException, Get, Param, ParseUUIDPipe, Patch, Post, Put, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import type { Response } from 'express';
@@ -9,7 +9,13 @@ import { RequirePermission } from '../rbac/require-permission.decorator';
 import { ContentService } from './content.service';
 import { ContentCanvaService } from './content-canva.service';
 import { ContentGammaService } from './content-gamma.service';
-import { ContentBrandService } from './content-brand.service';
+import { ContentBrandService, cleanFrame } from './content-brand.service';
+import { ContentLibraryService } from './content-library.service';
+import { ContentGrowthService } from './content-growth.service';
+import { ContentEventsService } from './content-events.service';
+import { HOLIDAYS, defaultHolidayKeys, nextDate } from './content-holidays';
+import { ContentShareService } from './content-share.service';
+import { ContentCommentsService } from './content-comments.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
 import { ContentPublisherService } from './content-publisher.service';
 
@@ -27,6 +33,11 @@ export class ContentController {
     private readonly gamma: ContentGammaService,
     private readonly videoAccounts: ContentVideoAccountsService,
     private readonly brand: ContentBrandService,
+    private readonly library: ContentLibraryService,
+    private readonly growth: ContentGrowthService,
+    private readonly events: ContentEventsService,
+    private readonly share: ContentShareService,
+    private readonly comments: ContentCommentsService,
   ) {}
 
   // ── Canva (источник картинок) ──
@@ -207,6 +218,92 @@ export class ContentController {
     return this.brand.preview(u.tenantId, body || {});
   }
 
+  // ── рост контента: рубрики, автопосты из событий, повтор лучшего ──
+  @Get('settings')
+  growthSettings(@CurrentUser() u: CurrentUserPayload) {
+    return this.growth.settings(u.tenantId);
+  }
+
+  @Put('settings')
+  @RequirePermission('marketing')
+  saveGrowthSettings(@CurrentUser() u: CurrentUserPayload, @Body() body: Record<string, any>) {
+    if (!['owner', 'admin', 'manager'].includes(actorOf(u).role)) throw new ForbiddenException('Настройки контента меняет владелец или менеджер');
+    return this.growth.saveSettings(u.tenantId, body || {});
+  }
+
+  // ── комментарии под постами (Instagram, Facebook) ──
+  @Get('comments')
+  listComments(@CurrentUser() u: CurrentUserPayload, @Query('filter') filter?: string) {
+    return this.comments.list(u.tenantId, String(filter || 'new'));
+  }
+
+  @Post('comments/sync')
+  syncComments(@CurrentUser() u: CurrentUserPayload) {
+    return this.comments.syncTenant(u.tenantId);
+  }
+
+  @Post('comments/:id/reply')
+  replyComment(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: { text?: string }) {
+    return this.comments.reply(u.tenantId, actorOf(u), id, String(body?.text || ''));
+  }
+
+  @Patch('comments/:id')
+  commentStatus(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: { status?: string }) {
+    return this.comments.setStatus(u.tenantId, id, String(body?.status || ''));
+  }
+
+  /** Ссылка согласования плана для клиента (включить — токен, выключить — DELETE). */
+  @Post('plans/:id/share')
+  sharePlan(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string) {
+    if (!['owner', 'admin', 'manager'].includes(actorOf(u).role)) throw new ForbiddenException('Ссылку для клиента создаёт владелец или менеджер');
+    return this.share.enable(u.tenantId, id);
+  }
+
+  @Delete('plans/:id/share')
+  unsharePlan(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string) {
+    if (!['owner', 'admin', 'manager'].includes(actorOf(u).role)) throw new ForbiddenException('Ссылку для клиента выключает владелец или менеджер');
+    return this.share.disable(u.tenantId, id);
+  }
+
+  /** Праздники для автопостов: ключ, рынок, название, ближайшая дата; defaults — по языку компании. */
+  @Get('holidays')
+  holidays(@Query('lang') lang?: string) {
+    const l = ['ru', 'en', 'tr'].includes(String(lang)) ? String(lang) : 'ru';
+    const today = new Date().toISOString().slice(0, 10);
+    return {
+      items: HOLIDAYS.map((h) => ({ key: h.key, market: h.market, name: h.names[l as 'ru' | 'en' | 'tr'], date: nextDate(h, today) })).sort((a, b) => String(a.date || '9').localeCompare(String(b.date || '9'))),
+      defaults: defaultHolidayKeys(l),
+    };
+  }
+
+  /** «Проверить сейчас»: посты из событий (отзывы, новинки, свободные даты) — черновики в плане «События». */
+  @Post('events/run')
+  runEvents(@CurrentUser() u: CurrentUserPayload) {
+    if (!['owner', 'admin', 'manager'].includes(actorOf(u).role)) throw new ForbiddenException('Запускает владелец или менеджер');
+    return this.events.runTenant(u.tenantId);
+  }
+
+  @Get('rubrics/status')
+  rubricStatus(@CurrentUser() u: CurrentUserPayload, @Query('days') days?: string) {
+    return this.growth.rubricStatus(u.tenantId, Math.max(7, Math.min(60, Number(days) || 14)));
+  }
+
+  @Get('evergreen')
+  evergreen(@CurrentUser() u: CurrentUserPayload) {
+    return this.growth.evergreen(u.tenantId);
+  }
+
+  @Post('posts/:id/recycle')
+  recycle(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string) {
+    return this.growth.recycle(u.tenantId, actorOf(u), id);
+  }
+
+  /** Перевести текст поста в варианты каналов со своим языком (overwrite — и уже написанные). */
+  @Post('posts/:id/translate')
+  translatePost(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: { overwrite?: boolean }) {
+    return this.svc.translateVariants(u.tenantId, id, body?.overwrite === true);
+  }
+
   /** Наложить бренд на картинку поста (index) или сделать бренд-карточку без фона. */
   @Post('posts/:id/brand')
   postBrand(@CurrentUser() u: CurrentUserPayload, @Param('id', ParseUUIDPipe) id: string, @Body() body: Record<string, any>) {
@@ -216,6 +313,9 @@ export class ContentController {
       headline: body?.headline != null ? String(body.headline) : undefined,
       kicker: body?.kicker != null ? String(body.kicker) : undefined,
       badge: body?.badge != null ? String(body.badge) : undefined,
+      figure: body?.figure != null ? String(body.figure) : undefined,
+      sub: body?.sub != null ? String(body.sub) : undefined,
+      frame: cleanFrame(body),
     });
   }
 
@@ -229,10 +329,20 @@ export class ContentController {
       headline: body?.headline != null ? String(body.headline) : undefined,
       kicker: body?.kicker != null ? String(body.kicker) : undefined,
       badge: body?.badge != null ? String(body.badge) : undefined,
+      figure: body?.figure != null ? String(body.figure) : undefined,
+      sub: body?.sub != null ? String(body.sub) : undefined,
     });
   }
 
   // ── медиа и ИИ ──
+  /** Фото/видео из «Медиа» → копии для поста (MediaItem[]), с учётом права «Медиа» и доступа по отелям. */
+  @Post('media/from-library')
+  async fromLibrary(@CurrentUser() u: CurrentUserPayload, @Body() body: { fileIds?: string[] }) {
+    const a = actorOf(u);
+    const acc = await this.library.accessFor(u.tenantId, a.userId, a.role);
+    return this.library.importFiles(u.tenantId, Array.isArray(body?.fileIds) ? body.fileIds : [], acc);
+  }
+
   @Post('media')
   @UseInterceptors(FileInterceptor('file', { storage: memoryStorage(), limits: { fileSize: 8 * 1024 * 1024 } }))
   upload(@CurrentUser() u: CurrentUserPayload, @UploadedFile() file: { buffer: Buffer; originalname: string; size: number }) {
@@ -433,5 +543,21 @@ export class ContentVideoCallbackController {
   @Get('tiktok/callback')
   async tiktok(@Res() res: Response, @Query('code') code?: string, @Query('state') state?: string, @Query('error') error?: string) {
     return res.redirect(await this.accounts.callback('tiktok', code, state, error));
+  }
+}
+
+/** Согласование плана клиентом по ссылке — без входа (лимит запросов — глобальный ThrottlerGuard). */
+@Controller('public/content')
+export class ContentSharePublicController {
+  constructor(private readonly share: ContentShareService) {}
+
+  @Get('plan/:token')
+  view(@Param('token') token: string) {
+    return this.share.view(token);
+  }
+
+  @Post('plan/:token/posts/:postId')
+  decide(@Param('token') token: string, @Param('postId', ParseUUIDPipe) postId: string, @Body() body: { name?: string; action?: string; note?: string }) {
+    return this.share.decide(token, postId, body || {});
   }
 }

@@ -24,6 +24,7 @@ import { MediaEvent, MediaEventType, MediaFile, MediaFolder, MediaLink, MediaVis
 import { MediaService } from './media.service';
 import { MediaStorageService } from './media-storage.service';
 import { MEDIA_TICKET_TTL_SEC } from './media.constants';
+import { downscaleImage, isResizableImage, type MediaDlScale } from './media-image.util';
 import { signPayload, verifyPayload, verifyPreviewSig, type AccessToken, type DownloadTicket } from './media-token.util';
 
 const visitorRe = /^[A-Za-z0-9_-]{16,64}$/;
@@ -474,7 +475,7 @@ export class MediaPublicService {
   }
 
   /** Отдаёт файл или ZIP по подписанному тикету (тикеты выдают и CRM, и публичная страница). */
-  async streamTicket(token: string, res: Response) {
+  async streamTicket(token: string, res: Response, scale: MediaDlScale = 100) {
     const t = verifyPayload<DownloadTicket>(token);
     if (!t) throw new ForbiddenException('Ссылка на скачивание устарела — нажмите «Скачать» ещё раз');
     if (t.l) {
@@ -496,8 +497,27 @@ export class MediaPublicService {
     res.setHeader('Cache-Control', 'private, no-store');
     res.setHeader('X-Content-Type-Options', 'nosniff');
 
+    /** Уменьшенная копия фото (null — отдать оригинал: не фото, не уменьшилось или не читается). */
+    const smaller = async (f: MediaFile) => {
+      if (scale >= 100 || !isResizableImage(f)) return null;
+      if (f.storageBackend === 's3') {
+        const o = await this.storage.getStream('s3', f.storagePath).catch(() => null);
+        return o ? downscaleImage(o.stream, f, scale) : null;
+      }
+      const abs = joinUploadsAbsolute(f.storagePath);
+      return (await stat(abs).catch(() => null)) ? downscaleImage(abs, f, scale) : null;
+    };
+
     if (all.length === 1 && !t.d?.length) {
       const f = all[0];
+      const small = await smaller(f);
+      if (small) {
+        res.setHeader('Content-Type', small.mime);
+        res.setHeader('Content-Length', String(small.buffer.length));
+        res.setHeader('Content-Disposition', disp(small.name));
+        res.end(small.buffer);
+        return;
+      }
       if (f.storageBackend === 's3') {
         // облако: подписанная ссылка на 10 минут с «attachment» — байты идут из bucket, не через сервер
         if (this.storage.delivery === 'redirect') {
@@ -544,12 +564,33 @@ export class MediaPublicService {
       res.destroy(e);
     });
     archive.pipe(res);
+    // уменьшенные фото кладём по одному: следующее готовим, когда архив дописал предыдущие (память не копится)
+    let queued = 0;
+    let written = 0;
+    archive.on('entry', () => { written++; });
+    const drained = () =>
+      new Promise<void>((resolve) => {
+        if (written >= queued) return resolve();
+        const tick = () => { if (written >= queued) { archive.off('entry', tick); resolve(); } };
+        archive.on('entry', tick);
+      });
     const used = new Set<string>();
     for (const f of all) {
       const dir = byId.has(f.folderId) ? pathOf(f.folderId) : '';
-      let p = dir ? `${dir}/${safe(f.name)}` : safe(f.name);
+      let small: Awaited<ReturnType<typeof smaller>> = null;
+      if (scale < 100 && isResizableImage(f)) {
+        await drained();
+        small = await smaller(f);
+      }
+      const fname = safe(small ? small.name : f.name);
+      let p = dir ? `${dir}/${fname}` : fname;
       for (let i = 2; used.has(p); i++) p = p.replace(/(\.[^.]+)?$/, ` (${i})$1`);
       used.add(p);
+      if (small) {
+        archive.append(small.buffer, { name: p });
+        queued++;
+        continue;
+      }
       if (f.storageBackend === 's3') {
         // из облака — потоком прямо в архив, без сохранения на диск; объекты читаются по очереди
         const o = await this.storage.getStream('s3', f.storagePath).catch((e) => {
@@ -558,6 +599,7 @@ export class MediaPublicService {
         });
         if (o) {
           archive.append(o.stream, { name: p });
+          queued++;
           await new Promise<void>((resolve) => {
             const done = () => resolve();
             o.stream.once('end', done);
@@ -567,7 +609,10 @@ export class MediaPublicService {
         continue;
       }
       const abs = joinUploadsAbsolute(f.storagePath);
-      if (await stat(abs).catch(() => null)) archive.file(abs, { name: p });
+      if (await stat(abs).catch(() => null)) {
+        archive.file(abs, { name: p });
+        queued++;
+      }
     }
     await archive.finalize();
   }

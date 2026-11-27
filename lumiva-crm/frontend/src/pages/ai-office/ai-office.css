@@ -655,3 +655,42 @@
 .odp-cur .st b{font-family:var(--of-serif);font-size:20px;font-weight:500}
 .odp-cur .st span{font-family:var(--of-mono);font-size:9px;letter-spacing:.08em;text-transform:uppercase;color:var(--of-fg3)}
 @media (max-width:640px){.odp-cur{grid-template-columns:auto minmax(0,1fr)}.odp-cur .st{grid-column:1/-1;justify-content:space-between}.odp-cur .st div{align-items:flex-start}}
+/* куратор: кнопка отчёта; отдел без куратора; окно отчёта (2026-11-22) */
+.odp-cur .acts{grid-column:1 / -1;display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding-top:10px;border-top:1px solid var(--of-line, rgba(0,0,0,.08))}
+.odp-nocur{display:flex;flex-direction:column;gap:6px;padding:16px 18px;border:1px dashed var(--of-line, rgba(0,0,0,.15))}
+.odp-nocur b{font-size:14.5px}
+.odp-nocur span{font-size:13px;color:var(--of-fg2);line-height:1.45}
+.odp-nocur .ofp-btn{align-self:flex-start;margin-top:4px}
+.odp-rep-back{position:fixed;inset:0;z-index:600;background:rgba(17,17,17,.3);display:flex;align-items:center;justify-content:center;padding:16px}
+.odp-rep{position:relative;width:min(760px,100%);max-height:calc(100vh - 48px);overflow:auto;background:#fff;border-radius:18px;padding:24px;display:flex;flex-direction:column;gap:14px;box-shadow:0 24px 60px rgba(0,0,0,.18)}
+.odp-rep pre{white-space:pre-wrap;word-break:break-word;font-family:var(--ff-text);font-size:13.5px;line-height:1.55;margin:0}
+.odp-rep-x{position:absolute;top:12px;right:12px}
+.odp-rep>.ofp-btn:last-child{align-self:flex-start}
+@media (max-width:760px){.odp-cur{grid-template-columns:auto minmax(0,1fr)}.odp-cur .st{grid-column:1 / -1}}
+
+/* Этажи офиса и «Кабинеты» ИИ-сотрудников (2026-11-22) */
+.of-floors{display:inline-flex;gap:2px;padding:3px;margin-left:8px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(0,0,0,.08);backdrop-filter:blur(8px)}
+.of-floors button{border:0;background:none;padding:5px 12px;border-radius:999px;font-size:12.5px;font-weight:500;color:#555;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.of-floors button em{font-style:normal;font-family:var(--ff-mono-ui);font-size:10.5px;color:#999}
+.of-floors button.on{background:#222;color:#fff}
+.of-floors button.on em{color:rgba(255,255,255,.7)}
+.of-cab{position:absolute;left:16px;bottom:52px;z-index:5;width:236px;max-height:min(40%,300px);display:flex;flex-direction:column;border-radius:16px;background:rgba(255,255,255,.92);border:1px solid rgba(0,0,0,.08);box-shadow:0 14px 36px -18px rgba(0,0,0,.35);backdrop-filter:blur(10px);overflow:hidden}
+.of-cab.closed{max-height:none}
+.of-cab-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border:0;background:none;text-align:left;cursor:pointer}
+.of-cab-h b{font-size:13px;flex:1}
+.of-cab-h span{font-family:var(--ff-mono-ui);font-size:11px;color:#888}
+.of-cab-h i{font-style:normal;color:#888;width:14px;text-align:center}
+.of-cab-hint{margin:0;padding:0 12px 8px;font-size:11.5px;line-height:1.4;color:#777}
+.of-cab-l{overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:4px}
+.of-cab-it{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:12px;background:#fff;border:1px solid rgba(0,0,0,.06);cursor:grab;transition:transform .2s,box-shadow .2s}
+.of-cab-it:hover{box-shadow:0 6px 14px -8px rgba(0,0,0,.35);transform:translateY(-1px)}
+.of-cab-it:active{cursor:grabbing}
+.of-cab-it.off{opacity:.55}
+.of-cab-it .av{width:28px;height:28px;border-radius:50%;flex-shrink:0;display:grid;place-items:center;background:linear-gradient(135deg,#8b5cf6,#6366f1);color:#fff;font-size:12px;font-weight:700}
+.of-cab-it .m{min-width:0;flex:1;display:flex;flex-direction:column}
+.of-cab-it .m b{font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.of-cab-it .m small{font-size:11px;color:#888;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.of-cab-it .lead{font-style:normal;color:#b98a17;font-size:13px}
+.of-vp.night .of-cab,.of-vp.night .of-floors{background:rgba(32,35,42,.9);border-color:rgba(255,255,255,.08)}
+.of-vp.night .of-cab-it{background:#2a2e36;border-color:rgba(255,255,255,.06)}
+@media (max-width:760px){.of-cab{left:8px;right:auto;width:200px;bottom:48px;max-height:45%}.of-cab-hint{display:none}}

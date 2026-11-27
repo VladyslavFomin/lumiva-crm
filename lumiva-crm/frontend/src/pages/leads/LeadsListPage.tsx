@@ -40,6 +40,7 @@ import '../projects/ProjectsListPage.css';
 import { LeadsCsvImportModal } from './LeadsCsvImportModal';
 import { LottieIcon } from '../../components/LottieIcon';
 import { useLeadSources, useLeadStatuses, useLeadTags } from '../../hooks/useCrmDictionary';
+import { useLeadBlocks } from '../../hooks/useLeadBlocks';
 import { LeadSourceSelect } from '../../components/leads/LeadSourceSelect';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
 import { LeadStatusPill, leadStatusPillStyle } from '../../components/leads/LeadStatusPill';
@@ -94,6 +95,15 @@ export const LeadsListPage: React.FC = () => {
   const [selectedTag, setSelectedTag] = useState<string | null>(null);
   const leadTags = useLeadTags();
   const leadSources = useLeadSources();
+  // Блоки карточки лида из «Структуры CRM»: выключенный блок не показываем и колонкой в списке.
+  const leadBlockOn = useLeadBlocks();
+  const showCompany = leadBlockOn('company');
+  const showChannel = leadBlockOn('amount'); // «Сумма и канал»
+  // группировка/фильтр по выключенному блоку (сохранены до выключения) — сбрасываем
+  useEffect(() => {
+    if ((groupMode === 'company' && !showCompany) || (groupMode === 'channel' && !showChannel)) setGroupMode('status');
+    if (!showCompany) setSelectedCompanyId(null);
+  }, [groupMode, showCompany, showChannel]);
   const [aiFilters, setAiFilters] = useState<AiSmartSearchFilters | null>(null);
   const [aiFilterDesc, setAiFilterDesc] = useState('');
   const [duplicatesOpen, setDuplicatesOpen] = useState(false);
@@ -219,8 +229,14 @@ export const LeadsListPage: React.FC = () => {
       label: field.label,
       field,
     }));
-    return [...baseColumns, ...customCols].filter((col) => !columnAccess.hiddenColumnIds.has(col.id));
-  }, [activeCustomFields, baseColumns, columnAccess.hiddenColumnIds]);
+    const blockOff = (id: string) =>
+      (id === 'company' && !showCompany) ||
+      (id === 'contact' && !leadBlockOn('contacts')) ||
+      (id === 'channel' && !showChannel) ||
+      (id.startsWith('utm') && !leadBlockOn('utm')) ||
+      (id.startsWith('cf:') && !leadBlockOn('customFields'));
+    return [...baseColumns, ...customCols].filter((col) => !columnAccess.hiddenColumnIds.has(col.id) && !blockOff(col.id));
+  }, [activeCustomFields, baseColumns, columnAccess.hiddenColumnIds, showCompany, showChannel, leadBlockOn]);
   const visibleColumns = useMemo(
     () => columns.filter((col) => !hiddenColumns.includes(col.id)),
     [columns, hiddenColumns],
@@ -1913,8 +1929,8 @@ export const LeadsListPage: React.FC = () => {
                   onChange={(e) => setGroupMode(e.target.value as 'status' | 'company' | 'channel' | 'none' | 'custom')}
                 >
                   <option value="status">{t('crm.leads.list.groupMode.status')}</option>
-                  <option value="company">{t('crm.leads.list.groupMode.company')}</option>
-                  <option value="channel">{t('crm.leads.list.groupMode.channel')}</option>
+                  {showCompany && <option value="company">{t('crm.leads.list.groupMode.company')}</option>}
+                  {showChannel && <option value="channel">{t('crm.leads.list.groupMode.channel')}</option>}
                   <option value="custom">{t('crm.leads.list.groupMode.custom')}</option>
                   <option value="none">{t('crm.leads.list.groupMode.none')}</option>
                 </select>
@@ -1923,7 +1939,7 @@ export const LeadsListPage: React.FC = () => {
                 </svg>
               </label>
 
-              <label className="lv-tb-select">
+              {showCompany && <label className="lv-tb-select">
                 <span className="lbl">{t('crm.leads.list.filters.companyLabel')}:</span>
                 <select value={selectedCompanyId || ''} onChange={(e) => setSelectedCompanyId(e.target.value || null)} style={{ maxWidth: 160 }}>
                   <option value="">{t('crm.leads.list.filters.allCompanies')}</option>
@@ -1939,7 +1955,7 @@ export const LeadsListPage: React.FC = () => {
                 <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" style={{ color: 'var(--fg-3)', flexShrink: 0 }} aria-hidden>
                   <path d="M6 9l6 6 6-6" />
                 </svg>
-              </label>
+              </label>}
 
               {leadTags.all.length > 0 && (
                 <label className="lv-tb-select">

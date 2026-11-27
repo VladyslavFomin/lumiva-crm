@@ -23,6 +23,7 @@ import { randomBytes } from 'crypto';
 import * as bcrypt from 'bcryptjs';
 import { TenantLogsService } from '../tenants/tenant-logs.service';
 import { UserSessionsService } from '../auth/user-sessions.service';
+import { userSeatLimit } from '../tenants/user-seats';
 
 const RESET_TTL_MS = 1000 * 60 * 60 * 48; // 48h
 const RESET_PRUNE_AFTER_DAYS = 7;
@@ -171,7 +172,28 @@ export class StaffUsersService implements OnModuleInit, OnModuleDestroy {
     return user;
   }
 
+  /**
+   * Места пользователей (2026-11-22): сотрудник с включённым доступом (в т.ч. приглашённый) занимает
+   * место. Лимит = мест в тарифе + оплаченные доп. места (tenants/user-seats.ts). Проверяем только
+   * когда действие ДОБАВЛЯЕТ место; уже работающих сотрудников при превышении не отключаем.
+   */
+  private async assertUserSeatAvailable(tenantId: string) {
+    const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
+    if (!tenant) throw new NotFoundException('Tenant not found');
+    const limit = userSeatLimit(tenant);
+    const used = await this.repo.count({ where: { tenantId, isActive: true } });
+    if (used >= limit) {
+      throw new ForbiddenException({
+        code: 'USER_SEATS_LIMIT',
+        message: `All ${limit} user seats are taken. Add seats or upgrade the plan to add another employee.`,
+        limit,
+        used,
+      });
+    }
+  }
+
   async createForTenant(tenantId: string, data: CreateStaffInput) {
+    if (data.role !== 'owner') await this.assertUserSeatAvailable(tenantId);
     const departmentId = data.departmentId ?? null;
     const entity = this.repo.create({
       tenantId,
@@ -282,6 +304,7 @@ export class StaffUsersService implements OnModuleInit, OnModuleDestroy {
 
   async activateForTenant(tenantId: string, id: string) {
     const staff = await this.getOneForTenant(tenantId, id);
+    if (!staff.isActive && staff.role !== 'owner') await this.assertUserSeatAvailable(tenantId);
 
     staff.isActive = true;
     staff.inviteStatus = 'active';
@@ -438,6 +461,9 @@ export class StaffUsersService implements OnModuleInit, OnModuleDestroy {
     if (staff?.role === 'owner') {
       throw new BadRequestException('Нельзя отправить приглашение владельцу');
     }
+
+    // новое приглашение или повторное включение отключённого — занимает место
+    if (!staff || !staff.isActive) await this.assertUserSeatAvailable(tenantId);
 
     const inviteDepartmentId = dto.departmentId ?? null;
     if (!staff) {

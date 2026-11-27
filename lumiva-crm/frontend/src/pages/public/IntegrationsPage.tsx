@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { Icon, SrvIc } from '../landing/LandingSections';
-import { CATS, CONNECTORS, HUB_IDS, INT_T, connectorName, type CatKey, type Conn, type IntText, type Lang } from './integrationsText';
+import { CATS, HUB_IDS, INT_T, connectorDesc, connectorName, connectorsFor, type CatKey, type Conn, type IntText, type Lang } from './integrationsText';
 import { CardsSection, CtaBox, FaqSection, Head, SolutionShell, useInView, useSeenOnce } from './solutionKit';
 
 function Logo({ c, size = 40 }: { c: Conn; size?: number }) {
@@ -50,10 +50,10 @@ function CountStat({ v, l, i, on }: { v: string; l: string; i: number; on: boole
   );
 }
 
-function Hero({ tx }: { tx: IntText }) {
+function Hero({ tx, conns }: { tx: IntText; conns: Conn[] }) {
   const ref = useRef<HTMLElement>(null);
   const on = useSeenOnce(ref, 0.1);
-  const stats = tx.stats.map((s, i) => (i === 0 ? { ...s, v: String(CONNECTORS.length) } : s));
+  const stats = tx.stats.map((s, i) => (i === 0 ? { ...s, v: String(conns.length) } : s));
   return (
     <section className="in-hero" ref={ref}>
       <div className="lh-glow" />
@@ -62,7 +62,7 @@ function Hero({ tx }: { tx: IntText }) {
           <span className="lh-live">
             <i />
           </span>
-          {tx.kick} · {CONNECTORS.length}
+          {tx.kick} · {conns.length}
         </div>
         <h1 className="in-h1">
           {tx.h1a}
@@ -91,7 +91,7 @@ function Hero({ tx }: { tx: IntText }) {
 
 /* ─── живая схема: подключения вокруг CRM ─── */
 function Hub({ tx, active }: { tx: IntText; active: CatKey | null }) {
-  const nodes = HUB_IDS.map((id) => CONNECTORS.find((c) => c.id === id)!).filter(Boolean);
+  const nodes = HUB_IDS.map((id) => connectorsFor('ru').find((c) => c.id === id)!).filter(Boolean);
   const R = 150;
   const C = 200;
   const pos = nodes.map((_, k) => {
@@ -181,8 +181,9 @@ function Catalog({ tx, lang }: { tx: IntText; lang: Lang }) {
     return () => ro.disconnect();
   }, [cat, lang]);
   const ql = q.trim().toLowerCase();
-  const list = CONNECTORS.filter((c) => (!cat || c.cat === cat) && (!ql || c.name.toLowerCase().includes(ql) || connectorName(c, lang).toLowerCase().includes(ql) || c.d[lang].toLowerCase().includes(ql)));
-  const count = (k: CatKey) => CONNECTORS.filter((c) => c.cat === k).length;
+  const conns = connectorsFor(lang);
+  const list = conns.filter((c) => (!cat || c.cat === cat) && (!ql || c.name.toLowerCase().includes(ql) || connectorName(c, lang).toLowerCase().includes(ql) || connectorDesc(c, lang).toLowerCase().includes(ql)));
+  const count = (k: CatKey) => conns.filter((c) => c.cat === k).length;
   return (
     <section className="lp-sec in-cat" id="catalog">
       <div className="in-cat-bar lh-rv">
@@ -190,7 +191,7 @@ function Catalog({ tx, lang }: { tx: IntText; lang: Lang }) {
           <span className="in-chips-ind" style={{ transform: `translate(${ind.l}px,${ind.t}px)`, width: ind.w, height: ind.h }} />
           <button type="button" className={!cat ? 'on' : ''} onClick={() => setCat(null)}>
             {tx.all}
-            <em>{CONNECTORS.length}</em>
+            <em>{conns.length}</em>
           </button>
           {CATS.map((k) => (
             <button type="button" key={k} className={cat === k ? 'on' : ''} onClick={() => setCat(cat === k ? null : k)}>
@@ -215,7 +216,7 @@ function Catalog({ tx, lang }: { tx: IntText; lang: Lang }) {
               <Logo c={c} />
               <span className={'in-tile-st ' + c.status}>{tx.st[c.status]}</span>
               <b>{connectorName(c, lang)}</b>
-              <span>{c.d[lang]}</span>
+              <span>{connectorDesc(c, lang)}</span>
               {c.caps.length > 0 && (
                 <div className="in-caps">
                   {c.caps.map((cp) => (
@@ -279,11 +280,11 @@ function How({ tx }: { tx: IntText }) {
 export default function IntegrationsPage() {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang: Lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang: Lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = INT_T[lang];
   return (
     <SolutionShell activeKey="integrations">
-      <Hero tx={tx} />
+      <Hero tx={tx} conns={connectorsFor(lang)} />
       <Catalog tx={tx} lang={lang} />
       <CardsSection {...tx.what} />
       <How tx={tx} />

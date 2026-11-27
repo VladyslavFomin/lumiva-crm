@@ -7,9 +7,14 @@ import {
   createCheckoutSession,
   createPortalSession,
   fetchBillingCatalog,
+  fetchBillingProviderInfo,
+  type BillingProviderInfo,
   fetchBillingPlanFeatures,
+  fetchPricing,
   type BillingCatalogPlan,
+  type PricingCatalog,
 } from '../api/client';
+import { SubscriptionPanel } from '../components/billing/SubscriptionPanel';
 
 const YOOKASSA_PENDING_CHECKOUT_KEY = 'lumiva_pending_billing_checkout';
 import { fetchCompanySettings } from '../api/settings';
@@ -19,12 +24,7 @@ import { setAppLanguage } from '../i18n';
 type PlanCode = 'standard' | 'professional' | 'enterprise' | 'ultimate';
 type BillingPeriod = 'month' | 'year';
 
-const YEARLY_DISCOUNT: Record<PlanCode, number> = {
-  standard: 0.1,
-  professional: 0.12,
-  enterprise: 0.15,
-  ultimate: 0.2,
-};
+const CUR_SIGN: Record<string, string> = { UAH: '₴', RUB: '₽', TRY: '₺' };
 
 const PLAN_RANK: Record<PlanCode, number> = {
   standard: 1,
@@ -57,7 +57,7 @@ const FEATURE_LABELS: Record<string, { ru: string; en: string; tr: string }> = {
   deduplication: { ru: 'Дедупликация', en: 'Deduplication', tr: 'Yinelenen kayıt temizliği' },
   telegram: { ru: 'Telegram', en: 'Telegram', tr: 'Telegram' },
   chat: { ru: 'Онлайн-чат', en: 'Live chat', tr: 'Canlı sohbet' },
-  client_accounts: { ru: 'Клиентские кабинеты', en: 'Client accounts', tr: 'Müşteri hesapları' },
+  client_accounts: { ru: 'Счета клиентов', en: 'Client accounts', tr: 'Müşteri hesapları' },
 };
 
 const DEFAULT_PLANS: BillingCatalogPlan[] = [];
@@ -76,6 +76,10 @@ export const BillingPage: React.FC<{
   );
   const [loadingPlan, setLoadingPlan] = React.useState<PlanCode | null>(null);
   const [portalLoading, setPortalLoading] = React.useState(false);
+  const [providerInfo, setProviderInfo] = React.useState<BillingProviderInfo | null>(null);
+  React.useEffect(() => {
+    fetchBillingProviderInfo().then(setProviderInfo).catch(() => setProviderInfo(null));
+  }, []);
   const [ownPlan, setOwnPlan] = React.useState<string | null | undefined>(currentPlan);
   const [ownTrialEndsAt, setOwnTrialEndsAt] = React.useState<string | null | undefined>(trialEndsAt);
   const [featureUnlocks, setFeatureUnlocks] = React.useState<Record<PlanCode, string[]> | null>(null);
@@ -112,12 +116,17 @@ export const BillingPage: React.FC<{
             ? 'Your 14-day Enterprise trial has ended. Choose a plan (you can keep Enterprise) to continue — CRM access is limited until you activate one.'
             : renew
               ? 'Your access period has ended. Select period and renew without re-registration.'
-              : 'Your account is currently in limited mode. Select a plan and pay via Stripe.',
+              : isTrialActive ? 'Choose a plan and pay. The paid period starts when your trial ends.' : 'Your account is currently in limited mode. Choose a plan and pay.',
           month: 'Monthly',
           year: 'Yearly (discount)',
           planLabel: 'Plan',
-          perUserMonth: '/user/month',
-          perUserYear: '/user/year',
+          perUserMonth: '/month',
+          perUserYear: '/year',
+          usersIncluded: '{n} users included · +€{x}/mo per extra user',
+          onRequest: 'On request',
+          onRequestFrom: 'from €{n}/mo, priced for your project',
+          contactUs: 'Contact us',
+          approxCharge: '≈ {amount} at today\'s rate — charged in {cur}',
           yearlyNote: 'Year payment: 12 months · discount',
           choose: 'Choose',
           chooseYear: 'Choose yearly',
@@ -134,7 +143,7 @@ export const BillingPage: React.FC<{
           upgradeTo: 'Upgrade',
           downgradeTo: 'Switch to this plan',
           paymentMethods: 'Payment methods',
-          paymentMethodsHint: 'View, update or remove cards, see your billing history — via Stripe.',
+          paymentMethodsHint: 'View, update or remove cards and see your billing history.',
           paymentMethodsLoading: 'Opening…',
           portalError: 'Could not open the payment methods page. Please try again in a moment.',
         }
@@ -149,12 +158,17 @@ export const BillingPage: React.FC<{
               ? '14 günlük Enterprise deneme süreniz sona erdi. Devam etmek için bir plan seçin (Enterprise\'ı koruyabilirsiniz) — plan etkinleştirilene kadar CRM erişimi sınırlıdır.'
               : renew
                 ? 'Erişim süreniz sona erdi. Dönemi seçin ve yeniden kayıt olmadan uzatın.'
-                : 'Hesabınız şu anda sınırlı modda. Plan seçip Stripe ile ödeme yapın.',
+                : isTrialActive ? 'Plan seçin ve ödeyin. Ücretli dönem deneme süresi bittiğinde başlar.' : 'Hesabınız şu anda sınırlı modda. Plan seçin ve ödeyin.',
             month: 'Aylık',
             year: 'Yıllık (indirimli)',
             planLabel: 'Plan',
-            perUserMonth: '/kullanıcı/ay',
-            perUserYear: '/kullanıcı/yıl',
+            perUserMonth: '/ay',
+            perUserYear: '/yıl',
+            usersIncluded: '{n} kullanıcı dahil · ek kullanıcı başına +€{x}/ay',
+            onRequest: 'Talep üzerine',
+            onRequestFrom: '€{n}/ay’dan başlayan, projenize göre fiyat',
+            contactUs: 'Bize ulaşın',
+            approxCharge: '≈ {amount} bugünkü kurla — {cur} olarak tahsil edilir',
             yearlyNote: 'Yıllık ödeme: 12 ay · indirim',
             choose: 'Seç',
             chooseYear: 'Yıllık seç',
@@ -171,7 +185,7 @@ export const BillingPage: React.FC<{
             upgradeTo: 'Yükselt',
             downgradeTo: 'Bu plana geç',
             paymentMethods: 'Ödeme yöntemleri',
-            paymentMethodsHint: 'Kartlarınızı görüntüleyin, güncelleyin veya kaldırın, fatura geçmişinizi görün — Stripe üzerinden.',
+            paymentMethodsHint: 'Kartlarınızı görüntüleyin, güncelleyin veya kaldırın, fatura geçmişinizi görün.',
             paymentMethodsLoading: 'Açılıyor…',
             portalError: 'Ödeme yöntemleri sayfası açılamadı. Lütfen birazdan tekrar deneyin.',
           }
@@ -185,12 +199,17 @@ export const BillingPage: React.FC<{
               ? 'Ваш 14-дневный пробный период Enterprise завершён. Выберите тариф (можно оставить Enterprise), чтобы продолжить работу — доступ к CRM ограничен до активации тарифа.'
               : renew
                 ? 'Срок доступа завершился. Выберите период и продлите подписку без повторной регистрации.'
-                : 'Сейчас аккаунт в ограниченном режиме. Выберите план и оплатите через Stripe.',
+                : isTrialActive ? 'Выберите план и оплатите. Оплаченный период начнётся после окончания пробного.' : 'Сейчас аккаунт в ограниченном режиме. Выберите план и оплатите.',
             month: 'На месяц',
             year: 'На год (со скидкой)',
             planLabel: 'Тариф',
-            perUserMonth: '/пользователь/месяц',
-            perUserYear: '/пользователь/год',
+            perUserMonth: '/месяц',
+            perUserYear: '/год',
+            usersIncluded: '{n} польз. включено · +€{x}/мес за каждого сверх',
+            onRequest: 'По запросу',
+            onRequestFrom: 'от €{n}/мес, цена под проект',
+            contactUs: 'Связаться',
+            approxCharge: '≈ {amount} по курсу на сегодня — списание в {cur}',
             yearlyNote: 'Годовой платеж: 12 месяцев · скидка',
             choose: 'Выбрать',
             chooseYear: 'Выбрать на год',
@@ -207,7 +226,7 @@ export const BillingPage: React.FC<{
             upgradeTo: 'Улучшить',
             downgradeTo: 'Перейти на этот план',
             paymentMethods: 'Способы оплаты',
-            paymentMethodsHint: 'Посмотреть, поменять или удалить карты, история платежей — через Stripe.',
+            paymentMethodsHint: 'Посмотреть, поменять или удалить карты, история платежей.',
             paymentMethodsLoading: 'Открываем…',
             portalError: 'Не удалось открыть страницу способов оплаты. Попробуйте ещё раз чуть позже.',
           };
@@ -228,16 +247,21 @@ export const BillingPage: React.FC<{
     };
           };
 
-  const parseMonthlyPrice = (raw: string): number => {
-    const normalized = String(raw || '').replace(',', '.');
-    const match = normalized.match(/(\d+(\.\d+)?)/);
-    const v = match ? Number(match[1]) : NaN;
-    return Number.isFinite(v) && v > 0 ? v : 0;
-  };
-
   const planGridClass = embedded
     ? 'grid grid-flow-col auto-cols-[88%] gap-3 overflow-x-auto px-0.5 pb-2.5 pt-0.5 snap-x snap-mandatory md:grid-flow-row md:auto-cols-auto md:grid-cols-4'
     : 'grid gap-4 md:grid-cols-2 xl:grid-cols-4';
+
+  const [pricing, setPricing] = React.useState<PricingCatalog | null>(null);
+  React.useEffect(() => {
+    fetchPricing(lang).then(setPricing).catch(() => setPricing(null));
+  }, [lang]);
+  /** Цена тарифа за месяц/год — из прайса (pl1 → «Цены»), не из текста карточки. */
+  const planPrice = (code: string) => pricing?.plans.find((p) => p.code === code) || null;
+  const yearlyPct = pricing?.yearlyDiscountPct ?? 15;
+  const periodEur = (code: string) => {
+    const m = planPrice(code)?.monthEur ?? 0;
+    return period === 'year' ? Math.round(m * 12 * (1 - yearlyPct / 100) * 100) / 100 : m;
+  };
 
   React.useEffect(() => {
     fetchBillingCatalog()
@@ -305,9 +329,22 @@ export const BillingPage: React.FC<{
   }, [sessionId, navigate]);
 
   React.useEffect(() => {
-    if (providerParam !== 'iyzico') return;
-    // iyzico уже подтвердил и активировал тариф на сервере до редиректа сюда — здесь только
-    // показываем результат, никакого дополнительного API-вызова не требуется.
+    if (providerParam !== 'iyzico' && providerParam !== 'wayforpay' && providerParam !== 'paddle' && providerParam !== 'mono') return;
+    // iyzico / WayForPay / Paddle уже подтвердили и активировали покупку на сервере до редиректа
+    // сюда — здесь только показываем результат, никакого дополнительного API-вызова не требуется.
+    if (params.get('addon_ok') || params.get('addon_cancel')) {
+      // возврат с покупки допа (AI-кредиты / хранилище), а не тарифа — тариф не трогаем
+      setStatus(
+        providerStatus === 'paid'
+          ? { type: 'success', text: 'Оплата подтверждена, пакет начислен.' }
+          : { type: 'error', text: 'Платеж не подтвержден. Проверьте оплату и попробуйте еще раз.' },
+      );
+      return;
+    }
+    if (providerStatus === 'pending') {
+      setStatus({ type: 'info', text: 'Платёж обрабатывается — тариф активируется автоматически в течение пары минут.' });
+      return;
+    }
     if (providerStatus === 'paid') {
       markBillingUnlocked();
       setStatus({ type: 'success', text: 'Оплата подтверждена, тариф активирован.' });
@@ -484,7 +521,7 @@ export const BillingPage: React.FC<{
                 {text.year}
               </button>
             </div>
-            {resolvedPlan ? (
+            {resolvedPlan && providerInfo?.hasCardPortal ? (
               <button
                 type="button"
                 onClick={openPaymentMethods}
@@ -495,7 +532,7 @@ export const BillingPage: React.FC<{
               </button>
             ) : null}
           </div>
-          {resolvedPlan ? <p className="mt-2 text-xs text-slate-500">{text.paymentMethodsHint}</p> : null}
+          {resolvedPlan && providerInfo?.hasCardPortal ? <p className="mt-2 text-xs text-slate-500">{text.paymentMethodsHint}</p> : null}
         </div>
 
         {status ? (
@@ -511,6 +548,8 @@ export const BillingPage: React.FC<{
             {status.text}
           </div>
         ) : null}
+
+        {getAccessToken() && !locked && resolvedPlan ? <SubscriptionPanel /> : null}
 
         <div className={planGridClass}>
           {plans.map((plan) => {
@@ -559,16 +598,33 @@ export const BillingPage: React.FC<{
               <div className={`mt-1 font-semibold text-slate-900 ${embedded ? 'text-xl' : 'text-xl'}`}>{plan.title}</div>
               <div className={`mt-1 font-medium text-slate-500 ${embedded ? 'text-xs leading-relaxed' : 'text-xs'}`}>{localized.subtitle}</div>
               <div className={`font-semibold leading-none text-slate-900 ${embedded ? 'mt-2 text-[2rem]' : 'mt-3 text-[2rem]'}`}>
-                {period === 'year'
-                  ? `EUR ${Math.round(parseMonthlyPrice(plan.price) * 12 * (1 - YEARLY_DISCOUNT[plan.code as PlanCode]))}`
-                  : plan.price}
+                {planPrice(plan.code)?.onRequest && !isCurrent
+                  ? text.onRequest
+                  : `€${periodEur(plan.code).toLocaleString()}`}
               </div>
               <div className={`${embedded ? 'text-[11px]' : 'text-xs'} text-slate-500`}>
                 {period === 'year' ? text.perUserYear : text.perUserMonth}
               </div>
+              <div className={`${embedded ? 'text-[11px]' : 'text-xs'} text-slate-500`}>
+                {planPrice(plan.code)?.onRequest && !isCurrent
+                  ? text.onRequestFrom.replace('{n}', String(planPrice(plan.code)?.monthEur ?? ''))
+                  : text.usersIncluded
+                      .replace('{n}', String(planPrice(plan.code)?.includedUsers ?? ''))
+                      .replace('{x}', String(planPrice(plan.code)?.extraUserMonthEur ?? ''))}
+              </div>
+              {providerInfo && providerInfo.chargeCurrency !== 'EUR' && providerInfo.eurRate ? (
+                <div className={`mt-1 ${embedded ? 'text-[11px]' : 'text-xs'} text-slate-500`}>
+                  {text.approxCharge
+                    .replace(
+                      '{amount}',
+                      `${Math.ceil(periodEur(plan.code) * providerInfo.eurRate).toLocaleString()} ${CUR_SIGN[providerInfo.chargeCurrency] || providerInfo.chargeCurrency}`,
+                    )
+                    .replace('{cur}', providerInfo.chargeCurrency)}
+                </div>
+              ) : null}
               {period === 'year' ? (
                 <div className={`mt-1 text-indigo-700 ${embedded ? 'text-[11px]' : 'text-xs'}`}>
-                  {text.yearlyNote} {Math.round(YEARLY_DISCOUNT[plan.code as PlanCode] * 100)}%
+                  {text.yearlyNote} {yearlyPct}%
                 </div>
               ) : null}
               {!embedded ? (
@@ -590,7 +646,14 @@ export const BillingPage: React.FC<{
                   </li>
                 ))}
               </ul>
-              {isCurrent && !isTrialActive && !locked ? (
+              {planPrice(plan.code)?.onRequest && !isCurrent ? (
+                <a
+                  href="/contact"
+                  className={`mt-8 block w-full rounded-xl border border-slate-900 bg-white text-center font-semibold text-slate-900 ${embedded ? 'px-4 py-2.5 text-sm' : 'px-4 py-3 text-sm'}`}
+                >
+                  {text.contactUs}
+                </a>
+              ) : isCurrent && !isTrialActive && !locked ? (
                 <div
                   className={`mt-8 w-full rounded-xl border border-emerald-200 bg-emerald-50 text-center font-semibold text-emerald-700 ${
                     embedded ? 'px-4 py-2.5 text-sm' : 'px-4 py-3 text-sm'

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { MainLayout } from '../../layout/MainLayout';
 import { aiOfficeApi, type OfficeConnector, type OfficeDepartment, type OfficeEvent, type OfficeIssue, type OfficeTask } from '../../api/aiOffice';
+import { fetchAiEmployees, type AiAgent } from '../../api/aiEmployees';
 import { OF_WORLD, OfficeMap, Packets, slotCenter, useAmbientLife, type Bubble, type MapDept, type MapIssue, type PacketItem, type WalkerSpec } from './officeMap';
 import { ISSUE_COLOR, IssueFix, OfficeLogo, agentPhrases, fmtEur, taskOrder, useAgo, useNotify, useOfficeLive } from './officeShared';
 import { TaskDrawer } from './TaskDrawer';
@@ -75,7 +76,7 @@ function kpiValue(key: string, value: number) {
   return key === 'spend_month' ? fmtEur(value) : String(value);
 }
 
-function DeptCard({ d, sel, onPick, issue, onColor }: { d: OfficeDepartment; sel: boolean; onPick: (id: string) => void; issue: OfficeIssue | null; onColor: (id: string, c: string) => void }) {
+function DeptCard({ d, sel, onPick, issue, onColor, onDropAgent }: { d: OfficeDepartment; sel: boolean; onPick: (id: string) => void; issue: OfficeIssue | null; onColor: (id: string, c: string) => void; onDropAgent?: (deptId: string, agentId: string) => void }) {
   const { t } = useTranslation();
   const live = d.live;
   const [cx, cy] = slotCenter(d.slot), W = OF_WORLD;
@@ -88,6 +89,16 @@ function DeptCard({ d, sel, onPick, issue, onColor }: { d: OfficeDepartment; sel
       className={ofx('of-card', sel && 'sel', issue && 'alert', d.status !== 'active' && 'paused')}
       style={{ left: x - 100, top: y - 70, ['--dc' as any]: d.color, ['--ic' as any]: ic }}
       onClick={() => onPick(d.id)}
+      onDragOver={(e) => {
+        if (onDropAgent && e.dataTransfer.types.includes('application/x-ai-agent')) e.preventDefault();
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData('application/x-ai-agent');
+        if (id && onDropAgent) {
+          e.preventDefault();
+          onDropAgent(d.id, id);
+        }
+      }}
     >
       {issue ? (
         <div className="of-card-al">⚠ {t(`aiOffice.issueKind.${issue.kind}`)}: {issue.title}</div>
@@ -128,6 +139,74 @@ function DeptCard({ d, sel, onPick, issue, onColor }: { d: OfficeDepartment; sel
           {t('aiOffice.office.openDept')} →
         </Link>
       )}
+    </div>
+  );
+}
+
+/**
+ * «Кабинеты» — ИИ-сотрудники компании на карте офиса (2026-11-22). Перетащите сотрудника на комнату или карточку
+ * отдела — он станет её руководителем (куратором): планирует работу отдела, одобряет её и присылает отчёты.
+ */
+function Cabinets({ employees, depts }: { employees: AiAgent[]; depts: OfficeDepartment[] }) {
+  const { t } = useTranslation();
+  // свёрнута по умолчанию на телефоне; выбор запоминается
+  const [open, setOpenRaw] = useState(() => {
+    try {
+      const v = localStorage.getItem('lumiva-office-cab');
+      if (v) return v === '1';
+    } catch {
+      /* приватный режим */
+    }
+    return typeof window === 'undefined' || window.innerWidth > 760;
+  });
+  const setOpen = (f: (x: boolean) => boolean) =>
+    setOpenRaw((x) => {
+      const n = f(x);
+      try {
+        localStorage.setItem('lumiva-office-cab', n ? '1' : '0');
+      } catch {
+        /* приватный режим */
+      }
+      return n;
+    });
+  if (!employees.length) return null;
+  const leads = (id: string) => depts.filter((d) => d.curatorAgentId === id);
+  return (
+    <div className={ofx('of-cab', !open && 'closed')}>
+      <button className="of-cab-h" onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+        <b>{t('aiOffice.cab.title')}</b>
+        <span>{employees.length}</span>
+        <i>{open ? '−' : '+'}</i>
+      </button>
+      {open ? (
+        <>
+          <p className="of-cab-hint">{t('aiOffice.cab.hint')}</p>
+          <div className="of-cab-l">
+            {employees.map((e) => {
+              const ds = leads(e.id);
+              return (
+                <div
+                  key={e.id}
+                  className={ofx('of-cab-it', e.status !== 'active' && 'off')}
+                  draggable
+                  onDragStart={(ev) => {
+                    ev.dataTransfer.setData('application/x-ai-agent', e.id);
+                    ev.dataTransfer.effectAllowed = 'link';
+                  }}
+                  title={t('aiOffice.cab.drag')}
+                >
+                  <span className="av">{e.name.slice(0, 1).toUpperCase()}</span>
+                  <span className="m">
+                    <b>{e.name}</b>
+                    <small>{ds.length ? t('aiOffice.cab.leads', { list: ds.map((d) => d.name).join(', ') }) : e.roleShortTitle || e.roleTitle || e.role}</small>
+                  </span>
+                  {ds.length ? <em className="lead">★</em> : null}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }
@@ -424,6 +503,16 @@ export function AiOfficePage() {
   const vp = useRef<HTMLDivElement>(null);
   const { v, zoom, fit, handlers } = useViewport(vp);
   const [sel, setSel] = useState<string | null>(null);
+  // этаж офиса (по 8 комнат) и ИИ-сотрудники для «Кабинетов»
+  const [floor, setFloor] = useState(0);
+  const [employees, setEmployees] = useState<AiAgent[]>([]);
+  const loadEmployees = () =>
+    fetchAiEmployees()
+      .then((r) => setEmployees(r.items || []))
+      .catch(() => setEmployees([]));
+  useEffect(() => {
+    void loadEmployees();
+  }, []);
   const [hl, setHl] = useState<string | null>(null);
   const night = false;
   const [openTask, setOpenTask] = useState<string | null>(null);
@@ -455,10 +544,16 @@ export function AiOfficePage() {
     return () => clearInterval(id);
   }, []);
 
-  const depts = data?.departments ?? [];
+  const allDepts = data?.departments ?? [];
+  const perFloor = data?.plan.roomsPerFloor ?? 8;
+  const floors = Math.max(1, Math.ceil((data?.plan.capacity ?? 0) / perFloor), ...allDepts.map((d) => (d.floor ?? 0) + 1));
+  const depts = useMemo(() => allDepts.filter((d) => (d.floor ?? 0) === floor), [allDepts, floor]);
+  const empById = useMemo(() => new Map(employees.map((e) => [e.id, e])), [employees]);
   const mapDepts: MapDept[] = useMemo(
     () =>
       depts.map((d) => {
+        // руководитель комнаты — назначенный куратор (ИИ-сотрудник), если он есть
+        const cur = d.curatorAgentId ? empById.get(d.curatorAgentId) : null;
         const busy = new Set((data?.tasks ?? []).filter((x) => x.departmentId === d.id && x.status === 'progress' && x.agentId).map((x) => x.agentId));
         return {
           id: d.id,
@@ -466,10 +561,10 @@ export function AiOfficePage() {
           color: d.color,
           slot: d.slot,
           active: d.status === 'active',
-          agents: d.agents.map((a) => ({ id: a.id, title: a.title, isLead: a.isLead, busy: busy.has(a.id) })),
+          agents: d.agents.map((a) => ({ id: a.id, title: a.isLead && cur ? cur.name : a.title, isLead: a.isLead, busy: busy.has(a.id) })),
         };
       }),
-    [depts, data?.tasks],
+    [depts, data?.tasks, empById],
   );
   const ambient = useAmbientLife(mapDepts, (deptId, agentId) => {
     const d = mapDepts.find((x) => x.id === deptId);
@@ -491,6 +586,20 @@ export function AiOfficePage() {
   const totalAgents = depts.reduce((s, d) => s + d.agents.length, 0);
   const inWork = (data?.tasks ?? []).filter((x) => x.status === 'progress').length;
   const pick = (id: string) => setSel((s) => (s === id ? null : id));
+  // сотрудник из «Кабинетов» → руководитель отдела (сервер проверяет «не больше 2 отделов»)
+  const assignCurator = async (deptId: string, agentId: string) => {
+    const emp = empById.get(agentId);
+    const dept = allDepts.find((d) => d.id === deptId);
+    if (!emp || !dept || dept.curatorAgentId === agentId) return;
+    try {
+      await aiOfficeApi.updateDepartment(deptId, { curatorAgentId: agentId });
+      notify.success(t('aiOffice.cab.assigned', { name: emp.name, dept: dept.name }));
+      await reload();
+      void loadEmployees();
+    } catch (e) {
+      notify.error(e);
+    }
+  };
   const recolor = async (id: string, c: string) => {
     setData((prev) => (prev ? { ...prev, departments: prev.departments.map((d) => (d.id === id ? { ...d, color: c } : d)) } : prev));
     try {
@@ -586,8 +695,9 @@ export function AiOfficePage() {
                 walkers={[...walkers, ...ambient.walkers]}
                 onWalkerDone={(k) => (k.startsWith('amb-') ? ambient.done(k) : setWalkers((ws) => ws.filter((w) => w.key !== k)))}
                 issues={issueMap}
+                onDropAgent={(d, a) => void assignCurator(d, a)}
               />
-              {cards && depts.map((d) => <DeptCard key={d.id} d={d} sel={sel === d.id} onPick={pick} issue={firstIssue(d.id)} onColor={recolor} />)}
+              {cards && depts.map((d) => <DeptCard key={d.id} d={d} sel={sel === d.id} onPick={pick} issue={firstIssue(d.id)} onColor={recolor} onDropAgent={(dd, a) => void assignCurator(dd, a)} />)}
               {cards && data && emptySlots.length > 0 && <EmptyCard slot={emptySlots[0]} plan={data.plan} />}
             </div>
             <div className="of-legend">
@@ -595,7 +705,18 @@ export function AiOfficePage() {
             </div>
             <div className="of-tools">
               <button className={ofx('of-tg', cards && 'on')} onClick={() => setCards(!cards)}>{t('aiOffice.office.cards')}</button>
+              {floors > 1 ? (
+                <div className="of-floors" role="tablist" aria-label={t('aiOffice.cab.floors')}>
+                  {Array.from({ length: floors }, (_, i) => (
+                    <button key={i} role="tab" aria-selected={floor === i} className={floor === i ? 'on' : ''} onClick={() => setFloor(i)}>
+                      {t('aiOffice.cab.floor', { n: i + 1 })}
+                      <em>{allDepts.filter((d) => (d.floor ?? 0) === i).length}</em>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
+            <Cabinets employees={employees} depts={allDepts} />
             <div className="of-zoom">
               <button onClick={() => zoom(1.2)} title={t('aiOffice.office.zoomIn')}>+</button>
               <button onClick={() => zoom(1 / 1.2)} title={t('aiOffice.office.zoomOut')}>−</button>
@@ -603,7 +724,7 @@ export function AiOfficePage() {
             </div>
           </div>
           <SidePanel
-            depts={depts}
+            depts={allDepts}
             tasks={data?.tasks ?? []}
             issues={data?.issues ?? []}
             sel={sel}

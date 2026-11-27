@@ -1,20 +1,20 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { SalesProspect } from './sales-prospect.entity';
-import { GooglePlacesService, type GooglePlaceSearchResult } from './google-places.service';
+import {
+  GooglePlacesService,
+  type GooglePlaceSearchResult,
+} from './google-places.service';
+import type { GooglePlacesRequestContext } from './google-places-controls.service';
 import { WebsiteEmailScraperService } from './website-email-scraper.service';
 import { ListProspectsDto } from './dto/list-prospects.dto';
 
-const DETAILS_STALE_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
-// Details + website scraping run per-business; without concurrency 20 results can take
-// well over a minute sequentially and blow past the frontend's request timeout.
 const SEARCH_CONCURRENCY = 5;
+const DETAILS_STALE_MS = 30 * 24 * 60 * 60 * 1000;
 
 @Injectable()
 export class SalesPanelService {
-  private readonly logger = new Logger(SalesPanelService.name);
-
   constructor(
     @InjectRepository(SalesProspect)
     private readonly prospectRepo: Repository<SalesProspect>,
@@ -27,29 +27,23 @@ export class SalesPanelService {
     businessType: string;
     pageToken?: string;
     refresh?: boolean;
+    context: GooglePlacesRequestContext;
   }) {
-    const { city, businessType, pageToken, refresh } = params;
+    const { city, businessType, pageToken, context } = params;
     const { results, nextPageToken } = await this.places.textSearch(
       city,
       businessType,
       pageToken,
+      context,
     );
 
-    let quotaExceeded = false;
     const prospects = await this.mapWithConcurrency(results, SEARCH_CONCURRENCY, async (result) => {
-      const { prospect, quotaHit } = await this.upsertFromSearchResult(
-        result,
-        city,
-        businessType,
-        !!refresh,
-      );
-      if (quotaHit) quotaExceeded = true;
-      return prospect;
+      return this.upsertFromSearchResult(result, city, businessType);
     });
 
     const usage = await this.places.getTodayUsageSnapshot();
 
-    return { prospects, nextPageToken, quotaExceeded, usage };
+    return { prospects, nextPageToken, quotaExceeded: false, usage };
   }
 
   /** Runs `fn` over `items` with at most `limit` in flight at once. */
@@ -74,87 +68,81 @@ export class SalesPanelService {
     result: GooglePlaceSearchResult,
     city: string,
     businessType: string,
-    refresh: boolean,
-  ): Promise<{ prospect: SalesProspect; quotaHit: boolean }> {
-    let prospect = await this.prospectRepo.findOne({ where: { placeId: result.placeId } });
-    let quotaHit = false;
+  ): Promise<SalesProspect> {
+    await this.prospectRepo.query(
+      `INSERT INTO "sales_prospects"
+          ("placeId", "name", "formattedAddress", "searchCity", "searchBusinessType",
+           "lat", "lng", "rating", "userRatingsTotal", "googleMapsUrl")
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       ON CONFLICT ("placeId") DO UPDATE SET
+          "name" = COALESCE(EXCLUDED."name", "sales_prospects"."name"),
+          "formattedAddress" = COALESCE(EXCLUDED."formattedAddress", "sales_prospects"."formattedAddress"),
+          "searchCity" = EXCLUDED."searchCity",
+          "searchBusinessType" = EXCLUDED."searchBusinessType",
+          "lat" = COALESCE(EXCLUDED."lat", "sales_prospects"."lat"),
+          "lng" = COALESCE(EXCLUDED."lng", "sales_prospects"."lng"),
+          "rating" = COALESCE(EXCLUDED."rating", "sales_prospects"."rating"),
+          "userRatingsTotal" = COALESCE(EXCLUDED."userRatingsTotal", "sales_prospects"."userRatingsTotal"),
+          "googleMapsUrl" = COALESCE(EXCLUDED."googleMapsUrl", "sales_prospects"."googleMapsUrl"),
+          "updatedAt" = now()`,
+      [
+        result.placeId,
+        result.name || 'Unknown business',
+        result.formattedAddress,
+        city,
+        businessType,
+        result.lat,
+        result.lng,
+        result.rating != null ? String(result.rating) : null,
+        result.userRatingsTotal,
+        result.googleMapsUrl ?? null,
+      ],
+    );
+    const prospect = await this.prospectRepo.findOne({ where: { placeId: result.placeId } });
+    if (!prospect) throw new Error(`Failed to persist Google Place ${result.placeId}`);
+    return prospect;
+  }
 
-    const isStale =
-      refresh &&
-      !!prospect?.detailsFetchedAt &&
-      Date.now() - prospect.detailsFetchedAt.getTime() > DETAILS_STALE_MS;
-    const needsDetails = !prospect || !prospect.detailsFetchedAt || isStale;
-
-    if (needsDetails) {
-      if (await this.places.isDailyDetailsCapReached()) {
-        quotaHit = true;
-      } else {
-        try {
-          const details = await this.places.fetchDetails(result.placeId);
-
-          let email = prospect?.email ?? null;
-          let emailStatus = prospect?.emailStatus ?? 'unknown';
-          let emailScrapedAt = prospect?.emailScrapedAt ?? null;
-
-          const websiteChanged = !prospect || prospect.website !== details.website;
-          if (details.website && (websiteChanged || emailStatus === 'unknown')) {
-            const scraped = await this.emailScraper.findBusinessEmail(details.website);
-            email = scraped.email;
-            emailStatus = scraped.status;
-            emailScrapedAt = new Date();
-          }
-
-          if (!prospect) {
-            prospect = this.prospectRepo.create({ placeId: result.placeId });
-          }
-          prospect.name = details.name || result.name;
-          prospect.formattedAddress = details.formattedAddress ?? result.formattedAddress;
-          prospect.searchCity = city;
-          prospect.searchBusinessType = businessType;
-          prospect.phone = details.phone;
-          prospect.website = details.website;
-          prospect.email = email;
-          prospect.emailStatus = emailStatus;
-          prospect.emailScrapedAt = emailScrapedAt;
-          prospect.lat = details.lat ?? result.lat;
-          prospect.lng = details.lng ?? result.lng;
-          prospect.rating = details.rating != null ? String(details.rating) : null;
-          prospect.userRatingsTotal = details.userRatingsTotal ?? result.userRatingsTotal;
-          prospect.googleMapsUrl = details.googleMapsUrl;
-          prospect.rawPlaceDetails = details.raw;
-          prospect.detailsFetchedAt = new Date();
-
-          prospect = await this.prospectRepo.save(prospect);
-        } catch (err) {
-          this.logger.warn(
-            `Failed to fetch details for ${result.placeId}: ${(err as Error).message}`,
-          );
-        }
-      }
+  async getContacts(id: string, context: GooglePlacesRequestContext): Promise<SalesProspect> {
+    const prospect = await this.prospectRepo.findOne({ where: { id } });
+    if (!prospect) throw new NotFoundException('Prospect not found');
+    if (
+      prospect.detailsFetchedAt &&
+      Date.now() - prospect.detailsFetchedAt.getTime() < DETAILS_STALE_MS
+    ) {
+      return prospect;
     }
 
-    if (!prospect) {
-      // Details weren't fetched (quota cap or a transient error) — still persist the
-      // bare Text Search result so the business shows up; details can be filled in later.
-      prospect = this.prospectRepo.create({
-        placeId: result.placeId,
-        name: result.name,
-        formattedAddress: result.formattedAddress,
-        searchCity: city,
-        searchBusinessType: businessType,
-        lat: result.lat,
-        lng: result.lng,
-        rating: result.rating != null ? String(result.rating) : null,
-        userRatingsTotal: result.userRatingsTotal,
-      });
-      prospect = await this.prospectRepo.save(prospect);
-    } else if (prospect.searchCity !== city || prospect.searchBusinessType !== businessType) {
-      prospect.searchCity = city;
-      prospect.searchBusinessType = businessType;
-      prospect = await this.prospectRepo.save(prospect);
+    const details = await this.places.fetchDetails(prospect.placeId, context);
+    let email = prospect.email;
+    let emailStatus = prospect.emailStatus;
+    let emailScrapedAt = prospect.emailScrapedAt;
+    const websiteChanged = prospect.website !== details.website;
+    if (details.website && (websiteChanged || emailStatus === 'unknown')) {
+      const scraped = await this.emailScraper.findBusinessEmail(details.website);
+      email = scraped.email;
+      emailStatus = scraped.status;
+      emailScrapedAt = new Date();
+    } else if (!details.website && !email) {
+      emailStatus = 'not_found';
     }
 
-    return { prospect, quotaHit };
+    prospect.name = details.name || prospect.name;
+    prospect.formattedAddress = details.formattedAddress ?? prospect.formattedAddress;
+    prospect.phone = details.phone ?? prospect.phone;
+    prospect.website = details.website ?? prospect.website;
+    prospect.email = email;
+    prospect.emailStatus = emailStatus;
+    prospect.emailScrapedAt = emailScrapedAt;
+    prospect.lat = details.lat ?? prospect.lat;
+    prospect.lng = details.lng ?? prospect.lng;
+    prospect.rating =
+      details.rating != null ? String(details.rating) : prospect.rating;
+    prospect.userRatingsTotal = details.userRatingsTotal ?? prospect.userRatingsTotal;
+    prospect.googleMapsUrl = details.googleMapsUrl ?? prospect.googleMapsUrl;
+    prospect.rawPlaceDetails = details.raw;
+    prospect.detailsFetchedAt = new Date();
+    return this.prospectRepo.save(prospect);
   }
 
   async list(query: ListProspectsDto) {

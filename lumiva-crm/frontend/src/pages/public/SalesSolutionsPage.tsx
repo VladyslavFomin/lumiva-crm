@@ -144,7 +144,7 @@ function ApprVis({ tx }: { tx: SalesText }) {
 export default function SalesSolutionsPage() {
   const { i18n, t } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const tx = SALES_T[code === 'en' || code === 'tr' ? code : 'ru'];
+  const tx = SALES_T[code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru'];
   const m = tx.pair.mgr;
   const c = tx.pair.ch;
   return (

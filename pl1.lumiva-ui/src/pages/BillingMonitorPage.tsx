@@ -8,6 +8,7 @@ import {
   type BillingOverview,
   type BillingPlanContent,
 } from "../api/settings";
+import PaymentsRefundsSection from "./PaymentsRefundsSection";
 
 const formatMoney = (rows: Array<{ currency: string; amount: number }>) =>
   rows.length
@@ -95,6 +96,8 @@ const BillingMonitorPage: React.FC = () => {
 
       {error && <div className="pl1-alert pl1-alert-error"><span className="pl1-alert-badge">ERROR</span><span>{error}</span></div>}
       {status && <div className="rounded-2xl border border-emerald-700/50 bg-emerald-900/30 px-4 py-3 text-sm text-emerald-50">{status}</div>}
+
+      <PaymentsRefundsSection />
 
       <section className="pl1-card p-5 space-y-4">
         <div>

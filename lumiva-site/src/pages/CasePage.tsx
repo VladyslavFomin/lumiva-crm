@@ -167,7 +167,7 @@ export default function CasePage() {
   const { slug } = useParams<{ slug: string }>()
   const { p } = useLangPath()
   const { t, i18n } = useTranslation()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
 
   const [caseData, setCaseData] = useState<CaseData | null>(null)
   const [loading, setLoading] = useState(true)

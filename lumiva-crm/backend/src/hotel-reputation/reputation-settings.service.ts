@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { assertUsageLimit } from '../billing/usage-limits';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { randomBytes } from 'node:crypto';
@@ -357,6 +358,12 @@ export class ReputationSettingsService {
     const hotel = await this.hotels.findOne({ where: { id: hotelId, tenantId } });
     if (!hotel) throw new NotFoundException('Hotel not found');
     let s = await this.sources.findOne({ where: { hotelId, platform: platform as ReputationPlatform } });
+    const becomesActive = !s ? body.active !== false : body.active === true && !s.active;
+    if (becomesActive) {
+      // лимит объектов «Отзывов»: новый объект — только если у отеля ещё нет активного источника
+      const hasActive = await this.sources.count({ where: { tenantId, hotelId, active: true } });
+      if (!hasActive) await assertUsageLimit((sql, params) => this.sources.query(sql, params), tenantId, 'reviews', 1);
+    }
     if (!s) s = this.sources.create({ tenantId, hotelId, platform: platform as ReputationPlatform, active: true });
     if (body.url !== undefined) {
       const url = body.url ? String(body.url).trim() : null;

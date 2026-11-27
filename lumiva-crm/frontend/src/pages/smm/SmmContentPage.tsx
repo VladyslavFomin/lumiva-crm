@@ -25,11 +25,13 @@ import { SmmChannelsTab } from './SmmChannelsTab';
 import { SmmAnalyticsTab } from './SmmAnalyticsTab';
 import { NewPlanModal } from './NewPlanModal';
 import { localeOf } from './smmShared';
+import { ClientLinkBar, EventsPanel, EvergreenPanel, RubricPanel } from './SmmGrowth';
+import { SmmCommentsTab } from './SmmCommentsTab';
 import { Count, coverOf, dkey, fmtT, Ic, kf, Net, NET, Phone, Seg, startOfDay, Status, sx, Thumb, ToastHost, TONE, useInd, useNow, useToast } from './smmAura';
 import './smm-aura.css';
 
-type Tab = 'overview' | 'plan' | 'review' | 'posts' | 'channels' | 'analytics';
-const TABS: Tab[] = ['overview', 'plan', 'review', 'posts', 'channels', 'analytics'];
+type Tab = 'overview' | 'plan' | 'review' | 'posts' | 'comments' | 'channels' | 'analytics';
+const TABS: Tab[] = ['overview', 'plan', 'review', 'posts', 'comments', 'channels', 'analytics'];
 type EditorState = { postId: string | null; initial?: { publishAt?: string; channelIds?: string[]; planId?: string | null } } | null;
 
 type Ctx = {
@@ -107,6 +109,14 @@ export const SmmContentPage: React.FC = () => {
   const [rev, setRev] = useState(0);
   const [q, setQ] = useState('');
   const reload = useCallback(() => setRev((x) => x + 1), []);
+  // новые комментарии под постами — счётчик на вкладке
+  const [commentsNew, setCommentsNew] = useState(0);
+  useEffect(() => {
+    contentApi
+      .comments('new')
+      .then((r) => setCommentsNew(r.counts.new))
+      .catch(() => setCommentsNew(0));
+  }, [rev]);
 
   useEffect(() => {
     contentApi.channels().then(setChannels).catch(() => setChannels([]));
@@ -257,6 +267,11 @@ export const SmmContentPage: React.FC = () => {
                           </span>
                         ) : null}
                         {id === 'channels' && broken ? <span className="n err">!</span> : null}
+                        {id === 'comments' && commentsNew > 0 ? (
+                          <span className="n" key={commentsNew}>
+                            {commentsNew}
+                          </span>
+                        ) : null}
                       </button>
                     ))}
                   </nav>
@@ -286,6 +301,7 @@ export const SmmContentPage: React.FC = () => {
                   {tab === 'plan' ? <Plan {...ctx} /> : null}
                   {tab === 'review' ? <Review {...ctx} /> : null}
                   {tab === 'posts' ? <Posts {...ctx} q={q} /> : null}
+                  {tab === 'comments' ? <SmmCommentsTab locale={ctx.locale} onOpen={ctx.onOpen} onTab={() => setTab('channels')} onCounts={setCommentsNew} /> : null}
                   {tab === 'channels' ? <SmmChannelsTab channels={channels} stats={stats} onChanged={reload} /> : null}
                   {tab === 'analytics' ? <SmmAnalyticsTab onOpen={ctx.onOpen} /> : null}
                 </div>
@@ -330,6 +346,7 @@ function Overview(p: Ctx) {
         <IgGrid {...p} />
       </div>
       <WeekStrip {...p} />
+      <EvergreenPanel locale={p.locale} onOpen={p.onOpen} />
       <div className="sa-ov-3">
         <ChannelHealth {...p} />
         <div className="sa-col">
@@ -488,7 +505,7 @@ function NextPost({ posts, chById, onOpen, approver, reload, locale }: Ctx) {
         </div>
       </div>
       <div className="sa-next2-pv">
-        <Phone net={c?.network || 'instagram'} name={c?.accountName || ''} text={v.text || p.text} media={p.media} placeholder={a('textPh')} seed={p.id} />
+        <Phone net={c?.network || 'instagram'} name={c?.accountName || ''} text={v.text || p.text} media={p.media} placeholder={a('textPh')} seed={p.id} format={p.format} />
       </div>
     </section>
   );
@@ -517,7 +534,8 @@ function IgGrid({ posts, channels, onOpen, onTab, locale }: Ctx) {
       </section>
     );
   const now = Date.now();
-  const items = posts.flatMap((p) => p.variants.filter((v) => v.channelId === ig.id).map((v) => ({ p, v })));
+  // сторис в сетку профиля не попадают (живут 24 ч поверх ленты)
+  const items = posts.filter((p) => p.format !== 'story').flatMap((p) => p.variants.filter((v) => v.channelId === ig.id).map((v) => ({ p, v })));
   const up = items
     .filter(({ p, v }) => v.publishAt && isPending(v) && new Date(v.publishAt).getTime() > now && !['failed', 'rejected'].includes(p.status))
     .sort((x, y) => new Date(y.v.publishAt!).getTime() - new Date(x.v.publishAt!).getTime())
@@ -893,7 +911,7 @@ function fmtPeriod(from: string | null, to: string | null, locale: string) {
 function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver, locale }: Ctx) {
   const a = useA();
   const { t } = useTranslation();
-  const { showAlert } = useAlertModal();
+  const { showAlert, showConfirm, showPrompt } = useAlertModal();
   const toast = useToast();
   const [mode, setMode] = useState<'week' | 'month'>('week');
   const [anchor, setAnchor] = useState(() => startOfDay(Date.now()));
@@ -999,6 +1017,28 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
     }
   };
 
+  // ссылка согласования для клиента (/cp/:token): создать и скопировать / скопировать / выключить
+  const sharePlan = async (id: string, token?: string | null) => {
+    try {
+      const tk = token || (await contentApi.sharePlan(id)).token;
+      const url = `${window.location.origin}/cp/${tk}`;
+      try {
+        await navigator.clipboard.writeText(url);
+        toast(t('crm.smm2.plan.shareCopied'));
+      } catch {
+        await showPrompt({ title: t('crm.smm2.plan.shareCopyManual'), defaultValue: url });
+      }
+      if (!token) reload();
+    } catch (e: any) {
+      showAlert(e?.message || a('error'), { variant: 'error' });
+    }
+  };
+  const unsharePlan = async (id: string) => {
+    if (!(await showConfirm(t('crm.smm2.plan.shareOffConfirm'), { confirmLabel: t('crm.smm2.plan.shareOff') }))) return;
+    await contentApi.unsharePlan(id).catch(() => undefined);
+    reload();
+  };
+
   return (
     <div className="sa-view sa-plan">
       {planModal ? <NewPlanModal onClose={() => setPlanModal(false)} onCreate={createPlan} /> : null}
@@ -1061,6 +1101,7 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
               >
                 <div className="num">
                   <b>{d.getDate()}</b>
+                  <span className="dw">{d.toLocaleDateString(locale, { weekday: 'long' })}</span>
                   {!past ? (
                     <button type="button" className="add" onClick={() => onNew(new Date(d.getFullYear(), d.getMonth(), d.getDate(), 10, 0).toISOString())} title={t('crm.smm2.plan.addPost')}>
                       +
@@ -1139,6 +1180,22 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
                     <div className="sa-bar">
                       <i style={{ width: `${pl.posts ? (done / pl.posts) * 100 : 0}%` }} />
                     </div>
+                    {approver ? (
+                      <div className="sa-share">
+                        <button type="button" className="sa-pill sm" onClick={() => void sharePlan(pl.id, pl.shareToken)}>
+                          <Ic n="copy" s={13} />
+                          {pl.shareToken ? t('crm.smm2.plan.shareCopy') : t('crm.smm2.plan.share')}
+                        </button>
+                        {pl.shareToken ? (
+                          <>
+                            <span className="sa-hint">{t('crm.smm2.plan.shareOn', { n: pl.approvedPosts ?? 0, total: pl.posts })}</span>
+                            <button type="button" className="sa-lnk mut" onClick={() => void unsharePlan(pl.id)}>
+                              {t('crm.smm2.plan.shareOff')}
+                            </button>
+                          </>
+                        ) : null}
+                      </div>
+                    ) : null}
                   </div>
                   {pl.status === 'approved' ? (
                     <span className="sa-st ok">{t('crm.smm2.plan.approved')}</span>
@@ -1189,6 +1246,8 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
             )}
           </div>
         </section>
+        <RubricPanel manager={approver} reloadKey={posts} />
+        <EventsPanel manager={approver} channels={channels} onDone={reload} />
       </aside>
     </div>
   );
@@ -1196,7 +1255,7 @@ function Plan({ posts, channels, chById, plans, onOpen, onNew, reload, approver,
 
 // ───────────────────────── Согласование ─────────────────────────
 
-function Review({ posts, chById, onOpen, reload, approver, locale }: Ctx) {
+function Review({ posts, chById, onOpen, reload, approver, locale, plans }: Ctx) {
   const a = useA();
   const { t } = useTranslation();
   const { showAlert } = useAlertModal();
@@ -1218,9 +1277,12 @@ function Review({ posts, chById, onOpen, reload, approver, locale }: Ctx) {
       showAlert(e?.message || a('error'), { variant: 'error' });
     }
   };
+  const clientBar = approver ? <ClientLinkBar plans={plans} onChanged={reload} /> : null;
   if (!q.length)
     return (
-      <section className="sa-panel sa-view">
+      <div className="sa-view" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+      {clientBar}
+      <section className="sa-panel">
         <div className="sa-empty">
           <span className="art">
             <Ic n="check" s={38} w={1.6} />
@@ -1229,17 +1291,21 @@ function Review({ posts, chById, onOpen, reload, approver, locale }: Ctx) {
           {t('crm.smm2.review.emptyText')}
         </div>
       </section>
+      </div>
     );
   return (
-    <div className="sa-view sa-review">
+    <div className="sa-view" style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
+    {clientBar}
+    <div className="sa-review">
       {q.map((p, i) => {
         const c = chById.get(p.variants[0]?.channelId || '');
         return (
           <article key={p.id} className={sx('sa-panel sa-rv sa-spot', out[p.id] && 'out')} style={{ ['--i' as any]: i }}>
-            <Phone net={c?.network || 'instagram'} name={c?.accountName || ''} text={p.variants[0]?.text || p.text} media={p.media} placeholder={a('textPh')} seed={p.id} />
+            <Phone net={c?.network || 'instagram'} name={c?.accountName || ''} text={p.variants[0]?.text || p.text} media={p.media} placeholder={a('textPh')} seed={p.id} format={p.format} />
             <div className="sa-rv-b">
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
                 <PSt s={p.status} />
+                {p.ownerHold ? <span className="sa-src sa-hold">{t('crm.smm2.editor.ownerHold')}</span> : null}
                 {p.source !== 'manual' ? (
                   <span className="sa-src">
                     <Ic n="spark" s={11} />
@@ -1303,6 +1369,7 @@ function Review({ posts, chById, onOpen, reload, approver, locale }: Ctx) {
           </article>
         );
       })}
+    </div>
     </div>
   );
 }

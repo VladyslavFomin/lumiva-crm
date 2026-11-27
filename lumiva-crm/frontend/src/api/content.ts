@@ -1,4 +1,4 @@
-import { api } from './client';
+import { api, API_BASE } from './client';
 
 /** Контент и публикации (/marketing/smm) — единый движок, см. md/content_engine_plan.md. */
 export type Network = 'instagram' | 'facebook' | 'telegram' | 'linkedin' | 'vk' | 'threads' | 'youtube' | 'tiktok';
@@ -17,7 +17,7 @@ export type ContentChannel = {
   accountHandle: string | null;
   avatarUrl: string | null;
   autonomy: Autonomy;
-  rules: { dailyLimit?: number; timezone?: string | null; hashtags?: string; signature?: string; pageId?: string; kind?: string };
+  rules: { dailyLimit?: number; timezone?: string | null; hashtags?: string; signature?: string; pageId?: string; kind?: string; utm?: boolean; lang?: 'ru' | 'en' | 'tr' | 'de' | null };
   enabled: boolean;
   status: 'ok' | 'error' | string;
   lastError: string | null;
@@ -26,10 +26,16 @@ export type ContentChannel = {
 };
 
 /** brand — картинка собрана бренд-накладкой (SMM → Бренд-кит); src — исходный фон. */
-export type BrandOverlay = { layout: string; headline: string; kicker?: string; badge?: string; src?: string };
-export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; note?: string; size?: number; brand?: BrandOverlay };
+/** Кадр фото под накладкой: заполнить со сдвигом (fx/fy 0…1) или целиком на размытом фоне; текст сверху/снизу. */
+export type BrandFrame = { fit?: 'cover' | 'contain'; fx?: number; fy?: number; pos?: 'top' | 'bottom' };
+export type BrandOverlay = { layout: string; headline: string; kicker?: string; badge?: string; sub?: string; story?: boolean; figure?: string; src?: string } & BrandFrame;
+/** Файл взят из «Медиа» (в посте — копия). */
+export type MediaOrigin = { mediaFileId: string; name?: string; folderId?: string; folderName?: string; hotelId?: string | null; hotelName?: string | null };
+export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; note?: string; size?: number; brand?: BrandOverlay; w?: number; h?: number; origin?: MediaOrigin };
 
 export type BrandLayout = 'photo' | 'dark' | 'light' | 'accent';
+/** накладка на картинку поста: макеты кита + «только лого» */
+export type OverlayLayout = BrandLayout | 'logo';
 export type BrandColors = { ink: string; paper: string; accent: string; accent2: string };
 export type BrandKit = {
   enabled: boolean;
@@ -75,6 +81,8 @@ export type ContentPost = {
   media: MediaItem[];
   status: PostStatus;
   textApproved: boolean | null;
+  /** цены/акции: ждёт одобрения владельца (куратор-автопилот такие посты не одобряет) */
+  ownerHold?: boolean;
   source: 'manual' | 'ai_office' | 'ai_employee';
   departmentId: string | null;
   agentId: string | null;
@@ -86,7 +94,7 @@ export type ContentPost = {
   variants: ContentVariant[];
 };
 
-export type ContentPlan = { id: string; title: string; periodFrom: string | null; periodTo: string | null; status: 'draft' | 'review' | 'approved'; source: string; departmentId: string | null; approvedAt: string | null; createdAt: string; posts: number };
+export type ContentPlan = { id: string; title: string; periodFrom: string | null; periodTo: string | null; status: 'draft' | 'review' | 'approved'; source: string; departmentId: string | null; approvedAt: string | null; createdAt: string; posts: number; shareToken?: string | null; approvedPosts?: number };
 
 export type VideoAccount = { id: string; accountId: string; name: string | null; avatarUrl: string | null; username: string | null; added: boolean };
 
@@ -136,7 +144,7 @@ export type Overview = {
   failedList: Array<{ id: string; error: string | null; network: Network; channelName: string; postId: string; title: string }>;
 };
 
-export type Totals = { posts: number; measured: number; reach: number; likes: number; comments: number; shares: number; saved: number };
+export type Totals = { posts: number; measured: number; reach: number; likes: number; comments: number; shares: number; saved: number; leads?: number };
 export type DailySeries = { dates: string[]; reach: number[]; er: Array<number | null>; followers: Array<number | null> };
 export type Analytics = {
   days: number;
@@ -151,12 +159,14 @@ export type Analytics = {
   /** Лучшие слоты «день недели (1=пн) × час» по ER; только сети с ≥ 8 измеренными постами. */
   bestTimes: Record<string, Array<{ dow: number; hour: number; er: number; n: number }>>;
   abTests: AbTest[];
+  /** заявки (лиды по UTM поста) по рубрикам */
+  leadsByRubric?: Array<{ rubric: string; leads: number }>;
   top: Array<AnalyticsRow & { engagement: number }>;
   posts: AnalyticsRow[];
 };
 export type AbSide = { postId: string; title: string; excerpt: string; published: number; measured: number; reach: number; engagement: number; er: number | null };
 export type AbTest = { group: string; A: AbSide; B: AbSide; winner: 'A' | 'B' | null };
-export type AnalyticsRow = { id: string; postId: string; url: string | null; publishedAt: string; metrics: Record<string, number> | null; network: Network; channelName: string; title: string; rubric: string | null; excerpt: string; thumb: string | null };
+export type AnalyticsRow = { id: string; postId: string; url: string | null; publishedAt: string; metrics: Record<string, number> | null; leads?: number; network: Network; channelName: string; title: string; rubric: string | null; excerpt: string; thumb: string | null };
 
 export type ChannelStats = { followers: number | null; delta30: number | null; series: Array<number | null>; posts30: number; measured30: number; reach30: number; engagement30: number; er30: number | null };
 export type ActivityEvent = {
@@ -182,6 +192,44 @@ export type SavePostBody = {
   planId?: string | null;
   variants?: Array<{ channelId: string; text?: string | null; publishAt?: string | null }>;
 };
+
+export type RubricTarget = { name: string; share: number };
+export type ContentComment = {
+  id: string; network: Network; author: string | null; text: string; commentedAt: string | null; sentiment: 'pos' | 'neu' | 'neg' | null; aiReply: string | null;
+  replyText: string | null; repliedAt: string | null; repliedBy: string | null; status: 'new' | 'replied' | 'done'; error: string | null;
+  postId: string | null; postTitle: string | null; thumb: string | null; channelName: string | null; postUrl: string | null; isReply: boolean;
+};
+export type CommentsList = { items: ContentComment[]; counts: { new: number; neg: number }; error: string | null; checkedAt: string | null };
+export type SharedPlan = {
+  company: { name: string; logoUrl: string | null; lang: string };
+  plan: { title: string; periodFrom: string | null; periodTo: string | null; status: string };
+  posts: Array<{ id: string; title: string; rubric: string | null; format: PostFormat; text: string; media: Array<{ url: string; kind: 'image' | 'video' }>; status: PostStatus; reviewNote: string | null;
+    clientNotes: Array<{ kind: string; text: string | null; by: string; at: string }>; variants: Array<{ network: Network; account: string; at: string | null; text: string | null }> }>;
+};
+/** Публичная страница согласования плана (/cp/:token) — без входа. */
+export async function sharedPlanApi(token: string, path = '', body?: unknown): Promise<SharedPlan> {
+  const res = await fetch(`${API_BASE}/public/content/plan/${encodeURIComponent(token)}${path}`, {
+    method: body === undefined ? 'GET' : 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  const text = await res.text();
+  let data: any = null;
+  try {
+    data = text ? JSON.parse(text) : null;
+  } catch {
+    /* html */
+  }
+  if (!res.ok) throw new Error(data?.message || `HTTP ${res.status}`);
+  return data as SharedPlan;
+}
+export type ContentSettings = {
+  rubrics: RubricTarget[];
+  events: { lowOccupancy?: boolean; hotelPromos?: boolean; products?: boolean; priceDrops?: boolean; productSales?: boolean; holidays?: boolean; holidayKeys?: string[]; holidayLeadDays?: number; channelIds?: string[] };
+};
+export type RubricStatus = { days: number; total: number; other: number; items: Array<{ name: string; targetPct: number; actual: number; actualPct: number; need: number }> };
+export type EvergreenItem = { postId: string; title: string; rubric: string | null; thumb: string | null; network: Network; publishedAt: string; reach: number; eng: number; er: number; vsMedian: number | null };
 
 const B = '/content';
 export const contentApi = {
@@ -219,6 +267,22 @@ export const contentApi = {
     }
     return api.post<MediaItem>(`${B}/media/video/${st.uploadId}/finish`, {});
   },
+  sharePlan: (id: string) => api.post<{ token: string }>(`${B}/plans/${id}/share`, {}),
+  unsharePlan: (id: string) => api.del<{ ok: true }>(`${B}/plans/${id}/share`),
+  holidays: (lang: string) => api.get<{ items: Array<{ key: string; market: string; name: string; date: string | null }>; defaults: string[] }>(`${B}/holidays`, { params: { lang } }),
+  runEvents: () => api.post<{ created: number; planId: string | null; kinds: Record<string, number> }>(`${B}/events/run`, {}),
+  comments: (filter: 'new' | 'neg' | 'all') => api.get<CommentsList>(`${B}/comments`, { params: { filter } }),
+  syncComments: () => api.post<{ added: number; errors: string[] }>(`${B}/comments/sync`, {}),
+  replyComment: (id: string, text: string) => api.post<{ ok: true }>(`${B}/comments/${id}/reply`, { text }),
+  commentStatus: (id: string, status: 'new' | 'done') => api.patch<{ ok: true }>(`${B}/comments/${id}`, { status }),
+  translatePost: (id: string, overwrite = false) => api.post<{ post: ContentPost; translated: number }>(`${B}/posts/${id}/translate`, { overwrite }),
+  settings: () => api.get<ContentSettings>(`${B}/settings`),
+  saveSettings: (body: Partial<ContentSettings>) => api.put<ContentSettings>(`${B}/settings`, body),
+  rubricStatus: (days = 14) => api.get<RubricStatus>(`${B}/rubrics/status`, { params: { days } }),
+  evergreen: () => api.get<EvergreenItem[]>(`${B}/evergreen`),
+  recycle: (id: string) => api.post<ContentPost>(`${B}/posts/${id}/recycle`, {}),
+  /** Фото/видео из «Медиа» → копии для поста */
+  fromLibrary: (fileIds: string[]) => api.post<{ items: MediaItem[]; skipped: string[] }>(`${B}/media/from-library`, { fileIds }),
   uploadMedia: (file: File) => {
     const f = new FormData();
     f.append('file', file);
@@ -236,9 +300,9 @@ export const contentApi = {
     f.append('file', file);
     return api.postForm<BrandKit>(`${B}/brand-kit/font`, f);
   },
-  brandKitPreview: (body: { layout: BrandLayout; headline?: string; kicker?: string; badge?: string }) => api.post<{ dataUrl: string }>(`${B}/brand-kit/preview`, body),
-  postBrand: (postId: string, body: { index?: number; layout?: string; headline?: string; kicker?: string; badge?: string }) => api.post<ContentPost>(`${B}/posts/${postId}/brand`, body),
-  postBrandRegenerate: (postId: string, body: { index?: number; prompt?: string; layout?: string; headline?: string; kicker?: string; badge?: string }) =>
+  brandKitPreview: (body: { layout: OverlayLayout; headline?: string; kicker?: string; badge?: string; sub?: string; figure?: string; story?: boolean; src?: string } & BrandFrame) => api.post<{ dataUrl: string }>(`${B}/brand-kit/preview`, body),
+  postBrand: (postId: string, body: { index?: number; layout?: string; headline?: string; kicker?: string; badge?: string; figure?: string; sub?: string } & BrandFrame) => api.post<ContentPost>(`${B}/posts/${postId}/brand`, body),
+  postBrandRegenerate: (postId: string, body: { index?: number; prompt?: string; layout?: string; headline?: string; kicker?: string; badge?: string; figure?: string; sub?: string }) =>
     api.post<ContentPost>(`${B}/posts/${postId}/brand/regenerate`, body),
   compose: (body: { brief: string; channelIds: string[]; format?: PostFormat; withImage?: boolean; imagePrompt?: string; lang?: string }) =>
     api.post<{ title: string; text: string; variants: Record<string, string>; media: MediaItem[]; imagePrompt: string; imageError: string | null }>(`${B}/ai/compose`, body),

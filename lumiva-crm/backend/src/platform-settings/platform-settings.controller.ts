@@ -32,6 +32,16 @@ export class PlatformSettingsController {
         iyzicoSandbox: true,
         yookassaShopId: null,
         yookassaSecretKey: null,
+        intlBillingProvider: 'stripe',
+        paddleApiKey: null,
+        paddleClientToken: null,
+        paddleWebhookSecret: null,
+        paddleSandbox: true,
+        wayforpayMerchantAccount: null,
+        wayforpaySecretKey: null,
+        wayforpayMerchantDomain: null,
+        monoToken: null,
+        monoCurrency: 'UAH',
         billingPlans: null,
         openAiApiKey: null,
         openAiBaseUrl: null,
@@ -43,6 +53,7 @@ export class PlatformSettingsController {
         seoAiPriceInputPerMtokUsd: null,
         seoAiPriceOutputPerMtokUsd: null,
         aiImageCostCents: null,
+        aiEmployeeSlotEur: null,
         stripePriceAiCredits: null,
         stripePriceStoragePack: null,
         stripePriceTelephonyAddon: null,
@@ -77,6 +88,16 @@ export class PlatformSettingsController {
       iyzicoSandbox?: boolean;
       yookassaShopId?: string | null;
       yookassaSecretKey?: string | null;
+      intlBillingProvider?: 'stripe' | 'paddle' | 'wayforpay' | 'mono';
+      paddleApiKey?: string | null;
+      paddleClientToken?: string | null;
+      paddleWebhookSecret?: string | null;
+      paddleSandbox?: boolean;
+      wayforpayMerchantAccount?: string | null;
+      wayforpaySecretKey?: string | null;
+      wayforpayMerchantDomain?: string | null;
+      monoToken?: string | null;
+      monoCurrency?: 'UAH' | 'EUR';
       openAiApiKey?: string | null;
       openAiBaseUrl?: string | null;
       openAiModel?: string | null;
@@ -87,6 +108,7 @@ export class PlatformSettingsController {
       seoAiPriceInputPerMtokUsd?: string | null;
       seoAiPriceOutputPerMtokUsd?: string | null;
       aiImageCostCents?: number | null;
+      aiEmployeeSlotEur?: number | null;
       stripePriceAiCredits?: string | null;
       stripePriceStoragePack?: string | null;
       stripePriceTelephonyAddon?: string | null;

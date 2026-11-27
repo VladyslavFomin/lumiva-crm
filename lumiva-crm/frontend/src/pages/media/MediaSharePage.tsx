@@ -3,7 +3,7 @@ import React, { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useStat
 import { useParams } from 'react-router-dom';
 import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { ApiError, resolvePublicAssetUrl } from '../../api/client';
-import { mediaAccess, mediaPublic, mediaUrl, startBrowserDownload, type MediaFormField, type MediaShareFile, type MediaSharePage as PageData } from '../../api/media';
+import { mediaAccess, mediaPublic, mediaUrl, startBrowserDownload, MEDIA_DL_SCALES, isResizablePhoto, loadDlScale, saveDlScale, scaledDims, withDlScale, type MediaDlScale, type MediaFormField, type MediaShareFile, type MediaSharePage as PageData } from '../../api/media';
 import { MIC, cx, fmtBytes, fmtDate, fmtDur } from './mediaUi';
 import { pdfLabels } from '../../components/media/pdfLabels';
 import './media-share.css';
@@ -16,9 +16,9 @@ const Ico: React.FC<{ d: React.ReactNode; s?: number; w?: number }> = ({ d, s = 
 
 type Folder = NonNullable<PageData['folders']>[number];
 const SELECTED = '__selected';
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-media-lang';
-const pickLang = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pickLang = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 const browserLang = (): L3 | null => {
   try {
     for (const l of navigator.languages || [navigator.language]) { const p = pickLang((l || '').slice(0, 2).toLowerCase()); if (p) return p; }
@@ -152,14 +152,17 @@ const Gate: React.FC<{
   const fields = useMemo(() => (form?.fields || []).filter((f) => f.on), [form]);
   const [v, setV] = useState<Record<string, string | boolean>>({});
   const [err, setErr] = useState<Record<string, string>>({});
-  const [phase, setPhase] = useState<'form' | 'pack' | 'done'>(needForm ? 'form' : 'pack');
+  // фото можно скачать уменьшенными: выбор качества — первым шагом, до формы и упаковки
+  const photos = useMemo(() => req.files.filter(isResizablePhoto), [req.files]);
+  const [scale, setScale] = useState<MediaDlScale>(loadDlScale);
+  const [phase, setPhase] = useState<'quality' | 'form' | 'pack' | 'done'>(photos.length ? 'quality' : needForm ? 'form' : 'pack');
   const [p, setP] = useState(0);
   const [url, setUrl] = useState<string | null>(null);
   const [fail, setFail] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const total = req.files.reduce((s, f) => s + f.sizeBytes, 0);
 
-  const start = useCallback(async () => {
+  const start = useCallback(async (sc: MediaDlScale = scale) => {
     setPhase('pack');
     setFail(null);
     let x = 0;
@@ -168,8 +171,9 @@ const Gate: React.FC<{
       const r = await mediaPublic<{ url: string }>(slug, '/download', req.body);
       clearInterval(timer);
       setP(100);
-      setUrl(r.url);
-      startBrowserDownload(r.url);
+      const u = withDlScale(r.url, sc);
+      setUrl(u);
+      startBrowserDownload(u);
       setTimeout(() => setPhase('done'), 300);
     } catch (e) {
       clearInterval(timer);
@@ -177,9 +181,9 @@ const Gate: React.FC<{
       setFail(e instanceof Error ? e.message : String(e));
       setPhase('done');
     }
-  }, [slug, req.body]);
+  }, [slug, req.body, scale]);
 
-  useEffect(() => { if (!needForm) void start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!needForm && !photos.length) void start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -208,9 +212,37 @@ const Gate: React.FC<{
   };
 
   return (
-    <div className="sh-ov" onClick={phase === 'form' ? onClose : undefined}>
+    <div className="sh-ov" onClick={phase === 'form' || phase === 'quality' ? onClose : undefined}>
       <div className={cx('sh-gate', phase)} onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
         <div className="sh-gate-fan">{req.files.slice(0, 4).map((f, i) => <div key={f.id} className={`g g${i}`}><Art f={f} /></div>)}</div>
+        {phase === 'quality' && (
+          <div>
+            <div className="k mono">{t('publicPages.media.filesN', { count: req.files.length })} · {fmtBytes(total, lang)}</div>
+            <h3>{t('publicPages.media.dlqTitle')}</h3>
+            <p>{t('publicPages.media.dlqSub')}</p>
+            <div className="sh-dlq">
+              {MEDIA_DL_SCALES.map((sc) => {
+                const one = photos.length === 1 && req.files.length === 1 ? photos[0] : null;
+                return (
+                  <button key={sc} type="button" className={cx(scale === sc && 'on')} onClick={() => setScale(sc)}>
+                    <span className="r" />
+                    <b>{sc === 100 ? t('publicPages.media.dlqOriginal') : `${sc}%`}</b>
+                    <span className="d">
+                      {sc === 100
+                        ? one ? [scaledDims(one, 100), fmtBytes(one.sizeBytes, lang)].filter(Boolean).join(' · ') : t('publicPages.media.dlqOriginalSub')
+                        : (one && scaledDims(one, sc)) || t('publicPages.media.dlqSmallerSub', { n: sc })}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {photos.length < req.files.length && <div className="sh-dlq-note">{t('publicPages.media.dlqNote')}</div>}
+            <button className="sh-btn pri wide" type="button" onClick={() => { saveDlScale(scale); if (needForm) setPhase('form'); else void start(scale); }}>
+              <Ico d={MIC.dl} s={15} />{needForm ? t('publicPages.media.dlqNext') : t('publicPages.media.download')}
+            </button>
+            <button className="sh-x" type="button" onClick={onClose} aria-label={t('publicPages.media.close')}><Ico d={MIC.x} s={14} /></button>
+          </div>
+        )}
         {phase === 'form' && (
           <form onSubmit={submit} noValidate>
             <div className="k mono">{t('publicPages.media.filesN', { count: req.files.length })} · {fmtBytes(total, lang)}</div>
@@ -522,7 +554,7 @@ export const MediaSharePage: React.FC = () => {
                 : <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>}
             </button>
             <div className="sh-lang" role="group" aria-label="Language">
-              {(['ru', 'en', 'tr'] as L3[]).map((l) => (
+              {(['ru', 'en', 'tr', 'uk'] as L3[]).map((l) => (
                 <button key={l} type="button" className={cx(lang === l && 'on')} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>
               ))}
             </div>

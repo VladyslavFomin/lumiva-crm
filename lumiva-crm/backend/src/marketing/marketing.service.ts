@@ -5337,9 +5337,10 @@ export class MarketingService {
         else if (yandexDirect) await this.syncYandexDirectIntegration(row);
         else await this.syncVkAdsIntegration(row);
       } catch (e: any) {
-        this.log.error(
-          `Analytics sync failed [${row.provider} ${row.id}]: ${e?.message || e}`,
-        );
+        const msg = `Analytics sync failed [${row.provider} ${row.id}]: ${e?.message || e}`;
+        // лимит запросов рекламного API (Meta и т.п.) — штатная ситуация, доступ восстанавливается сам; не ошибка сервера
+        if (/лимит запросов|rate limit|too many calls/i.test(String(e?.message || ''))) this.log.warn(msg);
+        else this.log.error(msg);
       }
     }
   }

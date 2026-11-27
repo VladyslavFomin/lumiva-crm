@@ -45,7 +45,7 @@ export class IyzicoBillingProvider {
     lineName: string;
     ip: string;
     locale: 'tr' | 'en';
-    purchase?: { type: 'ai_office_slots'; extraSlots: number };
+    purchase?: { type: 'ai_office_slots' | 'ai_employee_slots'; extraSlots: number };
   }): Promise<{ url: string }> {
     const email = (input.tenant.ownerEmail || '').trim();
     if (!email) {
@@ -115,6 +115,10 @@ export class IyzicoBillingProvider {
     }
     if (row.purchaseType === 'ai_office_slots') {
       await this.planActivation.activateAiOfficeSlots({ tenantId: row.tenantId, extraSlots: row.extraSlots ?? 0, provider: 'iyzico', externalRef: token });
+      return { status: 'paid', purchaseType: row.purchaseType };
+    }
+    if (row.purchaseType === 'ai_employee_slots') {
+      await this.planActivation.activateAiEmployeeSlots({ tenantId: row.tenantId, extraSlots: row.extraSlots ?? 0, provider: 'iyzico', externalRef: token });
       return { status: 'paid', purchaseType: row.purchaseType };
     }
 

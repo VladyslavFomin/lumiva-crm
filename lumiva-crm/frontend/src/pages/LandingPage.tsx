@@ -70,6 +70,29 @@ const LandingAuthPanel: React.FC<{ compact?: boolean; initialMode?: "login" | "s
             twoFactorTitle: "İki faktörlü kod", twoFactorHint: "Kimlik doğrulayıcı uygulamanızdaki kodu veya bir yedek kodu girin.",
             twoFactorCode: "Doğrulama kodu", twoFactorSubmit: "Doğrula ve giriş yap", twoFactorBack: "Şifreye dön",
           }
+        : lang === "uk"
+          ? {
+            title: "Вхід в акаунт",
+            subtitle: "Увійдіть в акаунт або зареєструйте новий — 14 днів тарифу Enterprise безкоштовно, без картки.",
+            loginTab: "Вхід", signupTab: "Реєстрація",
+            loginClientKey: "Ключ клієнта", email: "Email", password: "Пароль",
+            companyName: "Назва компанії", phone: "Телефон", makeKey: "Сформувати ключ",
+            submitLogin: "Увійти в акаунт", submitSignup: "Створити акаунт",
+            loading: "Зачекайте...", needFields: "Заповніть обов'язкові поля",
+            signupOk: "Акаунт створено. Перевірте пошту — ми надіслали код.", loginOk: "Вхід виконано",
+            verifyTitle: "Підтвердження email", verifyHint: "Введіть код із 6 цифр, надісланий на вашу пошту.",
+            verifyCode: "Код підтвердження", verifySubmit: "Підтвердити код",
+            verifySent: "Код надіслано вам на пошту", verifyOk: "Email підтверджено. Відкриваємо CRM...",
+            resendCode: "Надіслати код повторно", resendWait: "Повторне надсилання через", verifyTapHint: "Натисніть, щоб ввести код",
+            welcomeBackTitle: "З поверненням", welcomeBackSubtitle: "Ви вже увійшли в акаунт. Поверніться до робочого простору або увійдіть під іншим акаунтом.",
+            returnToPanel: "Повернутися до панелі", switchAccount: "Увійти під іншим акаунтом",
+            previewLeadsTitle: "Ліди", previewLeadsPeriod: "30д", previewLeadsTotal: "усього",
+            previewLeadsInProgress: "у роботі", previewLeadsConversion: "конверсія",
+            previewProjectsTitle: "Проєкти", previewProjectsTotal: "усього",
+            previewProjectsInProgress: "у роботі", previewProjectsWon: "виграно",
+            twoFactorTitle: "Код двофакторного захисту", twoFactorHint: "Введіть код із застосунку-автентифікатора або резервний код.",
+            twoFactorCode: "Код підтвердження", twoFactorSubmit: "Підтвердити й увійти", twoFactorBack: "Назад до пароля",
+          }
         : {
             title: "Вход в аккаунт",
             subtitle: "Войдите в аккаунт или зарегистрируйте новый — 14 дней тарифа Enterprise бесплатно, без карты.",
@@ -108,7 +131,7 @@ const LandingAuthPanel: React.FC<{ compact?: boolean; initialMode?: "login" | "s
   const [twoFactorChallenge, setTwoFactorChallenge] = useState<string | null>(null);
   const [twoFactorCode, setTwoFactorCode] = useState("");
   const [signupForm, setSignupForm] = useState({
-    companyName: "", clientKey: "", email: "", password: "", phoneCountry: "+7", phoneNumber: "",
+    companyName: "", clientKey: "", email: "", password: "", phoneCountry: lang === "uk" ? "+380" : lang === "tr" ? "+90" : "+7", phoneNumber: "",
   });
   const [signupVerification, setSignupVerification] = useState<{ clientKey: string; email: string } | null>(null);
   const [verificationCode, setVerificationCode] = useState("");
@@ -123,8 +146,9 @@ const LandingAuthPanel: React.FC<{ compact?: boolean; initialMode?: "login" | "s
 
   const makeClientKey = () => {
     const raw = signupForm.companyName.trim().toLowerCase()
-      .replace(/[^a-z0-9а-яё\s-]/gi, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
+      .replace(/[^a-z0-9а-яёіїєґ'\s-]/gi, "").replace(/'/g, "").replace(/\s+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
     const latin = raw
+      .replace(/і/g,"i").replace(/ї/g,"yi").replace(/є/g,"ye").replace(/ґ/g,"g")
       .replace(/а/g,"a").replace(/б/g,"b").replace(/в/g,"v").replace(/г/g,"g").replace(/д/g,"d")
       .replace(/е/g,"e").replace(/ё/g,"e").replace(/ж/g,"zh").replace(/з/g,"z").replace(/и/g,"i")
       .replace(/й/g,"y").replace(/к/g,"k").replace(/л/g,"l").replace(/м/g,"m").replace(/н/g,"n")
@@ -305,6 +329,7 @@ const LandingAuthPanel: React.FC<{ compact?: boolean; initialMode?: "login" | "s
           <div className="flex gap-2">
             <select value={signupForm.phoneCountry} onChange={e => setSignupForm(s => ({ ...s, phoneCountry: e.target.value }))}
               className="w-24 rounded-xl border border-neutral-200 bg-white px-2 py-2.5 text-sm" aria-label="Country code">
+              <option value="+380">🇺🇦 +380</option>
               <option value="+7">🇷🇺 +7</option>
               <option value="+90">🇹🇷 +90</option>
               <option value="+1">🇺🇸 +1</option>
@@ -671,7 +696,7 @@ const LandingPage: React.FC = () => {
                   {t("landing.form.phone")} *
                   <div className="mt-2 flex gap-2">
                     <select value={demoForm.phoneCountry} onChange={e => setDemoForm(s => ({ ...s, phoneCountry: e.target.value }))} className="w-28 rounded-2xl border border-neutral-200 bg-white px-3 py-3 text-sm">
-                      <option value="+7">🇷🇺 +7</option><option value="+90">🇹🇷 +90</option><option value="+1">🇺🇸 +1</option><option value="+44">🇬🇧 +44</option><option value="+49">🇩🇪 +49</option>
+                      <option value="+380">🇺🇦 +380</option><option value="+7">🇷🇺 +7</option><option value="+90">🇹🇷 +90</option><option value="+1">🇺🇸 +1</option><option value="+44">🇬🇧 +44</option><option value="+49">🇩🇪 +49</option>
                     </select>
                     <input className="min-w-0 flex-1 rounded-2xl border border-neutral-200 bg-white px-4 py-3 text-sm" value={demoForm.phoneNumber} onChange={e => setDemoForm(s => ({ ...s, phoneNumber: e.target.value }))} placeholder={t("landing.form.placeholders.phone")} />
                   </div>

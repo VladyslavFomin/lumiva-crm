@@ -16,17 +16,28 @@ import { PaymentProviderResolverService } from './providers/payment-provider-res
 import { YookassaBillingProvider } from './providers/yookassa-billing.provider';
 import { IyzicoBillingProvider } from './providers/iyzico-billing.provider';
 import { BillingAlertsService } from './billing-alerts.service';
+import { BillingProviderCheckout } from './providers/billing-provider-checkout.entity';
+import { PaddleBillingProvider } from './providers/paddle-billing.provider';
+import { WayforpayBillingProvider } from './providers/wayforpay-billing.provider';
+import { MonoBillingProvider } from './providers/mono-billing.provider';
+import { BillingRefundService } from './billing-refund.service';
+import { BillingRefundController } from './billing-refund.controller';
 import { CurrencyModule } from '../currency/currency.module';
+import { BillingPricingService } from './billing-pricing.service';
+import { BillingSubscriptionService } from './billing-subscription.service';
+import { BankInvoiceService } from './bank-invoice.service';
+import { BillingSubscriptionController, PlatformBillingController } from './billing-subscription.controller';
+import { BillingRenewalScheduler } from './billing-renewal.scheduler';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Tenant, IyzicoBillingCheckout, StaffUser, User]),
+    TypeOrmModule.forFeature([Tenant, IyzicoBillingCheckout, BillingProviderCheckout, StaffUser, User]),
     PlatformSettingsModule,
     MailModule,
     NotificationsModule,
     CurrencyModule,
   ],
-  controllers: [BillingController],
+  controllers: [BillingController, BillingRefundController, BillingSubscriptionController, PlatformBillingController],
   providers: [
     BillingService,
     IyzicoApiService,
@@ -36,7 +47,15 @@ import { CurrencyModule } from '../currency/currency.module';
     YookassaBillingProvider,
     IyzicoBillingProvider,
     BillingAlertsService,
+    PaddleBillingProvider,
+    WayforpayBillingProvider,
+    MonoBillingProvider,
+    BillingRefundService,
+    BillingPricingService,
+    BillingSubscriptionService,
+    BankInvoiceService,
+    BillingRenewalScheduler,
   ],
-  exports: [BillingAlertsService],
+  exports: [BillingAlertsService, BillingPricingService, BillingSubscriptionService],
 })
 export class BillingModule {}

@@ -40,9 +40,12 @@ export class AiOfficeCuratorService {
     return this.agents.findOne({ where: { tenantId: dept.tenantId, id: dept.curatorAgentId, departmentId: IsNull(), status: 'active' } });
   }
 
-  /** Только владелец: деньги/условия, массовые рассылки. */
+  /**
+   * Только владелец: деньги/условия, массовые рассылки. Контент-план — у куратора (автопилот, 2026-11-22):
+   * посты с ценами/акциями движок контента сам оставляет владельцу (content_posts.owner_hold).
+   */
   private ownerOnly(a: AiAgentAction): boolean {
-    if (a.actionType === 'send_bulk_email' || a.actionType === 'create_quote' || a.actionType === 'ads_campaign_control' || a.actionType === 'send_payment_link' || a.actionType === 'stock_purchase_order' || a.actionType === 'publish_telegram_post' || a.actionType === 'content_plan' || a.actionType === 'sale_confirm_payment') return true;
+    if (a.actionType === 'send_bulk_email' || a.actionType === 'create_quote' || a.actionType === 'ads_campaign_control' || a.actionType === 'send_payment_link' || a.actionType === 'stock_purchase_order' || a.actionType === 'publish_telegram_post' || a.actionType === 'sale_confirm_payment') return true;
     if (/^send_/.test(a.actionType) && SENSITIVE_SEND_RE.test(`${a.title} ${JSON.stringify(a.payload ?? {})}`)) return true;
     return false;
   }

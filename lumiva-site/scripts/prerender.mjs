@@ -51,7 +51,7 @@ const EN_ONLY_ROUTES = [
   '/hotel-marketing-agency-turkey',
 ]
 
-const LANGS = ['', '/ru', '/tr']
+const LANGS = ['', '/ru', '/tr', '/uk']
 
 const STATIC_ROUTES = LANGS.flatMap(prefix =>
   BASE_ROUTES.map(route =>
@@ -62,6 +62,7 @@ const STATIC_ROUTES = LANGS.flatMap(prefix =>
 function htmlLangForRoute(route) {
   if (route === '/tr' || route.startsWith('/tr/')) return 'tr'
   if (route === '/ru' || route.startsWith('/ru/')) return 'ru'
+  if (route === '/uk' || route.startsWith('/uk/')) return 'uk'
   return 'en'
 }
 
@@ -118,13 +119,15 @@ async function prerender() {
   console.log(`  Fetched ${posts.length} blog post(s) for prerender`)
 
   // Pre-fetch translated versions for each post
-  const postsByLang = { ru: {}, en: {}, tr: {} }
+  const postsByLang = { ru: {}, en: {}, tr: {}, uk: {} }
   for (const post of posts) {
     postsByLang.ru[post.slug] = post
     postsByLang.en[post.slug] = post
     // Fetch TR version with translated blocks
     const trPost = await fetchBlogPost(post.slug, 'tr')
     postsByLang.tr[post.slug] = trPost || post
+    const ukPost = await fetchBlogPost(post.slug, 'uk')
+    if (ukPost && Array.isArray(ukPost.langs) && ukPost.langs.includes('uk')) postsByLang.uk[post.slug] = ukPost
   }
 
   const cases = await fetchCases()
@@ -135,6 +138,7 @@ async function prerender() {
     `/blog/${post.slug}`,
     `/ru/blog/${post.slug}`,
     `/tr/blog/${post.slug}`,
+    ...(postsByLang.uk[post.slug] ? [`/uk/blog/${post.slug}`] : []),
   ])
 
   // Build case routes: each case in all 3 lang prefixes
@@ -142,6 +146,7 @@ async function prerender() {
     `/cases/${c.slug}`,
     `/ru/cases/${c.slug}`,
     `/tr/cases/${c.slug}`,
+    `/uk/cases/${c.slug}`,
   ])
 
   const ALL_ROUTES = [...STATIC_ROUTES, ...EN_ONLY_ROUTES, ...blogRoutes, ...caseRoutes]
@@ -156,7 +161,7 @@ async function prerender() {
       if (isBlogPost) {
         const slug = route.split('/blog/')[1]
         const lang = htmlLangForRoute(route)
-        const langMap = lang === 'tr' ? postsByLang.tr : lang === 'ru' ? postsByLang.ru : postsByLang.en
+        const langMap = lang === 'tr' ? postsByLang.tr : lang === 'uk' ? postsByLang.uk : lang === 'ru' ? postsByLang.ru : postsByLang.en
         const post = langMap[slug]
         if (post) {
           global.__SSR_BLOG_DATA__ = post
@@ -173,7 +178,7 @@ async function prerender() {
         .replace('</head>', `    ${headHtml}\n  </head>`)
         .replace('<div id="root"></div>', `<div id="root">${appHtml}</div>`)
 
-      const outDir = route === '/' || route === '/ru' || route === '/tr'
+      const outDir = route === '/' || route === '/ru' || route === '/tr' || route === '/uk'
         ? path.join(root, 'dist', route === '/' ? '' : route)
         : path.join(root, 'dist', route)
 

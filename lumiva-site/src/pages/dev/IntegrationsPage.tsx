@@ -9,9 +9,9 @@ import { SEO_DEV } from '../../content/seo/dev'
 export default function IntegrationsPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
-  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : 'mo'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
+  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : langKey === 'uk' ? 'міс' : 'mo'
 
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.deliv-row, .chip, .tier, .pmini-row, .cm')
@@ -25,7 +25,7 @@ export default function IntegrationsPage() {
     return () => observer.disconnect()
   }, [])
 
-  const stacksByLang: Record<'en' | 'ru' | 'tr', Record<string, string[]>> = {
+  const stacksByLang: Record<'en' | 'ru' | 'tr' | 'uk', Record<string, string[]>> = {
     en: {
       'API & Protocols': ['REST', 'GraphQL', 'gRPC', 'WebSocket', 'SOAP', 'EDI', 'SFTP', 'XML/JSON'],
       'Queues & ETL': ['Kafka', 'RabbitMQ', 'BullMQ', 'Apache Airflow', 'dbt', 'n8n', 'Temporal'],
@@ -43,6 +43,12 @@ export default function IntegrationsPage() {
       'Kuyruklar & ETL': ['Kafka', 'RabbitMQ', 'BullMQ', 'Apache Airflow', 'dbt', 'n8n', 'Temporal'],
       'CRM & ERP': ['1C:Enterprise', 'SAP', 'Oracle', 'Bitrix24', 'amoCRM', 'HubSpot', 'Salesforce'],
       'Depo & Lojistik': ['MyWarehouse', 'CDEK', 'DPD', 'Boxberry', 'DHL', 'Yandex Market', 'OZON', 'WB'],
+    },
+    uk: {
+      'API & Protocols': ['REST', 'GraphQL', 'gRPC', 'WebSocket', 'SOAP', 'EDI', 'SFTP', 'XML/JSON'],
+      'Черги & ETL': ['Kafka', 'RabbitMQ', 'BullMQ', 'Apache Airflow', 'dbt', 'n8n', 'Temporal'],
+      'CRM & ERP': ['SAP', 'Oracle', 'BAS', 'HubSpot', 'Salesforce', 'Pipedrive', 'KeyCRM'],
+      'Склад & логістика': ['Нова пошта', 'Укрпошта', 'Meest', 'DHL', 'DPD', 'Rozetka', 'Prom.ua', 'Amazon'],
     },
   }
   const stacks = stacksByLang[langKey]

@@ -77,7 +77,9 @@ export function AiOfficePlanPage() {
     try {
       const r = await aiOfficeApi.checkoutSlots(extra);
       if (r.provider === 'yookassa' && r.ref) sessionStorage.setItem(PENDING_KEY, JSON.stringify({ provider: 'yookassa', ref: r.ref }));
+      // на триале / при уменьшении позиция меняется сразу, без оплаты (url = null)
       if (r.url) window.location.href = r.url;
+      else window.location.reload();
     } catch (e) {
       notify.error(e);
       setPaying(false);
@@ -85,11 +87,11 @@ export function AiOfficePlanPage() {
   };
 
   const cells = Array.from({ length: Math.max(slots, p.used) }, (_, i) => i);
-  const plans = [
-    { key: 'professional', price: t('aiOffice.plan.proPrice'), feats: ['proF1', 'proF2', 'proF3'], off: true },
-    { key: 'enterprise', price: t('aiOffice.plan.includedN', { count: 3 }), feats: ['entF1', 'entF2', 'entF3', 'entF4'] },
-    { key: 'ultimate', price: t('aiOffice.plan.includedN', { count: 5 }), feats: ['ultF1', 'entF2', 'entF3', 'entF4'] },
-    { key: 'extra', price: t('aiOffice.plan.perMonth', { price: p.extraPriceEur }), feats: ['extraF1', 'extraF2', 'extraF3', 'extraF4'] },
+  // финмодель 2026-11-22: ИИ-отдел 199 €, ИИ-офис 449 € (3 отдела + BI), настройка 390 / 790 € — в тариф не входят
+  const plans: Array<{ key: string; title: string; price: string; feats: string[]; off?: boolean }> = [
+    { key: 'dept', title: t('aiOffice.plan.deptCard'), price: t('aiOffice.plan.proPrice', { price: p.extraPriceEur }), feats: ['proF1', 'proF2', 'proF3'] },
+    { key: 'office', title: t('aiOffice.plan.officeCard'), price: t('aiOffice.plan.proPrice', { price: 449 }), feats: ['entF1', 'entF2', 'entF3', 'entF4'] },
+    { key: 'extra', title: t('aiOffice.plan.extraCard'), price: t('aiOffice.plan.setupPrice', { price: 390 }), feats: ['extraF1', 'extraF2', 'extraF3', 'extraF4'] },
   ];
 
   return (
@@ -152,7 +154,7 @@ export function AiOfficePlanPage() {
                 <button onClick={() => setExtra(Math.min(maxExtra, extra + 1))} disabled={extra >= maxExtra} aria-label="+">+</button>
               </div>
               <div className="pl-lines">
-                <div><span>{t('aiOffice.plan.planLine', { plan: t(`aiOffice.plans.${p.plan}`, p.plan), count: p.included })}</span><b>{t('aiOffice.plan.inPlan')}</b></div>
+                {p.included > 0 ? <div><span>{t('aiOffice.plan.planLine', { plan: t(`aiOffice.plans.${p.plan}`, p.plan), count: p.included })}</span><b>{t('aiOffice.plan.inPlan')}</b></div> : null}
                 <div><span>{t('aiOffice.plan.extraLine', { n: extra, price: p.extraPriceEur })}</span><b>{fmt(cost)} €</b></div>
                 <div className="tot"><span>{t('aiOffice.plan.total')}</span><b>{fmt(cost)} € / {t('aiOffice.plan.mo')}</b></div>
                 {localCur?.rate ? (
@@ -179,8 +181,7 @@ export function AiOfficePlanPage() {
             {plans.map((pl) => (
               <div key={pl.key} className={plx('ofp-card ofp-card-b pl-plan', p.plan === pl.key && 'cur', pl.off && 'off')}>
                 <div className="pl-h">
-                  <b>{pl.key === 'extra' ? t('aiOffice.plan.extraCard') : t(`aiOffice.plans.${pl.key}`)}</b>
-                  {p.plan === pl.key && <span className="ofp-tag ok"><i />{t('aiOffice.plan.yourPlan')}</span>}
+                  <b>{pl.title}</b>
                 </div>
                 <div className="pl-price">{pl.price}</div>
                 <ul>{pl.feats.map((f) => <li key={f}>{t(`aiOffice.plan.${f}`)}</li>)}</ul>

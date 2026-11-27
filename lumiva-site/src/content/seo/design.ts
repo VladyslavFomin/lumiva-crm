@@ -1,5 +1,6 @@
 /* SEO-статьи подстраниц дизайна (en / ru / tr). */
 import type { SeoSet } from '../../components/lh/SeoArticle'
+import { UK_DESIGN } from './uk-design'
 
 export const SEO_DESIGN: SeoSet = {
   'brand-identity': {
@@ -156,3 +157,5 @@ export const SEO_DESIGN: SeoSet = {
     ] },
   },
 }
+
+for (const k in UK_DESIGN) if (SEO_DESIGN[k]) SEO_DESIGN[k].uk = UK_DESIGN[k]

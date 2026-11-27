@@ -26,7 +26,7 @@ export function artKind(path: string): Kind | null {
   return null
 }
 
-const EX: Record<AgLang, string> = { en: 'example', ru: 'пример', tr: 'örnek' }
+const EX: Record<AgLang, string> = { en: 'example', ru: 'пример', tr: 'örnek', uk: 'приклад' }
 
 function useTick(ms: number, n: number) {
   const [i, setI] = useState(0)
@@ -54,7 +54,7 @@ const Fl = ({ c, icon, b, s, ok }: { c: string; icon: ReactNode; b: string; s: s
 )
 
 /* ── SEO: позиция сайта в выдаче растёт ── */
-const SEO_Q: Record<AgLang, string> = { en: 'digital marketing agency antalya', ru: 'маркетинговое агентство анталья', tr: 'antalya dijital pazarlama ajansı' }
+const SEO_Q: Record<AgLang, string> = { en: 'digital marketing agency antalya', ru: 'маркетинговое агентство анталья', tr: 'antalya dijital pazarlama ajansı', uk: 'маркетингова агенція анталія' }
 function ArtSeo({ lang }: { lang: AgLang }) {
   const step = useTick(1500, 8)
   const pos = Math.max(1, 5 - step)
@@ -65,7 +65,7 @@ function ArtSeo({ lang }: { lang: AgLang }) {
   const typed = Math.min(q.length, Math.round(((step + 1) / 3) * q.length))
   return (
     <Shell url="search · serp-tracker" lang={lang}
-      fl={<><Fl c="a" icon={LI.trend} b={lang === 'ru' ? 'Органика ↑' : lang === 'tr' ? 'Organik ↑' : 'Organic ↑'} s="Search Console" /><Fl c="b" ok icon={LI.check} b={'#' + pos} s={lang === 'ru' ? 'позиция по запросу' : lang === 'tr' ? 'sorgu sırası' : 'position for query'} /></>}>
+      fl={<><Fl c="a" icon={LI.trend} b={lang === 'ru' ? 'Органика ↑' : lang === 'tr' ? 'Organik ↑' : lang === 'uk' ? 'Органіка ↑' : 'Organic ↑'} s="Search Console" /><Fl c="b" ok icon={LI.check} b={'#' + pos} s={lang === 'ru' ? 'позиция по запросу' : lang === 'tr' ? 'sorgu sırası' : lang === 'uk' ? 'позиція за запитом' : 'position for query'} /></>}>
       <div className="v2-seo">
         <div className="v2-seo-l">
           <div className="v2-q"><LIc d={LI.search} size={14} /><span>{q.slice(0, typed)}<i className="lh-caret" /></span></div>
@@ -79,7 +79,7 @@ function ArtSeo({ lang }: { lang: AgLang }) {
           </div>
         </div>
         <div className="v2-seo-r">
-          <span className="lh-k">{lang === 'ru' ? 'Клики · 12 мес' : lang === 'tr' ? 'Tıklamalar · 12 ay' : 'Clicks · 12 mo'}</span>
+          <span className="lh-k">{lang === 'ru' ? 'Клики · 12 мес' : lang === 'tr' ? 'Tıklamalar · 12 ay' : lang === 'uk' ? 'Кліки · 12 міс' : 'Clicks · 12 mo'}</span>
           <svg viewBox="0 0 300 140" preserveAspectRatio="none" className="v2-area">
             <defs><linearGradient id="v2g1" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#9fdc3c" stopOpacity=".45" /><stop offset="1" stopColor="#9fdc3c" stopOpacity="0" /></linearGradient></defs>
             <path className="fill" d="M0 130 L0 118 C40 116 60 110 90 100 S150 84 180 64 S250 26 300 12 L300 130Z" fill="url(#v2g1)" />
@@ -96,10 +96,10 @@ function ArtSeo({ lang }: { lang: AgLang }) {
 function ArtPerf({ lang }: { lang: AgLang }) {
   const t = useTick(2200, 4)
   const C = [['Google Ads', 72, 3.4], ['Meta Ads', 58, 2.9], ['Yandex Direct', 41, 2.2], ['YouTube', 26, 1.8]] as const
-  const L = lang === 'ru' ? ['Кампания', 'Бюджет', 'ROAS'] : lang === 'tr' ? ['Kampanya', 'Bütçe', 'ROAS'] : ['Campaign', 'Budget', 'ROAS']
+  const L = lang === 'ru' ? ['Кампания', 'Бюджет', 'ROAS'] : lang === 'tr' ? ['Kampanya', 'Bütçe', 'ROAS'] : lang === 'uk' ? ['Кампанія', 'Бюджет', 'ROAS'] : ['Campaign', 'Budget', 'ROAS']
   return (
     <Shell url="ads · campaigns" lang={lang}
-      fl={<><Fl c="a" icon={LI.trend} b="ROAS ↑" s={lang === 'ru' ? 'бюджет в лучшую кампанию' : lang === 'tr' ? 'bütçe en iyi kampanyaya' : 'budget to best campaign'} /><Fl c="b" ok icon={LI.check} b="CPA ↓" s={lang === 'ru' ? 'после оптимизации' : lang === 'tr' ? 'optimizasyon sonrası' : 'after optimisation'} /></>}>
+      fl={<><Fl c="a" icon={LI.trend} b="ROAS ↑" s={lang === 'ru' ? 'бюджет в лучшую кампанию' : lang === 'tr' ? 'bütçe en iyi kampanyaya' : lang === 'uk' ? 'бюджет у найкращу кампанію' : 'budget to best campaign'} /><Fl c="b" ok icon={LI.check} b="CPA ↓" s={lang === 'ru' ? 'после оптимизации' : lang === 'tr' ? 'optimizasyon sonrası' : lang === 'uk' ? 'після оптимізації' : 'after optimisation'} /></>}>
       <div className="v2-perf">
         <div className="v2-tbl">
           <div className="h"><span>{L[0]}</span><span>{L[1]}</span><span>{L[2]}</span></div>
@@ -115,7 +115,7 @@ function ArtPerf({ lang }: { lang: AgLang }) {
           })}
         </div>
         <div className="v2-perf-ch">
-          <span className="lh-k">{lang === 'ru' ? 'Выручка vs расход' : lang === 'tr' ? 'Gelir vs harcama' : 'Revenue vs spend'}</span>
+          <span className="lh-k">{lang === 'ru' ? 'Выручка vs расход' : lang === 'tr' ? 'Gelir vs harcama' : lang === 'uk' ? 'Виторг vs витрати' : 'Revenue vs spend'}</span>
           <svg viewBox="0 0 300 150" preserveAspectRatio="none">
             {[0, 1, 2, 3].map(k => <line key={k} x1="0" x2="300" y1={20 + k * 40} y2={20 + k * 40} className="g" />)}
             <path className="ln2" d="M0 120 L60 112 L120 108 L180 100 L240 96 L300 90" />
@@ -130,11 +130,11 @@ function ArtPerf({ lang }: { lang: AgLang }) {
 /* ── Analytics: воронка + KPI ── */
 function ArtAnalytics({ lang }: { lang: AgLang }) {
   const t = useTick(2600, 3)
-  const F = lang === 'ru' ? ['Визиты', 'Лиды', 'Сделки', 'Выручка'] : lang === 'tr' ? ['Ziyaret', 'Lead', 'Satış', 'Gelir'] : ['Visits', 'Leads', 'Deals', 'Revenue']
+  const F = lang === 'ru' ? ['Визиты', 'Лиды', 'Сделки', 'Выручка'] : lang === 'tr' ? ['Ziyaret', 'Lead', 'Satış', 'Gelir'] : lang === 'uk' ? ['Візити', 'Ліди', 'Угоди', 'Виторг'] : ['Visits', 'Leads', 'Deals', 'Revenue']
   const W = [[100, 46, 22, 14], [100, 52, 27, 17], [100, 49, 25, 16]][t]
   return (
     <Shell url="analytics · dashboard" lang={lang}
-      fl={<><Fl c="a" icon={LI.chart} b="GA4 + CRM" s={lang === 'ru' ? 'сквозная аналитика' : lang === 'tr' ? 'uçtan uca analitik' : 'end-to-end analytics'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Отчёт готов' : lang === 'tr' ? 'Rapor hazır' : 'Report ready'} s="Looker Studio" /></>}>
+      fl={<><Fl c="a" icon={LI.chart} b="GA4 + CRM" s={lang === 'ru' ? 'сквозная аналитика' : lang === 'tr' ? 'uçtan uca analitik' : lang === 'uk' ? 'наскрізна аналітика' : 'end-to-end analytics'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Отчёт готов' : lang === 'tr' ? 'Rapor hazır' : lang === 'uk' ? 'Звіт готовий' : 'Report ready'} s="Looker Studio" /></>}>
       <div className="v2-an">
         <div className="v2-fun">
           {F.map((f, i) => <div key={f}><span>{f}</span><i><b style={{ width: W[i] + '%' }} /></i><em>{W[i]}%</em></div>)}
@@ -146,7 +146,7 @@ function ArtAnalytics({ lang }: { lang: AgLang }) {
               <circle key={i} cx="60" cy="60" r="44" pathLength={1} stroke={c as string} style={{ strokeDasharray: `${(v as number) - 0.012} 1`, strokeDashoffset: -(o as number) }} />
             ))}
           </svg>
-          <div><b>4</b><span>{lang === 'ru' ? 'канала' : lang === 'tr' ? 'kanal' : 'channels'}</span></div>
+          <div><b>4</b><span>{lang === 'ru' ? 'канала' : lang === 'tr' ? 'kanal' : lang === 'uk' ? 'канали' : 'channels'}</span></div>
         </div>
       </div>
     </Shell>
@@ -159,7 +159,7 @@ function ArtDesign({ lang }: { lang: AgLang }) {
   const PAL = [['#111113', '#c8f560', '#f4f4f5', '#6e9fff', '#ff8a5b'], ['#1f3a2f', '#e9f5d0', '#f6f3ec', '#3f7d12', '#ffc670'], ['#2a2a4a', '#9db7ff', '#efe6ff', '#c4a8ff', '#111113'], ['#3a1f2f', '#ffd7ea', '#fff0d6', '#e2458f', '#111113']][t]
   return (
     <Shell url="brand · guidelines.pdf" lang={lang}
-      fl={<><Fl c="a" icon={LI.pen} b={lang === 'ru' ? 'Логотип v3' : lang === 'tr' ? 'Logo v3' : 'Logo v3'} s={lang === 'ru' ? 'на согласовании' : lang === 'tr' ? 'onayda' : 'in review'} /><Fl c="b" ok icon={LI.check} b="Brandbook" s={lang === 'ru' ? '48 страниц' : lang === 'tr' ? '48 sayfa' : '48 pages'} /></>}>
+      fl={<><Fl c="a" icon={LI.pen} b={lang === 'ru' ? 'Логотип v3' : lang === 'tr' ? 'Logo v3' : lang === 'uk' ? 'Логотип v3' : 'Logo v3'} s={lang === 'ru' ? 'на согласовании' : lang === 'tr' ? 'onayda' : lang === 'uk' ? 'на погодженні' : 'in review'} /><Fl c="b" ok icon={LI.check} b="Brandbook" s={lang === 'ru' ? '48 страниц' : lang === 'tr' ? '48 sayfa' : lang === 'uk' ? '48 сторінок' : '48 pages'} /></>}>
       <div className="v2-ds">
         <div className="v2-aa" style={{ fontWeight: [400, 500, 600, 700][t] }}>Aa<span>Inter Tight · {[400, 500, 600, 700][t]}</span></div>
         <div className="v2-mark"><i className={'m' + t} /><i className={'m' + ((t + 1) % 4)} /><i className={'m' + ((t + 2) % 4)} /><i className={'m' + ((t + 3) % 4)} /></div>
@@ -207,10 +207,10 @@ function ArtDev({ lang }: { lang: AgLang }) {
 
 /* ── Content: монтажный таймлайн ── */
 function ArtContent({ lang }: { lang: AgLang }) {
-  const T = lang === 'ru' ? ['Видео', 'Моушн', 'Звук'] : lang === 'tr' ? ['Video', 'Motion', 'Ses'] : ['Video', 'Motion', 'Audio']
+  const T = lang === 'ru' ? ['Видео', 'Моушн', 'Звук'] : lang === 'tr' ? ['Video', 'Motion', 'Ses'] : lang === 'uk' ? ['Відео', 'Моушн', 'Звук'] : ['Video', 'Motion', 'Audio']
   return (
     <Shell url="studio · edit-v4" lang={lang}
-      fl={<><Fl c="a" icon={LI.cam} b="4K · 24 fps" s={lang === 'ru' ? 'съёмка in-house' : lang === 'tr' ? 'şirket içi çekim' : 'shot in-house'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Рендер готов' : lang === 'tr' ? 'Render hazır' : 'Render ready'} s="Reels · Shorts · 16:9" /></>}>
+      fl={<><Fl c="a" icon={LI.cam} b="4K · 24 fps" s={lang === 'ru' ? 'съёмка in-house' : lang === 'tr' ? 'şirket içi çekim' : lang === 'uk' ? 'зйомка in-house' : 'shot in-house'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Рендер готов' : lang === 'tr' ? 'Render hazır' : lang === 'uk' ? 'Рендер готовий' : 'Render ready'} s="Reels · Shorts · 16:9" /></>}>
       <div className="v2-ct">
         <div className="v2-scene"><i /><i /><i /><span>00:{'12'}:08</span></div>
         <div className="v2-tl">
@@ -233,7 +233,7 @@ function ArtSmm({ lang }: { lang: AgLang }) {
   const P = [['#ffe1d2', '#ff6a33'], ['#dbe5ff', '#3a6ff0'], ['#e6f4c2', '#6f9a0c']]
   return (
     <Shell url="social · content-plan" lang={lang}
-      fl={<><Fl c="a" icon={LI.users} b="Instagram · Telegram" s="YouTube · TikTok" /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Пост опубликован' : lang === 'tr' ? 'Gönderi yayında' : 'Post published'} s={lang === 'ru' ? 'по контент-плану' : lang === 'tr' ? 'içerik planına göre' : 'per content plan'} /></>}>
+      fl={<><Fl c="a" icon={LI.users} b="Instagram · Telegram" s="YouTube · TikTok" /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Пост опубликован' : lang === 'tr' ? 'Gönderi yayında' : lang === 'uk' ? 'Пост опубліковано' : 'Post published'} s={lang === 'ru' ? 'по контент-плану' : lang === 'tr' ? 'içerik planına göre' : lang === 'uk' ? 'за контент-планом' : 'per content plan'} /></>}>
       <div className="v2-smm">
         {P.map(([bg, c], i) => (
           <div key={i} className="post" style={{ '--pb': bg, '--pc': c, animationDelay: i * 0.6 + 's' } as React.CSSProperties}>
@@ -254,11 +254,11 @@ function ArtSmm({ lang }: { lang: AgLang }) {
 /* ── Strategy: карта позиционирования ── */
 function ArtStrategy({ lang }: { lang: AgLang }) {
   const t = useTick(2400, 3)
-  const ax = lang === 'ru' ? ['Цена', 'Сервис', 'Масс', 'Премиум'] : lang === 'tr' ? ['Fiyat', 'Hizmet', 'Kitle', 'Premium'] : ['Price', 'Service', 'Mass', 'Premium']
+  const ax = lang === 'ru' ? ['Цена', 'Сервис', 'Масс', 'Премиум'] : lang === 'tr' ? ['Fiyat', 'Hizmet', 'Kitle', 'Premium'] : lang === 'uk' ? ['Ціна', 'Сервіс', 'Мас', 'Преміум'] : ['Price', 'Service', 'Mass', 'Premium']
   const you = [[30, 70], [55, 40], [76, 22]][t]
   return (
     <Shell url="strategy · positioning-map" lang={lang}
-      fl={<><Fl c="a" icon={LI.target} b="JTBD · CJM" s={lang === 'ru' ? '12 интервью с клиентами' : lang === 'tr' ? '12 müşteri görüşmesi' : '12 customer interviews'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Свободная ниша' : lang === 'tr' ? 'Boş niş' : 'White space'} s={lang === 'ru' ? 'найдена' : lang === 'tr' ? 'bulundu' : 'found'} /></>}>
+      fl={<><Fl c="a" icon={LI.target} b="JTBD · CJM" s={lang === 'ru' ? '12 интервью с клиентами' : lang === 'tr' ? '12 müşteri görüşmesi' : lang === 'uk' ? '12 інтерв’ю з клієнтами' : '12 customer interviews'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Свободная ниша' : lang === 'tr' ? 'Boş niş' : lang === 'uk' ? 'Вільна ніша' : 'White space'} s={lang === 'ru' ? 'найдена' : lang === 'tr' ? 'bulundu' : lang === 'uk' ? 'знайдено' : 'found'} /></>}>
       <div className="v2-st">
         <div className="v2-map">
           <span className="ax x">{ax[2]} ← → {ax[3]}</span><span className="ax y">{ax[0]} ↕ {ax[1]}</span>
@@ -267,7 +267,7 @@ function ArtStrategy({ lang }: { lang: AgLang }) {
           <svg className="ring" viewBox="0 0 100 100" preserveAspectRatio="none"><ellipse cx="76" cy="22" rx="14" ry="14" /></svg>
         </div>
         <div className="v2-notes">
-          {(lang === 'ru' ? ['Когда я выбираю отель, я хочу…', 'Боль: не доверяю отзывам', 'Триггер: сравнение цен'] : lang === 'tr' ? ['Otel seçerken istiyorum ki…', 'Sorun: yorumlara güvenmiyorum', 'Tetikleyici: fiyat karşılaştırma'] : ['When I choose a hotel, I want to…', 'Pain: I don’t trust reviews', 'Trigger: price comparison']).map((n, i) => (
+          {(lang === 'ru' ? ['Когда я выбираю отель, я хочу…', 'Боль: не доверяю отзывам', 'Триггер: сравнение цен'] : lang === 'tr' ? ['Otel seçerken istiyorum ki…', 'Sorun: yorumlara güvenmiyorum', 'Tetikleyici: fiyat karşılaştırma'] : lang === 'uk' ? ['Коли я обираю готель, я хочу…', 'Біль: не довіряю відгукам', 'Тригер: порівняння цін'] : ['When I choose a hotel, I want to…', 'Pain: I don’t trust reviews', 'Trigger: price comparison']).map((n, i) => (
             <span key={n} className={'n' + i} style={{ animationDelay: i * 0.25 + 's' }}>{n}</span>
           ))}
         </div>
@@ -278,7 +278,7 @@ function ArtStrategy({ lang }: { lang: AgLang }) {
 
 /* ── Services hub: орбита услуг ── */
 function ArtHub({ lang }: { lang: AgLang }) {
-  const S = lang === 'ru' ? ['Стратегия', 'Бренд', 'Реклама', 'Сайты', 'Контент', 'SMM', 'SEO', 'CRM'] : lang === 'tr' ? ['Strateji', 'Marka', 'Reklam', 'Web', 'İçerik', 'SMM', 'SEO', 'CRM'] : ['Strategy', 'Brand', 'Ads', 'Web', 'Content', 'SMM', 'SEO', 'CRM']
+  const S = lang === 'ru' ? ['Стратегия', 'Бренд', 'Реклама', 'Сайты', 'Контент', 'SMM', 'SEO', 'CRM'] : lang === 'tr' ? ['Strateji', 'Marka', 'Reklam', 'Web', 'İçerik', 'SMM', 'SEO', 'CRM'] : lang === 'uk' ? ['Стратегія', 'Бренд', 'Реклама', 'Сайти', 'Контент', 'SMM', 'SEO', 'CRM'] : ['Strategy', 'Brand', 'Ads', 'Web', 'Content', 'SMM', 'SEO', 'CRM']
   const IC = [LI.target, LI.pen, LI.trend, LI.web, LI.cam, LI.users, LI.search, LI.flow]
   const on = useTick(900, 8)
   return (
@@ -286,7 +286,7 @@ function ArtHub({ lang }: { lang: AgLang }) {
       <svg className="rings" viewBox="0 0 1000 340" preserveAspectRatio="xMidYMid meet">
         <ellipse cx="500" cy="170" rx="430" ry="130" /><ellipse cx="500" cy="170" rx="300" ry="90" className="r2" /><ellipse cx="500" cy="170" rx="170" ry="52" className="r3" />
       </svg>
-      <div className="core"><span className="lh-logo-m"><i /></span><b>Lumiva</b><em>{lang === 'ru' ? 'один договор' : lang === 'tr' ? 'tek sözleşme' : 'one contract'}</em></div>
+      <div className="core"><span className="lh-logo-m"><i /></span><b>Lumiva</b><em>{lang === 'ru' ? 'один договор' : lang === 'tr' ? 'tek sözleşme' : lang === 'uk' ? 'один договір' : 'one contract'}</em></div>
       {S.map((s, i) => {
         const a = (i / S.length) * Math.PI * 2 - Math.PI / 2
         return (
@@ -302,10 +302,10 @@ function ArtHub({ lang }: { lang: AgLang }) {
 /* ── CRM: воронка-канбан ── */
 function ArtCrm({ lang }: { lang: AgLang }) {
   const t = useTick(1700, 4)
-  const COL = lang === 'ru' ? ['Новый', 'Квалификация', 'Предложение', 'Оплачено'] : lang === 'tr' ? ['Yeni', 'Nitelendirme', 'Teklif', 'Ödendi'] : ['New', 'Qualified', 'Proposal', 'Won']
+  const COL = lang === 'ru' ? ['Новый', 'Квалификация', 'Предложение', 'Оплачено'] : lang === 'tr' ? ['Yeni', 'Nitelendirme', 'Teklif', 'Ödendi'] : lang === 'uk' ? ['Новий', 'Кваліфікація', 'Пропозиція', 'Оплачено'] : ['New', 'Qualified', 'Proposal', 'Won']
   return (
     <Shell url="crm · pipeline" lang={lang}
-      fl={<><Fl c="a" icon={LI.flow} b="WhatsApp → CRM" s={lang === 'ru' ? 'лид создан автоматически' : lang === 'tr' ? 'lead otomatik oluşturuldu' : 'lead created automatically'} /><Fl c="b" ok icon={LI.check} b="iyzico · PayTR" s={lang === 'ru' ? 'оплата прошла' : lang === 'tr' ? 'ödeme alındı' : 'payment received'} /></>}>
+      fl={<><Fl c="a" icon={LI.flow} b="WhatsApp → CRM" s={lang === 'ru' ? 'лид создан автоматически' : lang === 'tr' ? 'lead otomatik oluşturuldu' : lang === 'uk' ? 'лід створено автоматично' : 'lead created automatically'} /><Fl c="b" ok icon={LI.check} b="iyzico · PayTR" s={lang === 'ru' ? 'оплата прошла' : lang === 'tr' ? 'ödeme alındı' : lang === 'uk' ? 'оплату отримано' : 'payment received'} /></>}>
       <div className="v2-crm">
         {COL.map((c, k) => (
           <div key={c} className="col"><span className="h">{c}<em>{[3, 2, 2, 1][k] + (k === t ? 1 : 0)}</em></span>
@@ -324,7 +324,7 @@ function ArtHotel({ lang }: { lang: AgLang }) {
   const days = Array.from({ length: 35 }, (_, i) => i)
   return (
     <Shell url="hotel · occupancy" lang={lang}
-      fl={<><Fl c="a" icon={LI.trend} b={lang === 'ru' ? 'Прямые брони ↑' : lang === 'tr' ? 'Direkt rezervasyon ↑' : 'Direct bookings ↑'} s={lang === 'ru' ? 'меньше комиссии OTA' : lang === 'tr' ? 'daha az OTA komisyonu' : 'less OTA commission'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Новая бронь' : lang === 'tr' ? 'Yeni rezervasyon' : 'New booking'} s={lang === 'ru' ? 'с сайта отеля' : lang === 'tr' ? 'otel sitesinden' : 'from hotel website'} /></>}>
+      fl={<><Fl c="a" icon={LI.trend} b={lang === 'ru' ? 'Прямые брони ↑' : lang === 'tr' ? 'Direkt rezervasyon ↑' : lang === 'uk' ? 'Прямі бронювання ↑' : 'Direct bookings ↑'} s={lang === 'ru' ? 'меньше комиссии OTA' : lang === 'tr' ? 'daha az OTA komisyonu' : lang === 'uk' ? 'менше комісії OTA' : 'less OTA commission'} /><Fl c="b" ok icon={LI.check} b={lang === 'ru' ? 'Новая бронь' : lang === 'tr' ? 'Yeni rezervasyon' : lang === 'uk' ? 'Нове бронювання' : 'New booking'} s={lang === 'ru' ? 'с сайта отеля' : lang === 'tr' ? 'otel sitesinden' : lang === 'uk' ? 'із сайту готелю' : 'from hotel website'} /></>}>
       <div className="v2-ht">
         <div className="cal">{days.map(d => {
           const v = ((d * 53 + 17) % 100) / 100
@@ -332,7 +332,7 @@ function ArtHotel({ lang }: { lang: AgLang }) {
           return <i key={d} style={{ opacity: lit ? 0.25 + v * 0.75 : 0.12, background: v > 0.66 ? '#111113' : v > 0.33 ? '#3f7d12' : '#c8f560' }} />
         })}</div>
         <div className="share">
-          <span className="lh-k">{lang === 'ru' ? 'Каналы бронирования' : lang === 'tr' ? 'Rezervasyon kanalları' : 'Booking channels'}</span>
+          <span className="lh-k">{lang === 'ru' ? 'Каналы бронирования' : lang === 'tr' ? 'Rezervasyon kanalları' : lang === 'uk' ? 'Канали бронювання' : 'Booking channels'}</span>
           {[['Direct', 42], ['Booking.com', 31], ['Expedia', 15], ['Tour operators', 12]].map(([n, v], i) => (
             <div key={n as string}><span>{n}</span><i><b style={{ width: (v as number) * 2 + '%', animationDelay: i * 0.15 + 's' }} className={i === 0 ? 'hl' : ''} /></i><em>{v}%</em></div>
           ))}

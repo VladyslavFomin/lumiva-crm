@@ -223,9 +223,9 @@ function ReportVis({ tx }: { tx: AnalyticsText }) {
 export default function AnalyticsPage() {
   const { i18n, t } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = ANALYTICS_T[lang];
-  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : 'ru-RU';
+  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   const src = tx.pair.src;
   const team = tx.pair.team;
   return (

@@ -12,6 +12,7 @@ export type AiEmployeeRoleKey =
   | 'reviews_manager'
   | 'chat_operator'
   | 'messenger_operator'
+  | 'lead_finder'
   | 'email_assistant'
   | 'crm_analyst'
   | 'reservation_assistant';
@@ -107,6 +108,11 @@ export interface AiPlanSnapshot {
   unlimited: boolean;
   allowedRoles?: AiEmployeeRoleKey[];
   roles?: AiEmployeeRole[];
+  /** входит в тариф / докуплено (действующие) / до какого числа / цена места, €/мес (2026-11-22) */
+  included?: number;
+  extraSlots?: number;
+  extraUntil?: string | null;
+  seatPriceEur?: number;
 }
 
 export interface AiAgentAction {
@@ -748,3 +754,13 @@ export interface ConsultantOfficeSettings {
 export const fetchConsultantOffice = (id: string) => api.get<ConsultantOfficeSettings>(`/ai-agents/${encodeURIComponent(id)}/office-link`);
 export const updateConsultantOffice = (id: string, patch: Partial<ConsultantOfficeConfig>) =>
   api.patch<ConsultantOfficeSettings>(`/ai-agents/${encodeURIComponent(id)}/office-link`, patch);
+
+/** Доп. места ИИ-сотрудников: оплата у закреплённого за компанией провайдера (Stripe / iyzico / ЮKassa). */
+export const checkoutEmployeeSeats = (extraSlots: number) =>
+  api.post<{ url: string | null; provider: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono'; id?: string; ref?: string }>(`/billing/checkout-ai-employees`, {
+    extraSlots,
+    successUrl: `${window.location.origin}/ai-employees?seatpaid=1&session_id={CHECKOUT_SESSION_ID}`,
+    cancelUrl: `${window.location.origin}/ai-employees`,
+  });
+export const confirmSeatPayment = (p: { provider: string; sessionId?: string; ref?: string }) =>
+  api.get<{ ok: boolean }>(`/billing/checkout-confirm`, { params: { provider: p.provider, ...(p.sessionId ? { session_id: p.sessionId } : {}), ...(p.ref ? { ref: p.ref } : {}) } });

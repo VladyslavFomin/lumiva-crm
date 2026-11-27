@@ -68,7 +68,14 @@ export class AiOfficeSchemaService implements OnModuleInit {
              FROM "tenants" t WHERE t."id" = d."tenant_id" AND d."language" IS NULL`);
     await q(`UPDATE "ai_departments" SET "language" = 'en' WHERE "language" NOT IN ('ru','en','tr') OR "language" IS NULL`);
     // одна комната — один слот на карте
-    await q(`CREATE UNIQUE INDEX IF NOT EXISTS "UQ_ai_departments_slot" ON "ai_departments" ("tenant_id", "slot_x", "slot_y")`);
+    // этажи офиса (2026-11-22): по 8 комнат на этаже, отделов может быть больше 8 — место = (этаж, x, y)
+    await q(`ALTER TABLE "ai_departments" ADD COLUMN IF NOT EXISTS "floor" int NOT NULL DEFAULT 0`);
+    await q(`DROP INDEX IF EXISTS "UQ_ai_departments_slot"`);
+    await q(`CREATE UNIQUE INDEX IF NOT EXISTS "UQ_ai_departments_floor_slot" ON "ai_departments" ("tenant_id", "floor", "slot_x", "slot_y")`);
+    // доп. места ИИ-сотрудников (как доп. слоты отделов): количество, срок, последняя оплата
+    await q(`ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "ai_employee_extra_slots" int NOT NULL DEFAULT 0`);
+    await q(`ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "ai_employee_slots_until" timestamptz`);
+    await q(`ALTER TABLE "tenants" ADD COLUMN IF NOT EXISTS "ai_employee_last_payment" varchar(200)`);
 
     // агенты отдела — те же ai_agents (все права/согласования/журнал/защиты работают как у ИИ-сотрудников)
     // колонки добавляет ai-employees-schema.service.ts (до инициализации этого модуля), здесь — только FK

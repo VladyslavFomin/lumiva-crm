@@ -54,6 +54,7 @@ function toCanonicalPath(path: string) {
 function getBasePath(path: string): string {
   if (path.startsWith('/ru')) return path.slice(3) || '/'
   if (path.startsWith('/tr')) return path.slice(3) || '/'
+  if (path === '/uk' || path.startsWith('/uk/')) return path.slice(3) || '/'
   return path
 }
 
@@ -61,7 +62,7 @@ function buildBreadcrumbs(path: string, pageTitle: string) {
   const clean = path.endsWith('/') ? path.slice(0, -1) : path
   const segments = clean.split('/').filter(Boolean)
 
-  const langPrefix = segments[0] === 'ru' || segments[0] === 'tr' ? segments[0] : null
+  const langPrefix = segments[0] === 'ru' || segments[0] === 'tr' || segments[0] === 'uk' ? segments[0] : null
   const langPrefixPath = langPrefix ? `/${langPrefix}` : ''
   const contentSegments = langPrefix ? segments.slice(1) : segments
 
@@ -86,6 +87,7 @@ const LOCALE_MAP: Record<string, string> = {
   en: 'en_US',
   ru: 'ru_RU',
   tr: 'tr_TR',
+  uk: 'uk_UA',
 }
 
 export default function PageSEO({ title, description, path, image, type = 'website', jsonLd, noSuffix }: PageSEOProps) {
@@ -104,6 +106,7 @@ export default function PageSEO({ title, description, path, image, type = 'websi
   const hreflangEn = `${BASE_URL}${canonicalBase}`
   const hreflangRu = `${BASE_URL}/ru${canonicalBase === '/' ? '/' : canonicalBase}`
   const hreflangTr = `${BASE_URL}/tr${canonicalBase === '/' ? '/' : canonicalBase}`
+  const hreflangUk = `${BASE_URL}/uk${canonicalBase === '/' ? '/' : canonicalBase}`
 
   const breadcrumbLd = buildBreadcrumbs(path, title)
 
@@ -117,6 +120,7 @@ export default function PageSEO({ title, description, path, image, type = 'websi
       <link rel="alternate" hrefLang="en" href={hreflangEn} />
       <link rel="alternate" hrefLang="ru" href={hreflangRu} />
       <link rel="alternate" hrefLang="tr" href={hreflangTr} />
+      <link rel="alternate" hrefLang="uk" href={hreflangUk} />
       <link rel="alternate" hrefLang="x-default" href={hreflangEn} />
 
       <meta property="og:type" content={type} />

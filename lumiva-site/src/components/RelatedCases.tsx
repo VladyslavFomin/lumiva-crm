@@ -18,7 +18,7 @@ export default function RelatedCases({ num, tag, heading, allLabel, keywords }: 
   const { p } = useLangPath()
   const { i18n } = useTranslation()
   const [cases, setCases] = useState<any[]>([])
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
 
   useEffect(() => {
     fetch(`${API}/cases?status=published&limit=20&lang=${langKey}`)

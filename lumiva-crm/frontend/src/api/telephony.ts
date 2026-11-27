@@ -78,8 +78,8 @@ export interface TelephonyAnalytics {
   };
 }
 
-export function fetchTelephonyStatus(): Promise<{ enabled: boolean; includedInPlan: boolean }> {
-  return api.get<{ enabled: boolean; includedInPlan: boolean }>('/telephony/status');
+export function fetchTelephonyStatus(): Promise<{ enabled: boolean; includedInPlan: boolean; until?: string | null }> {
+  return api.get<{ enabled: boolean; includedInPlan: boolean; until?: string | null }>('/telephony/status');
 }
 
 export function fetchTelephonyConfig(): Promise<TelephonyConfigDto | null> {

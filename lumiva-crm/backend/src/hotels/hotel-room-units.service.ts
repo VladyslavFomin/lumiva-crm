@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { HotelRoomUnit, HotelRoomUnitHousekeepingStatus } from './hotel-room-unit.entity';
 import { HotelRoomType } from './hotel-room-type.entity';
+import { assertUsageLimit } from '../billing/usage-limits';
 
 export interface HotelRoomUnitFilters {
   hotelId?: string;
@@ -34,6 +35,7 @@ export class HotelRoomUnitsService {
   async create(tenantId: string, dto: { roomTypeId: string; label: string; note?: string | null }) {
     const roomType = await this.roomTypeRepo.findOne({ where: { id: dto.roomTypeId, tenantId } });
     if (!roomType) throw new NotFoundException('Тип номера не найден');
+    await this.assertRoomLimit(tenantId, roomType);
 
     try {
       return await this.repo.save(
@@ -55,6 +57,10 @@ export class HotelRoomUnitsService {
 
   async update(tenantId: string, id: string, dto: Partial<{ label: string; note: string | null; active: boolean }>) {
     const unit = await this.get(tenantId, id);
+    if (dto.active === true && !unit.active) {
+      const roomType = await this.roomTypeRepo.findOne({ where: { id: unit.roomTypeId, tenantId } });
+      if (roomType) await this.assertRoomLimit(tenantId, roomType);
+    }
     Object.assign(unit, dto);
     try {
       return await this.repo.save(unit);
@@ -76,6 +82,13 @@ export class HotelRoomUnitsService {
     const unit = await this.get(tenantId, id);
     await this.repo.remove(unit);
     return { ok: true };
+  }
+
+  /** Лимит номеров PMS: +1 активный номер; первый номер типа заменяет его «количество» (может даже уменьшить итог). */
+  private async assertRoomLimit(tenantId: string, roomType: HotelRoomType) {
+    const n = await this.countActiveUnits(tenantId, roomType.id);
+    const delta = n > 0 ? 1 : 1 - Math.max(0, roomType.quantity || 0);
+    await assertUsageLimit((sql, params) => this.repo.query(sql, params), tenantId, 'pms', delta);
   }
 
   /** Active-unit count for a room type — used by availability checks as the real per-room

@@ -70,6 +70,8 @@ export interface OfficeDepartment {
   name: string;
   color: string;
   slot: [number, number];
+  /** этаж офиса (0 — первый), по 8 комнат на этаже */
+  floor?: number;
   templateKey: string | null;
   mission: string;
   systemPrompt: string;
@@ -181,6 +183,7 @@ export interface OfficePlan {
   used: number;
   maxDepartments: number;
   extraPriceEur: number;
+  roomsPerFloor?: number;
 }
 
 export interface OfficeOverview {
@@ -360,7 +363,7 @@ export const aiOfficeApi = {
   deleteDepartment: (id: string) => api.delete<{ ok: boolean }>(`${B}/departments/${id}`),
   pause: (id: string) => api.post<OfficeDepartment>(`${B}/departments/${id}/pause`),
   resume: (id: string) => api.post<OfficeDepartment>(`${B}/departments/${id}/resume`),
-  move: (id: string, slot: [number, number]) => api.post<OfficeDepartment[]>(`${B}/departments/${id}/move`, { slot }),
+  move: (id: string, slot: [number, number], floor?: number) => api.post<OfficeDepartment[]>(`${B}/departments/${id}/move`, { slot, floor }),
 
   tasks: (params?: { departmentId?: string; status?: string; limit?: number }) => api.get<OfficeTask[]>(`${B}/tasks`, { params: params as any }),
   createTask: (body: { departmentId: string; title: string; details?: string; priority?: number; entityType?: string; entityId?: string }) =>
@@ -375,6 +378,7 @@ export const aiOfficeApi = {
   grantAutonomy: (deptId: string) => api.post<unknown>(`${B}/departments/${deptId}/autonomy`),
   grantData: (deptId: string, key: string) => api.post<{ status: 'ok' | 'grant' | 'connect' }>(`${B}/departments/${deptId}/data-access/${key}`),
   planNow: (deptId: string) => api.post<{ created: number }>(`${B}/departments/${deptId}/plan`),
+  curatorReport: (deptId: string) => api.post<{ reportId: string; title: string; contentMd: string }>(`${B}/departments/${deptId}/curator-report`),
   approve: (id: string) => api.post<{ ok: boolean; errors: string[]; task: OfficeTask }>(`${B}/tasks/${id}/approve`),
   reject: (id: string, reason?: string) => api.post<OfficeTask>(`${B}/tasks/${id}/reject`, { reason }),
   retry: (id: string) => api.post<OfficeTask>(`${B}/tasks/${id}/retry`),
@@ -407,7 +411,7 @@ export const aiOfficeApi = {
   brainDownloadPath: (id: string) => `${B}/brain/files/${id}/download`,
 
   checkoutSlots: (extraSlots: number) =>
-    api.post<{ url: string | null; provider: 'stripe' | 'yookassa' | 'iyzico'; id?: string; ref?: string }>(`/billing/checkout-ai-office`, {
+    api.post<{ url: string | null; provider: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono'; id?: string; ref?: string }>(`/billing/checkout-ai-office`, {
       extraSlots,
       successUrl: `${window.location.origin}/ai-office/plan?paid=1&session_id={CHECKOUT_SESSION_ID}`,
       cancelUrl: `${window.location.origin}/ai-office/plan`,

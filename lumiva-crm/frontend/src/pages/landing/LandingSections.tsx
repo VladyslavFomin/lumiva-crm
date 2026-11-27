@@ -852,7 +852,7 @@ const PLANS = [
 export function Pricing({ onAuth }: { onAuth: Opener }) {
   const { t, i18n } = useTranslation();
   const [yr, setYr] = useState(false);
-  const loc = i18n.language?.startsWith('tr') ? 'tr-TR' : i18n.language?.startsWith('en') ? 'en-US' : 'ru-RU';
+  const loc = i18n.language?.startsWith('tr') ? 'tr-TR' : i18n.language?.startsWith('en') ? 'en-US' : i18n.language?.startsWith('uk') ? 'uk-UA' : 'ru-RU';
   const fmt = (v: number) => '€' + v.toLocaleString(loc, { maximumFractionDigits: 2 });
   return (
     <section className="lh-sec" id="pricing">

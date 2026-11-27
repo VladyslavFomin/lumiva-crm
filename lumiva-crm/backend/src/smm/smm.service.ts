@@ -106,6 +106,9 @@ export class SmmService {
         // после App Review Meta; админы/тестеры приложения (наша компания) получают их сразу.
         'pages_manage_posts',
         'instagram_content_publish',
+        // комментарии под постами (SMM → Комментарии): чтение и ответы
+        'instagram_manage_comments',
+        'pages_manage_engagement',
       ].join(','),
     });
     return { url: `https://www.facebook.com/v19.0/dialog/oauth?${params.toString()}` };

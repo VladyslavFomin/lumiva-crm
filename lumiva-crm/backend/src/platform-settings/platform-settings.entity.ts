@@ -70,6 +70,44 @@ export class PlatformSettings {
   @Column({ name: 'yookassa_secret_key', type: 'text', nullable: true })
   yookassaSecretKey: string | null;
 
+  /**
+   * Чем платят «международные» тенанты (все, кроме ru→ЮKassa / tr→iyzico и ручных назначений):
+   * 'stripe' (как было) или 'paddle' (Merchant of Record, 2026-11-22). Переключение действует
+   * на следующий чекаут — тариф у нас разовая предоплата, активных подписок на тариф нет.
+   */
+  @Column({ type: 'varchar', length: 16, default: 'stripe' })
+  intlBillingProvider: 'stripe' | 'paddle' | 'wayforpay' | 'mono';
+
+  /** Paddle Billing: серверный API key (pdl_…), client-side token (для Paddle.js), секрет вебхука */
+  @Column({ type: 'text', nullable: true })
+  paddleApiKey: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  paddleClientToken: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  paddleWebhookSecret: string | null;
+
+  @Column({ type: 'boolean', default: true })
+  paddleSandbox: boolean;
+
+  /** WayForPay — оплата тарифа украинскими тенантами (UAH). Домен — как зарегистрирован в кабинете мерчанта. */
+  @Column({ type: 'text', nullable: true })
+  wayforpayMerchantAccount: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  wayforpaySecretKey: string | null;
+
+  @Column({ type: 'text', nullable: true })
+  wayforpayMerchantDomain: string | null;
+
+  /** plata by mono: X-Token мерчанта (web.monobank.ua; тестовый — api.monobank.ua) и валюта списания */
+  @Column({ type: 'text', nullable: true })
+  monoToken: string | null;
+
+  @Column({ type: 'varchar', length: 3, default: 'UAH' })
+  monoCurrency: 'UAH' | 'EUR';
+
   /** OpenAI-compatible API key (platform-wide; не отдавать в CRM UI) */
   @Column({ type: 'text', nullable: true })
   openAiApiKey: string | null;
@@ -105,6 +143,10 @@ export class PlatformSettings {
   /** Фикс. списание в центах за одно изображение (внутренняя «стоимость») */
   @Column({ type: 'int', nullable: true })
   aiImageCostCents: number | null;
+
+  /** Цена доп. места ИИ-сотрудника, € в месяц (null — 60 €). */
+  @Column({ type: 'int', nullable: true })
+  aiEmployeeSlotEur: number | null;
 
   @Column({ type: 'text', nullable: true })
   stripePriceAiCredits: string | null;

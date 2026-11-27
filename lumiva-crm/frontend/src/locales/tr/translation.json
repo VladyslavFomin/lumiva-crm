@@ -4307,7 +4307,8 @@
       "automationsList": "Senaryolar",
       "integrationsAll": "Tüm entegrasyonlar",
       "groupTeam": "Ekip",
-      "groupData": "Veriler"
+      "groupData": "Veriler",
+      "marketingProspecting": "Müşteri bulma"
     },
     "aiEmployees": {
       "badge": {
@@ -4977,6 +4978,20 @@
             "Brifteki hizmetler ve fiyatlar",
             "Yöneticiye devir",
             "Müşterinin dilinde yanıt"
+          ]
+        },
+        "lead_finder": {
+          "title": "Yapay Zekâ Müşteri Bulma Ajanı",
+          "shortTitle": "Müşteri Bulma Ajanı",
+          "department": "Satış",
+          "jobTitle": "Yapay Zekâ Müşteri Bulma Ajanı",
+          "description": "Her gün Google Haritalar’da hedef profilinize (ülkeler, şehirler, iş türleri) uyan yeni şirketleri bulur, web sitelerinden e-postalarını toplar, uygunluklarını puanlar ve Pazarlama → Müşteri bulma’daki klasörlere yerleştirir — satış ekibinizin her zaman nitelikli bir hunisi olur.",
+          "functions": [
+            "Hedef profile göre günlük arama",
+            "Şirket sitelerinden e-postalar",
+            "Uygunluk: sıcak / ılık / soğuk",
+            "Ülke, şehir ve iş türüne göre klasörler",
+            "Günlük arama raporu"
           ]
         }
       },
@@ -5860,6 +5875,25 @@
         "bodyPlaceholder": "# Başlık\n\nMarkdown ile yazın: kurallar, adımlar, örnek yanıtlar…",
         "editorHint": "Çalışan bir sonraki işleminden önce okuyacak.",
         "untitled": "Belge"
+      },
+      "seats": {
+        "more": "Ek koltuk",
+        "title": "YZ çalışanı koltukları",
+        "sub": "Planınızda {{included}} · {{limit}} koltuktan {{used}} dolu",
+        "close": "Kapat",
+        "body": "Her yapay zekâ çalışanı bir uzmandır: analist, SEO, yapay zekâ ofisi departman yöneticisi veya sohbet operatörü. Biri planınıza dahildir, sonraki her biri aylık 79 € (500 diyalog). Dönem ortasında ekleme kalan günler kadar ücretlendirilir, sonra abonelik faturanıza dahil olur.",
+        "activeUntil": "{{n}} ek koltuk {{date}} tarihine kadar aktif",
+        "total": "× {{price}} € = aylık {{total}} €",
+        "pay": "{{total}} € öde",
+        "paying": "Ödemeye geçiliyor…",
+        "upgrade": "Veya planı yükseltin",
+        "note": "Önceden işe alınan çalışanlar kalır — sınır yalnızca yeni işe almayı engeller.",
+        "paid": "Koltuklar ödendi — işe alabilirsiniz",
+        "notPaid": "Ödeme gerçekleşmedi",
+        "error": "Bir sorun oluştu"
+      },
+      "leadFinder": {
+        "tab": "Arama profili"
       }
     },
     "settings": {
@@ -6075,7 +6109,7 @@
         "billing": {
           "activeUntil": "Abonelik şu tarihe kadar aktif",
           "unlimited": "Tarih sınırı yok",
-          "hint": "Planları karşılaştırın ve aşağıdan ihtiyacınız olanı ödeyin — Stripe üzerinden, sayfadan ayrılmadan."
+          "hint": "Planları karşılaştırın ve ihtiyacınız olanı aşağıdan ödeyin — kartla, güvenli bir ödeme sayfasında."
         },
         "sessions": {
           "hint": "Personel ve son giriş. Erişimi kapatmak CRM hesabı için geçerlidir.",
@@ -17401,7 +17435,29 @@
           "status": "Durum"
         }
       },
-      "title": "Çalışanlar"
+      "title": "Çalışanlar",
+      "seats": {
+        "bar": "Kullanıcılar: {{used}} / {{limit}}",
+        "barExtra": "(planda {{included}} + {{n}} ek)",
+        "barFull": "tüm koltuklar dolu",
+        "buy": "Koltuk ekle",
+        "title": "Kullanıcı koltukları",
+        "sub": "Planınızda {{included}} · {{used}} / {{limit}} kullanılıyor",
+        "body": "Erişimi olan her çalışan (davet edilenler dahil) bir koltuk kullanır. Plan üstü koltuklar aboneliğe eklenir: dönem ortasında kalan günler kadar ödenir, sonra faturanıza dahil olur.",
+        "activeUntil": "{{n}} ek koltuk {{date}} tarihine kadar aktif",
+        "month": "Aylık",
+        "year": "Yıllık (−%20)",
+        "totalMonth": "× {{price}} € = aylık {{total}} €",
+        "totalYear": "× {{price}} € = yıllık {{total}} €",
+        "pay": "{{total}} € öde",
+        "paying": "Ödeme açılıyor…",
+        "upgrade": "Veya planı yükseltin",
+        "note": "Limit, aktif çalışanları kapatmaz — yalnızca yeni çalışan eklemeyi engeller.",
+        "paid": "Koltuklar ödendi — artık çalışan ekleyebilirsiniz",
+        "pending": "Ödeme işleniyor — koltuklar birkaç dakika içinde otomatik eklenecek",
+        "notPaid": "Ödeme gerçekleşmedi",
+        "error": "Bir şeyler ters gitti"
+      }
     },
     "products": {
       "list": {
@@ -26872,9 +26928,9 @@
         "recipeSaved": "Reçete kaydedildi",
         "period": {
           "7": "7 gün",
+          "30": "30 gün",
           "month": "Bu ay",
-          "prev": "Geçen ay",
-          "30": "30 gün"
+          "prev": "Geçen ay"
         },
         "rep": {
           "sales": "Liste fiyatıyla satış",
@@ -27106,7 +27162,7 @@
           "subtitle": "Twilio Voice — CRM üzerinden doğrudan arama",
           "loading": "Yükleniyor…",
           "planIncludedNote": "Ultimate planınıza ücretsiz dahildir.",
-          "addonPriceNote": "Ücretli eklenti — herhangi bir plana ek +€14/ay",
+          "addonPriceNote": "Aylık €14. Aramalar kendi Twilio hesabınız üzerinden yapılır: numara ve dakikalar Twilio tarafından kendi tarifeleriyle faturalandırılır.",
           "connectBtn": "Bağla",
           "connectingBtn": "Ödeme açılıyor…",
           "connectedActive": "Bağlı ve aktif",
@@ -27130,7 +27186,9 @@
           "disconnectConfirmTitle": "Bağlantıyı kes",
           "disconnectConfirmBody": "Telefon bağlantısı kesilsin mi? Aramalar kullanılamaz hale gelecek.",
           "disconnectConfirmBtn": "Bağlantıyı kes",
-          "cancel": "İptal"
+          "cancel": "İptal",
+          "paidUntil": "Telefon {{date}} tarihine kadar ödendi. Elle yenileme — aylık €14.",
+          "renewBtn": "Bir ay uzat"
         },
         "sms": {
           "title": "SMS sağlayıcı",
@@ -31353,7 +31411,15 @@
       "inProjectsHint_one": "{{count}} proje veya fırsata bağlı",
       "inProjectsHint_other": "{{count}} proje veya fırsata bağlı",
       "deleteFolderProjects_one": "Bu klasör (veya alt klasörü) {{count}} projeye bağlı — orada da kaybolacak.",
-      "deleteFolderProjects_other": "Bu klasör (veya alt klasörü) {{count}} projeye bağlı — orada da kaybolacak."
+      "deleteFolderProjects_other": "Bu klasör (veya alt klasörü) {{count}} projeye bağlı — orada da kaybolacak.",
+      "dlqTitle": "Fotoğraf kalitesi",
+      "dlqHint": "Fotoğrafları orijinal boyutta ya da küçültülmüş olarak indirin — kırpma yok, oranlar korunur.",
+      "dlqHintFolder": "Bu klasördeki fotoğrafları orijinal boyutta ya da küçültülmüş olarak indirin — kırpma yok, oranlar korunur.",
+      "dlqOriginal": "Orijinal",
+      "dlqOriginalSub": "Tam boyut, yüklendiği gibi",
+      "dlqSmallerSub": "Kenarlar orijinalin %{{n}}'i, dosya çok daha hafif",
+      "dlqNote": "Videolar, PDF, HEIC ve GIF olduğu gibi indirilir. Kütüphanedeki orijinal değişmez.",
+      "dlqCancel": "İptal"
     },
     "home": {
       "metrics": {
@@ -31797,7 +31863,8 @@
         "review": "Onaylar",
         "posts": "Gönderiler",
         "channels": "Kanallar",
-        "analytics": "Analitik"
+        "analytics": "Analitik",
+        "comments": "Yorumlar"
       },
       "status": {
         "draft": "Taslak",
@@ -31900,7 +31967,17 @@
         "periodTo": "Bitiş",
         "periodHint": "İsteğe bağlı. Planın kapsadığı tarihler.",
         "periodInvalid": "Bitiş tarihi başlangıçtan önce",
-        "noPeriod": "dönem yok"
+        "noPeriod": "dönem yok",
+        "share": "Müşteri bağlantısı",
+        "shareCopy": "Müşteri bağlantısını kopyala",
+        "shareOn": "{{total}} gönderiden {{n}} onaylandı",
+        "shareOff": "Bağlantıyı kapat",
+        "shareOffConfirm": "Bağlantı kapatılsın mı? Müşteri planı artık açamaz.",
+        "shareCopied": "Bağlantı kopyalandı — müşteriye gönderin",
+        "shareCopyManual": "Müşteri için bağlantıyı kopyalayın",
+        "clientTitle": "Müşteri onayı",
+        "clientText": "Müşteriye bir bağlantı gönderin — CRM’e girmeden telefonundan planın gönderilerine bakar, onaylar veya düzeltme ister.",
+        "clientPlan": "Plan"
       },
       "review": {
         "emptyTitle": "Onaylanacak bir şey yok",
@@ -32006,7 +32083,17 @@
         "gammaAdded": "Gamma bağlandı",
         "gammaChecking": "Anahtar kontrol ediliyor…",
         "gammaConnect": "Gamma'yı bağla",
-        "gammaWhere": "Anahtar nereden alınır"
+        "gammaWhere": "Anahtar nereden alınır",
+        "lang": "Kanal dili",
+        "langAsWritten": "Gönderinin yazıldığı dil",
+        "langs": {
+          "ru": "Русский",
+          "en": "English",
+          "tr": "Türkçe",
+          "de": "Deutsch"
+        },
+        "utm": "Bağlantılara UTM etiketleri",
+        "utmHint": "Gönderilerdeki bağlantılar etiketlenir — Analitik, hangi gönderinin talep getirdiğini gösterir."
       },
       "analytics": {
         "days": "{{n}} gün",
@@ -32055,7 +32142,15 @@
         "abResult": "Sonuç",
         "abWinner": "{{label}} daha iyi",
         "abWaiting": "İkisinin metrikleri bekleniyor",
-        "abEmpty": "Test yok — gönderi düzenleyicisinde “A/B testi”ne basın. İki varyantta da metrik olunca ER ile karşılaştırılır."
+        "abEmpty": "Test yok — gönderi düzenleyicisinde “A/B testi”ne basın. İki varyantta da metrik olunca ER ile karşılaştırılır.",
+        "leads": {
+          "title": "Gönderilerden gelen talepler",
+          "hint": "gönderilerdeki bağlantılardan gelen talepler (UTM etiketleri otomatik eklenir)",
+          "total": "{{n}} günde talep",
+          "empty": "Gönderi bağlantılarından henüz talep yok. Gönderilere sitenizin veya formunuzun bağlantısını ekleyin — etiketler otomatik eklenir ve talepler burada görünür.",
+          "n_one": "{{count}} talep",
+          "n_other": "{{count}} talep"
+        }
       },
       "editor": {
         "title": "Gönderi",
@@ -32189,7 +32284,91 @@
         "brandRegenHint": "Marka kılavuzu renk ve stilinde yeni AI görseli + marka katmanı (açıklama yukarıdaki alandan ya da gönderi metninden)",
         "brandWorking": "Hazırlanıyor…",
         "brandDone": "Markaya uygun görsel hazır",
-        "brandBadge": "Marka"
+        "brandBadge": "Marka",
+        "storyHint": "Hikaye dikey 9:16 karedir (1080×1920) ve açıklaması yoktur: önemli her şey görselde olmalı. Kare görsel yayında kırpılmadan bulanık bir arka plana tam olarak yerleştirilir.",
+        "storyOneMedia": "Hikayeye bir görsel veya bir video gider — yalnızca birini bırakın.",
+        "storyIgOnly": "Hikayeler yalnızca Instagram’da yayınlanır — bu gönderi seçilen diğer kanallarda çıkmaz.",
+        "brandFigure": "Görselde yapay zekâ çalışanı",
+        "brandFigureHint": "Yapay zekâ çalışanı karakteri marka kartının sağ altına yerleştirilir",
+        "brandFigureNone": "Çalışan yok",
+        "bc": {
+          "title": "Marka kartı",
+          "hint": "Ayarlamak için yukarıdaki bir görsele tıklayın. Önizleme anında güncellenir.",
+          "style": "Stil",
+          "headline": "Görseldeki başlık",
+          "headlinePh": "Ana mesaj, en fazla 8 kelime",
+          "tooLong": "Uzun başlık küçülür — 60 karakterin altında tutun",
+          "sub": "Alt başlık",
+          "subPh": "İsteğe bağlı: başlığın altında bir satır",
+          "subPhStory": "Hikayeler için: ana bilgi veya harekete geçirici mesaj",
+          "kicker": "Kategori",
+          "kickerPh": "Örn. Vaka",
+          "badge": "Rozet",
+          "badgePh": "Örn. Yeni",
+          "figure": "Görselde yapay zekâ çalışanı",
+          "figureNone": "Çalışan yok",
+          "figurePhoto": "Çalışan yalnızca kartlara eklenir (koyu, açık, vurgu), fotoğraflara değil",
+          "apply": "Görsele uygula",
+          "applyNew": "Kart oluştur",
+          "applying": "Uygulanıyor…",
+          "regen": "Yeni YZ görseli",
+          "regenHint": "YZ görsel açıklamasından yeni bir arka plan çizer ve bu kartı uygular",
+          "regenerating": "Çiziliyor…",
+          "target": "{{n}}. görsel düzenleniyor",
+          "targetNew": "Henüz görsel yok — yeni kart oluşturulacak",
+          "fit": "Kadraj",
+          "fit_cover": "Doldur",
+          "fit_contain": "Tamamı",
+          "pos": "Metin",
+          "pos_bottom": "Metin altta",
+          "pos_top": "Metin üstte",
+          "panHint": "Kadrajı kaydırmak için önizlemeyi sürükleyin",
+          "panReset": "Kadrajı ortala",
+          "fromMedia": "Medya’dan: {{name}}",
+          "logoOnlyHint": "Temiz fotoğraf, köşede sadece logo — metin yok."
+        },
+        "moreSrc": "Diğer kaynaklar: Canva, Gamma",
+        "moreSrcHide": "Canva ve Gamma’yı gizle",
+        "lib": {
+          "button": "Medya’dan",
+          "hint": "Medya’dan fotoğraf veya video al",
+          "adding": "Ekleniyor…",
+          "title": "Medya’dan fotoğraf ve videolar",
+          "close": "Kapat",
+          "loading": "Yükleniyor…",
+          "loadError": "Medya açılamadı",
+          "empty": "Medya’da henüz klasör yok",
+          "noHotel": "Otelsiz",
+          "folders": "Klasörler",
+          "collapse": "Daralt",
+          "expand": "Genişlet",
+          "search": "Dosya adına göre ara",
+          "pickFolder": "Soldan bir klasör seçin",
+          "noFiles": "Bu klasörde fotoğraf veya video yok",
+          "noVideos": "Bu klasörde video yok",
+          "otherHidden_one": "{{count}} dosya daha (PDF vb.) gönderiye uygun değil",
+          "otherHidden_other": "{{count}} dosya daha (PDF vb.) gönderiye uygun değil",
+          "otherHiddenVideo_one": "{{count}} dosya gizlendi — Reels için video gerekir",
+          "otherHiddenVideo_other": "{{count}} dosya gizlendi — Reels için video gerekir",
+          "selected": "{{max}} dosyadan {{n}} seçildi",
+          "selectOne": "Bir dosya seçebilirsiniz",
+          "cancel": "İptal",
+          "add_one": "{{count}} ekle",
+          "add_other": "{{count}} ekle",
+          "added_one": "Medya’dan {{count}} dosya eklendi",
+          "added_other": "Medya’dan {{count}} dosya eklendi",
+          "addedSkipped": "Eklendi: {{n}}. Uygun olmayanlar: {{names}}"
+        },
+        "translate": "Kanallar için çevir ({{langs}})",
+        "translating": "Çevriliyor…",
+        "translateHint": "Gönderi metni, dili ayarlanmış kanalların varyantlarına çevrilir — düzenleyebilirsiniz.",
+        "translateOverwrite": "Bazı kanalların kendi metni var. Çeviriyle üzerine yazılsın mı?",
+        "translateOverwriteYes": "Üzerine yaz",
+        "translateOnlyEmpty": "Sadece boş olanlar",
+        "translated_one": "{{count}} kanal için çevrildi",
+        "translated_other": "{{count}} kanal için çevrildi",
+        "translatedNone": "Çevrilecek bir şey yok: kanalların kendi metni var",
+        "ownerHold": "Fiyat/kampanya — onayınızı bekliyor"
       },
       "canva": {
         "designsTitle": "Canva tasarımları",
@@ -32252,7 +32431,8 @@
         "src": {
           "manual": "Manuel",
           "ai_office": "YZ içerik departmanı",
-          "ai_employee": "YZ SMM çalışanı"
+          "ai_employee": "YZ SMM çalışanı",
+          "event": "Etkinlikler"
         },
         "pipe": {
           "title": "İçerik akışı",
@@ -32459,7 +32639,8 @@
           "profilesHint": "Meta ve VK'den senkronize edilen veya elle eklenen profillerin takipçi ve erişimi.",
           "show": "Göster",
           "hide": "Gizle"
-        }
+        },
+        "storyNoCaption": "Hikayelerde açıklama yok — izleyici yalnızca görseli görür"
       },
       "brand": {
         "title": "Marka kiti",
@@ -32503,7 +32684,8 @@
           "photo": "Fotoğraf + metin",
           "dark": "Koyu kart",
           "light": "Açık kart",
-          "accent": "Vurgu kartı"
+          "accent": "Vurgu kartı",
+          "logo": "Sadece logo"
         },
         "save": "Kaydet",
         "saving": "Kaydediliyor…",
@@ -32522,6 +32704,98 @@
           "light": "01 / Vaka",
           "accent": "Rakamlar"
         }
+      },
+      "growth": {
+        "rubrics": "Rubrik dengesi",
+        "edit": "Düzenle",
+        "setup": "Ayarla",
+        "rubricName": "Rubrik",
+        "remove": "Kaldır",
+        "addRubric": "Rubrik",
+        "sum": "Toplam pay: %{{n}} (%100 olmalı)",
+        "cancel": "İptal",
+        "save": "Kaydet",
+        "saving": "Kaydediliyor…",
+        "saved": "Rubrikler kaydedildi — YZ bu dengeyi koruyacak",
+        "error": "Bir sorun oluştu",
+        "planned": "14 günlük planda: {{n}} gönderi. Çizgi hedeftir.",
+        "need_one": "{{count}} gönderi eksik",
+        "need_other": "{{count}} gönderi eksik",
+        "rubricsEmpty": "Rubrikleri ve paylarını belirleyin (\"Vakalar %30, İpuçları %30…\") — plan eksikleri gösterir, YZ tamamlar.",
+        "evTitle": "En iyileri tekrarla",
+        "evHint": "45 günden eski, normalden daha iyi performans gösteren gönderiler",
+        "vsMedian": "normalin ×{{n}}",
+        "recycle": "Yenile ve tekrarla",
+        "recycling": "Hazırlanıyor…",
+        "recycled": "Yeni sürüm hazır — kontrol edin ve tarih koyun",
+        "evpTitle": "Etkinliklerden otomatik gönderiler",
+        "evpText": "Etkinlikleri açın — CRM günde bir kez (Türkiye saatiyle 10:15) gönderi taslakları hazırlar. \"Etkinlikler\" planına düşer: bayramlar ve indirimler tarihli, diğerleri tarihsiz. Yayınlayan sizsiniz.",
+        "ev": {
+          "lowOccupancy": "Otelde boş tarihler",
+          "lowOccupancyHint": "Önümüzdeki ay %40’ın altında dolulukta 3+ gece — \"boş oda var\" gönderisi, uydurma indirim yok.",
+          "hotelPromos": "Otel kampanyaları",
+          "hotelPromosHint": "Oteller’de yeni kampanya (erken rezervasyon, son dakika, SPO) — gerçek koşullarıyla duyuru.",
+          "products": "Yeni ürünler",
+          "productsHint": "Fotoğrafı ve fiyatıyla yeni ürün.",
+          "priceDrops": "Fiyat düşüşleri",
+          "priceDropsHint": "Ürün ucuzladı — \"eski / yeni fiyat\".",
+          "productSales": "Ürün indirimleri",
+          "productSalesHint": "İndirimli fiyat girildi — indirimin başladığı güne gönderi.",
+          "holidays": "Özel günler ve bayramlar",
+          "holidaysHint": "Bayram sabahı için kutlama, önceden hazırlanır. Aşağıdan seçin."
+        },
+        "evRun": "Şimdi kontrol et",
+        "evRunning": "Kontrol ediliyor…",
+        "evCreated_one": "{{count}} taslak hazır — \"Etkinlikler\" planında",
+        "evCreated_other": "{{count}} taslak hazır — \"Etkinlikler\" planında",
+        "evNone": "Gönderi için yeni etkinlik yok",
+        "other_one": "Bu rubrikler dışında {{count}} gönderi daha",
+        "other_other": "Bu rubrikler dışında {{count}} gönderi daha",
+        "holChoose": "Bayramlar: {{n}} seçili",
+        "holLead": "Hazırla",
+        "holLeadN_one": "{{count}} gün önce",
+        "holLeadN_other": "{{count}} gün önce",
+        "market": {
+          "intl": "uluslararası",
+          "tr": "Türkiye",
+          "ru": "Rusya"
+        },
+        "evChannels": "Kanallar:"
+      },
+      "comments": {
+        "fNew": "Yeni",
+        "fNeg": "Olumsuz",
+        "fAll": "Tümü",
+        "sync": "Yenile",
+        "syncing": "Toplanıyor…",
+        "synced_one": "{{count}} yeni yorum",
+        "synced_other": "{{count}} yeni yorum",
+        "syncedNone": "Yeni yorum yok",
+        "checked": "kontrol: {{at}}",
+        "auto": "her 15 dakikada otomatik toplanır",
+        "permTitle": "Yorumlara erişim yok.",
+        "permText": "Kanallar’da Meta’yı yeniden bağlayın: bağlantı artık yorumları okuma ve yanıtlama izni istiyor.",
+        "errTitle": "Yorumlar toplanamadı:",
+        "toChannels": "Kanallara",
+        "emptyNew": "Yeni yorum yok",
+        "emptyAll": "Henüz yorum yok",
+        "emptyText": "Son 30 gündeki Instagram ve Facebook gönderilerinizin yorumları burada görünecek.",
+        "someone": "Kullanıcı",
+        "s": {
+          "pos": "Olumlu",
+          "neu": "Nötr",
+          "neg": "Olumsuz"
+        },
+        "inThread": "yanıt dizisinde",
+        "closed": "Yanıtsız kapatıldı",
+        "replyPh": "Yanıt…",
+        "aiDraft": "YZ taslağı — gerekirse düzenleyin",
+        "reply": "Yanıtla",
+        "sending": "Gönderiliyor…",
+        "sent": "Yanıt yayınlandı",
+        "noReply": "Yanıtsız",
+        "openPost": "Gönderiyi aç",
+        "error": "Bir sorun oluştu"
       }
     },
     "lostReason": {
@@ -32545,6 +32819,77 @@
         "deal": {
           "wonAmountRequired": "kazanılan anlaşmada tutar olmalı"
         }
+      }
+    },
+    "moduleOnRequest": {
+      "badge": "ücretli",
+      "badgeLong": "Ücretli modül · talep üzerine bağlanır",
+      "subtitle": "Bu modül talep üzerine bağlanır",
+      "how": "Bu modülü işletmenize göre bağlıyor ve kuruyoruz. Fiyat kapsama ve kuruluma göre değişir — talep gönderin, koşullar ve fiyatla size dönelim.",
+      "request": "Bağlantı talep et",
+      "sending": "Gönderiliyor…",
+      "sent": "Talep gönderildi — bir iş günü içinde size dönüş yapacağız.",
+      "again": "Tekrar gönder",
+      "error": "Talep gönderilemedi",
+      "modules": {
+        "helpdesk": {
+          "name": "Yardım masası",
+          "what": "Web sitelerinizden, e-postadan ve mesajlaşma uygulamalarından gelen müşteri talepleri tek kuyrukta: durumlar, sorumlular, yanıt süreleri ve tüm yazışma geçmişi."
+        },
+        "client_accounts": {
+          "name": "Müşteri hesapları",
+          "what": "Müşterilerinizin finansları ve web sitenizdeki kişisel portallar: bakiyeler, tahakkuklar, transferler ve müşterinin kendisinin gördüğü ekstreler."
+        },
+        "bookings": {
+          "name": "Rezervasyonlar",
+          "what": "Online randevu ve rezervasyon: takvim, hizmetler ve personel, ödeme, müşteri hatırlatmaları ve web sitesi ile mesajlaşma üzerinden rezervasyon."
+        },
+        "hotels": {
+          "name": "Oteller (PMS)",
+          "what": "Otel yönetimi: oda planı, rezervasyonlar, giriş ve çıkış, fiyatlar ve sezonlar, kasa, kat hizmetleri, misafirler, yorumlar ve doluluk analitiği."
+        },
+        "hotels_channels": {
+          "name": "Satış kanalları (Channex)",
+          "what": "Fiyat, müsaitlik ve rezervasyonları Channex kanal yöneticisi üzerinden Booking.com, Expedia ve diğer platformlarla senkronize edin."
+        },
+        "hotels_tour_operators": {
+          "name": "Tur operatörleri",
+          "what": "Tur operatörlerinden rezervasyonlar: Sejour, Excel ve e-postalardan içe aktarma, mutabakat ve partnerlerle hesaplaşma."
+        },
+        "marketing_smm": {
+          "name": "Sosyal medya",
+          "what": "İçerik planı ve sosyal medya yayınları: gönderi ve hikâye üretimi, markalı görseller, zamanlama ve otomatik yayın."
+        },
+        "hotels_reviews": {
+          "name": "Yorumlar ve itibar",
+          "what": "Platformlardaki misafir yorumlarını toplayın, yapay zekâ ile misafirin dilinde yanıtlayın, tesis bazında şikâyet ve puan analizi."
+        },
+        "marketing_prospecting": {
+          "name": "Müşteri bulma",
+          "what": "Şirketleri ülke, şehir ve iş türüne göre bulun: e-postalı veri tabanı klasörlere ayrılır, yapay zekâ çalışanları yenilerini bulur ve iş birliği tekliflerini sizin e-postanızdan gönderir — her zaman abonelikten çıkma bağlantısıyla."
+        }
+      },
+      "badgePaid": "Ücretli modül",
+      "subtitlePaid": "Hemen eklenir, fiyat ödemeden önce görünür",
+      "howPaid": "Fiyat: {price}. Deneme süresinde ücretsizdir ve ilk faturanıza yansır. Ödenmiş dönemde yalnızca kalan günler ücretlendirilir.",
+      "qtyLabel": "Adet",
+      "connect": "Ekle",
+      "payNow": "Şimdi ödenecek: {eur} €, sonrasında faturanıza dahil.",
+      "freeNow": "Hemen eklenir, faturanıza yansır.",
+      "confirm": "Onayla",
+      "cancel": "İptal",
+      "allPrices": "Tüm fiyatlar ve abonelik",
+      "included": "Planınıza dahil — bölüm kapalıysa destekle iletişime geçin."
+    },
+    "billingState": {
+      "readOnly": "Ödenmiş döneminiz sona erdi — CRM salt görüntüleme modunda. Verileriniz güvende.",
+      "grace": "Aboneliğiniz ödenmedi — ek süre işliyor. CRM’in salt görüntülemeye geçmemesi için ödeme yapın.",
+      "cta": "Öde",
+      "readOnlyError": "Ödenmiş döneminiz sona erdi — değişiklik yapılamaz. Ayarlar → Şirket → Faturalandırma bölümünden plan ödemesi yapın.",
+      "aiLimit": {
+        "copilot_request": "Bu ayki yapay zekâ asistanı istek limiti doldu. Faturalandırma bölümünden daha fazla kullanıcı için asistan ekleyin.",
+        "employee_dialog": "Bu ayki yapay zekâ çalışanı diyalog limiti doldu. Faturalandırma bölümünden +1.000 diyalog paketi alın.",
+        "office_task": "Bu ayki yapay zekâ departman görev limiti doldu. Faturalandırma bölümünden +1.000 görev paketi alın."
       }
     }
   },
@@ -32721,7 +33066,7 @@
       "pricingSub": "Planlar modüller, depolama ve destek düzeyiyle ayrılır. Gizli ücret yok.",
       "perMonth": "/ay",
       "perYearNote": "yıllık ödemede",
-      "perUser": "Her ek kullanıcı için + €5/ay",
+      "perUser": "ek kullanıcı başına + €5–7/ay",
       "plans": {
         "standard": {
           "sub": "Günlük satış ve pazarlama işleri için temel CRM.",
@@ -32916,7 +33261,7 @@
           ]
         ]
       ],
-      "deptK": "Yapay zekâ departmanları · Enterprise ve Ultimate",
+      "deptK": "Yapay zekâ departmanları",
       "deptT": "Servislerinize bağlı, ajanlardan oluşan departmanlar",
       "deptD": "Talepler, mesajlar ve reklam verileri doğru departmana gider. Ajanlar görevleri birbirine devreder ve sonucu CRM'e döndürür.",
       "deptHub": "Lumiva yapay zekâ çekirdeği",
@@ -32941,7 +33286,7 @@
       "startK": "03 · Başlangıç",
       "priceYear": "Yıllık",
       "priceMonth": "Aylık",
-      "priceUpTo": "−20%'ye kadar",
+      "priceUpTo": "−%15",
       "priceMonthly": "aylık ödemede €{{v}}",
       "priceHot": "Popüler",
       "endK": "Bugün başlayın",
@@ -33015,7 +33360,8 @@
       "terms": "Şartlar",
       "changelog": "Güncellemeler",
       "openCrmHint": "CRM'inizi açın — bu çalışma alanında oturum açıldı",
-      "openCrmCta": "CRM'e git"
+      "openCrmCta": "CRM'e git",
+      "refund": "İadeler"
     },
     "common": {
       "kicker": "Lumiva CRM",
@@ -33193,11 +33539,11 @@
             },
             {
               "q": "Ödeme nasıl işliyor?",
-              "a": "Aylık veya yıllık. Yıllık ödemede plana göre %10 ile %20 arası indirim. Banka kartıyla ödeme: Türkiye'de iyzico ve PayTR, Rusya'da YooKassa, diğer ülkelerde Stripe."
+              "a": "Aylık veya yıllık, peşin; yıllık ödemede %15 indirim. Her dönem için tek fatura planı, ek kullanıcıları, modülleri ve yapay zekâyı kapsar. Ödeme sırasında kartınızı kaydederseniz abonelik otomatik yenilenir — tahsilattan 3 gün önce hatırlatma gelir, otomatik yenileme Faturalandırma bölümünden kapatılabilir. Kart, Apple Pay veya Google Pay ile güvenli plata by mono (monobank) sayfasında ödenir; fiyatlar euro cinsindendir ve günün kuruyla grivna olarak tahsil edilir. Her ödeme 14 gün içinde iade edilebilir — İade Politikası'na bakın."
             },
             {
               "q": "Aboneliği iptal edebilir miyim?",
-              "a": "Evet, istediğiniz zaman. Plan yenilenmezse CRM erişimi duraklatılır, verileriniz silinmez."
+              "a": "Evet, istediğiniz zaman: Faturalandırma bölümünden otomatik yenilemeyi kapatın. Dönem ödenmezse CRM 7 gün normal çalışır, ardından salt görüntüleme moduna geçer. Verileriniz silinmez."
             },
             {
               "q": "STK'lar ve eğitim kurumları için indirim var mı?",
@@ -33247,49 +33593,69 @@
     },
     "terms": {
       "title": "Kullanım Şartları",
-      "subtitle": "Lumiva CRM platformunu kullanma koşulları. Son güncelleme: Nisan 2026.",
+      "subtitle": "Sizinle Lumiva CRM sağlayıcısı arasındaki sözleşme. Son güncelleme: 23 Kasım 2026.",
       "toc": "İçindekiler",
-      "lastUpdated": "Son güncelleme: 18 Nisan 2026. Sorularınız için bize yazın:",
+      "lastUpdated": "Son güncelleme: 23 Kasım 2026. Bu Şartlarla ilgili sorularınız için yazın:",
       "sections": [
         {
-          "title": "1. Genel hükümler",
-          "content": "İşbu Kullanım Şartları (\"Sözleşme\"), Lumiva LLC (\"Şirket\") ile Lumiva CRM platformunun kullanıcısı (\"Kullanıcı\") arasındaki ilişkiyi düzenler.\n\nLumiva CRM platformunu kullanarak Kullanıcı, işbu Sözleşme'nin koşullarını kabul ettiğini onaylar. Kullanıcı koşulları kabul etmiyorsa platformu kullanmayı durdurmalıdır."
+          "title": "1. Biz kimiz ve bu Şartlar neyi kapsar",
+          "content": "Bu Kullanım Şartları (\"Şartlar\"), crm.lumiva.agency adresindeki Lumiva CRM platformunun (\"Hizmet\") sağlayıcısı {{seller}} (\"Lumiva\", \"biz\") ile hesap oluşturan veya Hizmeti kullanan kişi ya da kuruluş (\"Müşteri\", \"siz\") arasında bağlayıcı bir sözleşmedir.\n\nBu Şartları bir kuruluş adına kabul ediyorsanız, o kuruluşu bağlama yetkiniz olduğunu onaylarsınız.\n\nHizmet, 18 yaşından büyük kişilerin iş amaçlı kullanımı içindir. Kayıt olarak veya Hizmeti kullanarak bu Şartları, Gizlilik Politikamızı ve İade Politikamızı kabul etmiş olursunuz; bunlar Şartların bir parçasıdır."
         },
         {
-          "title": "2. Hizmetin tanımı",
-          "content": "Lumiva CRM; müşteri ilişkileri yönetimi, iş süreçleri otomasyonu ve analitik için bulut tabanlı bir platformdur. Platform, SaaS (Hizmet Olarak Yazılım) modeliyle sunulur.\n\nŞirket, kullanıcıları önceden bilgilendirmek kaydıyla işlevselliği değiştirme, modül ekleme veya kaldırma ve teknik özellikleri değiştirme hakkını saklı tutar."
+          "title": "2. Hizmet",
+          "content": "Lumiva CRM; müşteri ilişkileri, satış, rezervasyon, pazarlama, otomasyon ve yapay zekâ destekli özellikler için bir bulut (SaaS) platformudur. Kullanabileceğiniz özellikler planınıza ve eklentilerinize bağlıdır.\n\nHizmeti sürekli geliştiriyoruz; özellik ekleyebilir, değiştirebilir veya kaldırabiliriz. Önceden ödediğiniz bir plan için önemli olan bir özelliği kaldırırsak sizi önceden bilgilendirir ve talebiniz üzerine ödenmiş dönemin kullanılmayan kısmını iade ederiz.\n\nBazı özellikler, sizin bağladığınız üçüncü taraf hizmetler üzerinden çalışır (örneğin WhatsApp, Telegram, Google, Meta, telefon veya ödeme sağlayıcıları). Bunların erişilebilirliği ve koşulları ilgili üçüncü taraflarca belirlenir."
         },
         {
-          "title": "3. Kayıt ve hesap",
-          "content": "3.1. Platformu kullanmak için geçerli bir e-posta adresiyle kayıt olmak ve güvenli bir şifre oluşturmak gerekir.\n\n3.2. Kullanıcı, kayıt sırasında doğru bilgi vermek ve bunları güncel tutmakla yükümlüdür.\n\n3.3. Kullanıcı, hesap bilgilerinin gizliliğinden ve hesabı kullanılarak gerçekleştirilen tüm işlemlerden sorumludur.\n\n3.4. Hesaba yetkisiz erişim tespit edilirse Kullanıcı, Şirket'i derhal bilgilendirmekle yükümlüdür."
+          "title": "3. Hesap ve güvenlik",
+          "content": "3.1. Kayıt sırasında doğru bilgi verin ve bilgilerinizi güncel tutun.\n\n3.2. Giriş bilgilerinizin gizliliğinden ve davet ettiğiniz çalışanlar dahil hesabınızda yapılan tüm işlemlerden siz sorumlusunuz.\n\n3.3. Hesabınıza yetkisiz erişimden şüphelenirseniz hemen {{email}} adresinden bize bildirin.\n\n3.4. Bir hesabın ele geçirildiğini veya bu Şartlara aykırı kullanıldığını makul olarak düşünürsek hesabı geçici olarak kısıtlayabilir ve nedenini size bildiririz."
         },
         {
-          "title": "4. Ödeme koşulları",
-          "content": "4.1. Platform abonelik esasına göre sunulur. Fiyat, seçilen plana ve kullanıcı sayısına göre hesaplanır.\n\n4.2. Ödeme, seçilen dönem (aylık veya yıllık) için önceden yapılır.\n\n4.3. Abonelik iptal edildiğinde, plan aksini belirtmedikçe kullanılmayan dönem için iade yapılmaz.\n\n4.4. Şirket, değişiklik yürürlüğe girmeden en az 30 gün önce bildirimde bulunarak fiyatları değiştirebilir."
+          "title": "4. Ücretsiz deneme",
+          "content": "Yeni hesaplar ücretsiz bir deneme süresi alır (şu anda 14 gün). Başlamak için ödeme bilgisi gerekmez ve deneme kendiliğinden ücretli aboneliğe dönüşmez.\n\nDeneme sona erdiğinde, bir plan seçip ödeme yapana kadar CRM salt görüntüleme moduna geçer. Verileriniz 10. bölümde açıklandığı şekilde saklanır."
         },
         {
-          "title": "5. Tarafların hak ve yükümlülükleri",
-          "content": "5.1. Kullanıcı:\n• platformu yalnızca yasal amaçlarla kullanmalı;\n• platformu kullanırken üçüncü tarafların haklarını ihlal etmemeli;\n• diğer kullanıcıların verilerine yetkisiz erişim girişiminde bulunmamalı;\n• yürürlükteki veri koruma mevzuatına uymalıdır.\n\n5.2. Şirket:\n• platform kullanılabilirliğini ayda en az %99,9 seviyesinde tutmalı;\n• planlı bakımları en az 24 saat önceden bildirmeli;\n• Kullanıcı verilerini Gizlilik Politikası'na uygun şekilde saklamalıdır."
+          "title": "5. Planlar, fiyatlar ve ödeme",
+          "content": "5.1. Güncel fiyatlar Fiyatlar sayfasında ve hesabınızda (Ayarlar → Şirket → Faturalandırma) gösterilir. Abonelik, plandan ve etkinleştirdiğiniz eklentilerden oluşur ve bir ay veya bir yıl için peşin ödenir; yıllık ödemede %15 indirim uygulanır.\n\n5.2. Ödeme sırasında kartınızı kaydettiyseniz ve otomatik yenilemeyi kapatmadıysanız abonelik otomatik olarak yenilenir: ödenen dönemin son gününde bir sonraki dönemin fatura tutarı karttan tahsil edilir. Tahsilattan 3 gün önce tutarı ve fatura içeriğini e-posta ile göndeririz. Otomatik yenilemeyi istediğiniz zaman Faturalandırma bölümünden kapatabilir veya kartı silebilirsiniz — bu durumda yenileme bağlantı ile manuel ödenir. Kayıtlı kart yoksa abonelik otomatik yenilenmez.\n\n5.3. Eklentiler — plana dahil olanların üzerindeki kullanıcılar, modüller, yapay zekâ çalışanları, yapay zekâ departmanları ve yapay zekâ ofisi, yapay zekâ asistanı, IP telefon — aynı abonelik faturasına dahildir. Dönem ortasında ekleme, kalan günler oranında ücretlendirilir; azaltma veya kapatma bir sonraki dönemden itibaren geçerli olur. Yapay zekâ ürünlerinin Fiyatlar sayfasında belirtilen aylık limitleri vardır. Yapay zekâ limit paketleri, kurulum ve yapay zekâ departmanı kurulumu tek seferlik satın alımlardır. IP telefon kendi Twilio hesabınızı gerektirir — aramalar ve numaralar Twilio tarafından faturalandırılır.\n\n5.4. Fiyatlar euro cinsindendir. Sağlayıcı KDV mükellefi olmadığından KDV eklenmez. Ukrayna grivnası ile ödemede euro fiyatı ödeme günündeki kurdan çevrilir; kesin tutar, ödeme yapmadan önce ödeme sayfasında gösterilir. Bankanız kendi döviz çevirme ücretini alabilir. Ülkenizde yurt dışından hizmet alımlarında vergi doğuyorsa (örneğin sorumlu sıfatıyla/reverse charge), bunu yerel kurallara göre siz ödersiniz.\n\n5.5. Fiyatları en az 30 gün önceden bildirerek değiştirebiliriz. Değişiklik, önceden ödediğiniz dönemi hiçbir zaman etkilemez."
         },
         {
-          "title": "6. Fikri mülkiyet",
-          "content": "6.1. Kaynak kod, tasarım, veritabanları ve dokümantasyon dahil olmak üzere Lumiva CRM platformu üzerindeki tüm haklar Şirket'e aittir.\n\n6.2. Kullanıcı tarafından platforma yüklenen veriler Kullanıcı'nın mülkiyetindedir. Şirket, kullanıcı verileri üzerinde hak iddia etmez.\n\n6.3. Kullanıcı'ya, işbu Sözleşme koşullarına uygun olarak platformu kullanmak için sınırlı, münhasır olmayan bir lisans verilir."
+          "title": "6. Ödemelerin işlenmesi",
+          "content": "Ödeme; banka kartı (Visa, Mastercard), Apple Pay veya Google Pay ile, monobank'ın (JSC \"Universal Bank\", Ukrayna) internet ödeme hizmeti plata by mono'nun güvenli ödeme sayfasında yapılır. Satıcı {{seller}}'dir; tutar satıcının ticari hesabına aktarılır.\n\nBazı durumlarda ödeme başka bir sağlayıcı (örneğin WayForPay veya iyzico) üzerinden alınabilir; sağlayıcı her zaman ödeme sayfasında belirtilir.\n\nKart bilgileri yalnızca ödeme sağlayıcısının sayfasında girilir. Tam kart numaralarını hiçbir zaman almayız ve saklamayız."
         },
         {
-          "title": "7. Veri gizliliği",
-          "content": "7.1. Şirket, kişisel verileri Gizlilik Politikası'na ve yürürlükteki veri koruma mevzuatına uygun olarak işler; Kullanıcı Rusya'da ise bu, 152-FZ sayılı \"Kişisel Veriler Hakkında\" Federal Kanun'u da kapsar.\n\n7.2. Kullanıcı verileri, yasaların gerektirdiği veya hizmetin sunulması için gerekli olan durumlar (örneğin ödeme sağlayıcıları) dışında üçüncü taraflarla paylaşılmaz.\n\n7.3. Veri işleme hakkında ayrıntılı bilgi Gizlilik Politikası'nda yer almaktadır."
+          "title": "7. İadeler",
+          "content": "İadeler, bu Şartların bir parçası olan İade Politikamıza (crm.lumiva.agency/refund) tabidir.\n\nKısaca: herhangi bir ödemenin, ödeme tarihinden itibaren 14 gün içinde tam iadesini talep edebilirsiniz; politikada açıklanan diğer durumlarda da (örneğin mükerrer tahsilat veya bizden kaynaklanan uzun bir kesinti) iade yaparız."
         },
         {
-          "title": "8. Sorumluluğun sınırlandırılması",
-          "content": "8.1. Platform \"olduğu gibi\" sunulur. Şirket, kesintisiz ve hatasız çalışmayı garanti etmez.\n\n8.2. Şirket, platformun kullanımından veya kullanılamamasından kaynaklanan dolaylı zararlardan, kar kayıplarından veya veri kaybından sorumlu değildir.\n\n8.3. Şirket'in azami sorumluluğu, Kullanıcı'nın hizmeti kullandığı son 3 ay boyunca ödediği tutarla sınırlıdır."
+          "title": "8. Kabul edilebilir kullanım",
+          "content": "Hizmeti şu amaçlarla kullanmamayı kabul edersiniz:\n• yasaları veya başkalarının haklarını ihlal etmek;\n• spam veya istenmeyen toplu mesaj göndermek ya da mesajlaşma kanallarının (WhatsApp, Telegram, e-posta, SMS) kurallarını ihlal etmek;\n• hukuki dayanağı olmadan kişisel veri yüklemek veya işlemek;\n• Hizmete veya diğer müşterilerin verilerine yetkisiz erişim sağlamaya çalışmak, yazılı iznimiz olmadan güvenlik açıklarını test etmek veya Hizmeti aşırı yüklemek;\n• yazılı onayımız olmadan Hizmeti kopyalamak, kaynak koduna dönüştürmek veya yeniden satmak.\n\nYüklediğiniz içerikten ve kendi müşterilerinizin kişisel verilerini Hizmette işlemek için hukuki dayanağa sahip olmaktan siz sorumlusunuz."
         },
         {
-          "title": "9. Değişiklik ve fesih",
-          "content": "9.1. Şirket, Kullanıcı'ya en az 14 gün önceden bildirimde bulunarak işbu Sözleşme'nin koşullarını değiştirebilir.\n\n9.2. Kullanıcı, info@lumiva.agency adresine bildirim göndererek işbu Sözleşme'yi istediği zaman feshedebilir.\n\n9.3. Fesih durumunda Kullanıcı verileri 30 gün süreyle saklanır ve ardından silinir."
+          "title": "9. Verileriniz ve fikri mülkiyetimiz",
+          "content": "9.1. Hizmete yüklediğiniz veriler (\"Müşteri Verileri\") size aittir. Bunları yalnızca size Hizmeti sunmak amacıyla barındırma ve işleme hakkını bize verirsiniz.\n\n9.2. Müşterilerinizin kişisel verileri bakımından veri sorumlusu siz, veri işleyen biziz. Veri İşleme Sözleşmesi (DPA) talep üzerine {{email}} adresinden sağlanır.\n\n9.3. Hizmet, yazılımı, tasarımı ve belgeleri bize aittir. Hesabınız aktif olduğu sürece, bu Şartlar çerçevesinde Hizmeti kullanmak için sınırlı, münhasır olmayan ve devredilemez bir hakka sahipsiniz.\n\n9.4. Yapay zekâ özellikleri içeriği otomatik üretir ve bu içerik hatalı olabilir. Önemli yapay zekâ çıktılarına güvenmeden önce kontrol edin. Müşteri Verilerinizi genel amaçlı yapay zekâ modellerini eğitmek için kullanmayız.\n\n9.5. Verilerinizi istediğiniz zaman Hizmetteki dışa aktarma araçlarıyla veya bize yazarak dışa aktarabilirsiniz."
         },
         {
-          "title": "10. Uygulanacak hukuk",
-          "content": "İşbu Sözleşme, Rusya Federasyonu yasalarına tabidir. Tüm uyuşmazlıklar Şirket'in kayıtlı bulunduğu yerdeki mahkemelerde çözülür.\n\nİşbu Sözleşme ile ilgili sorularınız için: info@lumiva.agency"
+          "title": "10. Süre, askıya alma ve fesih",
+          "content": "10.1. Hizmeti kullanmayı istediğiniz zaman bırakabilir ve {{email}} adresine yazarak hesabınızın silinmesini talep edebilirsiniz.\n\n10.2. Ödenen dönem sona erer ve ödeme alınmazsa Hizmet 7 gün boyunca normal şekilde çalışır (ek süre). Ardından hesap salt görüntüleme moduna geçer: veriler görüntülenebilir ve dışa aktarılabilir ancak değiştirilemez. Deneme süresi ödemesiz biterse salt görüntüleme modu hemen başlar. Yenileyebilmeniz veya dışa aktarabilmeniz için verilerinizi bundan sonra en az 30 gün saklarız.\n\n10.3. Bu Şartların esaslı ihlali halinde (örneğin spam, dolandırıcılık veya kötüye kullanım) hesabı askıya alabilir veya kapatabiliriz. Makul olduğu durumlarda önce sizi uyarır ve sorunu düzeltmeniz için süre tanırız.\n\n10.4. Hesap silindikten sonra verileri 30 gün içinde silinir ve yedekler döndükçe yedeklerden de kaldırılır; yasa gereği saklamamız gereken kayıtlar (örneğin ödeme kayıtları) hariçtir."
+        },
+        {
+          "title": "11. Erişilebilirlik ve destek",
+          "content": "Hizmeti erişilebilir tutmak için çalışır ve planlı bakımları mümkün olduğunda önceden duyururuz. Ayrı bir yazılı sözleşmede kararlaştırılmadıkça belirli bir erişilebilirlik yüzdesi garanti etmeyiz.\n\nDestek: {{email}} e-posta adresi, web sitemizdeki ve Hizmet içindeki sohbet."
+        },
+        {
+          "title": "12. Sorumluluğun sınırlandırılması",
+          "content": "12.1. Yasanın izin verdiği ölçüde Hizmet \"olduğu gibi\" ve \"erişilebildiği ölçüde\" sunulur.\n\n12.2. Dolaylı zararlardan, kâr kaybından ve sizin eylemlerinizden veya bağladığınız üçüncü taraf hizmetlerden kaynaklanan zararlardan sorumlu değiliz.\n\n12.3. Bu Şartlar kapsamındaki toplam sorumluluğumuz, talebe yol açan olaydan önceki 12 ayda bize ödediğiniz tutarla sınırlıdır.\n\n12.4. Bu Şartlardaki hiçbir hüküm, yasa gereği sınırlandırılamayan sorumluluğu veya tüketicilerin emredici haklarını sınırlamaz."
+        },
+        {
+          "title": "13. Şartlardaki değişiklikler",
+          "content": "Bu Şartları güncelleyebiliriz. Önemli değişiklikleri yürürlüğe girmeden en az 14 gün önce e-posta veya Hizmet içinden bildiririz. Değişiklikleri kabul etmiyorsanız, yürürlüğe girmeden önce Hizmeti kullanmayı bırakabilir ve önceden ödenmiş dönemin kullanılmayan kısmının iadesini talep edebilirsiniz."
+        },
+        {
+          "title": "14. Uygulanacak hukuk ve uyuşmazlıklar",
+          "content": "Bu Şartlar Ukrayna hukukuna tabidir. Uyuşmazlıkları önce müzakere yoluyla çözmeye çalışırız — {{email}} adresine yazın. Bu mümkün olmazsa uyuşmazlık Ukrayna mahkemelerinde çözülür.\n\nTüketiciyseniz, ikamet ettiğiniz ülkenin emredici hukuk kurallarının korumasından yararlanmaya devam eder ve o ülkenin mahkemelerine başvurabilirsiniz."
+        },
+        {
+          "title": "15. İletişim bilgileri",
+          "content": "Hizmet sağlayıcı: {{sellerDetails}}.\n\nBu Şartlar, ödemeler veya iadelerle ilgili tüm sorularınız için {{email}} adresine yazın."
         }
       ]
     },
@@ -33595,7 +33961,7 @@
         "Verilere erişim rollerle sınırlıdır ve kritik işlemler denetim kaydına işlenir.",
         "Müşteri talebi üzerine, kararlaştırılan süreler içinde veri dışa aktarımı veya silinmesi mümkündür."
       ],
-      "lastUpdatedBadge": "Son güncelleme: 19 Nisan 2026",
+      "lastUpdatedBadge": "Son güncelleme: 23 Kasım 2026",
       "gdprBadge": "GDPR uyumlu",
       "toc": "İçindekiler",
       "footerTitle": "Sorularınız mı var?",
@@ -33607,12 +33973,12 @@
         {
           "id": "general",
           "title": "1. Genel hükümler",
-          "content": "İşbu Gizlilik Politikası (\"Politika\"), Lumiva CRM'in (\"Şirket\", \"biz\") lumiva.agency platformu (\"Platform\", \"Hizmet\") kullanıcılarının kişisel verilerini nasıl topladığını, kullandığını, sakladığını ve koruduğunu açıklar.\n\nPlatformu kullanarak işbu Politika'nın koşullarını kabul etmiş olursunuz. Kabul etmiyorsanız lütfen Hizmet'i kullanmayı durdurun.\n\nPolitika tüm kullanıcılar için geçerlidir: bireyler, kuruluş temsilcileri ve Platform ile etkileşimde bulunan diğer kişiler. Politika, Lumiva CRM markası altında faaliyet gösteren tüm ürünleri, siteleri ve mobil uygulamaları kapsar."
+          "content": "Bu Gizlilik Politikası (\"Politika\"), Lumiva CRM sağlayıcısı {{seller}} (\"biz\") tarafından crm.lumiva.agency ve Lumiva CRM uygulamaları (\"Hizmet\") kullanıcılarının kişisel verilerinin nasıl toplandığını, kullanıldığını, saklandığını ve korunduğunu açıklar.\n\nMüşterilerimizin ve web sitesi ziyaretçilerimizin kişisel verileri bakımından veri sorumlusu biziz. CRM'de sakladığınız kendi müşterilerinize ait veriler bakımından veri sorumlusu siz, veri işleyen biziz (bkz. 10. bölüm).\n\nKişisel verileri Ukrayna'nın \"Kişisel Verilerin Korunması Hakkında\" Kanunu'na ve sizin için geçerli olduğu durumlarda AB Genel Veri Koruma Tüzüğü'ne (GDPR) uygun olarak işleriz."
         },
         {
           "id": "data-collected",
           "title": "2. Hangi verileri topluyoruz",
-          "content": "**2.1 Doğrudan sağladığınız veriler:**\n- Ad, soyad veya görünen ad\n- E-posta adresi\n- Telefon numarası (form doldurulduğunda)\n- Kuruluş adı ve unvan\n- Ödeme bilgileri (ödeme sağlayıcı tarafından işlenir, sunucularımızda saklanmaz)\n- CRM'e girilen her türlü veri (kişiler, fırsatlar, notlar, dosyalar)\n\n**2.2 Otomatik olarak toplanan veriler:**\n- IP adresi ve ülke/şehir düzeyinde konum\n- Tarayıcı türü, işletim sistemi, ekran çözünürlüğü\n- Giriş tarihi ve saati, oturum süresi\n- Ziyaret ettiğiniz ve kullandığınız sayfa ve özellikler\n- UTM etiketleri ve yönlendirme kaynakları\n- Hata ve çökme verileri (loglar)\n\n**2.3 Üçüncü taraf kaynaklardan gelen veriler:**\n- Bağlı entegrasyonlardan gelen bilgiler (Google Analytics, Meta Ads, AmoCRM ve diğerleri) — yalnızca bağlantı sırasında açıkça izin verdiğiniz ölçüde\n- Herkese açık profil verileri (OAuth ile giriş yapıyorsanız)"
+          "content": "**2.1 Doğrudan sağladığınız veriler:**\n- Ad, soyad veya görünen ad\n- E-posta adresi\n- Telefon numarası (form doldurulduğunda)\n- Kuruluş adı ve unvan\n- Ödeme bilgileri (ödeme sağlayıcı tarafından işlenir; tam kart numarasını hiçbir zaman almayız ve saklamayız — otomatik yenileme için yalnızca kart tokenı ve maskelenmiş numara saklanır)\n- CRM'e girilen her türlü veri (kişiler, fırsatlar, notlar, dosyalar)\n\n**2.2 Otomatik olarak toplanan veriler:**\n- IP adresi ve ülke/şehir düzeyinde konum\n- Tarayıcı türü, işletim sistemi, ekran çözünürlüğü\n- Giriş tarihi ve saati, oturum süresi\n- Ziyaret ettiğiniz ve kullandığınız sayfa ve özellikler\n- UTM etiketleri ve yönlendirme kaynakları\n- Hata ve çökme verileri (loglar)\n\n**2.3 Üçüncü taraf kaynaklardan gelen veriler:**\n- Bağlı entegrasyonlardan gelen bilgiler (Google Analytics, Meta Ads, AmoCRM ve diğerleri) — yalnızca bağlantı sırasında açıkça izin verdiğiniz ölçüde\n- Herkese açık profil verileri (OAuth ile giriş yapıyorsanız)"
         },
         {
           "id": "purpose",
@@ -33626,13 +33992,13 @@
         },
         {
           "id": "storage",
-          "title": "5. Veri saklama ve koruma",
-          "content": "**5.1 Veriler nerede saklanır:**\nVeriler Avrupa Birliği'ndeki (Litvanya) bir veri merkezinde bulunan sunucularda saklanır. Veritabanı yedeği her gün oluşturulur.\n\n**5.2 Saklama süreleri:**\n- Hesap ve CRM verileri: sözleşme süresi boyunca + hesap silindikten sonra 30 gün\n- Mali belgeler: 5 yıl (yasal gereklilik)\n- Teknik loglar: 90 gün\n- Destek talebi verileri: 2 yıl\n\n**5.3 Koruma önlemleri:**\n- Aktarım sırasında şifreleme: HTTPS (TLS)\n- Parolalar yalnızca hash olarak saklanır\n- Kullanıcılar için iki faktörlü doğrulama\n- Kullanıcı işlem günlüğü\n- Çoklu kiracı mimarisi: her hesap veritabanı düzeyinde izole edilir\n- Personelin veriye erişimi sınırlıdır — yalnızca gerekçeli ihtiyaç halinde ve talep üzerine\n\n**5.4 Olay bildirimi:**\nHaklarınız için risk oluşturabilecek bir veri ihlali durumunda, sizi ve ilgili düzenleyici kurumları yasaların öngördüğü süreler içinde (en geç 72 saat) bilgilendireceğiz."
+          "title": "5. Verilerin saklanması ve korunması",
+          "content": "**5.1 Veriler nerede saklanır:**\nHizmet, Avrupa Birliği'nde bir veri merkezindeki sunucularda çalışır (Vilnius, Litvanya; sağlayıcı — Hostinger). Veritabanının yedeği her gün alınır.\n\n**5.2 Saklama süreleri:**\n- Hesap ve CRM verileri: hesap var olduğu sürece ve silindikten sonra 30 güne kadar (yedekler ek bir süre içinde döner)\n- Ödeme ve muhasebe kayıtları: vergi mevzuatının öngördüğü süre boyunca (Ukrayna'da en az 3 yıl)\n- Teknik kayıtlar: 90 güne kadar\n- Destek yazışmaları: 2 yıla kadar\n\n**5.3 Koruma önlemleri:**\n- Aktarım sırasında şifreleme (HTTPS/TLS)\n- Parolalar yalnızca özet (hash) olarak saklanır\n- İsteğe bağlı iki adımlı giriş\n- Kullanıcı işlemleri kaydı\n- Her kayıt kendi şirketine bağlıdır ve erişim her istekte sunucuda kontrol edilir\n- Çalışanlarımız müşteri verilerine yalnızca size yardım etmek için gerektiğinde ve talebiniz üzerine erişir\n\n**5.4 Olay bildirimi:**\nBir veri ihlali haklarınız için risk oluşturabilecekse, sizi ve gerektiğinde denetim makamını gecikmeksizin bilgilendiririz (GDPR kapsamında — öğrendiğimiz andan itibaren 72 saat içinde)."
         },
         {
           "id": "sharing",
           "title": "6. Verilerin üçüncü taraflarla paylaşılması",
-          "content": "Kişisel verilerinizi üçüncü taraflara **satmayız**.\n\n**6.1 Yükleniciler ve alt işleyiciler:**\nVerileri, çalışmamıza yardımcı olan güvenilir hizmet sağlayıcılarla paylaşabiliriz: bulut altyapısı, ödeme sistemleri, destek hizmetleri. Her alt işleyici, en az bizimki kadar sıkı veri koruma standartlarına uymayı taahhüt eden bir sözleşmeyle bağlıdır.\n\n**6.2 Seçtiğiniz entegrasyonlar:**\nÜçüncü taraf hizmetleri (Google, Meta, Telegram vb.) bağlarsanız, veriler bu hizmetlerin kendi gizlilik politikalarına göre paylaşılır. Entegrasyonu istediğiniz zaman kapatabilirsiniz.\n\n**6.3 Kurumsal işlemler:**\nBirleşme, satın alma veya varlık satışı durumunda verileriniz, size bildirimde bulunularak ve haklarınız korunarak yeni sahibe aktarılabilir.\n\n**6.4 Yasal gereklilikler:**\nVerileri, devlet kurumlarının, mahkemelerin veya düzenleyicilerin geçerli bir talebi üzerine ifşa edebiliriz. Bu durumlarda, yasaklanmadıkça sizi bilgilendirmeyi hedefleriz."
+          "content": "Kişisel verileri **satmayız**.\n\n**6.1 Hizmet sağlayıcılar (alt işleyenler):**\n- Hostinger (Litvanya) — sunucular ve barındırma\n- Backblaze — yedek kopyaların saklanması\n- plata by mono / monobank (JSC \"Universal Bank\", Ukrayna) — kartla ödeme alma\n- WayForPay (Ukrayna), iyzico (Türkiye), Stripe — bazı ülkelerde veya önceki ödemelerde ödeme alma\n- OpenAI ve Anthropic — yapay zekâ özellikleri; yalnızca bir yapay zekâ özelliğine gönderdiğiniz veriler iletilir ve API koşullarına göre modellerini eğitmek için kullanılmaz\n- Twilio — etkinleştirdiyseniz IP telefon\n\n**6.2 Bağladığınız entegrasyonlar:**\nÜçüncü taraf hizmetleri (Google, Meta, WhatsApp, Telegram ve diğerleri) bağlarsanız, veri alışverişi sizin talimatınızla ve onların kendi gizlilik politikalarına göre yapılır. Bir entegrasyonu istediğiniz zaman kaldırabilirsiniz.\n\n**6.3 İşletme devri:**\nHizmet başka bir sahibe devredilirse verileriniz de onunla birlikte aktarılabilir — sizi bilgilendiririz ve haklarınız korunur.\n\n**6.4 Yasal gereklilikler:**\nVerileri bir mahkemenin veya kamu makamının yasal talebi üzerine açıklayabiliriz. İzin verildiği durumlarda sizi bilgilendiririz."
         },
         {
           "id": "rights",
@@ -33641,13 +34007,13 @@
         },
         {
           "id": "cookies",
-          "title": "8. Çerezler",
-          "content": "**8.1 Çerez nedir:**\nÇerezler, tarayıcınız tarafından saklanan küçük metin dosyalarıdır. Bunları Hizmet'in çalışması, analitik ve kişiselleştirme için kullanırız.\n\n**8.2 Çerez türleri:**\n\n*Zorunlu (teknik)* — Platform'un çalışması için gereklidir: kimlik doğrulama, güvenlik, yük dengeleme. Devre dışı bırakılamaz.\n\n*Analitik* — Hizmet'in nasıl kullanıldığını anlamamıza yardımcı olur (Google Analytics 4, Yandex Metrica). Veriler anonimleştirilir. Ayarlardan devre dışı bırakılabilir.\n\n*Pazarlama* — ilgili reklamları göstermek için kullanılır (Meta Pixel, Google Ads). Yalnızca rızanızla ayarlanır.\n\n**8.3 Çerez yönetimi:**\nÇerezleri tarayıcı ayarlarınız veya ilk ziyarette görünen rıza banner'ı aracılığıyla yönetebilirsiniz. Analitik çerezleri devre dışı bırakmak CRM işlevselliğini etkilemez."
+          "title": "8. Çerezler ve tarayıcı depolaması",
+          "content": "Yalnızca Hizmetin çalışması için gerekenleri kullanırız: giriş, güvenlik, dil ve arayüz ayarları ile destek sohbeti için çerezler ve tarayıcı depolaması (localStorage).\n\nWeb sitemizde reklam çerezleri veya üçüncü taraf analiz izleyicileri kullanmıyoruz. Bu durum değişirse Politikayı günceller ve önce onayınızı isteriz.\n\nÇerezleri ve tarayıcı depolamasını tarayıcı ayarlarından temizleyebilirsiniz; ardından yeniden giriş yapmanız gerekir."
         },
         {
           "id": "transfers",
           "title": "9. Sınır ötesi veri aktarımı",
-          "content": "AB/AEA, Birleşik Krallık veya sınır ötesi aktarım kısıtlaması olan başka bir yargı alanındaysanız, uygun güvenceleri sağlarız:\n\n- Avrupa Komisyonu tarafından onaylanan Standart Sözleşme Hükümleri (SCC)\n- Veri koruma yeterliliği kararı bulunan ülkelere aktarım\n- Belirli yargı alanları için özel hukuki mekanizmalar\n\nKullanılan ülke ve mekanizmaların listesi info@lumiva.agency adresinden talep üzerine sunulur."
+          "content": "Verileriniz Avrupa Birliği'nde saklanır. 6. bölümde sayılan bazı sağlayıcılar verileri AB dışında işler (örneğin ABD, Birleşik Krallık, Ukrayna veya Türkiye'de).\n\nBu tür aktarımlarda Avrupa Komisyonu'nun yeterlilik kararlarına (örneğin Birleşik Krallık için) veya Standart Sözleşme Maddelerine dayanır ve uygun güvenlik önlemlerine sahip sağlayıcıları seçeriz. Ayrıntılar için {{email}} adresine yazın."
         },
         {
           "id": "dpa",
@@ -33671,8 +34037,8 @@
         },
         {
           "id": "contacts",
-          "title": "14. İletişim ve başvurular",
-          "content": "Gizlilikle ilgili sorular, haklarınızın kullanılması veya veri işlemeyle ilgili başvurular için:\n\n**E-posta:** info@lumiva.agency\n**Genel sorular:** info@lumiva.agency\n**İletişim formu:** lumiva.agency/contact\n\nVeri Koruma Görevlisi (DPO) atanmıştır ve yukarıdaki iletişim bilgilerinden ulaşılabilir.\n\nHaklarınızın ihlal edildiğini düşünüyorsanız, ülkenizin yetkili denetim makamına da başvurabilirsiniz (Rusya'da — Roskomnadzor, AB'de — üye devletinizin denetim makamı)."
+          "title": "14. İletişim",
+          "content": "Veri sorumlusu: {{sellerDetails}}.\n\nGizlilikle ilgili sorularınız veya haklarınızı kullanmak için **{{email}}** adresine yazın. 30 gün içinde yanıt veririz.\n\nHaklarınızın ihlal edildiğini düşünüyorsanız bir denetim makamına şikâyette bulunabilirsiniz: Ukrayna'da — Ukrayna Parlamentosu İnsan Hakları Komiseri (ombudsman.gov.ua); AB'de — ülkenizin veri koruma makamı; Türkiye'de — Kişisel Verileri Koruma Kurumu (kvkk.gov.tr)."
         }
       ]
     },
@@ -33790,7 +34156,9 @@
       "rights": "Tüm hakları saklıdır.",
       "privacy": "Gizlilik Politikası",
       "terms": "Kullanım Koşulları",
-      "security": "Güvenlik"
+      "security": "Güvenlik",
+      "refund": "İade Politikası",
+      "operator": "Lumiva CRM sağlayıcısı: {{seller}}. Kartla ödemeler plata by mono (monobank) üzerinden işlenir."
     },
     "apiDocs": {
       "pageTitle": "API referansı",
@@ -33976,7 +34344,14 @@
       "viewList": "Liste",
       "collapseAll": "Tümünü daralt",
       "expandAll": "Tümünü genişlet",
-      "jumpTo": "Şuraya git…"
+      "jumpTo": "Şuraya git…",
+      "dlqTitle": "Fotoğraf kalitesi",
+      "dlqSub": "Kırpma yok — yalnızca boyut küçülür.",
+      "dlqOriginal": "Orijinal",
+      "dlqOriginalSub": "Tam boyut",
+      "dlqSmallerSub": "Orijinalin %{{n}}'i, daha hafif",
+      "dlqNote": "Videolar ve PDF olduğu gibi indirilir.",
+      "dlqNext": "Devam"
     },
     "guestCare": {
       "title": "Nasıl yardımcı olabiliriz?",
@@ -34184,6 +34559,96 @@
       },
       "pendingShort": "beklemede",
       "foot": "Puanla ödemek veya indirim almak için resepsiyonda kart numaranızı gösterin."
+    },
+    "contentPlan": {
+      "kicker": "Onay için içerik planı",
+      "posts_one": "{{count}} gönderi",
+      "posts_other": "{{count}} gönderi",
+      "left_one": "{{count}} karar bekliyor",
+      "left_other": "{{count}} karar bekliyor",
+      "allDone": "tüm kararlar verildi",
+      "how": "Gönderilere göz atın ve \"Onayla\"ya basın ya da neyin düzeltileceğini yazın.",
+      "st": {
+        "ok": "Onaylandı",
+        "warn": "Düzeltme istendi",
+        "wait": "Karar bekliyor"
+      },
+      "fmt": {
+        "post": "Gönderi",
+        "carousel": "Karusel",
+        "story": "Hikâye",
+        "reel": "Reels",
+        "article": "Makale"
+      },
+      "more": "Tamamını göster",
+      "less": "Daralt",
+      "noDate": "tarih yok",
+      "changesAsked": "Düzeltme istendi:",
+      "kind": {
+        "approved": "onayladı",
+        "changes": "düzeltme istedi",
+        "comment": "yorum"
+      },
+      "notePh": "Yorum veya düzeltilecek şey (\"Onayla\" için isteğe bağlı)",
+      "approve": "Onayla",
+      "changes": "Düzeltme iste",
+      "needNote": "Neyin düzeltileceğini yazın",
+      "approvedToast": "Teşekkürler! Gönderi onaylandı",
+      "changesToast": "Teşekkürler! Ekip gönderiyi düzeltecek",
+      "whoTitle": "Adınız nedir?",
+      "whoText": "Ekip, adınızı kararınızın yanında görecek.",
+      "whoPh": "Ad",
+      "continue": "Devam",
+      "notFound": "Bağlantı bulunamadı",
+      "notFoundText": "Kapatılmış olabilir. Ekipten yenisini isteyin.",
+      "footer": "Kararlarınız ekibin CRM’inde hemen görünür."
+    },
+    "refund": {
+      "title": "İade Politikası",
+      "subtitle": "Lumiva CRM ödemelerini ne zaman ve nasıl iade ediyoruz. Son güncelleme: 23 Kasım 2026.",
+      "toc": "İçindekiler",
+      "lastUpdated": "Son güncelleme: 23 Kasım 2026. İade talebi için yazın:",
+      "sections": [
+        {
+          "title": "1. Kapsam",
+          "content": "Bu politika Lumiva CRM için yapılan tüm ödemeleri kapsar: abonelik (plan, ek kullanıcılar, modüller, yapay zekâ ürünleri, IP telefon), tek seferlik satın alımlar (yapay zekâ limit paketleri, kurulum, yapay zekâ departmanı kurulumu) ve dönem ortasında eklenen eklentiler için oransal ödemeler. Kullanım Şartlarımızın bir parçasıdır. Satıcı {{seller}}'dir."
+        },
+        {
+          "title": "2. 14 gün para iade garantisi",
+          "content": "Herhangi bir ödemenin, ödeme tarihinden itibaren 14 gün içinde tam iadesini talep edebilirsiniz. Neden belirtmeniz gerekmez.\n\nİadeden sonra o ödemeyle satın alınanlar geri alınır: plan dönemi, slotlar veya koltuklar ödemeden önceki durumuna döner.\n\nYapay zekâ kredi paketlerinde krediler harcanmadıysa tutarın tamamı, bir kısmı harcandıysa harcanmayan kısım iade edilir."
+        },
+        {
+          "title": "3. 14 günden sonra",
+          "content": "14 gün geçtikten sonra ödeme, 4. bölümdeki durumlar dışında iade edilmez.\n\nOtomatik yenileme açıksa abonelik otomatik olarak yenilenir; tahsilattan 3 gün önce tutarı içeren bir hatırlatma göndeririz. Yenilemeyi durdurmak için yenileme tarihinden önce Faturalandırma bölümünden otomatik yenilemeyi kapatın veya kartı silin — sonraki dönem tahsil edilmez. Otomatik yenileme gerçekleştiyse ve yenilemek istemediyseniz 14 gün içinde bize yazın, ödemeyi tamamen iade ederiz (2. bölüm)."
+        },
+        {
+          "title": "4. Her zaman iade ettiğimiz durumlar",
+          "content": "14 günden bağımsız olarak şunları iade ederiz:\n• mükerrer veya hatalı tahsilatlar — tamamen;\n• Hizmet bizden kaynaklı olarak art arda 72 saatten uzun süre erişilemez olduysa, önceden ödenen dönemin kullanılmayan kısmı;\n• Hizmeti veya planınız için önemli olan ücretli bir özelliği sonlandırırsak, önceden ödenen dönemin kullanılmayan kısmı;\n• Kullanım Şartlarındaki değişiklikleri kabul etmezseniz (Şartların 13. bölümü), önceden ödenen dönemin kullanılmayan kısmı;\n• yasanın iade gerektirdiği diğer tüm durumlar."
+        },
+        {
+          "title": "5. İade nasıl talep edilir",
+          "content": "Hesap sahibinin e-posta adresinden {{email}} adresine yazın; Lumiva CRM'deki şirket adını ve ödeme tarihini (veya makbuzdaki ödeme numarasını) belirtin.\n\n2 iş günü içinde yanıt verir, iade onaylandıktan sonra aynı veya ertesi iş günü ödeme sağlayıcısı üzerinden işleme alırız."
+        },
+        {
+          "title": "6. Para nasıl iade edilir",
+          "content": "İade, ödemenin yapıldığı karta ve ödeme para birimiyle yapılır. Bankalar genellikle 5–10 iş günü içinde, kart veren bankaya göre bazen 30 güne kadar hesaba geçirir.\n\nÖdeme sırasında euro fiyatı grivnaya çevrildiyse fiilen ödenen grivna tutarı iade edilir; kur farkları ve bankanızın çevirme ücretleri karşılanmaz."
+        },
+        {
+          "title": "7. Tüketici hakları",
+          "content": "AB'de, Birleşik Krallık'ta veya yasal cayma hakkı tanıyan başka bir ülkede tüketici olarak satın alıyorsanız, bu politika o hakkı sınırlamaz. Yasal haklarınız bu politikaya ek olarak her zaman geçerlidir."
+        },
+        {
+          "title": "8. Ödeme itirazları (chargeback)",
+          "content": "Lütfen bankanıza itiraz etmeden önce bize yazın — çoğu soruyu bir gün içinde çözüyoruz. İtiraz incelenirken, itiraz edilen ödemeyle satın alınan erişim askıya alınabilir."
+        },
+        {
+          "title": "9. İletişim",
+          "content": "{{sellerDetails}}.\n\nİade talepleri: {{email}}."
+        }
+      ]
+    },
+    "pricingLegal": {
+      "note": "Fiyatlar euro cinsindendir, KDV eklenmez (sağlayıcı KDV mükellefi değildir). Kartla ödeme plata by mono üzerinden, ödeme günündeki kurla grivna olarak tahsil edilir. 14 gün para iade garantisi."
     }
   },
   "lang": {
@@ -34236,7 +34701,15 @@
       "approved": "onaylandı · 7 g",
       "revised": "düzeltmeye",
       "escalated": "size iletildi",
-      "approvedBy": "✓ Küratör {{name}} tarafından onaylandı"
+      "approvedBy": "✓ Küratör {{name}} tarafından onaylandı",
+      "report": "Küratör raporu",
+      "reporting": "Rapor hazırlanıyor…",
+      "reportHint": "Her pazartesi 09:00’da kendiliğinden gelir — e-postanıza ve bildirimlere. \"Haftanın odağı\" departman planını belirler.",
+      "noneTitle": "Bu departmanın küratörü yok",
+      "noneText": "Departman yalnızca sizin görevlerinizi, otomasyonları ve CRM olaylarını yapar; \"onay\" gereken her şey size gelir. Küratör — bir YZ çalışanı — departmanın işini planlar, onaylar (otopilot) ve haftalık rapor gönderir.",
+      "assign": "Küratör ata",
+      "allReports": "Tüm raporlar",
+      "planNeedsCurator": "Departmanın işini yalnızca küratör planlayabilir — departman ayarlarından atayın"
     },
     "safety": {
       "ads": "YZ departmanlarının reklam hesaplarında değişiklik yapmasına izin ver",
@@ -34292,9 +34765,9 @@
       "ultimate": "Ultimate"
     },
     "lock": {
-      "title": "YZ departmanları Enterprise ve Ultimate planlarında",
-      "text": "YZ ajanlarından oluşan departmanlar kendi başına çalışır: otomasyonlardan ve departman hedefinden görev alır, önemli konularda onayınızı ister ve bulguları Beyin’e yazar. Enterprise 3, Ultimate 5 departman içerir.",
-      "cta": "Planı değiştir"
+      "title": "Yapay zekâ departmanları ayrı bir hizmettir",
+      "text": "Yapay zekâ ajanlarından oluşan departmanlar kendi başına çalışır: otomasyonlardan ve departman hedeflerinden görev alır, önemli konuları sizinle onaylar ve sonuçları «Beyin»e yazar. Yapay zekâ departmanı aylık 199 €, yapay zekâ ofisi (3 departman + BI) 449 €.",
+      "cta": "Plan seç"
     },
     "office": {
       "title": "Ofis",
@@ -34737,7 +35210,7 @@
     },
     "plan": {
       "title": "Plan ve departmanlar",
-      "sub": "YZ departmanları {{plan}} ve üzeri planlarda. Plana {{included}} departman dahil, her ek departman ayda {{price}} €.",
+      "sub": "Yapay zekâ departmanı aylık {{price}} € (3 ajan + bilgi tabanı, 2.000 görev). Yapay zekâ ofisi: 3 departman, 10 ajana kadar + BI, 6.000 görev.",
       "billing": "CRM planı",
       "slots": "Departman slotları",
       "usedOf": "{{total}} slotun {{used}} tanesi dolu",
@@ -34747,34 +35220,34 @@
       "free": "Boş",
       "afterPay": "ödemeden sonra",
       "extraDepts": "Ek departmanlar",
-      "planLine": "{{plan}}, departman: {{count}}",
+      "planLine": "{{plan}} planına dahil",
       "extraLine": "Ek departmanlar · {{n}} × {{price}} €",
       "total": "YZ departmanları toplamı",
       "mo": "ay",
       "rate": "Bugünkü kur: 1 € = {{rate}} {{sign}}",
-      "activeUntil": "Ödenmiş ek slot: {{n}}, {{date}} tarihine kadar.",
+      "activeUntil": "Ödenen departman: {{n}}, {{date}} tarihine kadar.",
       "redirecting": "Ödemeye yönlendiriliyor…",
       "nothingToPay": "Ek slot gerekmiyor",
-      "renew": "Bir ay uzat · {{amount}} €",
-      "payN": "Slot öde: {{count}} · {{amount}} €",
-      "note": "Bir aylık kartla ödeme, elle yenileme — CRM planı gibi. Ruble ve lira ödeme günündeki kurla.",
-      "proPrice": "YZ çalışanlar",
-      "includedN": "Dahil departman: {{count}}",
+      "renew": "Değişiklik yok · {{amount}} € / ay",
+      "payN": "Departman ekle: {{count}} · {{amount}} € / ay",
+      "note": "Dönem ortasında ekleme yalnızca kalan günler kadar ücretlendirilir; sonra departmanlar abonelik faturanıza dahil olur. Deneme süresinde ücretsiz.",
+      "proPrice": "{{price}} € / ay",
+      "includedN": "Departman: {{count}}",
       "perMonth": "{{price}} € / ay",
       "yourPlan": "planınız",
-      "extraCard": "Ek departman",
-      "proF1": "Tek tek YZ çalışanlar",
-      "proF2": "Departman ve ofis yok",
-      "proF3": "Yetkiler ve onaylar",
-      "entF1": "Planda 3 departman",
-      "entF2": "Departman başına 8 ajana kadar",
-      "entF3": "Ofis, Beyin, işlem günlüğü",
-      "entF4": "Lumiva AI anahtarı veya kendi anahtarınız",
-      "ultF1": "Planda 5 departman",
-      "extraF1": "Ofiste bir oda daha",
-      "extraF2": "Kendi promptları, yetkileri, bütçesi",
-      "extraF3": "Bir dakikada kurulur",
-      "extraF4": "Aylık kartla ödeme",
+      "extraCard": "Anahtar teslim kurulum",
+      "proF1": "3 ajan + bilgi tabanı",
+      "proF2": "Ayda 2.000 görev",
+      "proF3": "+1.000 görev paketi — 90 €",
+      "entF1": "3 departman, 10 ajana kadar",
+      "entF2": "Departman bazında BI analitiği",
+      "entF3": "Ayda 6.000 görev",
+      "entF4": "+1.000 görev paketi — 80 €",
+      "ultF1": "Sizin için kurulan departman",
+      "extraF1": "Departmanı süreçlerinize göre kurarız",
+      "extraF2": "Komutlar, yetkiler, bilgi tabanı",
+      "extraF3": "Ekibinizi eğitiriz",
+      "extraF4": "Tüm yapay zekâ ofisi — 790 €",
       "deptsInSub": "Abonelikteki departmanlar",
       "agentsCol": "Ajan",
       "engineCol": "Motor",
@@ -34783,8 +35256,11 @@
       "byokSpend": "kendi anahtarınızla",
       "noDepts": "Henüz departman yok",
       "foot": "Lumiva AI kullanımı şirketin YZ kotasından düşülür ve departman bazında görünür. Kendi anahtarınızın kullanımını sağlayıcı doğrudan faturalar.",
-      "paid": "Ödeme alındı — slotlar eklendi",
-      "notPaid": "Ödeme onaylanmadı. Ücret çekildiyse destekle iletişime geçin."
+      "paid": "Tamam — departmanlar eklendi",
+      "notPaid": "Ödeme onaylanmadı. Ücret çekildiyse destekle iletişime geçin.",
+      "deptCard": "Yapay zekâ departmanı",
+      "officeCard": "Yapay zekâ ofisi",
+      "setupPrice": "{{price}} € tek seferlik’ten"
     },
     "lang": {
       "ru": "Русский",
@@ -34989,6 +35465,15 @@
       "smmNone": "Kanal yok — Pazarlama → SMM → Kanallar",
       "smmChannel": "SMM kanalı",
       "smmManaged": "Departmanın gördüğü kanallar — Pazarlama → SMM → Kanallar"
+    },
+    "cab": {
+      "title": "Odalar · YZ çalışanları",
+      "hint": "Bir çalışanı departmana sürükleyin — departmanın yöneticisi olur: işi planlar, onaylar ve rapor gönderir. Bir çalışan en fazla 2 departman yönetir.",
+      "drag": "Departmana sürükleyin",
+      "leads": "yönetiyor: {{list}}",
+      "assigned": "{{name}} artık «{{dept}}» departmanını yönetiyor",
+      "floors": "Katlar",
+      "floor": "Kat {{n}}"
     }
   },
   "pdfViewer": {

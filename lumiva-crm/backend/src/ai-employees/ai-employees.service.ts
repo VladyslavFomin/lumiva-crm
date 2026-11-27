@@ -1,4 +1,5 @@
 import { CrmDictionariesService } from '../crm-dictionaries/crm-dictionaries.service';
+import { CONTENT_FORMAT_RULES } from '../content/content-prompt';
 import {
   BadRequestException,
   ForbiddenException,
@@ -17,6 +18,7 @@ import {
   OFFICE_ACTION_PERMISSION,
   OFFICE_AGENT_ROLE,
   OFFICE_AGENT_ROLE_KEY,
+  ASSIGN_DEPT_ACTION,
   type OfficeHooks,
   type OfficeRunContext,
 } from '../ai-office/ai-office-bridge';
@@ -79,7 +81,8 @@ export const ADS_INTENT_RE =
 import { MarketingRoiService } from '../marketing/marketing-roi.service';
 import { type NumberFact, findBindingMismatches, stripRetypedReportTables, checkWorkspaceWriteProvenance, extractNumbers, findUnverifiedNumbers, fixMarkdownTableTotals, fixTotalsInJsonText } from '../ai/ai-number-provenance';
 import { monthsMentioned, monthsRange } from '../ai/ai-period-parse';
-import { AiQuotaService } from '../ai/ai-quota.service';
+import { AiQuotaService, tenantReadOnlyError } from '../ai/ai-quota.service';
+import { currentCatalog } from '../billing/price-catalog';
 import { AiToolsService } from '../ai/ai-tools.service';
 import { MarketingService } from '../marketing/marketing.service';
 import { TenantLogsService } from '../tenants/tenant-logs.service';
@@ -105,6 +108,7 @@ import {
   AI_EMPLOYEE_ROLES,
   AI_REAL_EXECUTABLE_ACTIONS,
   getAiEmployeeLimitForPlan,
+  extraEmployeeSlots,
   roleAllowsPermission,
   roleAllowsTrigger,
   EVENT_OWNER_ROLE,
@@ -307,6 +311,7 @@ const ROLE_SHORT_TITLE_LOCALIZED: Partial<Record<AiEmployeeRoleKey, { ru: string
   smm_manager: { ru: 'SMM-менеджер', tr: 'SMM Yöneticisi' },
   seo_manager: { ru: 'SEO-менеджер', tr: 'SEO Yöneticisi' },
   reviews_manager: { ru: 'Менеджер отзывов', tr: 'Yorum Yöneticisi' },
+  lead_finder: { ru: 'Агент поиска лидов', tr: 'Müşteri Bulma Ajanı' },
   chat_operator: { ru: 'Онлайн-консультант', tr: 'Canlı Sohbet Danışmanı' },
   messenger_operator: { ru: 'Консультант мессенджеров', tr: 'Mesajlaşma Danışmanı' },
   email_assistant: { ru: 'Email-ассистент', tr: 'E-posta Asistanı' },
@@ -639,8 +644,10 @@ export class AiEmployeesService {
   private async planSnapshot(tenantId: string) {
     const tenant = await this.tenantOrFail(tenantId);
     const normalizedPlan = normalizeTenantPlan(tenant.plan);
-    const limit = getAiEmployeeLimitForPlan(normalizedPlan);
+    const extra = await extraEmployeeSlots((q, p) => this.agents.query(q, p), tenantId);
+    const limit = getAiEmployeeLimitForPlan(normalizedPlan, extra);
     const used = await this.activeAgentCount(tenantId);
+    const [slots] = await this.agents.query(`SELECT ai_employee_extra_slots AS n, ai_employee_slots_until AS until FROM tenants WHERE id = $1`, [tenantId]).catch(() => [] as any[]);
     return {
       plan: normalizedPlan,
       rawPlan: tenant.plan,
@@ -648,19 +655,29 @@ export class AiEmployeesService {
       used,
       remaining: limit == null ? null : Math.max(0, limit - used),
       unlimited: limit == null,
+      // доп. места (2026-11-22): входит в тариф / оплачено / до какого числа / цена места в месяц
+      included: getAiEmployeeLimitForPlan(normalizedPlan, 0),
+      extraSlots: extra,
+      extraUntil: slots?.until ?? null,
+      seatPriceEur: currentCatalog().items.ai_employee.monthEur,
     };
   }
 
   async listRoles(tenantId: string) {
     const tenant = await this.tenantOrFail(tenantId);
     const plan = normalizeTenantPlan(tenant.plan);
+    const comps = (tenant.enabledComponents || {}) as Record<string, boolean>;
     return AI_EMPLOYEE_ROLES.map((role) => {
-      const available = planAllowsAiEmployeeRole(plan, role.minPlan);
+      const planOk = planAllowsAiEmployeeRole(plan, role.minPlan);
+      // роль платного модуля (агент поиска лидов) — только при оплаченном модуле
+      const moduleOk = !role.requiresComponent || comps[role.requiresComponent] === true;
+      const available = planOk && moduleOk;
       return {
         ...role,
         available,
         locked: !available,
-        badge: available ? 'Included' : getPlanUpgradeLabel(role.minPlan),
+        moduleRequired: !moduleOk ? role.requiresComponent : undefined,
+        badge: available ? 'Included' : !planOk ? getPlanUpgradeLabel(role.minPlan) : 'Paid module',
         systemPrompt: undefined,
       };
     });
@@ -1365,8 +1382,15 @@ export class AiEmployeesService {
         requiredPlan: role.minPlan,
       });
     }
+    if (role.requiresComponent && (tenant.enabledComponents as Record<string, boolean> | null)?.[role.requiresComponent] !== true) {
+      throw new BadRequestException({
+        code: 'AI_EMPLOYEE_MODULE_REQUIRED',
+        message: `${role.title} works only with the paid module «Prospecting» — connect it in Settings → Billing.`,
+        component: role.requiresComponent,
+      });
+    }
 
-    const limit = getAiEmployeeLimitForPlan(tenant.plan);
+    const limit = getAiEmployeeLimitForPlan(tenant.plan, await extraEmployeeSlots((q, p) => this.agents.query(q, p), tenantId));
     // Раньше read-then-insert без блокировки: два одновременных createAgent для одного тенанта
     // оба читают ещё не увеличенный count и оба проходят проверку — лимит плана можно
     // превысить на одного агента. pg_advisory_xact_lock по tenantId сериализует check+insert
@@ -1380,7 +1404,7 @@ export class AiEmployeesService {
       if (limit != null && used >= limit) {
         throw new BadRequestException({
           code: 'AI_EMPLOYEE_PLAN_LIMIT',
-          message: `Your current plan allows ${limit} AI Employee${limit === 1 ? '' : 's'}. Upgrade your plan to add more AI team members.`,
+          message: `На вашем тарифе ${limit} ИИ-сотрудник(а) — добавьте место (ИИ-сотрудники → «Ещё место») или повысьте тариф.`,
           limit,
           used,
         });
@@ -1538,7 +1562,7 @@ export class AiEmployeesService {
       // отключённый сотрудник не занимает место в лимите тарифа — вернуть его можно только в свободное место
       // (иначе «Продолжить» обходил лимит, который проверяет createAgent)
       const tenant = await this.tenantOrFail(tenantId);
-      const limit = getAiEmployeeLimitForPlan(tenant.plan);
+      const limit = getAiEmployeeLimitForPlan(tenant.plan, await extraEmployeeSlots((q, p) => this.agents.query(q, p), tenantId));
       await this.agents.manager.transaction(async (manager) => {
         await manager.query('SELECT pg_advisory_xact_lock(hashtext($1))', [tenantId]);
         const used = await manager.count(AiAgent, {
@@ -1547,7 +1571,7 @@ export class AiEmployeesService {
         if (limit != null && used >= limit) {
           throw new BadRequestException({
             code: 'AI_EMPLOYEE_PLAN_LIMIT',
-            message: `Your current plan allows ${limit} AI Employee${limit === 1 ? '' : 's'}. Upgrade your plan to add more AI team members.`,
+            message: `На вашем тарифе ${limit} ИИ-сотрудник(а) — добавьте место (ИИ-сотрудники → «Ещё место») или повысьте тариф.`,
             limit,
             used,
           });
@@ -1650,6 +1674,8 @@ export class AiEmployeesService {
     // запись в собственный «Мозг» — внутренняя память сотрудника, не действие в CRM: отдельного права нет,
     // включается/выключается в профиле («ИИ может дописывать мозг») и проверяется при исполнении
     if (actionType === BRAIN_WRITE_ACTION) return !!this.brainHooks;
+    // поручение своему отделу — у любого куратора отдела (отдельного права нет)
+    if (actionType === ASSIGN_DEPT_ACTION) return !!this.officeHooks && (await this.officeHooks.curatedDepartments(tenantId, agentId)).length > 0;
     const permissionKey = ACTION_PERMISSION[actionType];
     if (!permissionKey) return false;
     // жёсткая граница отдела: даже включённое когда-то право вне зоны роли не срабатывает
@@ -1984,7 +2010,7 @@ export class AiEmployeesService {
         (officeRun.department.rules.includes('approve_sensitive') &&
           (/^send_/.test(actionType) || actionType === 'helpdesk_reply') &&
           SENSITIVE_SEND_RE.test(`${draft.title ?? ''} ${JSON.stringify(draft.payload ?? {})}`))
-      : actionType === BRAIN_WRITE_ACTION || actionType === CONTENT_POST_ACTION
+      : actionType === BRAIN_WRITE_ACTION || actionType === CONTENT_POST_ACTION || actionType === ASSIGN_DEPT_ACTION
         ? false // своя память / посты в движок контента: ничего не уходит наружу, согласование — в движке по режиму канала
         : agent.autonomyMode === 'assisted' || actionType === 'send_bulk_email'
         ? true
@@ -5405,7 +5431,8 @@ CRM actions (only if the matching permission is in "Enabled permissions" below).
 - send_whatsapp: payload { contactId (WhatsApp contact id: record.whatsapp.contactId or snapshot.messages.whatsapp[].contactId), text, leadId } — really sends a WhatsApp message into an existing conversation. WhatsApp only allows free-form replies within 24 hours after the client's last message; never start a conversation with it.
 - draft_email / draft_whatsapp: payload { to, subject?, text, leadId?, accountId?, fromEmail? (email only, from senders[]) } — saved as a draft for a human, NOT sent. Same one-recipient-per-action rule as send_email.
 - create_report: payload { title, contentMd } — saves a report.
-- content_post: payload { planTitle, timezone?: IANA zone of the local times (default company zone), posts: [{ channelIds: [ids from CONTENT CHANNELS below], publishAt: "YYYY-MM-DD HH:mm" local time ≥ tomorrow, title, rubric?, format?: "post"|"carousel", text, variants?: { instagram?: text, telegram?: text, … }, imagePrompt?: English prompt for an image (concrete subject + composition; the brand palette/style is appended automatically), canvaTemplate?: { id, fields } — only from "Canva brand templates" if listed }] } — puts ready-to-publish social posts into the content engine (Marketing → SMM). You never publish yourself: each channel's mode decides (draft / human approval / auto after the plan is approved). One action = one plan of up to 31 posts. Only facts from CRM data, the knowledge base and the brand guide — no invented prices, dates or promises.
+- content_post: payload { planTitle, timezone?: IANA zone of the local times (default company zone), posts: [{ channelIds: [ids from CONTENT CHANNELS below], publishAt: "YYYY-MM-DD HH:mm" local time ≥ tomorrow, title, rubric?, format?: "post"|"carousel"|"story"|"reel" (reel only with a video id in mediaIds), mediaIds?: [ids from MEDIA LIBRARY — the company's real photos/videos], text, variants?: { instagram?: text, telegram?: text, … }, imagePrompt?: English prompt for an image (concrete subject + composition; the brand palette/style is appended automatically), canvaTemplate?: { id, fields } — only from "Canva brand templates" if listed }] } — puts ready-to-publish social posts into the content engine (Marketing → SMM). You never publish yourself: each channel's mode decides (draft / human approval / auto after the plan is approved). One action = one plan of up to 31 posts. Only facts from CRM data, the knowledge base and the brand guide — no invented prices, dates or promises.
+  ${CONTENT_FORMAT_RULES.replace(/\n/g, '\n  ')}
 If a data block you need (e.g. snapshot.helpdesk, snapshot.bookings) is absent, the matching read_* permission is off — say so instead of guessing.
 
 Workspace & project tools (only if listed in "Enabled permissions" below):
@@ -5439,8 +5466,8 @@ Identity:
 - Name: ${agent.name}
 - Role: ${officeRun ? agent.jobTitle || agent.name : role.title}
 - Department: ${officeRun ? officeRun.department.name : agent.department || role.department}
-- Language: ${agent.language}
-- Tone: ${agent.tone}
+- Language: ${officeRun ? `${agent.language} (the department LANGUAGE rule above wins)` : agent.language}
+- Tone: ${agent.tone}${officeRun ? ' — the owner\'s department goal, instructions and files win over this tone (e.g. when they ask for 2–3 paragraphs, "concise" never means one sentence)' : ''}
 - Autonomy mode: ${agent.autonomyMode}
 - Enabled permissions: ${enabledPermissions.length ? enabledPermissions.join(', ') : 'role defaults only'}
 - Assignable to (assign_self only works on these record types): ${role.assignableEntityTypes.length ? role.assignableEntityTypes.join(', ') : 'none — your role reads and advises, it does not own individual records'}`;
@@ -5706,6 +5733,13 @@ Identity:
     opts?: { json?: boolean; verifyNumbers?: boolean; facts?: NumberFact[] },
   ) {
     const overrideConfig = agent ? await this.resolveOpenAiConfig(agent, tenantId) : undefined;
+    // финмодель: неоплаченная компания — ИИ-сотрудники и отделы стоят (и со своим ключом: это работа CRM)
+    if (await this.quota.isTenantReadOnly(tenantId)) throw tenantReadOnlyError();
+    // лимиты в штуках на ключе платформы: задача ИИ-отдела считается один раз, действие ИИ-сотрудника — каждое
+    if (!overrideConfig) {
+      if (office) await this.quota.consumeUnit(tenantId, 'office_task', office.taskId || null);
+      else await this.quota.consumeUnit(tenantId, 'employee_dialog');
+    }
     // ИИ-отделы на ключе платформы работают на более сильной модели (свой ключ — своя модель клиента)
     const om = office && !overrideConfig ? officeModel() : null;
     let tokensUsed = 0;
@@ -5909,6 +5943,8 @@ ${focus.text}\n\n`
 
     // База знаний компании и обратная связь команды — часть каждого запуска: отвечать по фактам, не повторять отклонённое
     let knowledgeBlock = '';
+    // сотрудник курирует отделы ИИ-офиса → в списке действий есть assign_to_department
+    let curatesDepts = false;
     // «Мозг» сотрудника: его файлы (читаются перед КАЖДЫМ действием) + мозг подключённых отделов офиса
     let brainCtx: { block: string; fileIds: string[]; canWrite: boolean } | null = null;
     if (!officeRun) {
@@ -5926,13 +5962,28 @@ ${focus.text}\n\n`
       const done = await this.recentDoneForPrompt(tenantId, agent.id);
       // каналы движка контента — только если у сотрудника включено «Готовить посты»
       let contentBlock = '';
-      if (!officeRun && this.contentHooks && snapshot.permissions?.prepare_content === true) {
+      // посты в движок контента — только если право разрешено зоной роли (у SMM-сотрудника убрано 2026-11-22: посты делает отдел)
+      if (!officeRun && this.contentHooks && snapshot.permissions?.prepare_content === true && roleAllowsPermission(role, 'prepare_content')) {
         const chans = await this.contentHooks.channelsFor(tenantId, agent.departmentId ?? null).catch(() => []);
         contentBlock = chans.length
-          ? `CONTENT CHANNELS (for content_post; mode suggest = stays a draft, assisted = waits for approval, auto = publishes after the plan is approved):\n${chans.map((c) => `- ${c.id} · ${c.network} · ${c.accountName} · mode ${c.autonomy}`).join('\n')}\n${await this.contentHooks.bestTimesLine(tenantId, readAiAgentConfig(agent.settings).timezone).catch(() => '')}\n${await this.contentHooks.canvaLine(tenantId).catch(() => '')}\n\n`
+          ? `CONTENT CHANNELS (for content_post; mode suggest = stays a draft, assisted = waits for approval, auto = publishes after the plan is approved):\n${chans.map((c) => `- ${c.id} · ${c.network} · ${c.accountName} · mode ${c.autonomy}`).join('\n')}\n${await this.contentHooks.bestTimesLine(tenantId, readAiAgentConfig(agent.settings).timezone).catch(() => '')}\n${await this.contentHooks.canvaLine(tenantId).catch(() => '')}\n${agent.departmentId ? '' : await this.contentHooks.ownerContentRules(tenantId, agent.id).catch(() => '')}\n\n`
           : 'CONTENT CHANNELS: none connected — do not use content_post; tell the owner to connect channels in Marketing → SMM → Channels.\n\n';
       }
+      // куратор отделов ИИ-офиса: производство делает отдел, сотрудник ставит задачи, проверяет и отчитывается
+      let deptBlock = '';
+      if (!officeRun && this.officeHooks) {
+        const mine = await this.officeHooks.curatedDepartments(tenantId, agent.id).catch(() => []);
+        if (mine.length) {
+          curatesDepts = true;
+          deptBlock = `YOUR AI DEPARTMENTS — you are their CURATOR (manager). The department does the production work (posts, content plans, messages, replies, tasks); you do NOT do that work yourself: you set its direction, give it concrete tasks with assign_to_department, check results and report to the owner. Your decisions on the department's work and your weekly report give the owner autopilot.
+${mine.map((d) => `- ${d.id} · ${d.name}${d.templateKey ? ` (${d.templateKey})` : ''} — goal: ${d.mission || '-'}; open tasks ${d.open}, waiting ${d.waiting}${d.state ? `; ${d.state}` : ''}`).join('\n')}
+- assign_to_department: payload { departmentId (from the list above), title (short imperative), task (self-contained: what exactly, why, constraints, expected result), priority?: 1|2|3 } — a task for your department; it does the work, you check it. Do not assign a task the department already has open.
+
+`;
+        }
+      }
       knowledgeBlock =
+        deptBlock +
         contentBlock +
         (brainCtx?.block ? `${brainCtx.block}\n\n` : '') +
         (kb
@@ -5966,7 +6017,7 @@ ${focus.text}\n\n`
   "risks": ["<risk or opportunity>", "..."],
   "actions": [
     {
-      "actionType": "<one of: ${AI_RUN_ACTION_TYPES_PROMPT}${officeRun ? `, ${OFFICE_ACTIONS.join(', ')}` : brainCtx?.canWrite ? `, ${BRAIN_WRITE_ACTION}` : ''}>",
+      "actionType": "<one of: ${AI_RUN_ACTION_TYPES_PROMPT}${officeRun ? `, ${OFFICE_ACTIONS.join(', ')}` : brainCtx?.canWrite ? `, ${BRAIN_WRITE_ACTION}` : ''}${!officeRun && curatesDepts ? `, ${ASSIGN_DEPT_ACTION}` : ''}>",
       "title": "<approval/action title>",
       "reason": "<brief business reason>",
       "targetType": "<lead|project|sales|deal|company|contact|report|null>",
@@ -6067,7 +6118,8 @@ ${JSON.stringify(snapshot).slice(0, focus ? Math.floor(SNAPSHOT_PROMPT_LIMIT * 0
       // «Режим предложений» — только чтение и рекомендации, ни при каком запуске (даже ручном) не
       // выполняет реальных действий; всё, что модель предложила, идёт только в summary/отчёт.
       // Исключение — запись в собственный «Мозг»: это память сотрудника, а не действие в CRM.
-      draftActions = officeRun ? [] : draftActions.filter((a) => a.actionType === BRAIN_WRITE_ACTION).slice(0, 3);
+      // и поручение своему отделу: куратор руководит, работу делает отдел — это не действие в CRM
+      draftActions = officeRun ? [] : draftActions.filter((a) => a.actionType === BRAIN_WRITE_ACTION || a.actionType === ASSIGN_DEPT_ACTION).slice(0, 3);
     } else if (focus?.hasTask) {
       // Разовое задание — это не реактивный фоновый триггер (пришло явно от владельца, mode
       // технически 'trigger' только потому что использует ту же очередь запуска), и часто просит
@@ -6959,7 +7011,7 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
 
   /** Action types where we perform real execution vs just marking done. */
   isRealExecutable(actionType: string): boolean {
-    return (AI_REAL_EXECUTABLE_ACTIONS as readonly string[]).includes(actionType) || OFFICE_ACTIONS.includes(actionType);
+    return (AI_REAL_EXECUTABLE_ACTIONS as readonly string[]).includes(actionType) || OFFICE_ACTIONS.includes(actionType) || actionType === ASSIGN_DEPT_ACTION;
   }
 
   /**
@@ -7099,6 +7151,13 @@ ${JSON.stringify(snapshot).slice(0, SNAPSHOT_PROMPT_LIMIT)}`,
         action.payload = { ...p, result: { fileName: r.fileName, target: r.target } };
         return;
       }
+    }
+
+    if (action.actionType === ASSIGN_DEPT_ACTION) {
+      if (!this.officeHooks) throw new Error('AI office is not available');
+      const r = await this.officeHooks.assignFromCurator(tenantId, action.agentId, p);
+      action.payload = { ...p, result: { ...r, link: `/ai-office/departments/${r.departmentId}` } };
+      return;
     }
 
     if (action.actionType === CONTENT_POST_ACTION) {

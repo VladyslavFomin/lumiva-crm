@@ -18,8 +18,8 @@ const PROCESS = [
 export default function EnvironmentalPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
 
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.reveal')

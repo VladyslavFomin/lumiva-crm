@@ -12,7 +12,7 @@ import { SolutionShell } from './solutionKit';
 export function useBlogLang(): BlogLang {
   const { i18n } = useTranslation();
   const c = (i18n.language || 'ru').slice(0, 2);
-  return c === 'en' || c === 'tr' ? c : 'ru';
+  return c === 'en' || c === 'tr' || c === 'uk' ? c : 'ru';
 }
 
 /** Обложка: картинка из pl2 или сгенерированная (персонаж ИИ-сотрудника по рубрике). */

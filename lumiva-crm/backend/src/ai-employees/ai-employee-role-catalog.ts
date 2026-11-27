@@ -1,3 +1,4 @@
+import { currentCatalog } from '../billing/price-catalog';
 import {
   normalizeTenantPlan,
   type NormalizedTenantPlan,
@@ -18,7 +19,8 @@ export type AiEmployeeRoleKey =
   | 'messenger_operator'
   | 'email_assistant'
   | 'crm_analyst'
-  | 'reservation_assistant';
+  | 'reservation_assistant'
+  | 'lead_finder';
 
 export type AiAgentStatus =
   | 'active'
@@ -81,6 +83,8 @@ export type AiEmployeeRoleConfig = {
   charter: { does: string; doesNot: string };
   /** Только читает и отчитывается (CRM-аналитик): никаких действий, триггеров, записей. */
   reportOnly?: boolean;
+  /** Роль работает только при включённом платном компоненте (найм закрыт без него). */
+  requiresComponent?: string;
 };
 
 /**
@@ -504,7 +508,6 @@ const ROLE_BASE: AiEmployeeRoleBase[] = [
       ...ALWAYS_ON_EXTRAS,
       'draft_email',
       'create_report',
-      'prepare_content',
     ],
     defaultTriggers: [],
     defaultApprovalRules: DEFAULT_APPROVAL_RULES,
@@ -548,6 +551,36 @@ const ROLE_BASE: AiEmployeeRoleBase[] = [
       'You are an AI SEO Manager inside Lumiva CRM. snapshot.seo holds the latest weekly SEO reports per website (Search Console traffic week/month, tracked keyword positions, striking-distance queries, page issues, PageSpeed, recommendations, tasks already created, active alerts) — base every SEO answer on it and say so when data is missing. ' +
       'Analyze organic search performance, site health and content opportunities based only on real Search Console, PageSpeed and site data; give concrete, prioritized fixes. ' +
       'Every SEO task you create is about ONE website: always put its host in payload.site (e.g. "alivip.site") and name the site in the title; such tasks are filed automatically into that site\'s own "SEO · <site>" project — never put them into client or sales projects. Do not re-create tasks that already exist in snapshot.seo[].lastReport.tasks or in your recent actions.',
+  },
+  {
+    // Поиск клиентов (md/prospecting_plan.md, этап 2): ищет компании по целевому профилю в Google Maps
+    // и раскладывает их по папкам «Маркетинг → Поиск клиентов». Работу делает prospecting/prospecting-agent.service.ts
+    // по расписанию; писем компаниям не пишет (это отдел продаж ИИ-офиса, этап 3).
+    key: 'lead_finder',
+    title: 'AI Lead Finder',
+    shortTitle: 'Lead Finder',
+    defaultName: 'Tara AI',
+    department: 'Sales',
+    jobTitle: 'AI Lead Finder',
+    minPlan: 'standard',
+    accent: '#0e7490',
+    requiresComponent: 'marketing_prospecting',
+    description:
+      'Every day finds new companies that match your target profile (countries, cities, business types) on Google Maps, collects their emails from their websites, scores how well they fit and files them into folders in Marketing → Prospecting — so your sales team always has a qualified pipeline.',
+    functions: [
+      'Daily search by your target profile',
+      'Emails from company websites',
+      'Fit scoring: hot / warm / cold',
+      'Folders by country, city and business type',
+      'Daily search report',
+    ],
+    defaultPermissions: ['read_reports', 'create_report', 'escalate_to_human'],
+    defaultTriggers: [],
+    defaultApprovalRules: DEFAULT_APPROVAL_RULES,
+    assignableEntityTypes: [],
+    systemPrompt:
+      'You are an AI Lead Finder inside Lumiva CRM. Every day you search Google Maps for companies that match the owner\'s target profile (countries, cities, business types, minimum rating, exclusions), collect their public business emails from their own websites and file them into folders in Marketing → Prospecting with a fit score. ' +
+      'You never write to these companies yourself — outreach is done by the AI sales department. Report honestly how many companies you found, how many have an email, how many you skipped and why.',
   },
   {
     // Открывает «Отзывы» (Маркетинг → Отзывы): без активного сотрудника этой роли страница закрыта
@@ -743,13 +776,22 @@ const PLAN_RANK: Record<NormalizedTenantPlan, number> = {
   ultimate: 4,
 };
 
-export function getAiEmployeeLimitForPlan(plan?: string | null): number | null {
+/**
+ * ИИ-сотрудники, входящие в тариф (решение владельца 2026-11-22: 1 / 2 / 3 / 5), плюс оплаченные доп. места
+ * (extra — уже проверенные на срок, см. extraEmployeeSlots). Нанятые раньше сверх лимита остаются — лимит
+ * мешает только нанять/включить нового.
+ */
+export function getAiEmployeeLimitForPlan(plan?: string | null, extra = 0): number | null {
   const normalized = normalizeTenantPlan(plan);
-  if (normalized === 'free_locked') return 0;
-  if (normalized === 'standard') return 2;
-  if (normalized === 'professional') return 5;
-  if (normalized === 'enterprise') return 10;
-  return null;
+  // в тариф входит includedAiEmployees (2026-11-25: Standard 1 / Professional 3 / Enterprise 5 / Ultimate 8, правится в pl1 → «Цены»), остальные — позиция «ИИ-сотрудник» 79 € или подарок
+  const base = normalized === 'free_locked' ? 0 : currentCatalog().plans[normalized].includedAiEmployees;
+  return base + Math.max(0, extra || 0);
+}
+
+/** Действующие доп. места ИИ-сотрудников компании (оплачены и срок не истёк). */
+export async function extraEmployeeSlots(query: (sql: string, params: unknown[]) => Promise<any[]>, tenantId: string): Promise<number> {
+  const [r] = await query(`SELECT ai_employee_extra_slots AS n, ai_employee_slots_until AS until FROM tenants WHERE id = $1`, [tenantId]).catch(() => [] as any[]);
+  return r && r.until && new Date(r.until).getTime() > Date.now() ? Number(r.n || 0) : 0;
 }
 
 export function planAllowsAiEmployeeRole(
@@ -784,30 +826,29 @@ const WS = ['custom_object.record_created', 'custom_object.record_updated', 'cus
 const ROLE_ZONES: Record<AiEmployeeRoleKey, Pick<AiEmployeeRoleConfig, 'allowedPermissions' | 'allowedTriggers' | 'charter' | 'reportOnly'>> = {
   lead_manager: {
     allowedPermissions: ['read_leads', 'read_contacts', 'read_companies', 'read_tasks', 'read_messages', 'read_notes', 'read_reports',
-      'create_task', 'update_task', 'create_note', 'assign_lead', 'update_lead_status', 'draft_email', 'send_email', 'draft_whatsapp',
-      'send_telegram', 'send_whatsapp', 'create_meeting', 'create_report', 'escalate_to_human', 'manage_workspace_data'],
+      'create_task', 'update_task', 'create_note', 'assign_lead', 'update_lead_status', 'draft_email', 'draft_whatsapp', 'create_meeting', 'create_report', 'escalate_to_human', 'manage_workspace_data'],
     allowedTriggers: ['ai.assigned', 'lead.created', 'lead.status_changed', 'lead.assigned', 'contact.created', 'telegram.message_received', 'whatsapp.message_received', 'email.received', ...WS],
     charter: {
       does: 'incoming leads: first response, qualification, routing to the right manager, lead statuses, follow-ups until the lead is qualified',
-      doesNot: 'closing deals and sales pipeline (Sales Manager), marketing channels/campaigns/content (Marketing), projects (Project Manager), support tickets (Support), bookings (Reservation Assistant), SEO (SEO Manager)',
+      doesNot: 'closing deals and sales pipeline (Sales Manager), marketing channels/campaigns/content (Marketing), projects (Project Manager), support tickets (Support), bookings (Reservation Assistant), SEO (SEO Manager); writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   sales_manager: {
     allowedPermissions: ['read_leads', 'read_contacts', 'read_companies', 'read_sales', 'read_tasks', 'read_messages', 'read_notes', 'read_reports',
-      'create_task', 'update_task', 'create_note', 'update_lead_status', 'draft_email', 'send_email', 'draft_whatsapp', 'send_telegram', 'send_whatsapp',
+      'create_task', 'update_task', 'create_note', 'update_lead_status', 'draft_email', 'draft_whatsapp',
       'create_meeting', 'create_report', 'escalate_to_human', 'manage_workspace_data'],
     allowedTriggers: ['ai.assigned', 'lead.status_changed', 'sale.created', 'sale.status_changed', 'telegram.message_received', 'whatsapp.message_received', 'email.received', ...WS],
     charter: {
       does: 'qualified leads and deals: offers, follow-ups, negotiations, deal statuses, stuck deals, sales reports',
-      doesNot: 'raw incoming leads and their distribution (Lead Manager), marketing (Marketing), projects after the sale (Project Manager), support (Support), SEO (SEO Manager)',
+      doesNot: 'raw incoming leads and their distribution (Lead Manager), marketing (Marketing), projects after the sale (Project Manager), support (Support), SEO (SEO Manager); writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   marketing_manager: {
-    allowedPermissions: ['read_marketing', 'read_reports', 'draft_email', 'send_bulk_email', 'create_report', 'escalate_to_human'],
+    allowedPermissions: ['read_marketing', 'read_reports', 'draft_email', 'create_report', 'escalate_to_human'],
     allowedTriggers: ['ai.assigned'],
     charter: {
       does: 'marketing channels, campaign performance, budgets/ROI, attribution, newsletters to segments, growth ideas — leads only as aggregates (sources, conversion)',
-      doesNot: 'individual leads, their qualification, statuses or advice on how to work a specific lead (Lead Manager / Sales Manager), social content (SMM), website SEO (SEO Manager), projects, support',
+      doesNot: 'individual leads, their qualification, statuses or advice on how to work a specific lead (Lead Manager / Sales Manager), social content (SMM), website SEO (SEO Manager), projects, support; writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   marketing_analyst: {
@@ -819,7 +860,7 @@ const ROLE_ZONES: Record<AiEmployeeRoleKey, Pick<AiEmployeeRoleConfig, 'allowedP
     },
   },
   smm_manager: {
-    allowedPermissions: ['read_marketing', 'read_reports', 'read_projects', 'read_tasks', 'draft_email', 'create_task', 'create_report', 'prepare_content', 'escalate_to_human'],
+    allowedPermissions: ['read_marketing', 'read_reports', 'read_projects', 'read_tasks', 'draft_email', 'create_task', 'create_report', 'escalate_to_human'],
     allowedTriggers: ['ai.assigned'],
     charter: {
       does: 'social media content: post ideas, captions, Reels/Shorts scripts, hashtags, content calendars',
@@ -842,6 +883,14 @@ const ROLE_ZONES: Record<AiEmployeeRoleKey, Pick<AiEmployeeRoleConfig, 'allowedP
       doesNot: 'leads and sales (Lead/Sales Manager), support tickets (Support), marketing campaigns (Marketing), SEO (SEO Manager), bookings (Reservation Assistant)',
     },
   },
+  lead_finder: {
+    allowedPermissions: ['read_reports', 'create_report', 'escalate_to_human'],
+    allowedTriggers: [],
+    charter: {
+      does: 'finding new companies by the target profile (countries, cities, business types) in Google Maps, collecting their public emails from their websites, fit scoring, filing them into Prospecting folders, daily search reports',
+      doesNot: 'writing or sending anything to the found companies (AI sales department does outreach), working existing leads (Lead Manager), deals (Sales), marketing campaigns, SEO, support',
+    },
+  },
   messenger_operator: {
     allowedPermissions: ['send_whatsapp', 'send_telegram', 'read_products', 'read_reports', 'create_report', 'escalate_to_human'],
     allowedTriggers: [],
@@ -860,31 +909,30 @@ const ROLE_ZONES: Record<AiEmployeeRoleKey, Pick<AiEmployeeRoleConfig, 'allowedP
   },
   support_manager: {
     allowedPermissions: ['read_helpdesk', 'read_contacts', 'read_companies', 'read_messages', 'read_tasks', 'read_notes', 'read_reports',
-      'create_task', 'update_task', 'create_note', 'draft_email', 'send_email', 'draft_whatsapp', 'send_telegram', 'send_whatsapp', 'create_meeting',
+      'create_task', 'update_task', 'create_note', 'draft_email', 'draft_whatsapp', 'create_meeting',
       'create_report', 'escalate_to_human', 'manage_workspace_data'],
     allowedTriggers: ['ai.assigned', 'telegram.message_received', 'whatsapp.message_received', 'email.received', 'task.created', 'task.status_changed', ...WS],
     charter: {
       does: 'customer support: tickets, client questions and complaints, FAQ answers, escalation of hard cases',
-      doesNot: 'selling and new leads (Lead/Sales Manager), marketing, projects delivery (Project Manager), bookings (Reservation Assistant), SEO',
+      doesNot: 'selling and new leads (Lead/Sales Manager), marketing, projects delivery (Project Manager), bookings (Reservation Assistant), SEO; writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   project_manager: {
     allowedPermissions: ['read_projects', 'read_tasks', 'read_contacts', 'read_companies', 'read_messages', 'read_notes', 'read_reports',
-      'create_task', 'update_task', 'create_note', 'draft_email', 'send_email', 'draft_whatsapp', 'send_telegram', 'send_whatsapp', 'create_meeting',
+      'create_task', 'update_task', 'create_note', 'draft_email', 'draft_whatsapp', 'create_meeting',
       'create_report', 'create_project', 'create_workspace_table', 'manage_workspace_data', 'escalate_to_human'],
     allowedTriggers: ['ai.assigned', 'project.created', 'project.status_changed', 'task.created', 'task.status_changed', 'telegram.message_received', 'whatsapp.message_received', ...WS],
     charter: {
       does: 'projects and their tasks: plans, deadlines, statuses, blockers, client updates on project progress, workspace tables for projects',
-      doesNot: 'leads and their distribution (Lead Manager), deals (Sales), marketing, support tickets, SEO',
+      doesNot: 'leads and their distribution (Lead Manager), deals (Sales), marketing, support tickets, SEO; writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   email_assistant: {
-    allowedPermissions: ['read_leads', 'read_contacts', 'read_messages', 'read_notes', 'read_reports', 'create_note', 'draft_email',
-      'send_email', 'create_meeting', 'create_report', 'escalate_to_human'],
+    allowedPermissions: ['read_leads', 'read_contacts', 'read_messages', 'read_notes', 'read_reports', 'create_note', 'draft_email', 'create_meeting', 'create_report', 'escalate_to_human'],
     allowedTriggers: ['ai.assigned', 'email.received'],
     charter: {
       does: 'email correspondence: reply drafts, follow-up emails, thread summaries, unanswered emails',
-      doesNot: 'lead qualification and statuses (Lead Manager), deals (Sales), marketing newsletters (Marketing), Telegram/WhatsApp chats, projects, SEO',
+      doesNot: 'lead qualification and statuses (Lead Manager), deals (Sales), marketing newsletters (Marketing), Telegram/WhatsApp chats, projects, SEO; writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
   crm_analyst: {
@@ -898,12 +946,12 @@ const ROLE_ZONES: Record<AiEmployeeRoleKey, Pick<AiEmployeeRoleConfig, 'allowedP
   },
   reservation_assistant: {
     allowedPermissions: ['read_bookings', 'read_leads', 'read_contacts', 'read_messages', 'read_notes', 'read_reports', 'create_task',
-      'create_note', 'draft_email', 'send_email', 'draft_whatsapp', 'send_telegram', 'send_whatsapp', 'create_meeting', 'create_report', 'escalate_to_human', 'manage_workspace_data'],
+      'create_note', 'draft_email', 'draft_whatsapp', 'create_meeting', 'create_report', 'escalate_to_human', 'manage_workspace_data'],
     allowedTriggers: ['ai.assigned', 'booking.reservation_created', 'booking.reservation_status_changed', 'hotel.reservation_created',
       'hotel.reservation_status_changed', 'telegram.message_received', 'whatsapp.message_received', 'email.received', ...WS],
     charter: {
       does: 'reservations: booking requests, guest replies in RU/TR/EN, date/room checks, agency communication, reservation reports',
-      doesNot: 'general leads outside reservations (Lead Manager), deals (Sales), marketing, projects, SEO',
+      doesNot: 'general leads outside reservations (Lead Manager), deals (Sales), marketing, projects, SEO; writing to clients yourself (since 2026-11-22 AI employees do not send messages to clients: prepare a draft for a human with draft_email / draft_whatsapp, or assign the work to your AI department)',
     },
   },
 };

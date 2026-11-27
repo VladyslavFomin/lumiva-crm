@@ -206,7 +206,7 @@ function PublishVis({ tx }: { tx: ProductsText }) {
 export default function ProductsSolutionsPage() {
   const { i18n, t } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = PRODUCTS_T[lang];
   const pc = tx.pair.cat;
   const pm = tx.pair.margin;

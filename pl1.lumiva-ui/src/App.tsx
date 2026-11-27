@@ -20,6 +20,7 @@ import PanelLoginPage from "./pages/PanelLoginPage";
 import ModulesPage from "./pages/ModulesPage";
 import ComponentsPage from "./pages/ComponentsPage";
 import BillingMonitorPage from "./pages/BillingMonitorPage";
+import PriceCatalogPage from "./pages/PriceCatalogPage";
 import SalesPanelPage from "./pages/SalesPanelPage";
 import ContentPage from "./pages/ContentPage";
 import StoreRoutes from "./pages/store/StoreRoutes";
@@ -240,6 +241,21 @@ const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) => {
             <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
             <span>Billing</span>
           </NavLink>
+
+          <NavLink
+            to="/prices"
+            className={({ isActive }) =>
+              [
+                "flex items-center gap-2 rounded-xl px-3 py-2 transition-colors",
+                isActive
+                  ? "bg-slate-800 text-slate-50"
+                  : "text-slate-400 hover:bg-slate-900 hover:text-slate-50",
+              ].join(" ")
+            }
+          >
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+            <span>Цены</span>
+          </NavLink>
         </nav>
 
         <div className="px-3 pb-4 space-y-2">
@@ -402,6 +418,14 @@ const App: React.FC = () => {
           element={
             <PanelProtectedRoute>
               <BillingMonitorPage />
+            </PanelProtectedRoute>
+          }
+        />
+        <Route
+          path="/prices"
+          element={
+            <PanelProtectedRoute>
+              <PriceCatalogPage />
             </PanelProtectedRoute>
           }
         />

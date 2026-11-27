@@ -290,7 +290,7 @@ export class AiOfficeDataService {
       );
       if (t) {
         const msgs: any[] = await this.db.query(
-          `SELECT direction, "authorName" author, text, "createdAt" at FROM helpdesk_ticket_messages WHERE "tenantId" = $1 AND "ticketId" = $2 ORDER BY "createdAt" DESC LIMIT 30`,
+          `SELECT direction, "authorName" author, text, "createdAt" AS "at" FROM helpdesk_ticket_messages WHERE "tenantId" = $1 AND "ticketId" = $2 ORDER BY "createdAt" DESC LIMIT 30`,
           [tenantId, t.id],
         );
         // возврат / жалоба / юристы — решает человек; флаг ставит система, а не модель «по ощущению»

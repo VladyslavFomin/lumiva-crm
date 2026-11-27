@@ -186,15 +186,35 @@ function Plant({ x, y }: { x: number; y: number }) {
   );
 }
 
-function Room({ d, night, sel, hov, away, bubble, onPick, onHover, issue }: {
+function Room({ d, night, sel, hov, away, bubble, onPick, onHover, issue, onDropAgent }: {
   d: MapDept; night: boolean; sel: boolean; hov: boolean; away: Set<string>; bubble: Bubble; onPick: (id: string) => void; onHover: (id: string | null) => void; issue: MapIssue;
+  /** ИИ-сотрудника перетащили из «Кабинетов» на комнату — назначить руководителем отдела */
+  onDropAgent?: (deptId: string, agentId: string) => void;
 }) {
   const [x0, y0] = slotXY(d.slot);
   const floor = night ? mix(d.color, '#1d2027', 0.62) : mix(d.color, '#f4efe6', 0.55);
   const side = night ? ['#2c2f35', '#363940'] : ['#cfc5b4', '#ddd4c4'];
   const sh: Array<[number, number]> = [P(x0 + 1, y0 + 1.6, -1.6), P(x0 + R + 1, y0 + 1.6, -1.6), P(x0 + R + 1, y0 + R + 1.6, -1.6), P(x0 + 1, y0 + R + 1.6, -1.6)];
   return (
-    <g className={'of-room' + (sel ? ' sel' : '') + (d.active ? '' : ' paused')} onClick={() => onPick(d.id)} onMouseEnter={() => onHover(d.id)} onMouseLeave={() => onHover(null)}>
+    <g
+      className={'of-room' + (sel ? ' sel' : '') + (d.active ? '' : ' paused')}
+      onClick={() => onPick(d.id)}
+      onMouseEnter={() => onHover(d.id)}
+      onMouseLeave={() => onHover(null)}
+      onDragOver={(e) => {
+        if (!onDropAgent || !e.dataTransfer.types.includes('application/x-ai-agent')) return;
+        e.preventDefault();
+        onHover(d.id);
+      }}
+      onDragLeave={() => onHover(null)}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData('application/x-ai-agent');
+        if (id && onDropAgent) {
+          e.preventDefault();
+          onDropAgent(d.id, id);
+        }
+      }}
+    >
       <polygon points={pts(sh)} fill="#000" opacity={night ? 0.35 : 0.08} filter="url(#ofBlur)" />
       <Box x={x0} y={y0} z={-0.6} w={R} d={R} h={0.6} top={floor} left={side[0]} right={side[1]} />
       {(sel || hov) && <polygon points={pts([P(x0, y0), P(x0 + R, y0), P(x0 + R, y0 + R), P(x0, y0 + R)])} fill="none" stroke={mix(d.color, '#000', 0.25)} strokeWidth={sel ? 2 : 1.2} strokeDasharray={sel ? undefined : '4 3'} />}
@@ -420,7 +440,7 @@ export const slotCenter = (slot: [number, number]) => {
   return P(x0 + R / 2, y0 + R / 2, 0);
 };
 
-export function OfficeMap({ depts, emptySlots, night, sel, onPick, hl, brainLabel, bubbles, walkers, onWalkerDone, issues }: {
+export function OfficeMap({ depts, emptySlots, night, sel, onPick, hl, brainLabel, bubbles, walkers, onWalkerDone, issues, onDropAgent }: {
   depts: MapDept[];
   emptySlots: Array<[number, number]>;
   night: boolean;
@@ -432,12 +452,13 @@ export function OfficeMap({ depts, emptySlots, night, sel, onPick, hl, brainLabe
   walkers: WalkerSpec[];
   onWalkerDone: (k: string) => void;
   issues: Record<string, MapIssue>;
+  onDropAgent?: (deptId: string, agentId: string) => void;
 }) {
   const [hov, setHov] = useState<string | null>(null);
   const order = [...depts].sort((a, b) => a.slot[0] + a.slot[1] - (b.slot[0] + b.slot[1]));
   const awayFor = (id: string) => new Set(walkers.filter((w) => w.deptId === id).map((w) => w.fromAgentId));
   const room = (d: MapDept) => (
-    <Room key={d.id} d={d} night={night} sel={sel === d.id} hov={hov === d.id} away={awayFor(d.id)} bubble={bubbles[d.id] ?? null} onPick={onPick} onHover={setHov} issue={issues[d.id]} />
+    <Room key={d.id} d={d} night={night} sel={sel === d.id} hov={hov === d.id} away={awayFor(d.id)} bubble={bubbles[d.id] ?? null} onPick={onPick} onHover={setHov} issue={issues[d.id]} onDropAgent={onDropAgent} />
   );
   return (
     <svg className="of-svg" width={OW} height={OH} viewBox={`0 0 ${OW} ${OH}`} style={{ overflow: 'visible' }}>

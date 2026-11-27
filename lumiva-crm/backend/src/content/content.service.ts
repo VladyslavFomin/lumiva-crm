@@ -7,7 +7,7 @@ import axios from 'axios';
 import { createHash, createHmac, randomBytes, randomUUID } from 'crypto';
 import { appendFile, mkdir, rename, stat, unlink, writeFile } from 'fs/promises';
 import { dirname, extname } from 'path';
-import { joinUploadsAbsolute } from '../common/uploads-root.util';
+import { extractRelativePathFromPublicUrl, joinUploadsAbsolute } from '../common/uploads-root.util';
 import { SmmService } from '../smm/smm.service';
 import { isPlanAtLeast, SMM_ENTERPRISE_ONLY } from '../tenants/plan-entitlements';
 import { PlatformSettingsService } from '../platform-settings/platform-settings.service';
@@ -16,7 +16,9 @@ import { AiAssistantService } from '../ai/ai-assistant.service';
 import { AiQuotaService } from '../ai/ai-quota.service';
 import { StorageQuotaService } from '../storage-quota/storage-quota.service';
 import { ContentVideoAccountsService } from './content-video-accounts.service';
-import { accountFollowers, ADAPTERS, ensureLinkedinVersion, NETWORKS, TG_API, THREADS_API, vkCall, type Credentials, type MediaItem, type Network, type PostFormat } from './content-adapters';
+import { AI_POST_FORMATS, hasPriceOrPromo, countParagraphs, minParagraphsFromRules } from './content-prompt';
+import { postUtmContent } from './content-utm';
+import { accountFollowers, ADAPTERS, cleanFrame, ensureLinkedinVersion, NETWORKS, TG_API, THREADS_API, vkCall, type Credentials, type MediaItem, type Network, type PostFormat } from './content-adapters';
 
 export type Autonomy = 'suggest' | 'assisted' | 'auto';
 const AUTONOMY: Autonomy[] = ['suggest', 'assisted', 'auto'];
@@ -59,19 +61,28 @@ export interface ContentBrandHooks {
   defaultLayout(tenantId: string): Promise<string>;
   promptLine(tenantId: string): Promise<string>;
   /** Собрать бренд-картинку поста: поверх media[index] (или без фона), заменить её в посте. */
-  applyForAi(tenantId: string, postId: string, opts: AiBrandFields & { index?: number; seq?: number; title?: string; rubric?: string }): Promise<void>;
+  applyForAi(tenantId: string, postId: string, opts: AiBrandFields & { index?: number; seq?: number; title?: string; rubric?: string; story?: boolean }): Promise<void>;
+}
+
+/** «Медиа» (content-library.service.ts): каталог настоящих фото/видео для ИИ и копирование выбранных в пост. */
+export interface ContentLibraryHooks {
+  promptLine(tenantId: string): Promise<string>;
+  importForAi(tenantId: string, refs: string[]): Promise<MediaItem[]>;
 }
 
 /** Поля поста от ИИ, которые просят дизайн: шаблон Canva, готовый дизайн Canva или Gamma. */
-export type AiBrandFields = { headline?: string; kicker?: string; badge?: string; layout?: string };
-function aiDesignFields(x: any): { canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; canvaImagePrompt?: string; gamma?: { dimensions?: string; cards?: number; images?: string }; brand?: AiBrandFields } {
+export type AiBrandFields = { headline?: string; kicker?: string; badge?: string; sub?: string; figure?: string; layout?: string };
+function aiDesignFields(x: any): { mediaIds?: string[]; canvaTemplate?: { id?: string; fields?: Record<string, string> }; canvaDesignId?: string; canvaImagePrompt?: string; gamma?: { dimensions?: string; cards?: number; images?: string }; brand?: AiBrandFields } {
   return {
+    mediaIds: Array.isArray(x?.mediaIds) ? x.mediaIds.map((v: unknown) => String(v || '').trim().toLowerCase()).filter((v: string) => /^[0-9a-f-]{8,36}$/.test(v)).slice(0, 10) : undefined,
     brand:
       x?.brand && typeof x.brand === 'object'
         ? {
             headline: x.brand.headline ? String(x.brand.headline).slice(0, 160) : undefined,
             kicker: x.brand.kicker ? String(x.brand.kicker).slice(0, 40) : undefined,
             badge: x.brand.badge ? String(x.brand.badge).slice(0, 30) : undefined,
+            sub: x.brand.sub ? String(x.brand.sub).slice(0, 140) : undefined,
+            figure: x.brand.figure ? String(x.brand.figure).slice(0, 40) : undefined,
             layout: x.brand.layout ? String(x.brand.layout).slice(0, 16) : undefined,
           }
         : undefined,
@@ -120,6 +131,17 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     this.brandKit = h;
   }
 
+  private library: ContentLibraryHooks | null = null;
+  registerLibrary(h: ContentLibraryHooks) {
+    this.library = h;
+  }
+
+  /** Баланс рубрик (content-growth.service.ts) — строка для промпта ИИ. */
+  private growth: { rubricLine(tenantId: string): Promise<string> } | null = null;
+  registerGrowth(h: { rubricLine(tenantId: string): Promise<string> }) {
+    this.growth = h;
+  }
+
   /**
    * Чем ИИ может оформить пост: шаблоны Canva (Enterprise), готовые дизайны Canva (любой тариф),
    * Gamma. '' — ничего не подключено. opts.gamma=false — отделу Gamma не открыта.
@@ -131,6 +153,8 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
       this.canva ? this.canva.imageGenLine(tenantId).catch(() => '') : '',
       this.gamma && opts.gamma !== false ? this.gamma.promptLine(tenantId).catch(() => '') : '',
       this.brandKit ? this.brandKit.promptLine(tenantId).catch(() => '') : '',
+      this.library ? this.library.promptLine(tenantId).catch(() => '') : '',
+      this.growth ? this.growth.rubricLine(tenantId).catch(() => '') : '',
     ]);
     return parts.filter(Boolean).join('\n');
   }
@@ -213,6 +237,47 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
   }
 
   // ── EmployeeContentHooks ──
+  /**
+   * Правила владельца для контента — общие для ИИ-офиса и ИИ-сотрудников: цель и инструкции отделов
+   * контента (шаблон content) и отделов, которые курирует этот сотрудник, + файлы владельца из их папок.
+   * До 2026-11-21 SMM-сотрудник писал посты, не видя «2–3 абзаца, на английском» из отдела «Контент».
+   */
+  async ownerContentRules(tenantId: string, agentId: string | null): Promise<string> {
+    const depts = await this.q(
+      `SELECT id, name, mission, system_prompt FROM ai_departments
+        WHERE tenant_id = $1 AND (template_key = 'content' OR ($2::uuid IS NOT NULL AND curator_agent_id = $2::uuid))
+        ORDER BY (curator_agent_id IS NOT DISTINCT FROM $2::uuid) DESC, created_at LIMIT 3`,
+      [tenantId, agentId],
+    ).catch(() => [] as any[]);
+    if (!depts.length) return '';
+    const parts: string[] = [];
+    let left = 12_000;
+    const seen = new Set<string>();
+    for (const d of depts) {
+      const head = [d.mission?.trim() ? `Goal: ${d.mission.trim()}` : '', d.system_prompt?.trim() ? `Instructions: ${d.system_prompt.trim()}` : ''].filter(Boolean).join('\n');
+      if (head) {
+        parts.push(`[Department "${d.name}"]\n${head.slice(0, 4000)}`);
+        left -= Math.min(head.length, 4000);
+      }
+      const files = await this.q(
+        `SELECT name, COALESCE(NULLIF(body_md, ''), text_content) AS body FROM ai_brain_files
+          WHERE tenant_id = $1 AND department_id = $2 AND source <> 'agent' AND length(COALESCE(NULLIF(body_md, ''), text_content, '')) > 20
+          ORDER BY (type IN ('md', 'txt')) DESC, updated_at DESC LIMIT 10`,
+        [tenantId, d.id],
+      ).catch(() => [] as any[]);
+      for (const f of files) {
+        const body = String(f.body || '').trim();
+        const key = body.replace(/\s+/g, ' ').slice(0, 400);
+        if (seen.has(key) || left < 300) continue;
+        seen.add(key);
+        const t = body.slice(0, left);
+        left -= t.length;
+        parts.push(`[Owner's file: ${f.name}]\n${t}`);
+      }
+    }
+    return `OWNER'S CONTENT RULES (from the AI office content department — MANDATORY for every post you prepare with content_post: text length, language, structure, hashtags, visuals; they override your own tone):\n<<<\n${parts.join('\n\n')}\n>>>`;
+  }
+
   async channelsFor(tenantId: string, departmentId: string | null) {
     return (await this.channelsForDepartment(tenantId, departmentId)).map((c) => ({ id: c.id, network: c.network, accountName: c.accountName, autonomy: c.autonomy }));
   }
@@ -236,6 +301,7 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
       })),
       timezone: typeof p.timezone === 'string' ? p.timezone : 'UTC',
       withImages: true,
+      ownerRules: await this.ownerContentRules(tenantId, agent.id).catch(() => ''),
     });
     if (!r.posts) {
       await this.q(`DELETE FROM content_plans WHERE tenant_id = $1 AND id = $2`, [tenantId, r.planId]);
@@ -446,6 +512,10 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     if (raw.timezone !== undefined) out.timezone = String(raw.timezone || '').slice(0, 64) || null;
     if (raw.hashtags !== undefined) out.hashtags = String(raw.hashtags || '').slice(0, 500);
     if (raw.signature !== undefined) out.signature = String(raw.signature || '').slice(0, 500);
+    // UTM-метки на ссылки (по умолчанию включены, false — выключить)
+    if (raw.utm !== undefined) out.utm = raw.utm !== false;
+    // язык канала: текст поста для этого канала переводится на него (пусто — как написан)
+    if (raw.lang !== undefined) out.lang = ['ru', 'en', 'tr', 'de'].includes(String(raw.lang)) ? String(raw.lang) : null;
     return out;
   }
 
@@ -874,6 +944,11 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
 
   // ───────────────────────── медиа ─────────────────────────
 
+  /** Публичный адрес файла из uploads (соцсети забирают медиа по ссылке). */
+  publicUploadUrl(rel: string): string {
+    return `${pubBase()}/v1/uploads/${rel}`;
+  }
+
   async saveImage(tenantId: string, buf: Buffer, ext: string): Promise<{ url: string; path: string }> {
     const e = ext.toLowerCase();
     if (!IMAGE_EXT.has(e)) throw new BadRequestException('Картинка: JPG, PNG или WEBP');
@@ -939,10 +1014,10 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
 
   // ───────────────────────── ИИ: текст и картинки ─────────────────────────
 
-  private async aiText(tenantId: string, userId: string | null, system: string, user: string): Promise<string> {
+  async aiText(tenantId: string, userId: string | null, system: string, user: string): Promise<string> {
     const override = await this.assistant.resolveTenantOpenAiOverride(tenantId);
     const { message, usage } = await this.openai.chatCompletionWithConfig(
-      { tenantId, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], jsonMode: override?.provider !== 'anthropic', temperatureOverride: 0.7, timeoutMs: 60_000 },
+      { tenantId, messages: [{ role: 'system', content: system }, { role: 'user', content: user }], jsonMode: override?.provider !== 'anthropic', temperatureOverride: 0.7, timeoutMs: 100_000 },
       override,
     );
     if (!override) {
@@ -951,6 +1026,41 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
       await this.quota.chargeCents(tenantId, cost, { userId: userId ?? undefined, kind: 'chat', model: cfg?.openAiModel || null, promptTokens: usage.prompt_tokens || 0, completionTokens: usage.completion_tokens || 0 }).catch(() => undefined);
     }
     return String(message.content || '');
+  }
+
+  /**
+   * Короткое описание фото медиатеки для ИИ (vision, detail=low — копейки за кадр). Свой ключ компании,
+   * иначе платформа со списанием как у текста. Anthropic-ключ картинки в этом формате не принимает → платформа.
+   */
+  async aiCaption(tenantId: string, dataUrl: string, hint: string): Promise<string> {
+    const ov = await this.assistant.resolveTenantOpenAiOverride(tenantId);
+    const override = ov && ov.provider !== 'anthropic' ? ov : undefined;
+    const { message, usage } = await this.openai.chatCompletionWithConfig(
+      {
+        tenantId,
+        messages: [
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'text',
+                text: `One sentence (max 30 words, English) describing this photo so a social media manager can pick it for a post: the place/subject, people, mood, time of day, season. Mention visible text or logos. No intro words. File: ${hint}`,
+              },
+              { type: 'image_url', image_url: { url: dataUrl, detail: 'low' } },
+            ] as any,
+          },
+        ],
+        temperatureOverride: 0.2,
+        timeoutMs: 60_000,
+      } as any,
+      override,
+    );
+    if (!override) {
+      const cfg = await this.platform.getSettings().catch(() => null);
+      const cost = this.openai.estimateCostCents(usage.prompt_tokens || 0, usage.completion_tokens || 0, parseFloat(cfg?.aiPriceInputPerMtokUsd?.trim() || '0.15'), parseFloat(cfg?.aiPriceOutputPerMtokUsd?.trim() || '0.6'));
+      await this.quota.chargeCents(tenantId, cost, { kind: 'chat', model: cfg?.openAiModel || null, promptTokens: usage.prompt_tokens || 0, completionTokens: usage.completion_tokens || 0 }).catch(() => undefined);
+    }
+    return String(message.content || '').replace(/\s+/g, ' ').trim().slice(0, 400);
   }
 
   /** Картинка ИИ → сохраняем у себя (ссылки провайдера живут час, а Instagram забирает по ссылке позже). */
@@ -981,10 +1091,13 @@ export class ContentService implements OnModuleInit, EmployeeContentHooks {
     const nets = [...new Set(channels.map((c) => c.network))];
     const lang = ['ru', 'en', 'tr'].includes(String(body.lang)) ? String(body.lang) : 'ru';
     const brand = await this.brandGuide(tenantId);
+    // правила владельца (отдел «Контент»: длина, язык, хэштеги) — те же, что у ИИ-офиса и ИИ-сотрудников
+    const ownerRules = await this.ownerContentRules(tenantId, null).catch(() => '');
     const system = `You are a senior SMM copywriter. Write social media posts for a company. Language: ${lang}. Return strict JSON: {"title": "<short internal title>", "text": "<main post text>", "variants": {"<network>": "<text adapted to that network>"}, "imagePrompt": "<English prompt for an illustration without any text on it>"}.
 Rules: no invented facts, prices or promises that are not in the brief; natural tone, short paragraphs, a clear call to action; emojis only where they help.
 Network limits: instagram ≤ 2200 chars, max 30 hashtags (put 5–10 relevant ones at the end); facebook — conversational; telegram ≤ 1000 chars if there is an image; linkedin — professional, no hashtag spam (≤ 3), first line is a hook; vk — conversational, Russian-speaking audience, ≤ 5 hashtags; threads ≤ 500 chars, conversational, 0–1 hashtag.
-If Format is reel: the text is a caption under a short vertical video — the first line is a hook, keep it short (≤ 600 chars before hashtags), do not describe pictures; imagePrompt may be empty.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 10_000)}\n>>>\nThe brand palette and visual style are appended to imagePrompt automatically — describe the concrete subject and composition, not vague words like "brand colors".` : ''}`;
+If Format is reel: the text is a caption under a short vertical video — the first line is a hook, keep it short (≤ 600 chars before hashtags), do not describe pictures; imagePrompt may be empty.${brand ? `\nCompany brand guide (follow it):\n<<<\n${brand.slice(0, 10_000)}\n>>>\nThe brand palette and visual style are appended to imagePrompt automatically — describe the concrete subject and composition, not vague words like "brand colors".` : ''}${ownerRules ? `\n${ownerRules.replace('for every post you prepare with content_post', 'for every post you write')}\nThe owner's rules about language win over the "Language" above.` : ''}
+If Format is story: there is no caption on Instagram — "text" is 1–2 sentences, the message goes on the image; imagePrompt describes a VERTICAL scene.`;
     const user = `Brief: ${brief}\nFormat: ${FORMATS.includes(body.format as PostFormat) ? body.format : 'post'}\nNetworks: ${nets.join(', ') || 'instagram'}`;
     let parsed: any = {};
     try {
@@ -1117,6 +1230,8 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       media: r.media || [],
       status: r.status,
       textApproved: r.text_approved,
+      // цены/акции: ждёт владельца (куратор-автопилот не одобряет, «Авто» сам не выпускает)
+      ownerHold: r.owner_hold === true,
       source: r.source,
       departmentId: r.department_id,
       agentId: r.agent_id,
@@ -1203,7 +1318,24 @@ If Format is reel: the text is a caption under a short vertical video — the fi
                 headline: String(m.brand.headline || '').slice(0, 200),
                 kicker: m.brand.kicker ? String(m.brand.kicker).slice(0, 60) : undefined,
                 badge: m.brand.badge ? String(m.brand.badge).slice(0, 40) : undefined,
+                sub: m.brand.sub ? String(m.brand.sub).slice(0, 160) : undefined,
+                story: m.brand.story === true ? true : undefined,
+                figure: m.brand.figure ? String(m.brand.figure).slice(0, 40) : undefined,
                 src: typeof m.brand.src === 'string' && m.brand.src.startsWith(base) ? m.brand.src : undefined,
+                ...cleanFrame(m.brand),
+              }
+            : undefined,
+        w: Number(m?.w) > 0 ? Math.round(Number(m.w)) : undefined,
+        h: Number(m?.h) > 0 ? Math.round(Number(m.h)) : undefined,
+        origin:
+          m?.origin && typeof m.origin === 'object' && /^[0-9a-f-]{36}$/i.test(String(m.origin.mediaFileId || ''))
+            ? {
+                mediaFileId: String(m.origin.mediaFileId),
+                name: m.origin.name ? String(m.origin.name).slice(0, 255) : undefined,
+                folderId: m.origin.folderId ? String(m.origin.folderId).slice(0, 36) : undefined,
+                folderName: m.origin.folderName ? String(m.origin.folderName).slice(0, 255) : undefined,
+                hotelId: m.origin.hotelId ? String(m.origin.hotelId).slice(0, 36) : null,
+                hotelName: m.origin.hotelName ? String(m.origin.hotelName).slice(0, 255) : null,
               }
             : undefined,
       }))
@@ -1276,7 +1408,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
 
   /** У одобренного поста варианты со временем встают в расписание (и сходят с него, если время убрали). */
   private async rescheduleIfApproved(tenantId: string, postId: string) {
-    const [p] = await this.q(`SELECT status, plan_id FROM content_posts WHERE id = $1`, [postId]);
+    const [p] = await this.q(`SELECT status, plan_id, owner_hold FROM content_posts WHERE id = $1`, [postId]);
     if (!p) return;
     const approved = ['approved', 'scheduled', 'partial', 'failed'].includes(p.status);
     if (approved) {
@@ -1286,7 +1418,8 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     if (p.plan_id) {
       const [plan] = await this.q(`SELECT status FROM content_plans WHERE id = $1`, [p.plan_id]);
       // пост на правках/отклонённый/черновик не выходит, даже если план утверждён
-      if (plan?.status === 'approved' && (approved || p.status === 'review')) {
+      // пост с ценами/акциями (owner_hold) в «Авто» без одобрения владельца не выходит, даже в утверждённом плане
+      if (plan?.status === 'approved' && (approved || (p.status === 'review' && !p.owner_hold))) {
         await this.q(
           `UPDATE content_variants v SET status = 'scheduled', next_attempt_at = NULL FROM content_channels c
             WHERE v.post_id = $1 AND c.id = v.channel_id AND c.autonomy = 'auto' AND v.status = 'pending' AND v.publish_at IS NOT NULL`,
@@ -1435,7 +1568,9 @@ If Format is reel: the text is a caption under a short vertical video — the fi
   }
 
   private canApprove(actor: Actor) {
-    return actor.role === 'owner' || actor.role === 'admin' || actor.role === 'manager';
+    // client_link — клиент по ссылке согласования плана (ContentShareService), из JWT такой роли не бывает
+    // curator — ИИ-куратор отдела (автопилот, createFromAi): такой роли тоже нет в JWT
+    return actor.role === 'owner' || actor.role === 'admin' || actor.role === 'manager' || actor.role === 'client_link' || actor.role === 'curator';
   }
 
   /** Одобрить пост: текст + все картинки, кроме отклонённых (их нужно заменить или убрать). */
@@ -1443,6 +1578,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     if (!this.canApprove(actor)) throw new ForbiddenException('Согласовывать посты может владелец или менеджер');
     const post = await this.getPost(tenantId, id);
     if (['published', 'scheduled'].includes(post.status)) return post;
+    if (post.ownerHold && actor.role === 'curator') throw new ForbiddenException('Пост с ценами или акциями одобряет владелец');
     if (post.media.some((m: any) => m.approved === false)) throw new BadRequestException('Есть отклонённые картинки — замените или уберите их');
     for (const v of post.variants) {
       const ch = await this.channelRow(tenantId, v.channelId).catch(() => null);
@@ -1452,7 +1588,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     }
     const media = post.media.map((m: any) => ({ ...m, approved: true }));
     await this.q(
-      `UPDATE content_posts SET status = 'approved', text_approved = true, media = $3::jsonb, approved_by = $4, approved_at = now(), review_note = NULL, updated_at = now()
+      `UPDATE content_posts SET status = 'approved', text_approved = true, media = $3::jsonb, approved_by = $4, approved_at = now(), review_note = NULL, owner_hold = false, updated_at = now()
         WHERE tenant_id = $1 AND id = $2`,
       [tenantId, id, JSON.stringify(media), uuidRe.test(String(actor.userId || '')) ? actor.userId : null],
     );
@@ -1515,8 +1651,9 @@ If Format is reel: the text is a caption under a short vertical video — the fi
 
   async listPlans(tenantId: string) {
     return this.q(
-      `SELECT p.id, p.title, to_char(p.period_from, 'YYYY-MM-DD') "periodFrom", to_char(p.period_to, 'YYYY-MM-DD') "periodTo", p.status, p.source, p.department_id "departmentId", p.approved_at "approvedAt", p.created_at "createdAt",
-              (SELECT count(*)::int FROM content_posts x WHERE x.plan_id = p.id) "posts"
+      `SELECT p.id, p.title, to_char(p.period_from, 'YYYY-MM-DD') "periodFrom", to_char(p.period_to, 'YYYY-MM-DD') "periodTo", p.status, p.source, p.department_id "departmentId", p.approved_at "approvedAt", p.created_at "createdAt", p.share_token "shareToken",
+              (SELECT count(*)::int FROM content_posts x WHERE x.plan_id = p.id) "posts",
+              (SELECT count(*)::int FROM content_posts x WHERE x.plan_id = p.id AND x.status IN ('approved','scheduled','published','partial')) "approvedPosts"
          FROM content_plans p WHERE p.tenant_id = $1 ORDER BY p.created_at DESC LIMIT 100`,
       [tenantId],
     );
@@ -1539,6 +1676,12 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       [tenantId, title, periodFrom, periodTo, actor.userId],
     );
     return (await this.listPlans(tenantId)).find((p: any) => p.id === r.id);
+  }
+
+  /** Кто утвердил план (куратор-автопилот) — в «Обсуждение» каждого поста плана. */
+  private async addPlanNote(tenantId: string, planId: string, by: string) {
+    const posts = await this.q(`SELECT id FROM content_posts WHERE tenant_id = $1 AND plan_id = $2`, [tenantId, planId]);
+    for (const p of posts) await this.addComment(tenantId, p.id, { userId: null, name: by, role: 'curator' } as Actor, 'plan_approved', null);
   }
 
   /** Утвердить план: посты каналов «Авто» встают в расписание; в каналах «Помощник» каждый пост ещё согласуют. */
@@ -1584,8 +1727,13 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       posts: Array<{ channelIds: string[]; publishAt?: string | null; text: string; title?: string; rubric?: string; format?: string; imagePrompt?: string; variants?: Record<string, string> } & ReturnType<typeof aiDesignFields>>;
       timezone?: string;
       withImages?: boolean;
+      /** Цель/инструкции/файлы владельца — отсюда берётся «N абзацев» для проверки текста. */
+      ownerRules?: string;
+      /** Куратор отдела одобрил действие — автопилот: план утверждён, посты без цен/акций одобрены куратором. */
+      autopilot?: { curator: string };
     },
   ) {
+    const minParas = minParagraphsFromRules(input.ownerRules || '');
     const allowed = new Map((await this.channelsForDepartment(tenantId, input.departmentId)).map((c) => [c.id, c]));
     if (!allowed.size) throw new Error('No publishing channels are available to this department — connect them in Marketing → SMM → Channels');
     const [plan] = await this.q(
@@ -1598,9 +1746,39 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     const kitLayout = brandOn ? await this.brandKit!.defaultLayout(tenantId).catch(() => 'auto') : 'auto';
     const skipped: string[] = [];
     const seenInBatch = new Set<string>();
+    const createdIds: Array<{ id: string; hold: boolean; draft: boolean }> = [];
     for (const p of input.posts.slice(0, 31)) {
-      const chans = (p.channelIds || []).map((id) => allowed.get(String(id))).filter(Boolean) as Array<ReturnType<ContentService['channelDto']>>;
+      let chans = (p.channelIds || []).map((id) => allowed.get(String(id))).filter(Boolean) as Array<ReturnType<ContentService['channelDto']>>;
       if (!chans.length || !String(p.text || '').trim()) continue;
+      // формат: ИИ сам предлагает только пост / карусель / сторис (Reels нужен готовый ролик);
+      // сторис уходит только в сети, где она есть (Instagram), остальные каналы этого поста пропускаем
+      // настоящие фото/видео из «Медиа» (ИИ выбрал по каталогу) — копируются в пост вместо картинки ИИ
+      let libMedia: MediaItem[] = [];
+      if (input.withImages && this.library && p.mediaIds?.length) {
+        libMedia = await this.library.importForAi(tenantId, p.mediaIds).catch((e) => {
+          this.log.warn(`media library import failed: ${(e as Error).message}`);
+          return [];
+        });
+        const vid = libMedia.find((m) => m.kind === 'video');
+        if (vid) libMedia = [vid];
+      }
+      const libVideo = libMedia.some((m) => m.kind === 'video');
+      let fmt: PostFormat = (AI_POST_FORMATS as readonly string[]).includes(String(p.format)) ? (p.format as PostFormat) : libVideo && p.format === 'reel' ? 'reel' : 'post';
+      // видео из «Медиа»: сторис оставляем, карусель → пост с одним видео
+      if (libVideo && fmt === 'carousel') fmt = 'post';
+      // Reels есть только у Instagram; видео-пост на несколько сетей = «пост» (в Instagram он всё равно выходит как Reels)
+      if (fmt === 'reel' && !chans.every((c) => ADAPTERS[c.network as Network]?.caps.formats.includes('reel'))) fmt = 'post';
+      if (!libVideo && libMedia.length && fmt === 'story') libMedia = libMedia.slice(0, 1);
+      if (fmt === 'story') {
+        const storyChans = chans.filter((c) => ADAPTERS[c.network as Network]?.caps.formats.includes('story'));
+        if (storyChans.length) chans = storyChans;
+        else fmt = 'post';
+      }
+      const isStory = fmt === 'story';
+      // правило владельца «N абзацев» — модель его то соблюдала, то нет; короткий текст дописываем здесь
+      if (!isStory && minParas && countParagraphs(p.text) < minParas) {
+        p.text = await this.expandToParagraphs(tenantId, String(p.text), minParas, input.ownerRules || '').catch(() => p.text);
+      }
       // защита от дублей: ИИ-офис и ИИ-сотрудники (или один и тот же агент на повторе) не создают
       // второй раз тот же пост — тот же заголовок или то же начало текста, на ту же дату ±3 дня (2026-11-18:
       // офис записал план в «Мозг», через 1,5 мин ИИ-сотрудник прочитал его и создал те же 4 поста ещё раз)
@@ -1613,19 +1791,22 @@ If Format is reel: the text is a caption under a short vertical video — the fi
         continue;
       }
       seenInBatch.add(batchKey);
+      const hold = hasPriceOrPromo(p.title, p.text, ...Object.values(p.variants || {}), p.brand?.headline, p.brand?.badge, p.brand?.sub);
       const allSuggest = chans.every((c) => c.autonomy === 'suggest');
-      const media: MediaItem[] = [];
+      const media: MediaItem[] = [...libMedia];
+      const fromLib = libMedia.length > 0;
       // дизайн (шаблон Canva / готовый дизайн Canva / Gamma) важнее картинки ИИ — делается после создания поста (нужен его id)
-      const useCanva = !!(input.withImages && this.canva && p.canvaTemplate?.id);
-      const useCanvaDesign = !!(input.withImages && this.canva && p.canvaDesignId && !useCanva);
-      const useGamma = !!(input.withImages && this.gamma && p.gamma && !useCanva && !useCanvaDesign && (await this.gamma.connected(tenantId)));
+      const useCanva = !!(input.withImages && !fromLib && this.canva && p.canvaTemplate?.id);
+      const useCanvaDesign = !!(input.withImages && !fromLib && this.canva && p.canvaDesignId && !useCanva);
+      const useGamma = !!(input.withImages && !fromLib && this.gamma && p.gamma && !useCanva && !useCanvaDesign && (await this.gamma.connected(tenantId)));
       // бренд-кит включён и раскладка не «фото» — пост оформляется фирменной карточкой, картинка ИИ не нужна
       // (генераторы рисуют псевдотекст и сток, а под заголовком это выглядит мусором; брендбуки обычно за карточки)
-      const brandCard = brandOn && p.format !== 'reel' && !useCanva && !useCanvaDesign && !useGamma && (p.brand?.layout || kitLayout) !== 'photo';
-      const useCanvaImage = !!(input.withImages && this.canva && p.canvaImagePrompt && !useCanva && !useCanvaDesign && !useGamma && !brandCard);
-      if (input.withImages && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma && !useCanvaImage && !brandCard) {
+      // с фото из «Медиа» карточка без фото не делается — бренд ложится поверх настоящего фото
+      const brandCard = brandOn && !fromLib && fmt !== 'reel' && !useCanva && !useCanvaDesign && !useGamma && (p.brand?.layout || kitLayout) !== 'photo';
+      const useCanvaImage = !!(input.withImages && !fromLib && this.canva && p.canvaImagePrompt && !useCanva && !useCanvaDesign && !useGamma && !brandCard);
+      if (input.withImages && !fromLib && p.imagePrompt && !useCanva && !useCanvaDesign && !useGamma && !useCanvaImage && !brandCard) {
         try {
-          media.push(await this.aiImage(tenantId, null, p.imagePrompt));
+          media.push(await this.aiImage(tenantId, null, p.imagePrompt, isStory ? '1024x1792' : '1024x1024'));
         } catch (e) {
           this.log.warn(`ai image failed: ${(e as Error).message}`);
         }
@@ -1633,22 +1814,30 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       const [row] = await this.q(
         `INSERT INTO content_posts (tenant_id, plan_id, title, rubric, format, text, media, status, source, department_id, agent_id)
          VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8,$9,$10,$11) RETURNING id`,
-        [tenantId, plan.id, String(p.title || '').slice(0, 255), p.rubric ? String(p.rubric).slice(0, 120) : null, FORMATS.includes(p.format as PostFormat) ? p.format : media.length > 1 ? 'carousel' : 'post', String(p.text).slice(0, 60_000), JSON.stringify(media), allSuggest ? 'draft' : 'review', input.source, input.departmentId, input.agentId],
+        [tenantId, plan.id, String(p.title || '').slice(0, 255), p.rubric ? String(p.rubric).slice(0, 120) : null, fmt === 'post' && media.length > 1 ? 'carousel' : fmt, String(p.text).slice(0, 60_000), JSON.stringify(media), allSuggest ? 'draft' : 'review', input.source, input.departmentId, input.agentId],
       );
+      if (hold) await this.q(`UPDATE content_posts SET owner_hold = true WHERE id = $1`, [row.id]);
+      createdIds.push({ id: row.id, hold, draft: allSuggest });
       const at = p.publishAt ? await this.localToUtc(String(p.publishAt), input.timezone) : null;
       for (const c of chans) {
         await this.q(`INSERT INTO content_variants (tenant_id, post_id, channel_id, text, publish_at) VALUES ($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`, [tenantId, row.id, c.id, p.variants?.[c.network] || null, at]);
       }
+      // каналы со своим языком (Правила канала → Язык) — сразу перевод в их варианты, человек видит его до публикации
+      if (chans.some((c) => c.rules?.lang)) await this.translateVariants(tenantId, row.id).catch((e) => this.log.warn(`translate: ${(e as Error).message}`));
       if (useCanvaDesign) {
         await this.canva!.importDesignForAi(tenantId, row.id, p.canvaDesignId!).catch((e) => this.log.warn(`canva design import failed: ${(e as Error).message}`));
       }
       if (useGamma) {
         await this.gamma!.generateForAi(tenantId, row.id, p.gamma!);
       }
-      const wantBrand = brandOn && p.format !== 'reel' && !useCanva && !useCanvaDesign && !useGamma;
+      const wantBrand = brandOn && fmt !== 'reel' && !libVideo && !useCanva && !useCanvaDesign && !useGamma;
       const seq = created;
+      // фото из «Медиа»: раскладка «фото» (или «только лого», если ИИ так решил), рубрика — отель фото
+      const libBrand = fromLib
+        ? { ...(p.brand || {}), layout: p.brand?.layout === 'logo' ? 'logo' : 'photo', kicker: p.brand?.kicker || libMedia[0]?.origin?.hotelName || undefined }
+        : p.brand || {};
       const brandIt = (postId: string, hasImage: boolean) =>
-        this.brandKit!.applyForAi(tenantId, postId, { ...(p.brand || {}), index: hasImage ? 0 : undefined, seq, title: p.title, rubric: p.rubric }).catch((e) =>
+        this.brandKit!.applyForAi(tenantId, postId, { ...libBrand, index: hasImage ? 0 : undefined, seq, title: p.title, rubric: p.rubric, story: isStory }).catch((e) =>
           this.log.warn(`brand overlay failed: ${(e as Error).message}`),
         );
       if (wantBrand && !useCanvaImage) await brandIt(row.id, media.length > 0);
@@ -1662,7 +1851,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
             this.log.warn(`canva image failed: ${(e as Error).message}`);
             // запасной путь — обычная картинка ИИ, если она тоже описана
             if (p.imagePrompt) {
-              const img = await this.aiImage(tenantId, null, p.imagePrompt).catch(() => null);
+              const img = await this.aiImage(tenantId, null, p.imagePrompt, isStory ? '1024x1792' : '1024x1024').catch(() => null);
               if (img) await this.q(`UPDATE content_posts SET media = $2::jsonb WHERE id = $1`, [postId, JSON.stringify([img])]).catch(() => undefined);
             }
           }
@@ -1679,7 +1868,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
           this.log.warn(`canva autofill failed: ${(e as Error).message}`);
           if (p.imagePrompt) {
             try {
-              const img = await this.aiImage(tenantId, null, p.imagePrompt);
+              const img = await this.aiImage(tenantId, null, p.imagePrompt, isStory ? '1024x1792' : '1024x1024');
               await this.q(`UPDATE content_posts SET media = $2::jsonb WHERE id = $1`, [row.id, JSON.stringify([img])]);
             } catch {
               // без картинки — человек добавит
@@ -1689,7 +1878,141 @@ If Format is reel: the text is a caption under a short vertical video — the fi
       }
       created++;
     }
-    return { planId: plan.id, posts: created, skipped };
+    // автопилот куратора: план утверждён им, посты без цен/акций одобрены; с ценами/акциями — ждут владельца
+    let curatorApproved = 0;
+    if (input.autopilot && created) {
+      const actor = { userId: null, name: `Куратор · ${String(input.autopilot.curator).slice(0, 60)}`, role: 'curator' } as Actor;
+      await this.q(`UPDATE content_plans SET status = 'approved', approved_at = now(), updated_at = now() WHERE tenant_id = $1 AND id = $2`, [tenantId, plan.id]);
+      await this.addPlanNote(tenantId, plan.id, String(actor.name));
+      for (const c of createdIds) {
+        if (c.hold || c.draft) continue;
+        try {
+          await this.approvePost(tenantId, actor, c.id);
+          curatorApproved++;
+        } catch (e) {
+          // не прошёл проверки сети (длина, картинки) — остаётся на согласовании у человека
+          this.log.warn(`curator approve ${c.id}: ${(e as Error).message}`);
+        }
+      }
+      for (const c of createdIds) await this.rescheduleIfApproved(tenantId, c.id);
+    }
+
+    // период плана — с первой по последнюю дату его постов (в списке планов видно, на какие дни он)
+    if (created) {
+      await this.q(
+        `UPDATE content_plans pl SET period_from = r.f, period_to = r.t, updated_at = now()
+           FROM (SELECT min(v.publish_at)::date f, max(v.publish_at)::date t FROM content_variants v JOIN content_posts p ON p.id = v.post_id
+                  WHERE p.plan_id = $1 AND v.publish_at IS NOT NULL) r
+          WHERE pl.id = $1 AND r.f IS NOT NULL AND pl.period_from IS NULL`,
+        [plan.id],
+      ).catch((e) => this.log.warn(`plan period: ${(e as Error).message}`));
+    }
+    return { planId: plan.id, posts: created, skipped, curatorApproved, ownerHold: createdIds.filter((c) => c.hold).length };
+  }
+
+  // ───────────────────────── переводы под язык канала ─────────────────────────
+
+  private static LANG_NAMES: Record<string, string> = { ru: 'Russian', en: 'English', tr: 'Turkish', de: 'German' };
+
+  /**
+   * Перевод текста на несколько языков одним вызовом ИИ: {lang: text}. Уже на нужном языке — без изменений;
+   * ссылки, хэштеги-бренды, эмодзи и переносы абзацев сохраняются, факты не добавляются.
+   */
+  async translateText(tenantId: string, text: string, langs: string[]): Promise<Record<string, string>> {
+    const want = [...new Set(langs.filter((l) => ContentService.LANG_NAMES[l]))];
+    if (!want.length || !text.trim()) return {};
+    const raw = await this.aiText(
+      tenantId,
+      null,
+      `You translate social media posts. Return strict JSON {${want.map((l) => `"${l}": "<text in ${ContentService.LANG_NAMES[l]}>"`).join(', ')}}.
+Rules: natural native wording for that market, not word-for-word; keep paragraphs, line breaks, emojis, links (URLs unchanged) and the call to action; translate hashtags into natural hashtags of that language but keep brand/hotel names as they are; if the text is already in the target language return it unchanged; never add facts, prices or promises.`,
+      text.slice(0, 6000),
+    );
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, ''));
+    } catch {
+      return {};
+    }
+    const out: Record<string, string> = {};
+    for (const l of want) if (typeof parsed[l] === 'string' && String(parsed[l]).trim()) out[l] = String(parsed[l]).trim();
+    return out;
+  }
+
+  /**
+   * Варианты поста для каналов с языком (rules.lang): перевод основного текста. overwrite=false — только пустые
+   * варианты (свой текст человека не трогаем). Возвращает пост.
+   */
+  async translateVariants(tenantId: string, postId: string, overwrite = false) {
+    const [post] = await this.q(`SELECT id, text FROM content_posts WHERE tenant_id = $1 AND id = $2`, [tenantId, postId]);
+    if (!post) throw new NotFoundException('Post not found');
+    const vs = await this.q<{ id: string; text: string | null; status: string; lang: string | null }>(
+      `SELECT v.id, v.text, v.status, c.rules->>'lang' lang FROM content_variants v JOIN content_channels c ON c.id = v.channel_id
+        WHERE v.tenant_id = $1 AND v.post_id = $2`,
+      [tenantId, postId],
+    );
+    const todo = vs.filter((v) => v.lang && !['published', 'publishing'].includes(v.status) && (overwrite || !String(v.text || '').trim()));
+    if (!todo.length) return { post: await this.getPost(tenantId, postId), translated: 0 };
+    const tr = await this.translateText(tenantId, String(post.text || ''), todo.map((v) => v.lang!));
+    let n = 0;
+    for (const v of todo) {
+      if (!tr[v.lang!]) continue;
+      await this.q(`UPDATE content_variants SET text = $2, updated_at = now() WHERE id = $1`, [v.id, tr[v.lang!]]);
+      n++;
+    }
+    return { post: await this.getPost(tenantId, postId), translated: n };
+  }
+
+  /**
+   * Текст короче, чем требует владелец («2–3 абзаца»): одна правка ИИ — дописать до minParas абзацев
+   * по тем же фактам, без новых цифр/обещаний; язык, хэштеги и смысл сохраняются. Ошибка ИИ → исходный текст.
+   */
+  private async expandToParagraphs(tenantId: string, text: string, minParas: number, ownerRules: string): Promise<string> {
+    const raw = await this.aiText(
+      tenantId,
+      null,
+      `You edit social media post texts. Rewrite the post so it has exactly ${minParas}${minParas < 3 ? `–${minParas + 1}` : ''} paragraphs separated by a blank line, then the hashtag line (keep the original hashtags; add 3–5 relevant ones if there are none). Keep the language, the message, the facts and the call to action of the original. Do not invent numbers, prices, dates, clients or promises — expand with explanation, benefit and context only. Follow the owner's rules below. Return JSON {"text": "..."}.
+
+OWNER'S RULES:
+${ownerRules.slice(0, 4000)}`,
+      text,
+    );
+    let out = '';
+    try {
+      out = String(JSON.parse(raw.replace(/^```(?:json)?\s*|\s*```$/g, '')).text || '');
+    } catch {
+      out = '';
+    }
+    out = out.trim();
+    return out && countParagraphs(out) >= minParas && out.length <= 2200 ? out : text;
+  }
+
+  /**
+   * Сторис Instagram — 9:16. Квадратную или 4:5 картинку Instagram растягивает на весь экран и срезает края
+   * (так обрезались сторис 2026-11-18): кладём картинку целиком по центру 1080×1920 на размытый фон из неё же.
+   * Уже вертикальную (≈9:16) не трогаем. Готовая копия кэшируется рядом (<имя>_story.jpg).
+   */
+  async storyReady(m: MediaItem): Promise<MediaItem> {
+    if (m.kind !== 'image') return m;
+    const rel = extractRelativePathFromPublicUrl(m.url);
+    if (!rel) return m;
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const sharp = require('sharp');
+    const abs = joinUploadsAbsolute(rel);
+    const meta = await sharp(abs, { failOn: 'none' }).metadata().catch(() => null);
+    if (!meta?.width || !meta?.height) return m;
+    const ratio = meta.width / meta.height;
+    if (Math.abs(ratio - 9 / 16) < 0.03) return m;
+    const outRel = rel.replace(/\.[a-z0-9]+$/i, '') + '_story.jpg';
+    const outAbs = joinUploadsAbsolute(outRel);
+    const exists = await stat(outAbs).then(() => true).catch(() => false);
+    if (!exists) {
+      const bg = await sharp(abs, { failOn: 'none' }).rotate().resize(1080, 1920, { fit: 'cover' }).blur(48).modulate({ brightness: 0.8 }).toBuffer();
+      const fg = await sharp(abs, { failOn: 'none' }).rotate().resize(1080, 1920, { fit: 'inside' }).toBuffer();
+      const buf = await sharp(bg).composite([{ input: fg, gravity: 'center' }]).jpeg({ quality: 92 }).toBuffer();
+      await writeFile(outAbs, buf);
+    }
+    return { ...m, url: `${pubBase()}/v1/uploads/${outRel}` };
   }
 
   async deletePlanIfEmpty(tenantId: string, planId: string) {
@@ -1713,7 +2036,7 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     return !!r;
   }
 
-  private async localToUtc(local: string, tz?: string): Promise<Date | null> {
+  async localToUtc(local: string, tz?: string): Promise<Date | null> {
     if (!/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/.test(local)) return Number.isNaN(Date.parse(local)) ? null : new Date(local);
     const [r] = await this.q(`SELECT ($1::timestamp AT TIME ZONE $2) v`, [local.replace('T', ' ').slice(0, 16), tz || 'UTC']).catch(() => [{ v: null }]);
     return r?.v ? new Date(r.v) : null;
@@ -1759,6 +2082,24 @@ If Format is reel: the text is a caption under a short vertical video — the fi
         WHERE v.tenant_id = $1 AND v.status = 'published' AND v.published_at > now() - ($2 || ' days')::interval ORDER BY v.published_at DESC LIMIT 300`,
       [tenantId, String(d)],
     );
+    // заявки с постов: лиды с utm_medium=social и utm_content=p<id поста> (метки ставит публикатор, content-utm.ts)
+    const leadRows = await this.q<{ c: string; n: number; won: number }>(
+      `SELECT "utmContent" c, count(*)::int n, count(*) FILTER (WHERE status = 'won')::int won FROM leads
+        WHERE "tenantId" = $1 AND deleted_at IS NULL AND "utmMedium" = 'social' AND "utmContent" ~ '^p[0-9a-f]{8}$'
+          AND "createdAt" > now() - ($2 || ' days')::interval - interval '14 days'
+        GROUP BY 1`,
+      [tenantId, String(d)],
+    ).catch(() => [] as Array<{ c: string; n: number; won: number }>);
+    const leadsBy = new Map(leadRows.map((r) => [r.c, r]));
+    const seenLead = new Set<string>();
+    for (const r of rows) {
+      const k = postUtmContent(r.postId);
+      const l = leadsBy.get(k);
+      // лид поста считаем один раз — у поста несколько каналов (вариантов), заявку приписываем первому
+      r.leads = l && !seenLead.has(k) ? l.n : 0;
+      if (l) seenLead.add(k);
+    }
+    const leadsTotal = leadRows.reduce((s, r) => s + r.n, 0);
     const sum = (k: string) => rows.reduce((s, r) => s + Number(r.metrics?.[k] || 0), 0);
     const engagement = (r: any) => ['likes', 'comments', 'shares', 'saved'].reduce((s, k) => s + Number(r.metrics?.[k] || 0), 0);
     // measured — сколько постов с метриками: Telegram-боты и личный LinkedIn статистику не отдают, это не «0»
@@ -1783,7 +2124,16 @@ If Format is reel: the text is a caption under a short vertical video — the fi
     const prevFirst = daily.prev.followers.find((x) => x !== null) ?? null;
     return {
       days: d,
-      totals: { posts: rows.length, measured: rows.filter((r) => r.metrics).length, reach: sum('reach'), likes: sum('likes'), comments: sum('comments'), shares: sum('shares'), saved: sum('saved') },
+      totals: { posts: rows.length, measured: rows.filter((r) => r.metrics).length, reach: sum('reach'), likes: sum('likes'), comments: sum('comments'), shares: sum('shares'), saved: sum('saved'), leads: leadsTotal },
+      // заявки по рубрикам — какие темы приводят клиентов, а не только лайки
+      leadsByRubric: Object.entries(
+        rows.reduce<Record<string, number>>((acc, r) => {
+          if (r.leads) acc[r.rubric || '—'] = (acc[r.rubric || '—'] || 0) + r.leads;
+          return acc;
+        }, {}),
+      )
+        .map(([rubric, leads]) => ({ rubric, leads }))
+        .sort((a, b) => b.leads - a.leads),
       prevTotals: { posts: prevRows.length, measured: prevRows.filter((r) => r.metrics).length, reach: psum('reach'), likes: psum('likes'), comments: psum('comments'), shares: psum('shares'), saved: psum('saved') },
       followers: { now: lastF, delta: lastF !== null && firstF !== null ? lastF - firstF : null, prevDelta: firstF !== null && prevFirst !== null ? firstF - prevFirst : null },
       daily,

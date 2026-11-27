@@ -263,7 +263,7 @@ function Side({ tx }: { tx: ContactText }) {
 export default function ContactPage() {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const tx = CONTACT_T[code === 'en' || code === 'tr' ? code : 'ru'];
+  const tx = CONTACT_T[code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru'];
   return (
     <SolutionShell activeKey="contact">
       <Hero tx={tx} />

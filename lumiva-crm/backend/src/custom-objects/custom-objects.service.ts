@@ -1,3 +1,4 @@
+import { pgRows } from '../common/pg-rows.util';
 import {
   BadRequestException,
   ForbiddenException,
@@ -2142,7 +2143,7 @@ export class CustomObjectsService {
       RETURNING "id"
     `;
 
-    const updatedRows = await this.recordRepo.manager.query(sql, sqlParams);
+    const updatedRows = pgRows(await this.recordRepo.manager.query(sql, sqlParams));
     if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
       throw new NotFoundException('Record could not be updated (not found or tenant mismatch)');
     }

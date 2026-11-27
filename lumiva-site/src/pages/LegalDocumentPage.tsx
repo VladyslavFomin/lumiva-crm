@@ -17,6 +17,7 @@ const PATHS: Record<LegalDocumentKind, string> = {
 function getLanguage(language: string): Lang {
   if (language.startsWith('ru')) return 'ru'
   if (language.startsWith('tr')) return 'tr'
+  if (language.startsWith('uk')) return 'uk'
   return 'en'
 }
 
@@ -51,7 +52,9 @@ export function LegalDocumentPage({ kind }: { kind: LegalDocumentKind }) {
     ? 'Настройки cookie'
     : language === 'tr'
       ? 'Çerez ayarları'
-      : 'Cookie settings'
+      : language === 'uk'
+        ? 'Налаштування cookie'
+        : 'Cookie settings'
 
   return (
     <>
@@ -90,11 +93,11 @@ export function LegalDocumentPage({ kind }: { kind: LegalDocumentKind }) {
               <p>{page.intro}</p>
               <div className="policy-facts">
                 <div>
-                  <span>{language === 'ru' ? 'Оператор' : language === 'tr' ? 'İşletme' : 'Operator'}</span>
+                  <span>{language === 'ru' ? 'Оператор' : language === 'tr' ? 'İşletme' : language === 'uk' ? 'Оператор' : 'Operator'}</span>
                   <strong>{localized.operator}</strong>
                 </div>
                 <div>
-                  <span>{language === 'ru' ? 'Сайт' : language === 'tr' ? 'Web sitesi' : 'Website'}</span>
+                  <span>{language === 'ru' ? 'Сайт' : language === 'tr' ? 'Web sitesi' : language === 'uk' ? 'Сайт' : 'Website'}</span>
                   <strong>lumiva.agency</strong>
                 </div>
               </div>
@@ -114,7 +117,7 @@ export function LegalDocumentPage({ kind }: { kind: LegalDocumentKind }) {
               {kind === 'cookies' && (
                 <div className="policy-contact-panel">
                   <div>
-                    <span>{language === 'ru' ? 'Выбор cookie' : language === 'tr' ? 'Çerez tercihi' : 'Cookie choice'}</span>
+                    <span>{language === 'ru' ? 'Выбор cookie' : language === 'tr' ? 'Çerez tercihi' : language === 'uk' ? 'Вибір cookie' : 'Cookie choice'}</span>
                     <button type="button" className="cookie-settings-link" onClick={openCookieSettings}>
                       {settingsLabel}
                     </button>
@@ -124,15 +127,15 @@ export function LegalDocumentPage({ kind }: { kind: LegalDocumentKind }) {
 
               <div className="policy-contact-panel">
                 <div>
-                  <span>{language === 'ru' ? 'Контакт' : language === 'tr' ? 'İletişim' : 'Contact'}</span>
+                  <span>{language === 'ru' ? 'Контакт' : language === 'tr' ? 'İletişim' : language === 'uk' ? 'Контакт' : 'Contact'}</span>
                   <a href={`mailto:${localized.email}`}>{localized.email}</a>
                 </div>
                 <div>
-                  <span>{language === 'ru' ? 'Телефон' : language === 'tr' ? 'Telefon' : 'Phone'}</span>
+                  <span>{language === 'ru' ? 'Телефон' : language === 'tr' ? 'Telefon' : language === 'uk' ? 'Телефон' : 'Phone'}</span>
                   <a href="tel:+905075782039">{localized.phone}</a>
                 </div>
                 <div>
-                  <span>{language === 'ru' ? 'Местонахождение' : language === 'tr' ? 'Konum' : 'Location'}</span>
+                  <span>{language === 'ru' ? 'Местонахождение' : language === 'tr' ? 'Konum' : language === 'uk' ? 'Місцезнаходження' : 'Location'}</span>
                   <span>{localized.location}</span>
                 </div>
               </div>

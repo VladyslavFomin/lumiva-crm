@@ -12,8 +12,38 @@ export const NETWORKS: Network[] = ['instagram', 'facebook', 'telegram', 'linked
 export type PostFormat = 'post' | 'carousel' | 'story' | 'reel' | 'article';
 
 /** brand — картинка собрана бренд-накладкой: из чего (src — исходный фон, если был) и с каким текстом, чтобы пересобрать. */
-export type BrandOverlay = { layout: string; headline: string; kicker?: string; badge?: string; src?: string };
-export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; size?: number; note?: string; brand?: BrandOverlay };
+export type BrandOverlay = {
+  layout: string;
+  headline: string;
+  kicker?: string;
+  badge?: string;
+  sub?: string;
+  story?: boolean;
+  figure?: string;
+  src?: string;
+  /** кадр фото: заполнить со сдвигом (fx/fy 0…1) или целиком; текст сверху/снизу */
+  fit?: 'cover' | 'contain';
+  fx?: number;
+  fy?: number;
+  pos?: 'top' | 'bottom';
+};
+/** Кадр фото под накладкой: cover — заполнить (fx/fy — куда сдвинуть, 0…1), contain — целиком на размытом фоне. */
+export type BrandFrame = { fit?: 'cover' | 'contain'; fx?: number; fy?: number; pos?: 'top' | 'bottom' };
+const clamp01 = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : undefined);
+export function cleanFrame(o: Record<string, any> | null | undefined): BrandFrame {
+  const f: BrandFrame = {};
+  if (!o) return f;
+  if (o.fit === 'contain' || o.fit === 'cover') f.fit = o.fit;
+  const fx = clamp01(o.fx != null ? Number(o.fx) : undefined);
+  const fy = clamp01(o.fy != null ? Number(o.fy) : undefined);
+  if (fx !== undefined) f.fx = Math.round(fx * 1000) / 1000;
+  if (fy !== undefined) f.fy = Math.round(fy * 1000) / 1000;
+  if (o.pos === 'top' || o.pos === 'bottom') f.pos = o.pos;
+  return f;
+}
+/** Файл взят из «Медиа» (копия в посте; оригинал в медиатеке не трогаем). */
+export type MediaOrigin = { mediaFileId: string; name?: string; folderId?: string; folderName?: string; hotelId?: string | null; hotelName?: string | null };
+export type MediaItem = { url: string; kind: 'image' | 'video'; approved?: boolean | null; size?: number; note?: string; brand?: BrandOverlay; w?: number; h?: number; origin?: MediaOrigin };
 
 export type PublishInput = {
   text: string;

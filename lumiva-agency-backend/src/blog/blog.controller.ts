@@ -32,7 +32,7 @@ export class BlogController {
     targetLangs: string[]
     existing?: Record<string, { title?: string; excerpt?: string; seoTitle?: string; seoDescription?: string; blocks?: any[] }>
   }) {
-    const targets = (body.targetLangs ?? ['en', 'tr']).filter(l => l !== 'ru')
+    const targets = (body.targetLangs ?? ['en', 'tr', 'uk']).filter(l => l !== 'ru')
     const results: Record<string, any> = {}
     for (const lang of targets) {
       results[lang] = await this.translator.translateContent(body, 'ru', lang, body.existing?.[lang] ?? {})

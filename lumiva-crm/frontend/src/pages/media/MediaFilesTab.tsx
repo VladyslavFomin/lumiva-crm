@@ -16,6 +16,13 @@ import {
   renameMediaFile,
   setMediaPdfThumb,
   startBrowserDownload,
+  MEDIA_DL_SCALES,
+  isResizablePhoto,
+  loadDlScale,
+  saveDlScale,
+  scaledDims,
+  withDlScale,
+  type MediaDlScale,
   updateMediaFolder,
   uploadMediaFile,
   type MediaFile,
@@ -407,11 +414,19 @@ export const MediaFilesTab: React.FC<{
     } catch (e: any) { err(e); }
   };
 
-  const download = async (b: { fileIds?: string[]; folderIds?: string[] }) => {
+  const [dlAsk, setDlAsk] = useState<{ b: { fileIds?: string[]; folderIds?: string[] }; photos: MediaFile[] } | null>(null);
+  const runDownload = async (b: { fileIds?: string[]; folderIds?: string[] }, scale: MediaDlScale = 100) => {
     try {
       const { url } = await mediaDownloadTicket(b);
-      startBrowserDownload(url);
+      startBrowserDownload(withDlScale(url, scale));
     } catch (e: any) { err(e); }
+  };
+  // Фото можно скачать в оригинале или уменьшенными; для папок спрашиваем всегда (состав заранее не известен).
+  const download = (b: { fileIds?: string[]; folderIds?: string[] }) => {
+    const ids = new Set(b.fileIds || []);
+    const photos = files.filter((f) => ids.has(f.id) && isResizablePhoto(f));
+    if (!b.folderIds?.length && !photos.length) return void runDownload(b);
+    setDlAsk({ b, photos });
   };
 
   const shareFolder = (f: MediaFolder) => {
@@ -970,6 +985,15 @@ export const MediaFilesTab: React.FC<{
         </div>
       )}
 
+      {dlAsk && (
+        <DownloadQualityDialog
+          photos={dlAsk.photos}
+          folder={!!dlAsk.b.folderIds?.length}
+          onClose={() => setDlAsk(null)}
+          onPick={(scale) => { const b = dlAsk.b; setDlAsk(null); void runDownload(b, scale); }}
+        />
+      )}
+
       {moveT && (
         <MoveDialog
           target={moveT}
@@ -984,6 +1008,47 @@ export const MediaFilesTab: React.FC<{
           onFolder={(to) => moveT.kind === 'folder' && void moveFolder(moveT.folder, to)}
         />
       )}
+    </div>
+  );
+};
+
+/* ─── Качество фото при скачивании ─── */
+const DownloadQualityDialog: React.FC<{ photos: MediaFile[]; folder: boolean; onClose: () => void; onPick: (s: MediaDlScale) => void }> = ({ photos, folder, onClose, onPick }) => {
+  const { t, i18n } = useTranslation();
+  const [scale, setScale] = useState<MediaDlScale>(loadDlScale);
+  const one = !folder && photos.length === 1 ? photos[0] : null;
+  const go = () => { saveDlScale(scale); onPick(scale); };
+  return (
+    <div className="mf-ov" onClick={onClose}>
+      <div className="mf-modal sm" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true">
+        <div className="md-card-head">
+          <div>
+            <h3><Ic d={MIC.dl} size={15} />{t('crm.media.dlqTitle')}</h3>
+            <div className="sub">{t(folder ? 'crm.media.dlqHintFolder' : 'crm.media.dlqHint')}</div>
+          </div>
+          <button type="button" className="md-ib" onClick={onClose}><Ic d={MIC.x} size={12} /></button>
+        </div>
+        <div className="md-body">
+          <div className="mf-dlq">
+            {MEDIA_DL_SCALES.map((s) => (
+              <button key={s} type="button" className={cx(scale === s && 'on')} onClick={() => setScale(s)} onDoubleClick={() => { saveDlScale(s); onPick(s); }}>
+                <span className="r" />
+                <b>{s === 100 ? t('crm.media.dlqOriginal') : `${s}%`}</b>
+                <span className="d">
+                  {s === 100
+                    ? one ? [scaledDims(one, 100), fmtBytes(one.sizeBytes, i18n.language)].filter(Boolean).join(' · ') : t('crm.media.dlqOriginalSub')
+                    : one ? (scaledDims(one, s) || t('crm.media.dlqSmallerSub', { n: s })) : t('crm.media.dlqSmallerSub', { n: s })}
+                </span>
+              </button>
+            ))}
+          </div>
+          <div className="mf-dlq-note">{t('crm.media.dlqNote')}</div>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 14 }}>
+            <button type="button" className="btn btn-sm" onClick={onClose}>{t('crm.media.dlqCancel')}</button>
+            <button type="button" className="btn btn-sm btn-primary" onClick={go} autoFocus><Ic d={MIC.dl} size={12} />{t('crm.media.download')}</button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 };

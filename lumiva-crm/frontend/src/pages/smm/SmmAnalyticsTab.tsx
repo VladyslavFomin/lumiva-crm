@@ -206,6 +206,45 @@ export function SmmAnalyticsTab({ onOpen }: { onOpen: (postId: string) => void }
         )}
       </section>
 
+      <section className="sa-panel" style={{ ['--i' as any]: 4 }}>
+        <div className="sa-ph">
+          <h3>{k('leads.title')}</h3>
+          <span className="sa-hint">{k('leads.hint')}</span>
+        </div>
+        {tot?.leads ? (
+          <div className="sa-leads">
+            <div className="sa-leads-n">
+              <b>{tot.leads.toLocaleString(locale)}</b>
+              <small>{k('leads.total', { n: days })}</small>
+            </div>
+            <div className="sa-leads-r">
+              {(data?.leadsByRubric || []).map((x) => (
+                <div key={x.rubric} className="row">
+                  <span>{x.rubric}</span>
+                  <i style={{ width: `${Math.max(6, (x.leads / tot.leads!) * 100)}%` }} />
+                  <em>{x.leads}</em>
+                </div>
+              ))}
+            </div>
+            <div className="sa-leads-p">
+              {(data?.posts || [])
+                .filter((r) => r.leads)
+                .sort((x, y) => (y.leads || 0) - (x.leads || 0))
+                .slice(0, 5)
+                .map((r) => (
+                  <button key={r.id} type="button" onClick={() => onOpen(r.postId)}>
+                    <Net k={r.network} s={20} lt />
+                    <b>{r.title || r.excerpt || '—'}</b>
+                    <em>{k('leads.n', { count: r.leads })}</em>
+                  </button>
+                ))}
+            </div>
+          </div>
+        ) : (
+          <p className="sa-hint">{k('leads.empty')}</p>
+        )}
+      </section>
+
       {data?.abTests?.length ? (
         <section className="sa-panel" style={{ ['--i' as any]: 4 }}>
           <div className="sa-ph">

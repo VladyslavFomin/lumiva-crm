@@ -5,9 +5,9 @@ import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { fetchHotelPay, startHotelPay, type HotelPayInfo } from '../../api/hotelPayPublic';
 import './guest-request.css';
 
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-guest-lang';
-const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 const PROVIDER: Record<string, string> = { iyzico: 'iyzico', paytr: 'PayTR', yookassa: 'ЮKassa' };
 
 export const HotelPayPublicPage: React.FC = () => {
@@ -44,7 +44,7 @@ export const HotelPayPublicPage: React.FC = () => {
   useEffect(() => { void ensureLanguageLoaded(lang).then(() => setReady((x) => x + 1)); }, [lang]);
   const t = useMemo(() => i18n.getFixedT(lang), [lang, ready]); // eslint-disable-line react-hooks/exhaustive-deps
   const k = (key: string, o?: Record<string, unknown>) => t(`publicPages.hotelPay.${key}`, o);
-  const loc = lang === 'tr' ? 'tr-TR' : lang === 'en' ? 'en-GB' : 'ru-RU';
+  const loc = lang === 'tr' ? 'tr-TR' : lang === 'en' ? 'en-GB' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   const chooseLang = (l: L3) => { setLang(l); try { localStorage.setItem(LANG_KEY, l); } catch { /* приватный режим */ } };
 
   if (failed) return <div className="gr"><div className="gr-card gr-center"><h1>{k('invalid')}</h1><p>{k('invalidHint')}</p></div></div>;
@@ -69,7 +69,7 @@ export const HotelPayPublicPage: React.FC = () => {
           <div className="gr-room">{info.bookingCode ? k('booking', { code: info.bookingCode }) : info.guestName}</div>
         </div>
         <div className="gr-langs">
-          {(['tr', 'en', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
+          {(['tr', 'en', 'uk', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
         </div>
       </header>
 

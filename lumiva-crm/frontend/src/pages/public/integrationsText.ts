@@ -4,7 +4,7 @@
  * Не выдумывать: TikTok, myTarget, Salesforce, Zoho, Viber, Sipuni, Zadarma, Mango, UIS, Roistat, Calltouch, Albato —
  * их нет. Нет «подключим за 5 дней», «98.9%», «80+». */
 
-export type Lang = 'ru' | 'en' | 'tr';
+export type Lang = 'ru' | 'en' | 'tr' | 'uk';
 export type Cap = 'leads' | 'actions' | 'webhook' | 'oauth' | 'sales' | 'sheets' | 'calendar';
 export type CatKey = 'ads' | 'comms' | 'crm' | 'shop' | 'work' | 'ai';
 export type Status = 'live' | 'beta' | 'office';
@@ -21,7 +21,7 @@ export type Conn = {
   svg?: 'meta' | 'google' | 'woo' | 'vk' | 'yandex' | 'telegram';
   status: Status;
   caps: Cap[];
-  d: Record<Lang, string>;
+  d: Record<'ru' | 'en' | 'tr', string>;
 };
 
 export const CONNECTORS: Conn[] = [
@@ -121,7 +121,7 @@ const ru: IntText = {
   emptyLink: 'Напишите, что нужно подключить',
   st: { live: 'работает', beta: 'бета', office: 'ИИ-отделы' },
   caps: { leads: 'Лиды', actions: 'Автоматизации', webhook: 'Вебхук', oauth: 'Вход в аккаунт', sales: 'Продажи', sheets: 'Таблицы', calendar: 'Календарь' },
-  legend: '«Бета» — подключение работает, но мы ещё дорабатываем сценарии. «ИИ-отделы» — подключение для ИИ-отделов на тарифах Enterprise и Ultimate.',
+  legend: '«Бета» — подключение работает, но мы ещё дорабатываем сценарии. «ИИ-отделы» — подключение для ИИ-отделов (отдельный продукт, 199 € в месяц).',
   hub: { h: 'Lumiva CRM · интеграции', sync: 'Синхронизация', note: 'Пример событий', events: ['лид создан', 'расход обновлён', 'сообщение получено', 'заказ стал продажей', 'строка таблицы обновлена', 'задача отправлена'] },
   what: {
     k: 'Что умеет интеграция',
@@ -170,7 +170,7 @@ const ru: IntText = {
           { q: 'Как подключить сервис?', a: 'В CRM откройте раздел «Интеграции», выберите сервис и следуйте подсказкам. Google, Meta, календари и Google Sheets подключаются через вход в аккаунт сервиса, остальные — по ключу доступа или адресу вебхука, который CRM показывает в настройках.' },
           { q: 'Нужен ли программист?', a: 'Для подключений из каталога — нет. Программист может понадобиться, только если вы связываете CRM с собственной системой через API или вебхуки.' },
           { q: 'Что значит «бета»?', a: 'Подключение работает и им можно пользоваться, но мы ещё расширяем его сценарии и дорабатываем по отзывам клиентов. Отметка «работает» стоит у подключений, которые давно используются без изменений.' },
-          { q: 'Что значит «ИИ-отделы»?', a: 'Notion, Canva и GitHub подключаются к ИИ-отделам: например, контент-отдел использует Canva, а отдел разработки — GitHub. ИИ-отделы доступны на тарифах Enterprise и Ultimate.' },
+          { q: 'Что значит «ИИ-отделы»?', a: 'Notion, Canva и GitHub подключаются к ИИ-отделам: например, контент-отдел использует Canva, а отдел разработки — GitHub. ИИ-отдел подключается к любому тарифу за 199 € в месяц.' },
         ],
       },
       {
@@ -222,7 +222,7 @@ const en: IntText = {
   emptyLink: 'Tell us what you need to connect',
   st: { live: 'live', beta: 'beta', office: 'AI departments' },
   caps: { leads: 'Leads', actions: 'Automations', webhook: 'Webhook', oauth: 'Sign-in', sales: 'Sales', sheets: 'Sheets', calendar: 'Calendar' },
-  legend: '"Beta" means the connection works, but we are still extending its scenarios. "AI departments" means a connection for AI departments on the Enterprise and Ultimate plans.',
+  legend: '"Beta" means the connection works, but we are still extending its scenarios. "AI departments" means a connection for AI departments (a separate product, €199 a month).',
   hub: { h: 'Lumiva CRM · integrations', sync: 'Sync', note: 'Example events', events: ['lead created', 'spend updated', 'message received', 'order became a sale', 'sheet row updated', 'task sent'] },
   what: {
     k: 'What an integration does',
@@ -271,7 +271,7 @@ const en: IntText = {
           { q: 'How do we connect a service?', a: 'In the CRM open the Integrations section, choose the service and follow the prompts. Google, Meta, calendars and Google Sheets connect through the service\'s account sign-in, the rest with an access key or a webhook URL the CRM shows in settings.' },
           { q: 'Do we need a developer?', a: 'Not for connections from the catalogue. A developer may be needed only if you connect the CRM to your own system via the API or webhooks.' },
           { q: 'What does "beta" mean?', a: 'The connection works and you can use it, but we are still extending its scenarios and refining it based on client feedback. "Live" marks connections that have been in use unchanged for a long time.' },
-          { q: 'What does "AI departments" mean?', a: 'Notion, Canva and GitHub connect to AI departments: for example, the content department uses Canva and the development department uses GitHub. AI departments are available on the Enterprise and Ultimate plans.' },
+          { q: 'What does "AI departments" mean?', a: 'Notion, Canva and GitHub connect to AI departments: for example, the content department uses Canva and the development department uses GitHub. An AI department can be added to any plan for €199 a month.' },
         ],
       },
       {
@@ -323,7 +323,7 @@ const tr: IntText = {
   emptyLink: 'Neyi bağlamanız gerektiğini yazın',
   st: { live: 'çalışıyor', beta: 'beta', office: 'Yapay zekâ departmanları' },
   caps: { leads: 'Talepler', actions: 'Otomasyonlar', webhook: 'Webhook', oauth: 'Hesapla giriş', sales: 'Satışlar', sheets: 'Tablolar', calendar: 'Takvim' },
-  legend: '"Beta" — bağlantı çalışıyor ama senaryolarını hâlâ geliştiriyoruz. "Yapay zekâ departmanları" — Enterprise ve Ultimate planlarındaki yapay zekâ departmanları için bağlantı.',
+  legend: '"Beta" — bağlantı çalışıyor ama senaryolarını hâlâ geliştiriyoruz. "Yapay zekâ departmanları" — yapay zekâ departmanları için bağlantı (ayrı ürün, aylık 199 €).',
   hub: { h: 'Lumiva CRM · entegrasyonlar', sync: 'Senkronizasyon', note: 'Örnek olaylar', events: ['talep oluşturuldu', 'harcama güncellendi', 'mesaj alındı', 'sipariş satışa dönüştü', 'tablo satırı güncellendi', 'görev gönderildi'] },
   what: {
     k: 'Entegrasyon ne yapar',
@@ -372,7 +372,7 @@ const tr: IntText = {
           { q: 'Bir servisi nasıl bağlarız?', a: 'CRM\'de Entegrasyonlar bölümünü açın, servisi seçin ve yönergeleri izleyin. Google, Meta, takvimler ve Google Sheets servisin hesap girişiyle, diğerleri erişim anahtarı veya CRM\'in ayarlarda gösterdiği webhook adresiyle bağlanır.' },
           { q: 'Geliştiriciye ihtiyaç var mı?', a: 'Katalogdaki bağlantılar için hayır. Geliştirici yalnızca CRM\'i API veya webhook\'larla kendi sisteminize bağlıyorsanız gerekebilir.' },
           { q: '"Beta" ne demek?', a: 'Bağlantı çalışıyor ve kullanılabilir, ancak senaryolarını genişletiyor ve müşteri geri bildirimlerine göre geliştiriyoruz. "Çalışıyor" işareti uzun süredir değişmeden kullanılan bağlantılardadır.' },
-          { q: '"Yapay zekâ departmanları" ne demek?', a: 'Notion, Canva ve GitHub yapay zekâ departmanlarına bağlanır: örneğin içerik departmanı Canva\'yı, geliştirme departmanı GitHub\'ı kullanır. Yapay zekâ departmanları Enterprise ve Ultimate planlarında mevcuttur.' },
+          { q: '"Yapay zekâ departmanları" ne demek?', a: 'Notion, Canva ve GitHub yapay zekâ departmanlarına bağlanır: örneğin içerik departmanı Canva\'yı, geliştirme departmanı GitHub\'ı kullanır. Yapay zekâ departmanı her plana aylık 199 €’ya eklenebilir.' },
         ],
       },
       {
@@ -404,7 +404,153 @@ const tr: IntText = {
   cta: { k: 'İhtiyacınız olan bağlantıyı bulamadınız mı?', t: 'Hangi servise ihtiyacınız olduğunu yazın — bugün CRM\'e nasıl bağlayacağınızı gösterelim.', b1: 'Entegrasyon isteyin', b2: 'Ücretsiz deneyin' },
 };
 
-export const INT_T: Record<Lang, IntText> = { ru, en, tr };
+/** Українська версія (2026-11-23): російські сервіси приховані в каталозі, описи підключень — UK_D. */
+export const HIDDEN_FOR_UK = new Set(['yandex_direct', 'vk_ads', 'yandex_metrika', '1c', 'yookassa']);
+const UK_NAMES: Record<string, string> = { twilio: 'Twilio · телефонія', lumiva_online_chat: 'Онлайн-чат Lumiva', lumiva_client_cabinet: 'Особистий кабінет Lumiva' };
+const UK_D: Record<string, string> = {
+  google_ads: 'Витрати, покази, кліки та кампанії',
+  meta_ads: 'Facebook та Instagram, кілька кабінетів',
+  google_analytics: 'Сесії, країни та виручка за GA4',
+  search_console: 'Кліки з пошуку, позиції та швидкість сайту',
+  whatsapp: 'Повідомлення в ліди, відповіді з картки',
+  instagram: 'Директ і коментарі в ліди, відповіді з CRM',
+  telegram: 'Боти, листування та сповіщення',
+  email: 'Поштові скриньки, листи та розсилки',
+  sms: 'SMS із картки та автоматизацій',
+  twilio: 'Дзвінки в клік, запис і розшифровка',
+  lumiva_online_chat: 'Віджет на сайт із ШІ-консультантом',
+  slack: 'Повідомлення в канали з автоматизацій',
+  ms_teams: 'Сповіщення команді з автоматизацій',
+  amocrm: 'Передавання та приймання угод',
+  bitrix: 'Передавання лідів і задач',
+  hubspot: 'Передавання контактів і угод',
+  sap: 'Приймання даних через вебхук',
+  woocommerce: 'Замовлення як продажі, статус назад',
+  shopify: 'Замовлення як продажі та ліди',
+  wordpress_cf7: 'Заявки з форм сайту',
+  lumiva_client_cabinet: 'Рахунки клієнтів на вашому сайті',
+  iyzico: 'Посилання на оплату для Туреччини',
+  paytr: 'Посилання на оплату для Туреччини',
+  google_calendar: 'Зустрічі та задачі в календарі',
+  outlook: 'Синхронізація календаря Microsoft',
+  google_sheets: 'Таблиці робочих областей ↔ Sheets',
+  jira: 'Задачі з CRM у Jira й назад',
+  mailchimp: 'Контакти в списки розсилок',
+  notion: 'Документи для ШІ-відділів',
+  canva: 'Дизайни для контент-відділу',
+  github: 'Задачі та рев\'ю для відділу розробки',
+  zapier: 'Тисячі сервісів через сценарії',
+  make: 'Візуальні сценарії обміну даними',
+  openai: 'Власний ключ для ШІ-асистента та співробітників',
+  anthropic: 'Власний ключ для ШІ-асистента та співробітників',
+};
+/** Опис підключення мовою сторінки (uk — з UK_D, інакше з самого підключення). */
+export const connectorDesc = (c: Conn, lang: Lang): string => (lang === 'uk' ? UK_D[c.id] ?? c.d.en : c.d[lang]);
+/** Підключення, які показуються для мови сторінки. */
+export const connectorsFor = (lang: Lang): Conn[] => (lang === 'uk' ? CONNECTORS.filter((c) => !HIDDEN_FOR_UK.has(c.id)) : CONNECTORS);
+
+const uk: IntText = {
+  kick: 'Інтеграції',
+  h1a: 'Ваші дані — там,',
+  h1b: 'де потрібно бізнесу.',
+  sub: 'Підключіть до CRM рекламні кабінети, месенджери, пошту та телефонію, магазини та платіжні системи, інші CRM, календарі й таблиці. Заявки надходять самі, автоматизації надсилають дані далі, а витрати та продажі рахуються в одному місці.',
+  cta1: 'Переглянути каталог',
+  cta2: 'Запросити інтеграцію',
+  stats: [
+    { v: '35', l: 'підключень у каталозі — реклама, зв\'язок, CRM, магазини, робота та ШІ' },
+    { v: '2', l: 'рекламні кабінети: Google Ads і Meta (кілька акаунтів)' },
+    { v: '2', l: 'платіжні системи для посилань на оплату в Туреччині: iyzico і PayTR' },
+    { v: '7', l: 'видів можливостей: від приймання лідів до синхронізації таблиць і календаря' },
+  ],
+  all: 'Усі',
+  cats: { ads: 'Реклама та аналітика', comms: 'Месенджери та зв\'язок', crm: 'CRM та ERP', shop: 'Магазини та платежі', work: 'Робота та команди', ai: 'No-code та ШІ' },
+  search: 'Знайти підключення',
+  empty: 'Нічого не знайшли.',
+  emptyLink: 'Напишіть, що потрібно підключити',
+  st: { live: 'працює', beta: 'бета', office: 'ШІ-відділи' },
+  caps: { leads: 'Ліди', actions: 'Автоматизації', webhook: 'Вебхук', oauth: 'Вхід в акаунт', sales: 'Продажі', sheets: 'Таблиці', calendar: 'Календар' },
+  legend: '«Бета» — підключення працює, але ми ще доопрацьовуємо сценарії. «ШІ-відділи» — підключення для ШІ-відділів (окремий продукт, 199 € на місяць).',
+  hub: { h: 'Lumiva CRM · інтеграції', sync: 'Синхронізація', note: 'Приклад подій', events: ['лід створено', 'витрати оновлено', 'повідомлення отримано', 'замовлення стало продажем', 'рядок таблиці оновлено', 'задачу надіслано'] },
+  what: {
+    k: 'Що вміє інтеграція',
+    t: 'Сім способів зв\'язати CRM з іншими сервісами.',
+    d: 'У кожного підключення в каталозі позначено, що саме воно вміє. Ось що означають ці мітки.',
+    items: [
+      { t: 'Ліди', d: 'Звернення із сервісу самі стають лідами — з каналом і джерелом.', ic: 'funnel' },
+      { t: 'Автоматизації', d: 'Сценарії CRM надсилають у сервіс повідомлення, задачі, контакти чи угоди.', ic: 'bolt' },
+      { t: 'Вебхук', d: 'Сервіс сам повідомляє CRM про події — без очікування та ручних вивантажень.', ic: 'pipe' },
+      { t: 'Вхід в акаунт', d: 'Підключення через офіційний вхід в акаунт сервісу (OAuth), без копіювання ключів.', ic: 'shield' },
+      { t: 'Продажі', d: 'Замовлення та продажі з магазину чи облікової системи потрапляють у розділ продажів.', ic: 'chart' },
+      { t: 'Таблиці', d: 'Таблиці робочих областей синхронізуються із зовнішніми таблицями за розкладом.', ic: 'grid' },
+      { t: 'Календар', d: 'Зустрічі та задачі CRM з\'являються в зовнішньому календарі.', ic: 'cal' },
+    ],
+  },
+  how: {
+    k: 'Як влаштоване підключення',
+    t: 'Чотири шари надійності.',
+    items: [
+      ['Підключення на одному екрані', 'У розділі «Інтеграції» CRM видно, що підключено, що потребує входу в акаунт і що ще не налаштовано.', 'zap'],
+      ['Вхід замість ключів', 'Google, Meta, календарі та таблиці підключаються через офіційний вхід в акаунт; токени оновлюються автоматично.', 'shield'],
+      ['Захищені вебхуки', 'Вхідні запити WhatsApp, WooCommerce і платіжних систем перевіряються за підписом, а частота запитів обмежена.', 'check'],
+      ['Контроль доступу', 'Про швидке спливання доступу до кабінету Meta CRM попереджає заздалегідь, а хто може підключати сервіси — вирішують права ролей.', 'eye'],
+    ],
+  },
+  api: {
+    k: 'Немає потрібного підключення?',
+    t: 'API та вебхуки — для всього іншого.',
+    d: 'Якщо сервісу немає в каталозі, дані все одно можна зв\'язати з CRM.',
+    items: [
+      { t: 'Приймання лідів через API', d: 'POST-запит із токеном сайту — з будь-якого сайту, лендингу, бота чи з n8n.', ic: 'funnel' },
+      { t: 'Вебхуки з автоматизацій', d: 'Сценарій CRM надсилає дані на вашу адресу за будь-якої події.', ic: 'pipe' },
+      { t: 'Zapier і Make', d: 'Тисячі сервісів через готові no-code-сценарії.', ic: 'bolt' },
+      { t: 'Каталог і залишки', d: 'Публічний API каталогу, фіди Google Merchant і CSV для WooCommerce, вебхуки товарів.', ic: 'box' },
+    ],
+  },
+  faq: {
+    k: 'FAQ',
+    t: 'Відповіді на часті питання',
+    note: 'Не знайшли відповідь?',
+    write: 'Напишіть нам',
+    groups: [
+      {
+        g: 'Підключення',
+        items: [
+          { q: 'Як підключити сервіс?', a: 'У CRM відкрийте розділ «Інтеграції», оберіть сервіс і дотримуйтеся підказок. Google, Meta, календарі та Google Sheets підключаються через вхід в акаунт сервісу, інші — за ключем доступу або адресою вебхука, яку CRM показує в налаштуваннях.' },
+          { q: 'Чи потрібен програміст?', a: 'Для підключень із каталогу — ні. Програміст може знадобитися, лише якщо ви зв\'язуєте CRM із власною системою через API чи вебхуки.' },
+          { q: 'Що означає «бета»?', a: 'Підключення працює і ним можна користуватися, але ми ще розширюємо його сценарії та доопрацьовуємо за відгуками клієнтів. Позначка «працює» стоїть у підключень, які давно використовуються без змін.' },
+          { q: 'Що означає «ШІ-відділи»?', a: 'Notion, Canva і GitHub підключаються до ШІ-відділів: наприклад, контент-відділ використовує Canva, а відділ розробки — GitHub. ШІ-відділ підключається до будь-якого тарифу за 199 € на місяць.' },
+        ],
+      },
+      {
+        g: 'Реклама, зв\'язок і продажі',
+        items: [
+          { q: 'Які рекламні кабінети підключаються?', a: 'Google Ads і Meta Ads (кілька кабінетів). Витрати підтягуються автоматично й перераховуються в одну валюту. Для веб-аналітики — Google Analytics 4, для SEO — Search Console і PageSpeed.' },
+          { q: 'Які месенджери та канали зв\'язку є?', a: 'WhatsApp Business, Telegram, поштові скриньки, SMS, онлайн-чат Lumiva на сайті та телефонія Twilio з дзвінками в клік, записом і розшифровкою. Для сповіщень команди — Slack і Microsoft Teams.' },
+          { q: 'Чи можна зв\'язати CRM з іншою CRM?', a: 'Так. Для HubSpot, Bitrix24 і amoCRM автоматизації передають ліди, контакти та угоди; з amoCRM дані можна й приймати. SAP надсилає дані в CRM через вебхук.' },
+          { q: 'Які магазини та платіжні системи підключаються?', a: 'Замовлення WooCommerce і Shopify стають продажами, форми WordPress (Contact Form 7) — лідами. Посилання на оплату формуються через iyzico і PayTR для Туреччини.' },
+        ],
+      },
+      {
+        g: 'Дані та безпека',
+        items: [
+          { q: 'Як захищені вхідні дані?', a: 'Вхідні вебхуки WhatsApp, WooCommerce і платіжних систем перевіряються за підписом, а частота вхідних запитів обмежена. Заявки із сайту приймаються лише з домену, вказаного для токена.' },
+          { q: 'Хто може підключати сервіси?', a: 'Це задається правами ролей. Звичайні співробітники користуються підключеними інтеграціями, але не змінюють їхні налаштування, якщо в них немає такого права.' },
+          { q: 'Що буде, якщо доступ до кабінету спливе?', a: 'Для кабінетів Meta CRM заздалегідь надсилає нагадування, щоб ви встигли оновити доступ. Підключення через вхід в акаунт Google і Microsoft оновлюють токени автоматично.' },
+        ],
+      },
+      {
+        g: 'Якщо сервісу немає в каталозі',
+        items: [
+          { q: 'Потрібного сервісу немає — що робити?', a: 'Є три шляхи: Zapier або Make із тисячами готових сервісів, приймання лідів через API з токеном сайту (підійде й n8n) і вебхуки з автоматизацій CRM. Якщо потрібна пряма інтеграція — напишіть нам, ми враховуємо такі запити під час планування.' },
+          { q: 'Чи можна спробувати інтеграції безкоштовно?', a: 'Так. Реєстрація дає 14 днів тарифу Enterprise безкоштовно та без картки — у ньому доступні всі інтеграції; ШІ-відділи на пробному періоді підключаються безкоштовно.' },
+        ],
+      },
+    ],
+  },
+  cta: { k: 'Не знайшли потрібне підключення?', t: 'Напишіть, який сервіс потрібен, — підкажемо, як зв\'язати його з CRM уже зараз.', b1: 'Запросити інтеграцію', b2: 'Спробувати безкоштовно' },
+};
+
+export const INT_T: Record<Lang, IntText> = { ru, en, tr, uk };
 
 /** Название коннектора на языке страницы */
-export const connectorName = (c: Conn, lang: 'ru' | 'en' | 'tr'): string => (lang !== 'ru' && c.nameI18n ? c.nameI18n[lang] : c.name);
+export const connectorName = (c: Conn, lang: Lang): string => (lang === 'uk' ? UK_NAMES[c.id] ?? c.name : lang !== 'ru' && c.nameI18n ? c.nameI18n[lang] : c.name);

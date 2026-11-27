@@ -52,6 +52,41 @@ export class BillingAlertsService {
     await this.notify(tenantId, 'access_expired');
   }
 
+  /**
+   * Уведомление с готовым текстом на языке компании (письмо владельцу + в колокольчик владельцам).
+   * copy.body — простой текст, экранируется здесь.
+   */
+  async notifyNotice(
+    tenantId: string,
+    type: string,
+    copy: Record<'ru' | 'en' | 'tr', { subject: string; title: string; body: string; cta: string }>,
+  ): Promise<void> {
+    const tenant = await this.tenantsRepo.findOne({ where: { id: tenantId } });
+    if (!tenant) return;
+    const l2 = (tenant.uiLanguage || 'ru').slice(0, 2);
+    const lang = (l2 === 'en' || l2 === 'tr' ? l2 : 'ru') as 'ru' | 'en' | 'tr';
+    const c = copy[lang];
+    const host = tenant.customDomainStatus === 'active' && tenant.customDomain ? tenant.customDomain : 'crm.lumiva.agency';
+    const href = `https://${host}/app/billing`;
+    const esc = (x: string) => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (tenant.ownerEmail) {
+      await this.mail
+        .sendBillingNoticeEmail({ to: tenant.ownerEmail, subject: c.subject, headline: c.title, bodyHtml: `<p style="margin:0;">${esc(c.body).replace(/\n/g, '<br/>')}</p>`, cta: c.cta, href })
+        .catch((err) => this.logger.error(`notice ${type} email failed for ${tenantId}: ${(err as Error)?.message}`));
+    }
+    try {
+      const owners = await this.staffRepo.find({ where: { tenantId, role: 'owner' } });
+      const emails = new Set(owners.map((o) => o.email?.trim().toLowerCase()).filter((e): e is string => !!e));
+      if (emails.size) {
+        const users = await this.userRepo.find({ where: { tenantId } });
+        const userIds = users.filter((u) => emails.has(u.email?.trim().toLowerCase())).map((u) => u.id);
+        if (userIds.length) await this.notifications.create(tenantId, userIds, c.title, c.body, { type: `billing.${type}` });
+      }
+    } catch (err) {
+      this.logger.error(`notice ${type} in-app failed for ${tenantId}: ${(err as Error)?.message}`);
+    }
+  }
+
   private async notify(tenantId: string, kind: 'payment_failed' | 'access_expired', reason?: string): Promise<void> {
     if (!tenantId) return;
     const tenant = await this.tenantsRepo.findOne({ where: { id: tenantId } });

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useTranslation } from 'react-i18next';
 import { PublicPageLayout } from './PublicPageLayout';
+import { legalVars } from '../../config/legalEntity';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const fadeUp: any = {
@@ -17,8 +18,8 @@ interface PrivacySection {
 }
 
 export default function PrivacyPage() {
-  const { t } = useTranslation();
-  const SECTIONS = t('publicPages.privacy.sections', { returnObjects: true }) as PrivacySection[];
+  const { t, i18n } = useTranslation();
+  const SECTIONS = t('publicPages.privacy.sections', { returnObjects: true, ...legalVars(i18n.language) }) as PrivacySection[];
   const [activeId, setActiveId] = useState<string>('general');
 
   return (

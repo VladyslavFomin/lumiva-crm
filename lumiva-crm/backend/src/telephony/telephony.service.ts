@@ -1,5 +1,6 @@
 // src/telephony/telephony.service.ts
 import { Injectable, NotFoundException, BadRequestException, ForbiddenException, Logger } from '@nestjs/common';
+import { isTelephonyActive } from '../tenants/telephony-access';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, LessThan, MoreThanOrEqual, Repository } from 'typeorm';
 import { ModuleRef } from '@nestjs/core';
@@ -50,7 +51,7 @@ export class TelephonyService {
   async assertAddonEnabled(tenantId: string): Promise<Tenant> {
     const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
     if (!tenant) throw new NotFoundException('Tenant not found');
-    if (!tenant.telephonyAddonEnabled && !isTelephonyIncludedInPlan(tenant.plan)) {
+    if (!isTelephonyActive(tenant)) {
       throw new ForbiddenException('Telephony is not enabled for this tenant — it is a paid add-on');
     }
     return tenant;
@@ -411,7 +412,7 @@ export class TelephonyService {
     };
   }> {
     const tenant = await this.tenantRepo.findOne({ where: { id: tenantId } });
-    const telephonyEnabled = !!tenant?.telephonyAddonEnabled || isTelephonyIncludedInPlan(tenant?.plan);
+    const telephonyEnabled = isTelephonyActive(tenant);
     const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
     const calls = telephonyEnabled

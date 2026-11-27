@@ -1,5 +1,6 @@
 /* SEO-статьи основных страниц услуг (en / ru / tr). Без выдуманных цифр — только подход и состав работ. */
 import type { SeoSet } from '../../components/lh/SeoArticle'
+import { UK_MAIN } from './uk-main'
 
 export const SEO_MAIN: SeoSet = {
   services: {
@@ -326,3 +327,5 @@ export const SEO_MAIN: SeoSet = {
     },
   },
 }
+
+for (const k in UK_MAIN) if (SEO_MAIN[k]) SEO_MAIN[k].uk = UK_MAIN[k]

@@ -2,8 +2,8 @@ import { useTranslation } from 'react-i18next'
 
 export function useLangPath() {
   const { i18n } = useTranslation()
-  const lang = i18n.language as 'en' | 'ru' | 'tr'
-  const prefix = lang === 'ru' ? '/ru' : lang === 'tr' ? '/tr' : ''
+  const lang = i18n.language as 'en' | 'ru' | 'tr' | 'uk'
+  const prefix = lang === 'ru' ? '/ru' : lang === 'tr' ? '/tr' : lang === 'uk' ? '/uk' : ''
 
   return {
     p: (path: string) => `${prefix}${path}`,

@@ -6,7 +6,7 @@ import { useLangPath } from '../../hooks/useLangPath'
 import SeoArticle from '../../components/lh/SeoArticle'
 import { SEO_DESIGN } from '../../content/seo/design'
 
-type LangKey = 'en' | 'ru' | 'tr'
+type LangKey = 'en' | 'ru' | 'tr' | 'uk'
 
 type ProductUiContent = {
   crumb: string
@@ -47,9 +47,9 @@ type ProductUiContent = {
 export default function ProductUIPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey: LangKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
-  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : 'mo'
+  const langKey: LangKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
+  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : langKey === 'uk' ? 'міс' : 'mo'
   const seoByLang: Record<LangKey, { title: string; description: string }> = {
     en: {
       title: 'Product UI/UX and design systems',
@@ -62,6 +62,10 @@ export default function ProductUIPage() {
     tr: {
       title: 'Urun UI/UX ve tasarim sistemleri',
       description: 'UX arastirmasi, arayuz tasarimi ve Figma tasarim sistemleri. Denetimden gelistirici teslimine kadar urun tasarimi.',
+    },
+    uk: {
+      title: 'Продуктовий UI/UX і дизайн-системи',
+      description: 'UX-дослідження, проєктування інтерфейсів, дизайн-системи у Figma. Продуктовий дизайн від аудиту до хендофу розробникам.',
     },
   }
   const contentByLang: Record<LangKey, ProductUiContent> = {
@@ -397,6 +401,117 @@ export default function ProductUIPage() {
       ctaStartValue: 'Başlangıç tarihini konuşalım',
       ctaRespLabel: 'Yanit suresi',
       ctaRespValue: '<= 1 is gunu',
+    },
+    uk: {
+      crumb: 'Продуктовий UI',
+      heroTitlePre: 'Інтерфейси, які',
+      heroTitleEm: 'не пояснюють себе двічі.',
+      heroSub: 'Дизайн-системи, екрани SaaS і мобільних застосунків, дашборди та портали. Проєктуємо логіку, а потім робимо з неї інтерфейс.',
+      actionPrimary: 'Запросити кошторис',
+      actionSecondary: 'Дизайн-система',
+      systemStripTitle: 'КОМПОНЕНТИ ДИЗАЙН-СИСТЕМИ',
+      systemStripStack: 'Figma -> React / Vue / Flutter',
+      stats: [
+        { num: '40+', lbl: 'продуктів у продакшні' },
+        { num: 'x2.8', lbl: 'середнє зростання conversion rate' },
+        { num: '-60%', lbl: 'часу на онбординг' },
+        { num: '4.8★', lbl: 'середній рейтинг у сторах' },
+      ],
+      components: [
+        { label: 'Buttons', preview: '◉ Primary  ○ Ghost  — Link' },
+        { label: 'Forms', preview: '[ Input field      ▾ ]\n[ Textarea              ]' },
+        { label: 'Cards', preview: '┌─────────────┐\n│  Title       │\n│  Description │\n└─────────────┘' },
+        { label: 'Navigation', preview: 'Home  Product  Docs  ···' },
+        { label: 'Data tables', preview: 'Col A  |  Col B  |  Col C\n ───────────────────────\n val   |  val   |  val' },
+        { label: 'Charts', preview: '▁▂▃▅▇▆▄▃▂  ━━━  ●──●' },
+      ],
+      includedTag: 'Що входить',
+      includedTitlePre: 'UX-дослідження, дизайн,',
+      includedTitleEm: 'система.',
+      includedSub: 'Від інтерв’ю з користувачами до готової Figma-бібліотеки, якою ваші розробники користуються з першого дня.',
+      features: [
+        {
+          n: 'UI/01',
+          title: 'UX-дослідження & прототип',
+          side: 'Розуміємо користувачів',
+          desc: 'Інтерв’ю з реальними користувачами, аналіз конкурентів, карта користувацьких сценаріїв. Прототип погоджуємо до початку дизайну.',
+          right: 'Прототип, схвалений користувачами, переробляють утричі рідше за готовий дизайн.',
+          dark: false,
+        },
+        {
+          n: 'UI/02',
+          title: 'Дизайн-система & UI Kit',
+          side: 'Будуємо інфраструктуру',
+          desc: 'Компоненти, токени, стани, dark mode. Figma-бібліотека, підключена до коду через Storybook або напряму.',
+          right: 'Економить 40% часу розробки на кожній наступній фічі.',
+          dark: true,
+        },
+        {
+          n: 'UI/03',
+          title: 'Екрани та користувацькі потоки',
+          side: 'Проєктуємо кожен сценарій',
+          desc: 'Онбординг, дашборди, таблиці даних, налаштування, мобільні адаптації. Кожен екран — частина потоку, а не ізольована картинка.',
+          right: 'Порожні стани, помилки, завантаження — проєктуємо все, а не лише happy path.',
+          dark: false,
+        },
+        {
+          n: 'UI/04',
+          title: 'Accessibility & usability-тест',
+          side: 'Перевіряємо на людях',
+          desc: 'WCAG 2.1 AA: контрастність, навігація з клавіатури, screen reader. Модероване тестування з 5–8 користувачами до релізу.',
+          right: 'Проблеми, виявлені на тесті, виправити в 100 разів дешевше, ніж у продакшні.',
+          dark: true,
+        },
+      ],
+      processTag: 'Процес',
+      processTitlePre: 'Від дослідження до',
+      processTitleEm: 'Figma-кіту.',
+      process: [
+        { n: '01', ha: 'Research & ', he: 'стратегія', d: 'User interviews, Jobs To Be Done, конкурентний аналіз. Результат — карта користувацьких сценаріїв. 1–2 тиж.' },
+        { n: '02', ha: 'UX & ', he: 'інформаційна архітектура', d: 'Wireframes, user flows, прототипи у Figma. Тест із користувачами до фінального дизайну. 1–3 тиж.' },
+        { n: '03', ha: 'UI & ', he: 'дизайн-система', d: 'Усі екрани, стани, адаптивність. Figma-бібліотека з токенами та компонентами. 3–8 тиж.' },
+        { n: '04', ha: 'Передача & ', he: 'support', d: 'Handoff розробникам, Storybook, відповіді на запитання в процесі розробки.' },
+      ],
+      pricingTag: 'Тарифи',
+      pricingTitlePre: 'Прозоре',
+      pricingTitleEm: 'ціноутворення.',
+      pricingSub: 'Ціни в євро. UX-аудит, MVP-дизайн чи повна дизайн-система — фіксуємо до старту.',
+      pricing: [
+        {
+          badge: 'СТАРТ',
+          name: 'UX Audit',
+          sub: 'Аудит + рекомендації',
+          price: `${priceFrom} 2 000€`,
+          features: ['Евристичний аналіз', 'Тест із 5 користувачами', 'Звіт із пріоритетами', 'Roadmap покращень', 'Термін: 1–2 тижні'],
+          cta: 'Обговорити',
+        },
+        {
+          badge: 'ПОПУЛЯРНИЙ',
+          name: 'Product Design',
+          sub: 'Дизайн продукту під ключ',
+          price: `${priceFrom} 12 000€`,
+          features: ['UX-дослідження', 'Усі екрани та стани', 'Дизайн-система + Figma Kit', 'Мобільна адаптація', 'Usability-тест', '3 місяці design support'],
+          cta: 'Запросити кошторис',
+          featured: true,
+        },
+        {
+          badge: 'ДОВГОСТРОК',
+          name: 'Design Partner',
+          sub: 'Виділений продуктовий дизайнер',
+          price: `${priceFrom} 3 500€/${monthShort}`,
+          features: ['Senior product designer', 'Ітерації за дорожньою картою', 'Design review спринтів', 'A/B-гіпотези', 'Щомісячне UX-рев’ю'],
+          cta: 'Обговорити',
+        },
+      ],
+      ctaTitlePre: 'Є продукт, який можна',
+      ctaTitleEm: 'покращити?',
+      ctaSub: 'За 45 хвилин знайдемо головні точки зростання й запропонуємо, з чого почати.',
+      ctaSlotsLabel: 'Доступність проєктів',
+      ctaSlotsValue: 'Обговоримо терміни',
+      ctaStartLabel: 'Старт',
+      ctaStartValue: 'Обговоримо дату старту',
+      ctaRespLabel: 'Термін відповіді',
+      ctaRespValue: '<= 1 робочий день',
     },
   }
   const seo = seoByLang[langKey]

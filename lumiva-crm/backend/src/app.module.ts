@@ -4,7 +4,8 @@ import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
-import { APP_FILTER, APP_GUARD } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { TenantReadOnlyInterceptor } from './tenants/tenant-read-only.interceptor';
 import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
 import { RedisThrottlerStorage } from './common/redis-throttler.storage';
 import { BullModule } from '@nestjs/bullmq';
@@ -61,6 +62,7 @@ import { PublicModule } from './public/public.module';
 import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { SalesPanelModule } from './sales-panel/sales-panel.module';
+import { ProspectingModule } from './prospecting/prospecting.module';
 import { PlatformSettingsModule } from './platform-settings/platform-settings.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { BillingModule } from './billing/billing.module';
@@ -375,6 +377,7 @@ import { StorageQuotaModule } from './storage-quota/storage-quota.module';
     PlatformAdminModule,
     DemoRequestsModule,
     SalesPanelModule,
+    ProspectingModule,
     PlatformSettingsModule,
     TelegramModule,
     BillingModule,
@@ -393,6 +396,7 @@ import { StorageQuotaModule } from './storage-quota/storage-quota.module';
   providers: [
     { provide: APP_FILTER, useClass: SentryGlobalFilter },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_INTERCEPTOR, useClass: TenantReadOnlyInterceptor },
   ],
 })
 export class AppModule {}

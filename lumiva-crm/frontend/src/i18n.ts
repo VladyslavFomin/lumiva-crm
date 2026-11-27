@@ -2,11 +2,31 @@ import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
 
 const STORAGE_KEY = "lumiva_lang";
-type Lang = "ru" | "en" | "tr";
+type Lang = "ru" | "en" | "tr" | "uk";
+const LANGS_ALL: Lang[] = ["ru", "en", "tr", "uk"];
 
-const savedLang =
-  typeof window !== "undefined" ? localStorage.getItem(STORAGE_KEY) : null;
-const initialLang: Lang = savedLang === "en" || savedLang === "tr" ? savedLang : "ru";
+/**
+ * Язык при загрузке: ?lang=xx в адресе (ссылка вида crm.lumiva.agency/?lang=uk — запоминается),
+ * иначе сохранённый выбор, иначе украинский для браузеров с украинским языком, иначе русский.
+ */
+function detectInitialLang(): Lang {
+  if (typeof window === "undefined") return "ru";
+  try {
+    const q = new URLSearchParams(window.location.search).get("lang") as Lang | null;
+    if (q && LANGS_ALL.includes(q)) {
+      localStorage.setItem(STORAGE_KEY, q);
+      return q;
+    }
+  } catch {
+    /* нет доступа к URL/хранилищу */
+  }
+  const saved = localStorage.getItem(STORAGE_KEY) as Lang | null;
+  if (saved && LANGS_ALL.includes(saved)) return saved;
+  const nav = (navigator.languages?.[0] || navigator.language || "").toLowerCase();
+  if (nav.startsWith("uk")) return "uk";
+  return "ru";
+}
+const initialLang: Lang = detectInitialLang();
 
 /**
  * Переводы грузятся отдельными файлами и только нужные: раньше все три языка (~3 МБ) были
@@ -17,8 +37,13 @@ const loaders: Record<Lang, () => Promise<{ default: Record<string, unknown> }>>
   ru: () => import("./locales/ru/translation.json"),
   en: () => import("./locales/en/translation.json"),
   tr: () => import("./locales/tr/translation.json"),
+  uk: () => import("./locales/uk/translation.json"),
 };
-const CHAIN: Record<Lang, Lang[]> = { ru: ["ru"], en: ["en", "ru"], tr: ["tr", "en", "ru"] };
+/**
+ * uk (2026-11-23): переведена публичная часть сайта (landing, publicPages); внутренние разделы CRM пока
+ * берутся из русского — переводятся следующим этапом (md/uk_translation_plan.md).
+ */
+const CHAIN: Record<Lang, Lang[]> = { ru: ["ru"], en: ["en", "ru"], tr: ["tr", "en", "ru"], uk: ["uk", "ru"] };
 
 i18n.use(initReactI18next).init({
   resources: {},
@@ -28,6 +53,7 @@ i18n.use(initReactI18next).init({
   fallbackLng: {
     tr: ["en", "ru"],
     en: ["ru"],
+    uk: ["ru"],
     ru: [],
     default: ["ru"],
   },

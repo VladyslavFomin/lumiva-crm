@@ -12,6 +12,7 @@ import { useTranslation } from 'react-i18next';
 import type { Lead, LeadStatus, LeadTask } from '../../api/leads';
 import { fetchLeads, updateLeadStatus, fetchLeadAccessGrants } from '../../api/leads';
 import { useLeadSources, useLeadStatuses } from '../../hooks/useCrmDictionary';
+import { useLeadBlocks } from '../../hooks/useLeadBlocks';
 import { loadDashboardFx, type DashboardFx } from '../../dashboard/dashboardFx';
 import { LeadTagChips } from '../../components/leads/LeadTags';
 import { useLostReasonPrompt } from '../../components/leads/useLostReasonPrompt';
@@ -157,6 +158,13 @@ export const LeadsBoardPage: React.FC = () => {
       alive = false;
     };
   }, []);
+  // Блоки карточки лида из «Структуры CRM»: выключенный блок не показываем и на канбане.
+  const leadBlockOn = useLeadBlocks();
+  const showAmount = leadBlockOn('amount'); // «Сумма и канал»: сумма, валюта, источник
+  const showCompany = leadBlockOn('company');
+  const showCustomFields = leadBlockOn('customFields');
+  const showTasks = leadBlockOn('tasks');
+  const showComments = leadBlockOn('comments');
   const toDisplay = (l: Lead) => (fx ? fx.convert(l.amount, l.currency) : Number(l.amount) || 0);
   const sumCur = currencySymbol(fx?.currency);
 
@@ -290,7 +298,7 @@ export const LeadsBoardPage: React.FC = () => {
   }, [filteredLeads, ls, fx]);
 
   const renderCustomPreview = (lead: Lead) => {
-    if (!activeCustomFields.length) return null;
+    if (!showCustomFields || !activeCustomFields.length) return null;
     const rows = activeCustomFields
       .map((field) => {
         const raw = lead.customFields?.[field.key];
@@ -621,24 +629,36 @@ export const LeadsBoardPage: React.FC = () => {
         )}
 
         {!loading && !error && (
-          <div className="kb-strip">
+          <div className="kb-strip" style={showTasks ? undefined : { gridTemplateColumns: 'repeat(3,1fr)' }}>
             <div className="cell">
               <div className="k">{t('crm.leads.board.summary.open')}</div>
-              <div className="v">
-                {money(summary.openSum)}
-                <span className="cur">{sumCur}</span>
-              </div>
-              <div className="d">
-                {t('crm.leads.board.summary.openHint', { count: boardLeads.filter((l) => !ls.isClosed(l.status)).length })}
-              </div>
+              {showAmount ? (
+                <>
+                  <div className="v">
+                    {money(summary.openSum)}
+                    <span className="cur">{sumCur}</span>
+                  </div>
+                  <div className="d">
+                    {t('crm.leads.board.summary.openHint', { count: boardLeads.filter((l) => !ls.isClosed(l.status)).length })}
+                  </div>
+                </>
+              ) : (
+                <div className="v">{boardLeads.filter((l) => !ls.isClosed(l.status)).length}</div>
+              )}
             </div>
             <div className="cell">
               <div className="k">{t('crm.leads.board.summary.wonThisMonth')}</div>
-              <div className="v">
-                {money(summary.wonSum)}
-                <span className="cur">{sumCur}</span>
-              </div>
-              <div className="d">{t('crm.leads.board.summary.wonThisMonthHint', { count: summary.wonCount })}</div>
+              {showAmount ? (
+                <>
+                  <div className="v">
+                    {money(summary.wonSum)}
+                    <span className="cur">{sumCur}</span>
+                  </div>
+                  <div className="d">{t('crm.leads.board.summary.wonThisMonthHint', { count: summary.wonCount })}</div>
+                </>
+              ) : (
+                <div className="v">{summary.wonCount}</div>
+              )}
             </div>
             <div className="cell">
               <div className="k">{t('crm.leads.board.summary.conversion')}</div>
@@ -648,11 +668,13 @@ export const LeadsBoardPage: React.FC = () => {
               </div>
               <div className="d">{t('crm.leads.board.summary.conversionHint')}</div>
             </div>
-            <div className="cell">
-              <div className="k">{t('crm.leads.board.summary.overdue')}</div>
-              <div className="v">{summary.overdue}</div>
-              <div className="d">{t('crm.leads.board.summary.overdueHint')}</div>
-            </div>
+            {showTasks && (
+              <div className="cell">
+                <div className="k">{t('crm.leads.board.summary.overdue')}</div>
+                <div className="v">{summary.overdue}</div>
+                <div className="d">{t('crm.leads.board.summary.overdueHint')}</div>
+              </div>
+            )}
           </div>
         )}
 
@@ -717,12 +739,14 @@ export const LeadsBoardPage: React.FC = () => {
                         <span className="kb-col-title">{ls.label(col.id)}</span>
                         <span className="kb-count">{colLeads.length}</span>
                       </div>
-                      <div className="kb-col-meta">
-                        <span>
-                          <b>{money(sum)}</b> {sumCur}
-                        </span>
-                        {colLeads.length > 0 && <span>· ~{money(sum / colLeads.length)} {sumCur}</span>}
-                      </div>
+                      {showAmount && (
+                        <div className="kb-col-meta">
+                          <span>
+                            <b>{money(sum)}</b> {sumCur}
+                          </span>
+                          {colLeads.length > 0 && <span>· ~{money(sum / colLeads.length)} {sumCur}</span>}
+                        </div>
+                      )}
                       <div className="kb-meter">
                         <i style={{ width: `${Math.round((colLeads.length / maxColCount) * 100)}%`, background: accent }} />
                       </div>
@@ -733,9 +757,9 @@ export const LeadsBoardPage: React.FC = () => {
                         <div className="kb-empty">{t('crm.leads.board.empty')}</div>
                       )}
                       {colLeads.map((lead) => {
-                        const org = (lead.companyId && companiesMap[lead.companyId]?.name) || '';
+                        const org = (showCompany && lead.companyId && companiesMap[lead.companyId]?.name) || '';
                         const ownerLabel = lead.assignedTo?.trim() || '';
-                        const nextStep = nextLeadTask(lead.tasks);
+                        const nextStep = showTasks ? nextLeadTask(lead.tasks) : null;
                         const overdue = Boolean(nextStep && isTaskOverdue(nextStep));
                         const doneCount = lead.tasks.filter((tsk) => tsk.done).length;
                         return (
@@ -757,16 +781,16 @@ export const LeadsBoardPage: React.FC = () => {
                               <span className="kb-id">#{lead.id.slice(0, 6)}</span>
                             </div>
 
-                            {(lead.channel || activeCustomFields.length > 0) && (
+                            {showAmount && lead.channel && (
                               <div className="kb-chips">
-                                {lead.channel && <span className="kb-chip src">{leadSources.label(lead.channel)}</span>}
+                                <span className="kb-chip src">{leadSources.label(lead.channel)}</span>
                               </div>
                             )}
                             {lead.tags && lead.tags.length > 0 ? <LeadTagChips tags={lead.tags} max={3} className="kb-tags" /> : null}
                             {renderCustomPreview(lead)}
 
                             <div className="kb-val">
-                              {lead.amount > 0 ? (
+                              {!showAmount ? null : lead.amount > 0 ? (
                                 <>
                                   <span className="n">{money(lead.amount)}</span>
                                   <span className="c">{currencySymbol(lead.currency)}</span>
@@ -804,7 +828,7 @@ export const LeadsBoardPage: React.FC = () => {
                                   {initialsFromName(ownerLabel)}
                                 </span>
                               )}
-                              {lead.tasks.length > 0 && (
+                              {showTasks && lead.tasks.length > 0 && (
                                 <span className="kb-prog" title={`${doneCount}/${lead.tasks.length}`}>
                                   {lead.tasks.map((tsk, i) => (
                                     <i key={i} className={tsk.done ? 'on' : ''} />
@@ -812,7 +836,7 @@ export const LeadsBoardPage: React.FC = () => {
                                 </span>
                               )}
                               <span className="sp" />
-                              {lead.commentsCount > 0 && (
+                              {showComments && lead.commentsCount > 0 && (
                                 <span className="kb-mini on">
                                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                                     <path d="M21 12a8 8 0 11-3-6.2L21 5l-1 4" />
@@ -839,7 +863,7 @@ export const LeadsBoardPage: React.FC = () => {
                     <div className="kb-card-top">
                       <div className="kb-name">{activeDragLead.name}</div>
                     </div>
-                    <div className="kb-val">
+                    {showAmount && <div className="kb-val">
                       {activeDragLead.amount > 0 ? (
                         <>
                           <span className="n">{money(activeDragLead.amount)}</span>
@@ -848,7 +872,7 @@ export const LeadsBoardPage: React.FC = () => {
                       ) : (
                         <span className="c">{t('crm.leads.board.amountNotSet')}</span>
                       )}
-                    </div>
+                    </div>}
                   </div>
                 </div>
               ) : null}

@@ -10,10 +10,33 @@ import { PaymentProviderResolverService } from './providers/payment-provider-res
 import { YookassaBillingProvider } from './providers/yookassa-billing.provider';
 import { IyzicoBillingProvider } from './providers/iyzico-billing.provider';
 import { BillingAlertsService } from './billing-alerts.service';
+import { PaddleBillingProvider, type PaddleLineItem } from './providers/paddle-billing.provider';
+import { WayforpayBillingProvider } from './providers/wayforpay-billing.provider';
+import { MonoBillingProvider } from './providers/mono-billing.provider';
+import { sanitizeReturnUrl } from './providers/billing-return-url';
+import type { BillingPurchaseType } from './providers/tenant-plan-activation.service';
+import { StaffUser } from '../staff/staff-user.entity';
+import { activeExtraUserSeats, includedUserSeats, userSeatLimit } from '../tenants/user-seats';
 import { CurrencyRatesService } from '../currency/currency-rates.service';
+import { currentCatalog, itemMonthEur } from './price-catalog';
+import { buildQuote } from './billing-quote';
+import { loadItems } from './billing-sync';
 
 type PlanCode = 'standard' | 'professional' | 'enterprise' | 'ultimate';
 type BillingPeriod = 'month' | 'year';
+
+/** Счёт, который создаётся вместе с оплатой (billing_invoices) — история и «счета в кабинете клиента». */
+export interface InvoiceDraft {
+  kind: 'plan' | 'renewal' | 'items' | 'one_off';
+  period: 'month' | 'year' | null;
+  lines: Array<{ key: string; title: string; qty: number; periodEur: number; source?: string }>;
+  subtotalEur: number;
+  discountEur: number;
+  totalEur: number;
+  periodFrom?: Date | null;
+  periodTo?: Date | null;
+  autopay?: boolean;
+}
 
 /** Схлопывает гранулярные COMPONENT_KEYS в укрупнённые группы для витрины тарифов. */
 const FEATURE_GROUPS: Record<string, string[]> = {
@@ -37,6 +60,8 @@ export class BillingService {
   constructor(
     @InjectRepository(Tenant)
     private readonly tenantsRepo: Repository<Tenant>,
+    @InjectRepository(StaffUser)
+    private readonly staffRepo: Repository<StaffUser>,
     private readonly settings: PlatformSettingsService,
     private readonly planActivation: TenantPlanActivationService,
     private readonly providerResolver: PaymentProviderResolverService,
@@ -44,7 +69,125 @@ export class BillingService {
     private readonly iyzicoProvider: IyzicoBillingProvider,
     private readonly billingAlerts: BillingAlertsService,
     private readonly currencyRates: CurrencyRatesService,
+    private readonly paddleProvider: PaddleBillingProvider,
+    private readonly wayforpayProvider: WayforpayBillingProvider,
+    private readonly monoProvider: MonoBillingProvider,
   ) {}
+
+  /**
+   * Paddle / WayForPay — один путь для тарифа, слотов и допов. Суммы задаются в EUR
+   * (как у Stripe); WayForPay списывает в UAH по курсу на день оплаты.
+   */
+  private async checkoutViaOwnProvider(
+    provider: 'paddle' | 'wayforpay' | 'mono',
+    tenant: Tenant,
+    p: {
+      plan: PlanCode;
+      period: BillingPeriod;
+      purchaseType: BillingPurchaseType | null;
+      extraSlots?: number | null;
+      meta?: Record<string, string> | null;
+      lineName: string;
+      items: PaddleLineItem[];
+      successUrl: string;
+      cancelUrl: string;
+    },
+  ): Promise<{ id: string; url: string | null; provider: BillingProviderCode; ref?: string }> {
+    // для возврата из pl1: тариф до этой оплаты (откат плана — billing-refund.service.ts)
+    if (!p.purchaseType) p = { ...p, meta: { ...(p.meta || {}), _prevPlan: String(tenant.plan || '') } };
+    const domain = tenant.customDomainStatus === 'active' ? tenant.customDomain : null;
+    const successUrl = sanitizeReturnUrl(p.successUrl, domain);
+    const cancelUrl = sanitizeReturnUrl(p.cancelUrl, domain);
+    if (provider === 'paddle') {
+      const r = await this.paddleProvider.createCheckout({
+        tenant, plan: p.plan, period: p.period, purchaseType: p.purchaseType, extraSlots: p.extraSlots, meta: p.meta,
+        items: p.items, successUrl, cancelUrl,
+      });
+      return { id: r.ref, url: r.url, provider: 'paddle', ref: r.ref };
+    }
+    if (p.items.some((i) => i.recurringMonthly)) {
+      throw new BadRequestException('This subscription is not available with this payment method yet — please contact support');
+    }
+    const eur = p.items.reduce((sum, i) => sum + i.unitCents * i.quantity, 0) / 100;
+    if (provider === 'mono') {
+      const { currency } = await this.monoProvider.getConfig();
+      let amount = eur;
+      if (currency === 'UAH') {
+        const uah = Number((await this.currencyRates.getRates()).UAH);
+        if (!uah) throw new BadRequestException('UAH rate is unavailable, try again later');
+        amount = Math.ceil(eur * uah);
+      }
+      const r = await this.monoProvider.createCheckout({
+        tenant, plan: p.plan, period: p.period, purchaseType: p.purchaseType, extraSlots: p.extraSlots, meta: p.meta,
+        amount, currency, lineName: p.lineName, successUrl, cancelUrl,
+      });
+      return { id: r.ref, url: r.url, provider: 'mono', ref: r.ref };
+    }
+    const rates = await this.currencyRates.getRates();
+    const rate = Number(rates.UAH);
+    if (!rate) throw new BadRequestException('UAH rate is unavailable, try again later');
+    const r = await this.wayforpayProvider.createCheckout({
+      tenant, plan: p.plan, period: p.period, purchaseType: p.purchaseType, extraSlots: p.extraSlots, meta: p.meta,
+      amountUah: Math.ceil(eur * rate), lineName: p.lineName, successUrl, cancelUrl,
+    });
+    return { id: r.ref, url: r.url, provider: 'wayforpay', ref: r.ref };
+  }
+
+  /** Записать счёт к созданной оплате (ref = `${provider}:${externalRef}`, как ключ идемпотентности активации). */
+  async recordInvoice(tenantId: string, provider: string, ref: string | undefined, inv: InvoiceDraft, chargedMinor?: number | null, currency?: string | null) {
+    if (!ref) return;
+    await this.tenantsRepo.query(
+      `INSERT INTO billing_invoices ("tenantId", "kind", "period", "lines", "subtotalEurCents", "discountEurCents", "totalEurCents",
+                                    "chargedMinor", "currency", "provider", "ref", "autopay", "status", "periodFrom", "periodTo")
+       VALUES ($1, $2, $3, $4::jsonb, $5, $6, $7, $8, $9, $10, $11, $12, 'pending', $13, $14)`,
+      [
+        tenantId, inv.kind, inv.period, JSON.stringify(inv.lines),
+        Math.round(inv.subtotalEur * 100), Math.round(inv.discountEur * 100), Math.round(inv.totalEur * 100),
+        chargedMinor ?? null, currency ?? null, provider, `${provider}:${ref}`.slice(0, 200), !!inv.autopay,
+        inv.periodFrom ?? null, inv.periodTo ?? null,
+      ],
+    );
+  }
+
+  /**
+   * Оплата позиций подписки и разовых покупок — только провайдеры с суммой «на лету» (mono / WayForPay / Paddle).
+   * ЮKassa/iyzico/Stripe у ФОП не используются; если тенант закреплён за ними — просим связаться с поддержкой.
+   */
+  async checkoutOwn(
+    tenant: Tenant,
+    p: {
+      plan: PlanCode;
+      period: BillingPeriod;
+      purchaseType: BillingPurchaseType | null;
+      extraSlots?: number | null;
+      meta?: Record<string, string> | null;
+      lineName: string;
+      items: PaddleLineItem[];
+      successUrl: string;
+      cancelUrl: string;
+      invoice: InvoiceDraft;
+    },
+  ): Promise<{ id: string; url: string | null; provider: BillingProviderCode; ref?: string }> {
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+    if (provider !== 'mono' && provider !== 'wayforpay' && provider !== 'paddle') {
+      throw new BadRequestException('This purchase is not available with your payment method yet — please contact support');
+    }
+    const r = await this.checkoutViaOwnProvider(provider, tenant, p);
+    await this.recordInvoice(tenant.id, provider, r.ref, p.invoice);
+    return r;
+  }
+
+  /** Возврат/поллинг для Paddle и WayForPay: перепроверка у провайдера + защита от чужого ref. */
+  async confirmOwnProviderCheckout(input: { tenantId?: string | null; provider: 'paddle' | 'wayforpay' | 'mono'; ref: string }) {
+    const tenant = await this.getTenantOrFail(input.tenantId);
+    const r = input.provider === 'paddle'
+      ? await this.paddleProvider.verifyAndActivate(input.ref)
+      : input.provider === 'mono'
+        ? await this.monoProvider.verifyAndActivate(input.ref)
+        : await this.wayforpayProvider.verifyAndActivate(input.ref);
+    if (r.tenantId && r.tenantId !== tenant.id) throw new BadRequestException('Payment tenant mismatch');
+    return { ok: r.status === 'paid', status: r.status };
+  }
 
   private getStripeClient(secretKey: string) {
     return new Stripe(secretKey, { apiVersion: '2025-02-24.acacia' as any });
@@ -87,11 +230,9 @@ export class BillingService {
     return priceId;
   }
 
-  private getYearlyDiscount(plan: PlanCode): number {
-    if (plan === 'standard') return 0.1;
-    if (plan === 'professional') return 0.12;
-    if (plan === 'enterprise') return 0.15;
-    return 0.2;
+  /** Скидка за год — одна для всех тарифов (финмодель: −15%), правится в pl1 → «Цены». */
+  private getYearlyDiscount(_plan: PlanCode): number {
+    return currentCatalog().yearlyDiscountPct / 100;
   }
 
   /** Тонкий Stripe-адаптер над провайдер-независимым ядром активации тарифа (см.
@@ -122,6 +263,12 @@ export class BillingService {
     const tenantId = meta.tenantId;
     if (tenantId && purchaseType === 'ai_office_slots') {
       return this.planActivation.activateAiOfficeSlots({ tenantId, extraSlots: Number(meta.extraSlots) || 0, provider: 'stripe', externalRef: session.id });
+    }
+    if (tenantId && purchaseType === 'user_seats') {
+      return this.planActivation.activateUserSeats({ tenantId, extraSeats: Number(meta.extraSlots) || 0, period: meta.period === 'year' ? 'year' : 'month', provider: 'stripe', externalRef: session.id });
+    }
+    if (tenantId && purchaseType === 'ai_employee_slots') {
+      return this.planActivation.activateAiEmployeeSlots({ tenantId, extraSlots: Number(meta.extraSlots) || 0, provider: 'stripe', externalRef: session.id });
     }
     if (
       !tenantId ||
@@ -235,6 +382,10 @@ export class BillingService {
   }): Promise<{ id: string; url: string | null; provider: BillingProviderCode; ref?: string }> {
     const tenant = await this.getTenantOrFail(input.tenantId);
     const period = input.period || 'month';
+    // Ultimate «по запросу»: сам не покупается; продлить может только компания, которой его назначили в pl1
+    if (currentCatalog().plans[input.plan]?.onRequest && normalizeTenantPlan(tenant.plan) !== input.plan) {
+      throw new BadRequestException({ code: 'PLAN_ON_REQUEST', message: 'This plan is available on request — please contact us' });
+    }
     const catalog = await this.settings.getBillingPlans();
     const fromCatalog = catalog.find((p) => p.code === input.plan);
     const provider = await this.providerResolver.resolveForTenant(tenant);
@@ -280,6 +431,45 @@ export class BillingService {
       return { id: '', url: result.url, provider: 'iyzico' };
     }
 
+    if (provider === 'paddle' || provider === 'wayforpay' || provider === 'mono') {
+      // финмодель 2026-11-22: тариф + все позиции подписки (модули, ИИ, доп. пользователи) − скидка компании
+      const q = (sql: string, params?: unknown[]) => this.tenantsRepo.query(sql, params);
+      const [extra] = await q(`SELECT billing_discount_pct, billing_discount_until, custom_plan_month_eur FROM tenants WHERE id = $1`, [tenant.id]);
+      const quote = buildQuote(currentCatalog(), { ...tenant, ...(extra || {}) } as any, await loadItems(q, tenant.id), { plan: input.plan, period, useNext: true });
+      const months = period === 'year' ? 12 : 1;
+      const base = tenant.activeUntil && tenant.activeUntil.getTime() > Date.now() ? tenant.activeUntil : new Date();
+      const to = new Date(base.getTime());
+      to.setMonth(to.getMonth() + months);
+      const name = `Lumiva CRM · ${quote.lines.filter((l) => l.periodEur > 0).map((l) => (l.qty > 1 ? `${l.title} ×${l.qty}` : l.title)).join(', ')} · ${period === 'year' ? '12 мес.' : '1 мес.'}`;
+      const r = await this.checkoutViaOwnProvider(provider, tenant, {
+        plan: input.plan,
+        period,
+        purchaseType: null,
+        lineName: name.slice(0, 250),
+        items: [{ name: name.slice(0, 250), unitCents: Math.round(quote.totalEur * 100), quantity: 1 }],
+        successUrl: input.successUrl,
+        cancelUrl: input.cancelUrl,
+      });
+      await this.recordInvoice(tenant.id, provider, r.ref, {
+        kind: 'plan',
+        period,
+        lines: quote.lines.map((l) => ({ key: l.key, title: l.title, qty: l.qty, periodEur: l.periodEur, source: l.source })),
+        subtotalEur: quote.subtotalEur,
+        discountEur: quote.discountEur,
+        totalEur: quote.totalEur,
+        periodFrom: base,
+        periodTo: to,
+      });
+      return r;
+    }
+    // старые провайдеры (Stripe/ЮKassa/iyzico) умеют только тариф — позиции подписки ими не оплатить
+    {
+      const items = await loadItems((sql, params) => this.tenantsRepo.query(sql, params), tenant.id);
+      if (items.some((i) => i.source === 'paid' && i.quantity > 0)) {
+        throw new BadRequestException('Your subscription includes modules/AI that this payment method cannot charge yet — please contact support');
+      }
+    }
+
     const cfg = await this.settings.getSettings();
     const secretKey =
       cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
@@ -287,13 +477,7 @@ export class BillingService {
       throw new BadRequestException('Stripe is not configured');
     }
     const stripe = this.getStripeClient(secretKey);
-    const fallbackByPlan: Record<PlanCode, number> = {
-      standard: 14,
-      professional: 23,
-      enterprise: 40,
-      ultimate: 52,
-    };
-    const monthly = fromCatalog?.monthlyAmounts?.eur || fallbackByPlan[input.plan];
+    const monthly = currentCatalog().plans[input.plan].monthEur;
     const totalEur = this.computePeriodAmount(monthly, period, input.plan);
     const amountCents = Math.max(1, Math.round(totalEur * 100));
 
@@ -458,14 +642,6 @@ export class BillingService {
   }) {
     const tenant = await this.getTenantOrFail(input.tenantId);
     const cfg = await this.settings.getSettings();
-    const secretKey =
-      cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
-    if (!secretKey) {
-      throw new BadRequestException('Stripe is not configured');
-    }
-    const stripe = this.getStripeClient(secretKey);
-    const customerId = await this.getOrCreateStripeCustomerId(tenant, stripe);
-
     const creditsCents =
       cfg?.aiCreditsPackAmountCents != null && cfg.aiCreditsPackAmountCents > 0
         ? cfg.aiCreditsPackAmountCents
@@ -474,6 +650,37 @@ export class BillingService {
       cfg?.storagePackBytes != null && BigInt(cfg.storagePackBytes || '0') > 0n
         ? BigInt(cfg.storagePackBytes as string)
         : BigInt(1024 * 1024 * 1024);
+
+    // Допы исторически всегда шли через Stripe (в т.ч. у ЮKassa/iyzico-тенантов) — это не меняем;
+    // новые провайдеры Paddle/WayForPay принимают и допы, чтобы тенант не упирался в Stripe.
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+    if (provider === 'paddle' || provider === 'wayforpay' || provider === 'mono') {
+      const addon: { name: string; unitCents: number; meta: Record<string, string>; recurringMonthly?: boolean } =
+        input.kind === 'ai_prepaid'
+          ? { name: `AI credits · ${(creditsCents / 100).toFixed(2)} EUR`, unitCents: Math.max(50, Math.round(creditsCents)), meta: { creditsCents: String(creditsCents) } }
+          : input.kind === 'storage_pack'
+            ? { name: 'Extra storage · +1 GB', unitCents: 499, meta: { storageBytes: storageBytes.toString() } }
+            : { name: 'IP telephony · 1 month', unitCents: 1400, meta: {} };
+      return this.checkoutViaOwnProvider(provider, tenant, {
+        plan: normalizeTenantPlan(tenant.plan) as PlanCode,
+        period: 'month',
+        // телефония у mono / WayForPay / Paddle — предоплата на месяц (telephony_until), не подписка
+        purchaseType: input.kind === 'telephony_addon' ? 'telephony_month' : input.kind,
+        meta: addon.meta,
+        lineName: addon.name,
+        items: [{ name: addon.name, unitCents: addon.unitCents, quantity: 1, recurringMonthly: addon.recurringMonthly }],
+        successUrl: input.successUrl,
+        cancelUrl: input.cancelUrl,
+      });
+    }
+
+    const secretKey =
+      cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
+    if (!secretKey) {
+      throw new BadRequestException('Stripe is not configured');
+    }
+    const stripe = this.getStripeClient(secretKey);
+    const customerId = await this.getOrCreateStripeCustomerId(tenant, stripe);
 
     if (input.kind === 'ai_prepaid') {
       const priceId = (cfg?.stripePriceAiCredits || '').trim();
@@ -612,7 +819,8 @@ export class BillingService {
     }
     const included = plan === 'ultimate' ? 5 : 3;
     const n = Math.round(Number(input.extraSlots));
-    if (!Number.isFinite(n) || n < 1 || n > 8 - included) throw new BadRequestException(`extraSlots must be 1..${8 - included}`);
+    // этажи офиса — отделов больше 8 (2026-11-22), всего до 40
+    if (!Number.isFinite(n) || n < 1 || n > 40 - included) throw new BadRequestException(`extraSlots must be 1..${40 - included}`);
     const eur = n * 200;
     const lineName = `AI departments · +${n} × 200 € · 1 month`;
     const provider = await this.providerResolver.resolveForTenant(tenant);
@@ -634,6 +842,14 @@ export class BillingService {
       return { id: '', url: r.url, provider: 'iyzico' };
     }
 
+    if (provider === 'paddle' || provider === 'wayforpay' || provider === 'mono') {
+      return this.checkoutViaOwnProvider(provider, tenant, {
+        plan: 'enterprise', period: 'month', purchaseType: 'ai_office_slots', extraSlots: n, lineName,
+        items: [{ name: 'AI department slot · 1 month', unitCents: 20000, quantity: n }],
+        successUrl: input.successUrl, cancelUrl: input.cancelUrl,
+      });
+    }
+
     const cfg = await this.settings.getSettings();
     const secretKey = cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
     if (!secretKey) throw new BadRequestException('Stripe is not configured');
@@ -650,9 +866,157 @@ export class BillingService {
     return { id: session.id, url: session.url, provider: 'stripe' };
   }
 
+  /**
+   * Доп. места ИИ-сотрудников (2026-11-22): extraSlots × цена из pl1 (aiEmployeeSlotEur, по умолчанию 60 €) за месяц,
+   * ручное продление; провайдер — закреплённый за тенантом, RUB/TRY — по курсу на день оплаты.
+   */
+  async createAiEmployeeSlotsCheckout(input: {
+    tenantId?: string | null;
+    extraSlots: number;
+    successUrl: string;
+    cancelUrl: string;
+    ip?: string;
+  }): Promise<{ id: string; url: string | null; provider: BillingProviderCode; ref?: string }> {
+    const tenant = await this.getTenantOrFail(input.tenantId);
+    const plan = normalizeTenantPlan(tenant.plan);
+    if (plan === 'free_locked') throw new BadRequestException({ code: 'AI_EMPLOYEE_PLAN', message: 'Choose a plan first' });
+    const n = Math.round(Number(input.extraSlots));
+    if (!Number.isFinite(n) || n < 1 || n > 50) throw new BadRequestException('extraSlots must be 1..50');
+    const cfg = await this.settings.getSettings();
+    const price = Number(cfg?.aiEmployeeSlotEur) > 0 ? Number(cfg!.aiEmployeeSlotEur) : 60;
+    const eur = n * price;
+    const lineName = `AI employees · +${n} × ${price} € · 1 month`;
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+    const purchase = { type: 'ai_employee_slots' as const, extraSlots: n };
+
+    if (provider === 'yookassa' || provider === 'iyzico') {
+      const rates = await this.currencyRates.getRates();
+      if (provider === 'yookassa') {
+        const rate = Number(rates.RUB);
+        if (!rate) throw new BadRequestException('RUB rate is unavailable, try again later');
+        const r = await this.yookassaProvider.createCheckout({ tenant, plan: 'enterprise', period: 'month', amountRub: Math.ceil(eur * rate), lineName, returnUrl: input.successUrl, purchase });
+        return { id: r.ref, url: r.url, provider: 'yookassa', ref: r.ref };
+      }
+      const rate = Number(rates.TRY);
+      if (!rate) throw new BadRequestException('TRY rate is unavailable, try again later');
+      const r = await this.iyzicoProvider.createCheckout({
+        tenant, plan: 'enterprise', period: 'month', amountTry: Math.ceil(eur * rate), lineName, ip: input.ip || '0.0.0.0', locale: tenant.uiLanguage === 'tr' ? 'tr' : 'en', purchase,
+      });
+      return { id: '', url: r.url, provider: 'iyzico' };
+    }
+
+    if (provider === 'paddle' || provider === 'wayforpay' || provider === 'mono') {
+      return this.checkoutViaOwnProvider(provider, tenant, {
+        plan: 'enterprise', period: 'month', purchaseType: 'ai_employee_slots', extraSlots: n, lineName,
+        items: [{ name: 'AI employee seat · 1 month', unitCents: price * 100, quantity: n }],
+        successUrl: input.successUrl, cancelUrl: input.cancelUrl,
+      });
+    }
+
+    const secretKey = cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
+    if (!secretKey) throw new BadRequestException('Stripe is not configured');
+    const stripe = this.getStripeClient(secretKey);
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      line_items: [{ quantity: n, price_data: { currency: 'eur', unit_amount: price * 100, product_data: { name: 'AI employee seat · 1 month' } } }],
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      metadata: { tenantId: tenant.id, purchaseType: 'ai_employee_slots', extraSlots: String(n) },
+      payment_intent_data: { metadata: { tenantId: tenant.id } },
+      customer: await this.getOrCreateStripeCustomerId(tenant, stripe),
+    });
+    return { id: session.id, url: session.url, provider: 'stripe' };
+  }
+
+  /** Места пользователей: сколько входит в тариф, сколько докуплено, сколько занято (pl1 + страница сотрудников). */
+  async getUserSeats(tenantId?: string | null) {
+    const tenant = await this.getTenantOrFail(tenantId);
+    const included = includedUserSeats(tenant.plan);
+    const extraActive = activeExtraUserSeats(tenant);
+    const limitNow = userSeatLimit(tenant);
+    const used = await this.staffRepo.count({ where: { tenantId: tenant.id, isActive: true } });
+    return {
+      included,
+      extraActive,
+      extraUntil: extraActive ? tenant.userSeatsUntil : null,
+      limit: limitNow,
+      trial: !!tenant.trialEndsAt && tenant.trialEndsAt.getTime() > Date.now(),
+      used,
+      priceMonthEur: itemMonthEur(currentCatalog(), 'user_seat', 1, 'month', tenant.plan),
+      priceMonthEurYearly: itemMonthEur(currentCatalog(), 'user_seat', 1, 'year', tenant.plan),
+    };
+  }
+
+  /**
+   * Покупка доп. мест пользователей: extraSeats — сколько мест сверх тарифа нужно ВСЕГО (как у
+   * слотов ИИ). Месяц — €5 за место, год — €4×12 за место.
+   */
+  async createUserSeatsCheckout(input: {
+    tenantId?: string | null;
+    extraSeats: number;
+    period: BillingPeriod;
+    successUrl: string;
+    cancelUrl: string;
+  }): Promise<{ id: string; url: string | null; provider: BillingProviderCode; ref?: string }> {
+    const tenant = await this.getTenantOrFail(input.tenantId);
+    if (normalizeTenantPlan(tenant.plan) === 'free_locked') {
+      throw new BadRequestException({ code: 'USER_SEATS_PLAN', message: 'Choose a plan first' });
+    }
+    const n = Math.round(Number(input.extraSeats));
+    if (!Number.isFinite(n) || n < 1 || n > 500) throw new BadRequestException('extraSeats must be 1..500');
+    const period: BillingPeriod = input.period === 'year' ? 'year' : 'month';
+    const unitCents = Math.round(itemMonthEur(currentCatalog(), 'user_seat', 1, period, tenant.plan) * (period === 'year' ? 12 : 1) * 100);
+    const itemName = period === 'year' ? 'User seat · 12 months' : 'User seat · 1 month';
+    const lineName = `Users · +${n} × ${unitCents / 100} € · ${period === 'year' ? '12 months' : '1 month'}`;
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+
+    if (provider === 'paddle' || provider === 'wayforpay' || provider === 'mono') {
+      return this.checkoutViaOwnProvider(provider, tenant, {
+        plan: normalizeTenantPlan(tenant.plan) as PlanCode, period, purchaseType: 'user_seats', extraSlots: n, lineName,
+        items: [{ name: itemName, unitCents, quantity: n }],
+        successUrl: input.successUrl, cancelUrl: input.cancelUrl,
+      });
+    }
+    if (provider === 'yookassa' || provider === 'iyzico') {
+      throw new BadRequestException('Extra user seats are not available with this payment method yet — please contact support');
+    }
+    const cfg = await this.settings.getSettings();
+    const secretKey = cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
+    if (!secretKey) throw new BadRequestException('Stripe is not configured');
+    const stripe = this.getStripeClient(secretKey);
+    const session = await stripe.checkout.sessions.create({
+      mode: 'payment',
+      line_items: [{ quantity: n, price_data: { currency: 'eur', unit_amount: unitCents, product_data: { name: itemName } } }],
+      success_url: input.successUrl,
+      cancel_url: input.cancelUrl,
+      metadata: { tenantId: tenant.id, purchaseType: 'user_seats', extraSlots: String(n), period },
+      payment_intent_data: { metadata: { tenantId: tenant.id } },
+      customer: await this.getOrCreateStripeCustomerId(tenant, stripe),
+    });
+    return { id: session.id, url: session.url, provider: 'stripe' };
+  }
+
+  /** Для страницы тарифов: кто примет оплату, в какой валюте спишет, курс EUR→валюта, есть ли портал карт. */
+  async getProviderInfo(tenantId?: string | null) {
+    const tenant = await this.getTenantOrFail(tenantId);
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+    const chargeCurrency = await this.providerResolver.chargeCurrency(provider);
+    let eurRate: number | null = null;
+    if (chargeCurrency !== 'EUR') {
+      const r = Number((await this.currencyRates.getRates())[chargeCurrency]);
+      eurRate = r > 0 ? r : null;
+    }
+    return { provider, chargeCurrency, eurRate, hasCardPortal: provider === 'stripe' || provider === 'paddle' };
+  }
+
   /** Сессия Stripe Customer Portal — просмотр/смена/удаление способов оплаты, история счетов. */
   async createPortalSession(input: { tenantId?: string | null; returnUrl: string }) {
     const tenant = await this.getTenantOrFail(input.tenantId);
+    const provider = await this.providerResolver.resolveForTenant(tenant);
+    if (provider === 'paddle') return { url: await this.paddleProvider.createPortalUrl(tenant) };
+    if (provider === 'wayforpay' || provider === 'mono') {
+      throw new BadRequestException('Saved cards are not used with this payment method — each payment is entered on the payment page');
+    }
     const cfg = await this.settings.getSettings();
     const secretKey = cfg?.stripeSecretKey?.trim() || process.env.STRIPE_SECRET_KEY?.trim();
     if (!secretKey) {

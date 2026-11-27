@@ -13,7 +13,7 @@
 import { BadRequestException, Injectable, Logger, NotFoundException, OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Not, Repository } from 'typeorm';
+import { Not, Repository, IsNull } from 'typeorm';
 
 import { ChatSession } from './chat-session.entity';
 import { ChatMessage } from './chat-message.entity';
@@ -22,7 +22,7 @@ import { Tenant } from '../tenants/tenant.entity';
 import { AiAgent } from '../ai-employees/ai-agent.entity';
 import { AiEmployeesService } from '../ai-employees/ai-employees.service';
 import {
-  getAiEmployeeLimitForPlan,
+  getAiEmployeeLimitForPlan, extraEmployeeSlots,
   getAiEmployeeRole,
   planAllowsAiEmployeeRole,
 } from '../ai-employees/ai-employee-role-catalog';
@@ -234,8 +234,9 @@ export class OnlineChatAiService implements OnModuleInit {
     const employee = active || all.find((a) => a.status !== 'disabled') || null;
     const tenant = await this.tenants.findOne({ where: { id: tenantId } });
     const role = getAiEmployeeRole(ROLE)!;
-    const limit = getAiEmployeeLimitForPlan(tenant?.plan);
-    const used = await this.agents.count({ where: { tenantId, status: Not('disabled') as any } });
+    const limit = getAiEmployeeLimitForPlan(tenant?.plan, await extraEmployeeSlots((q, pp) => this.agents.query(q, pp), tenantId));
+    // агенты ИИ-отделов в лимит сотрудников не входят
+    const used = await this.agents.count({ where: { tenantId, status: Not('disabled') as any, departmentId: IsNull() } as any });
     const planAllowed = planAllowsAiEmployeeRole(tenant?.plan, role.minPlan);
     let mode: 'auto' | 'draft' | 'off' = 'off';
     if (active) {

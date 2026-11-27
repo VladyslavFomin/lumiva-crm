@@ -9,9 +9,9 @@ import { SEO_DEV } from '../../content/seo/dev'
 export default function ConfiguratorsPage() {
   const { t, i18n } = useTranslation()
   const { p, h } = useLangPath()
-  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : 'en'
-  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : 'from'
-  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : 'mo'
+  const langKey = i18n.language?.startsWith('ru') ? 'ru' : i18n.language?.startsWith('tr') ? 'tr' : i18n.language?.startsWith('uk') ? 'uk' : 'en'
+  const priceFrom = langKey === 'ru' ? 'от' : langKey === 'tr' ? 'baslangic' : langKey === 'uk' ? 'від' : 'from'
+  const monthShort = langKey === 'ru' ? 'мес' : langKey === 'tr' ? 'ay' : langKey === 'uk' ? 'міс' : 'mo'
 
   useEffect(() => {
     const els = document.querySelectorAll<HTMLElement>('.deliv-row, .chip, .tier, .pmini-row, .cm')
@@ -25,7 +25,7 @@ export default function ConfiguratorsPage() {
     return () => observer.disconnect()
   }, [])
 
-  const stacksByLang: Record<'en' | 'ru' | 'tr', Record<string, string[]>> = {
+  const stacksByLang: Record<'en' | 'ru' | 'tr' | 'uk', Record<string, string[]>> = {
     en: {
       '3D & Visualization': ['Three.js', 'React Three Fiber', 'Babylon.js', 'GLTF / GLB', 'Draco compression', 'WebGPU'],
       Frontend: ['React', 'TypeScript', 'Tailwind', 'Zustand', 'TanStack Query', 'Framer Motion'],
@@ -43,6 +43,12 @@ export default function ConfiguratorsPage() {
       Frontend: ['React', 'TypeScript', 'Tailwind', 'Zustand', 'TanStack Query', 'Framer Motion'],
       'Mantik & Hesaplamalar': ['Node.js', 'Python', 'WebAssembly', 'Zod', 'Excel formulas → JS', 'PDF generation'],
       Entegrasyonlar: ['Lumiva CRM', '1C:Enterprise', 'SAP', 'Salesforce CPQ', 'HubSpot Deals', 'Email API'],
+    },
+    uk: {
+      '3D & Visualization': ['Three.js', 'React Three Fiber', 'Babylon.js', 'GLTF / GLB', 'Draco compression', 'WebGPU'],
+      Frontend: ['React', 'TypeScript', 'Tailwind', 'Zustand', 'TanStack Query', 'Framer Motion'],
+      'Логіка & розрахунки': ['Node.js', 'Python', 'WebAssembly', 'Zod', 'Excel formulas → JS', 'PDF generation'],
+      Інтеграції: ['Lumiva CRM', 'BAS', 'SAP', 'Salesforce CPQ', 'HubSpot Deals', 'Email API'],
     },
   }
   const stacks = stacksByLang[langKey]

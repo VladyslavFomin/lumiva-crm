@@ -21,6 +21,9 @@ import { MailService } from '../mail/mail.service';
 import { Site } from '../sites/site.entity';
 import { TenantLogsService } from './tenant-logs.service';
 import { getTenantBlockReason } from './tenant-status.util';
+import { currentCatalog, isItemIncludedInPlan, ITEM_KEYS } from '../billing/price-catalog';
+import { hasItem, loadItems } from '../billing/billing-sync';
+import { setGiftItemQty } from '../billing/billing-apply';
 import { IntegrationConnection } from '../integrations/integration-connection.entity';
 import {
   applyTenantModuleToggle,
@@ -546,7 +549,7 @@ export class TenantsService {
       ownerName?: string | null;
       ownerEmail?: string | null;
       notes?: string | null;
-      paymentProvider?: 'stripe' | 'yookassa' | 'iyzico' | null;
+      paymentProvider?: 'stripe' | 'yookassa' | 'iyzico' | 'paddle' | 'wayforpay' | 'mono' | null;
     },
   ) {
     const tenant = await this.repo.findOne({ where: { id } });
@@ -1028,12 +1031,19 @@ export class TenantsService {
 
     const enabledComponents = tenant.enabledComponents || {};
     const planAllowed = (key: string) => isComponentAllowedByPlan(key, tenant.plan);
+    // разделы платных позиций, которые уже входят в тариф (например «Счета клиентов» в Enterprise):
+    // выключенными они показываются в меню как «в тарифе», а не «платно»
+    const cat = currentCatalog();
+    const plan = normalizeTenantPlan(tenant.plan);
+    const included = new Set<string>();
+    for (const k of ITEM_KEYS) if (isItemIncludedInPlan(cat, k, plan)) (cat.items[k].components || []).forEach((c) => included.add(c));
 
     return COMPONENT_KEYS.map((key) => ({
       key,
       // явно заданное в pl1 — как есть (в том числе сверх тарифа); не задано — прежний общий тумблер, иначе тариф
       enabled: typeof enabledComponents[key] === 'boolean' ? enabledComponents[key] as boolean : planAllowed(key) && componentDefault(key, enabledComponents as Record<string, boolean>),
       allowedByPlan: planAllowed(key),
+      includedInPlan: included.has(key),
       plan: normalizeTenantPlan(tenant.plan),
     }));
   }
@@ -1060,6 +1070,20 @@ export class TenantsService {
     tenant.enabledComponents = { ...(tenant.enabledComponents || {}), [componentKey]: enabled };
 
     await this.repo.save(tenant);
+
+    // Платный раздел (финмодель 2026-11-22): включение в pl1 без покупки = подарок позиции подписки,
+    // иначе синхронизация подписки выключит его обратно. Выключение подарок не трогает.
+    if (enabled) {
+      const cat = currentCatalog();
+      const itemKey = ITEM_KEYS.find((k) => cat.items[k].components?.includes(componentKey));
+      if (itemKey) {
+        const q = (sql: string, p?: unknown[]) => this.repo.query(sql, p);
+        const items = await loadItems(q, tenantId);
+        if (!hasItem(cat, items, itemKey, tenant.plan)) {
+          await setGiftItemQty(q, tenantId, itemKey, 1, 'включено в pl1 (тумблер раздела)');
+        }
+      }
+    }
 
     return {
       key: componentKey,

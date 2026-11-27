@@ -216,9 +216,9 @@ function PoVis({ tx }: { tx: WarehouseText }) {
 export default function WarehouseSolutionsPage() {
   const { i18n, t } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const lang = code === 'en' || code === 'tr' ? code : 'ru';
+  const lang = code === 'en' || code === 'tr' || code === 'uk' ? code : 'ru';
   const tx = WAREHOUSE_T[lang];
-  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : 'ru-RU';
+  const loc = lang === 'en' ? 'en-US' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   const pl = tx.pair.loc;
   const top = tx.pair.top;
   const eur = (n: number) => '€' + n.toLocaleString(loc);

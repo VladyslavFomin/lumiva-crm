@@ -523,6 +523,8 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
     const proposals: Array<Record<string, unknown>> = [];
 
     const openAiOverride = await this.resolveTenantOpenAiOverride(input.tenantId);
+    // финмодель: ассистент — 300 запросов на пользователя в месяц (на ключе платформы)
+    if (!openAiOverride) await this.quota.consumeUnit(input.tenantId, 'copilot_request');
     const tenantTools = await this.buildToolsForTenant(input.tenantId);
 
     for (let round = 0; round < MAX_TOOL_ROUNDS; round++) {
@@ -818,6 +820,7 @@ ${memoryBlock ? `\nКонтекст из памяти клиента:\n${memoryB
 
   private async quickCompletion(tenantId: string, prompt: string): Promise<string> {
     const openAiOverride = await this.resolveTenantOpenAiOverride(tenantId);
+    if (!openAiOverride) await this.quota.consumeUnit(tenantId, 'copilot_request');
     const { message } = await this.openai.chatCompletionWithConfig(
       { tenantId, messages: [{ role: 'user', content: prompt }], usageMeta: { source: 'helper' } },
       openAiOverride,

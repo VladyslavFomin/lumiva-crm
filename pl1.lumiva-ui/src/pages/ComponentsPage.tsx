@@ -98,6 +98,7 @@ const COMPONENTS: ComponentDef[] = [
       { key: "marketing_segments", name: "Сегменты" },
       { key: "marketing_seo", name: "SEO и контент" },
       { key: "marketing_smm", name: "SMM / соцсети" },
+      { key: "marketing_prospecting", name: "Поиск клиентов (платно)" },
       { key: "marketing_integrations", name: "Интеграции маркетинга" },
     ],
   },

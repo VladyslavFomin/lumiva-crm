@@ -637,7 +637,27 @@ function ChannelCard({
               <span>{k('signature')}</span>
               <input className="sa-in" value={signature} disabled={!manager} onChange={(e) => setSignature(e.target.value)} onBlur={() => onPatch({ rules: { signature } })} />
             </label>
+            <label>
+              <span>{k('lang')}</span>
+              <select className="sa-sel" value={c.rules.lang || ''} disabled={!manager} onChange={(e) => onPatch({ rules: { lang: (e.target.value || null) as any } })}>
+                <option value="">{k('langAsWritten')}</option>
+                {(['ru', 'en', 'tr', 'de'] as const).map((l) => (
+                  <option key={l} value={l}>
+                    {k(`langs.${l}`)}
+                  </option>
+                ))}
+              </select>
+            </label>
           </div>
+          <label className="sa-chk">
+            <input type="checkbox" checked={c.rules.utm !== false} disabled={!manager} onChange={(e) => onPatch({ rules: { utm: e.target.checked } })} />
+            <span>
+              {k('utm')}
+              <small className="sa-hint" style={{ display: 'block' }}>
+                {k('utmHint')}
+              </small>
+            </span>
+          </label>
           {depts.length ? (
             <div>
               <div className="sa-fl-l">{k('departments')}</div>

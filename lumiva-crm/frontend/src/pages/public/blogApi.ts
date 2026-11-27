@@ -33,9 +33,15 @@ export type BlogPostT = {
   viewCount: number;
 };
 
-export type BlogLang = 'ru' | 'en' | 'tr';
+export type BlogLang = 'ru' | 'en' | 'tr' | 'uk';
 
+/** uk-переводов статей в pl2 пока нет: интерфейс украинский, статьи без uk — на английском. */
 export async function fetchBlogPosts(lang: BlogLang, signal?: AbortSignal): Promise<BlogPostT[]> {
+  const items = await fetchBlogPostsRaw(lang, signal);
+  return lang === 'uk' && !items.length ? fetchBlogPostsRaw('en', signal) : items;
+}
+
+async function fetchBlogPostsRaw(lang: BlogLang, signal?: AbortSignal): Promise<BlogPostT[]> {
   const r = await fetch(`${BLOG_API}?site=crm&status=published&limit=100&lang=${lang}`, { signal });
   if (!r.ok) throw new Error('blog ' + r.status);
   const d = await r.json();
@@ -43,6 +49,11 @@ export async function fetchBlogPosts(lang: BlogLang, signal?: AbortSignal): Prom
 }
 
 export async function fetchBlogPost(slug: string, lang: BlogLang, signal?: AbortSignal): Promise<BlogPostT | null> {
+  const p = await fetchBlogPostRaw(slug, lang, signal);
+  return lang === 'uk' && !p ? fetchBlogPostRaw(slug, 'en', signal) : p;
+}
+
+async function fetchBlogPostRaw(slug: string, lang: BlogLang, signal?: AbortSignal): Promise<BlogPostT | null> {
   const r = await fetch(`${BLOG_API}/${encodeURIComponent(slug)}?site=crm&lang=${lang}`, { signal });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('blog ' + r.status);
@@ -89,7 +100,7 @@ export function readMinutes(p: BlogPostT): number {
 export const postDate = (p: BlogPostT) => p.publishedAt || p.createdAt;
 
 export function fmtDate(iso: string, lang: BlogLang): string {
-  const loc = lang === 'en' ? 'en-GB' : lang === 'tr' ? 'tr-TR' : 'ru-RU';
+  const loc = lang === 'en' ? 'en-GB' : lang === 'tr' ? 'tr-TR' : lang === 'uk' ? 'uk-UA' : 'ru-RU';
   return new Date(iso).toLocaleDateString(loc, { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
@@ -106,6 +117,10 @@ export const CAT_LABELS: Record<BlogLang, Record<string, string>> = {
   tr: {
     sales: 'Satış', analytics: 'Analitik', automation: 'Otomasyon', implementation: 'Uygulama', integrations: 'Entegrasyonlar',
     brand: 'Marka', performance: 'Performans', strategy: 'Strateji', web: 'Web & UX', content: 'İçerik', smm: 'SMM', culture: 'Ekip',
+  },
+  uk: {
+    sales: 'Продажі', analytics: 'Аналітика', automation: 'Автоматизація', implementation: 'Впровадження', integrations: 'Інтеграції',
+    brand: 'Бренд', performance: 'Performance', strategy: 'Стратегія', web: 'Web & UX', content: 'Контент', smm: 'SMM', culture: 'Команда',
   },
 };
 export const catLabel = (k: string | null, lang: BlogLang) => (k ? CAT_LABELS[lang][k] || k : '');
@@ -261,5 +276,39 @@ export const BLOG_UI: Record<BlogLang, BlogUi> = {
     notFound: 'Yazı bulunamadı',
     toBlog: 'Bloga dön',
     toc: 'İçindekiler',
+  },
+  uk: {
+    kick: (n) => `Блог · ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'матеріал' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'матеріали' : 'матеріалів'}`,
+    h1a: 'Блог Lumiva CRM',
+    h1b: 'про зростання бізнесу.',
+    sub: 'Практичні матеріали про CRM, продажі, аналітику та автоматизацію.',
+    featured: 'Нове',
+    read: 'Читати',
+    min: 'хв читання',
+    all: 'Усі',
+    emptyCat: 'У цій рубриці поки немає інших статей.',
+    cats: 'Рубрики',
+    popular: 'Популярні матеріали',
+    tgT: 'Новини Lumiva в Telegram',
+    tgD: 'Нові статті та оновлення CRM — у нашому каналі.',
+    tgBtn: 'Відкрити Telegram',
+    tryT: 'Спробуйте Lumiva CRM',
+    tryD: '14 днів з усіма модулями, без картки.',
+    tryBtn: 'Почати безкоштовно',
+    loading: 'Завантажуємо статті…',
+    error: 'Не вдалося завантажити статті.',
+    retry: 'Повторити',
+    none: 'Статей поки немає — незабаром тут з’являться матеріали.',
+    back: 'Усі статті',
+    share: 'Поділитися',
+    copy: 'Скопіювати посилання',
+    copied: 'Скопійовано',
+    progress: 'Прочитано',
+    left: (m) => `≈ ${m} хв залишилось`,
+    next: 'Наступна стаття',
+    also: 'Читайте також',
+    notFound: 'Статтю не знайдено',
+    toBlog: 'Повернутися до блогу',
+    toc: 'Зміст',
   },
 };

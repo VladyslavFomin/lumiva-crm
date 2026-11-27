@@ -264,6 +264,16 @@ export class MailService {
     await this.sendMail({ to, subject: localized.subject, html });
   }
 
+  /** Письмо об оплате/триале с готовым текстом (billing-renewal.scheduler.ts). bodyHtml уже экранирован вызывающим. */
+  async sendBillingNoticeEmail(params: { to: string; subject: string; headline: string; bodyHtml: string; cta: string; href: string }) {
+    const html = renderMailShell({
+      headline: params.headline,
+      bodyHtml: params.bodyHtml,
+      cta: { label: params.cta, href: params.href },
+    });
+    await this.sendMail({ to: params.to, subject: params.subject, html });
+  }
+
   /**
    * Письмо о том, что доступ к рекламному кабинету / соцсети (OAuth-токен Meta) скоро истечёт или уже истёк —
    * см. marketing/integration-token-expiry.scheduler.ts. Локализовано по tenant.uiLanguage (ru/en/tr).

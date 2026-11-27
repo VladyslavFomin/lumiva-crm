@@ -11,6 +11,7 @@ const LANGS = [
   { code: 'ru', label: 'Русский', flag: 'RU' },
   { code: 'en', label: 'English', flag: 'EN' },
   { code: 'tr', label: 'Türkçe', flag: 'TR' },
+  { code: 'uk', label: 'Українська', flag: 'UA' },
 ]
 
 interface Kpi { value: string; prefix: string; suffix: string; label: string; source: string }
@@ -275,7 +276,7 @@ export default function CaseEditorPage() {
   // Translating a single language runs on-demand — as soon as a language is
   // switched on (or refreshed), not as one combined EN+TR batch action.
 
-  async function translateLang(langCode: 'en' | 'tr') {
+  async function translateLang(langCode: 'en' | 'tr' | 'uk') {
     if (!basic.clientName.trim()) { toast.error('Сначала заполните кейс на русском'); return }
     setTranslatingLang(langCode)
     try {
@@ -297,7 +298,7 @@ export default function CaseEditorPage() {
     }
   }
 
-  function toggleLang(langCode: 'en' | 'tr', enabled: boolean) {
+  function toggleLang(langCode: 'en' | 'tr' | 'uk', enabled: boolean) {
     if (enabled) {
       setLangs(ls => Array.from(new Set([...ls, langCode])))
       // Only kick off a translation if we don't already have saved content for it
@@ -424,7 +425,7 @@ export default function CaseEditorPage() {
                   return (
                     <button key={l.code} type="button"
                       disabled={isRu || isTranslating}
-                      onClick={() => !isRu && toggleLang(l.code as 'en' | 'tr', !isEnabled)}
+                      onClick={() => !isRu && toggleLang(l.code as 'en' | 'tr' | 'uk', !isEnabled)}
                       title={isRu ? 'Всегда включён' : isEnabled ? `Выключить ${l.label}` : `Включить и перевести на ${l.label}`}
                       className="flex items-center gap-1 px-2 py-1 rounded-md text-xs font-mono font-medium transition-colors disabled:cursor-wait"
                       style={{
@@ -437,7 +438,7 @@ export default function CaseEditorPage() {
                         : l.flag}
                       {isEnabled && !isRu && hasContent && !isTranslating && (
                         <RefreshCw size={10} className="opacity-60 hover:opacity-100"
-                          onClick={e => { e.stopPropagation(); translateLang(l.code as 'en' | 'tr') }} />
+                          onClick={e => { e.stopPropagation(); translateLang(l.code as 'en' | 'tr' | 'uk') }} />
                       )}
                     </button>
                   )

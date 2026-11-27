@@ -69,13 +69,14 @@ function ListVis({ v, note, hero }: { v: VisT; note: string; hero?: boolean }) {
   );
 }
 
-export default function ModuleSolution({ k, T, url }: { k: SolKey; T: Record<'ru' | 'en' | 'tr', ModuleText>; url: string }) {
+export default function ModuleSolution({ k, T, url, byRequest = false }: { k: SolKey; T: Record<'ru' | 'en' | 'tr', ModuleText> & Partial<Record<'uk', ModuleText>>; url: string; byRequest?: boolean }) {
   const { i18n } = useTranslation();
   const code = (i18n.language || 'ru').slice(0, 2);
-  const tx = T[code === 'en' || code === 'tr' ? code : 'ru'];
+  const tx = (code === 'uk' && T.uk) || T[code === 'en' || code === 'tr' ? code : 'ru'];
   return (
     <SolutionShell activeKey={k}>
       <SolutionHero
+        byRequest={byRequest}
         crumbs={tx.crumbs}
         kicker={tx.kicker}
         t1={tx.t1}
@@ -103,7 +104,7 @@ export default function ModuleSolution({ k, T, url }: { k: SolKey; T: Record<'ru
       {tx.ai && <AiSection {...tx.ai} />}
       <FaqSection {...tx.faq} />
       <SolMore active={k} k={tx.more.k} t={tx.more.t} />
-      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} />
+      <CtaBox k={tx.cta.k} t={tx.cta.t} demo={tx.demo} tryFree={tx.tryFree} byRequest={byRequest} />
     </SolutionShell>
   );
 }

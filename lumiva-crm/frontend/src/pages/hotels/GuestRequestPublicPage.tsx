@@ -5,13 +5,13 @@ import i18n, { ensureLanguageLoaded } from '../../i18n';
 import { fetchGuestPublic, sendGuestPublic, type GuestPublicInfo } from '../../api/hotelGuestPublic';
 import './guest-request.css';
 
-type L3 = 'ru' | 'en' | 'tr';
+type L3 = 'ru' | 'en' | 'tr' | 'uk';
 const LANG_KEY = 'lumiva-guest-lang';
-const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' ? v : null);
+const pick = (v?: string | null): L3 | null => (v === 'ru' || v === 'en' || v === 'tr' || v === 'uk' ? v : null);
 const initialLang = (country: string | null): L3 => {
   try { const s = pick(localStorage.getItem(LANG_KEY)); if (s) return s; } catch { /* ignore */ }
   try { for (const l of navigator.languages || [navigator.language]) { const p = pick((l || '').slice(0, 2).toLowerCase()); if (p) return p; } } catch { /* ignore */ }
-  return country === 'TR' ? 'tr' : 'en';
+  return country === 'TR' ? 'tr' : country === 'UA' ? 'uk' : 'en';
 };
 const CATS = ['towels', 'cleaning', 'amenities', 'minibar', 'maintenance', 'noise', 'other'] as const;
 const ICONS: Record<string, string> = { towels: 'M4 6h16v4H4zM6 10v8M18 10v8M9 14h6', cleaning: 'M14 3l7 7-9 9H5v-7zM9 8l7 7', amenities: 'M9 3h6v4H9zM7 7h10l-1 14H8z', minibar: 'M7 3h10v18H7zM7 10h10M10 6v2M10 13v3', maintenance: 'M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.5 2.5-2.8-.7-.7-2.8z', noise: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11', other: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 8v5M12 16h.01' };
@@ -64,7 +64,7 @@ export const GuestRequestPublicPage: React.FC = () => {
           <div className="gr-room">{k('room', { room: info.room })}</div>
         </div>
         <div className="gr-langs">
-          {(['tr', 'en', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
+          {(['tr', 'en', 'uk', 'ru'] as L3[]).map((l) => <button key={l} type="button" className={lang === l ? 'on' : ''} onClick={() => chooseLang(l)}>{l.toUpperCase()}</button>)}
         </div>
       </header>
       {sent !== null ? (
