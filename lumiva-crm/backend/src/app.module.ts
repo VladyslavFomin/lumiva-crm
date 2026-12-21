@@ -63,6 +63,7 @@ import { PlatformAdminModule } from './platform-admin/platform-admin.module';
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { SalesPanelModule } from './sales-panel/sales-panel.module';
 import { ProspectingModule } from './prospecting/prospecting.module';
+import { SequencesModule } from './sequences/sequences.module';
 import { PlatformSettingsModule } from './platform-settings/platform-settings.module';
 import { TelegramModule } from './telegram/telegram.module';
 import { BillingModule } from './billing/billing.module';
@@ -378,6 +379,7 @@ import { StorageQuotaModule } from './storage-quota/storage-quota.module';
     DemoRequestsModule,
     SalesPanelModule,
     ProspectingModule,
+    SequencesModule,
     PlatformSettingsModule,
     TelegramModule,
     BillingModule,

@@ -73,6 +73,8 @@ const TRIGGER_EVENT_TO_FORM: Record<string, string> = {
   'ai_office.approval_needed': 'AI_OFFICE_APPROVAL_NEEDED',
   'ai_office.help_needed': 'AI_OFFICE_HELP_NEEDED',
   'ai_office.budget_exhausted': 'AI_OFFICE_BUDGET_EXHAUSTED',
+  'sequence.replied': 'SEQUENCE_REPLIED',
+  'sequence.completed': 'SEQUENCE_COMPLETED',
 };
 
 export const getTriggerLabel = (event: string, t: TFunction): string => {

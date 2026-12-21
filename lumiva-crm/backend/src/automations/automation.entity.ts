@@ -146,6 +146,12 @@ export enum TriggerEvent {
   AI_OFFICE_APPROVAL_NEEDED = 'ai_office.approval_needed',
   AI_OFFICE_HELP_NEEDED = 'ai_office.help_needed',
   AI_OFFICE_BUDGET_EXHAUSTED = 'ai_office.budget_exhausted',
+
+  // Цепочки касаний (sequences): данные события — lead, leadId, sequence { id, name }, enrollment
+  /** Клиент ответил (email / WhatsApp / Telegram), цепочка остановлена; {{reply_channel}} — канал ответа */
+  SEQUENCE_REPLIED = 'sequence.replied',
+  /** Все шаги пройдены, ответа не было (напр. перевести лида в «Проигрыш» или передать другому менеджеру) */
+  SEQUENCE_COMPLETED = 'sequence.completed',
 }
 
 export enum ActionType {
@@ -223,6 +229,12 @@ export enum ActionType {
   CREATE_SALE = 'create_sale',
   /** Проект/сделка → папка в Медиа, подключённая к карточке */
   CREATE_MEDIA_FOLDER = 'create_media_folder',
+
+  // Цепочки касаний
+  /** Добавить лида из события в цепочку (config.sequenceId) */
+  ENROLL_IN_SEQUENCE = 'enroll_in_sequence',
+  /** Остановить цепочку для лида (config.sequenceId; пусто — все цепочки лида) */
+  STOP_SEQUENCE = 'stop_sequence',
 }
 
 @Entity('automations')

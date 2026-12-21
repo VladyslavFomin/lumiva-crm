@@ -489,6 +489,19 @@ export class AutomationsService {
         .handleAutomationEvent(tenantId, event, triggerData);
     })().catch(() => undefined);
 
+    // ── Цепочки касаний: ответ клиента / выигрыш-проигрыш лида останавливают цепочку ──
+    // Динамический импорт по той же причине, что и у ИИ-сотрудников: sequences.service импортирует этот файл.
+    if (!String(event).startsWith('sequence.')) {
+      try {
+        const { SequencesService } = await import('../sequences/sequences.service.js');
+        await this.moduleRef
+          .get(SequencesService, { strict: false })
+          .handleAutomationEvent(tenantId, event, triggerData);
+      } catch (e: any) {
+        this.logger.warn(`sequences.handleAutomationEvent(${event}) failed: ${e?.message || e}`);
+      }
+    }
+
     // Находим все активные автоматизации для этого события
     const automations = await this.automationRepo.find({
       where: {
@@ -1226,6 +1239,18 @@ export class AutomationsService {
       if (typeof val === 'string' ? val.trim() !== '' : Array.isArray(val) ? val.length > 0 : val !== undefined && val !== null) out[k] = val;
     }
     return out;
+  }
+
+  /**
+   * Один шаг цепочки касаний (sequences) теми же исполнителями, что и действия автоматизаций:
+   * ящики, подключения WhatsApp/SMS, заметки в карточке лида — общие. Бросает ошибку, если отправка не удалась.
+   */
+  async runSequenceAction(
+    tenantId: string,
+    action: { type: string; config: Record<string, any> },
+    ctx: Record<string, any>,
+  ): Promise<any> {
+    return this.executeAction(action, { ...ctx, tenantId }, tenantId);
   }
 
   /** Почта клиента (тенанта) по умолчанию — письма гостям только с его ящика (TenantMailService), не с платформы */
@@ -3020,6 +3045,30 @@ export class AutomationsService {
         const name = config.name ? this.interpolateString(String(config.name), triggerData) : project.name;
         await media.createForProject(tenantId, null, project.id, name, null);
         return { created: true, projectId: project.id };
+      }
+
+      case 'enroll_in_sequence':
+      case 'stop_sequence': {
+        const leadId = triggerData.leadId || triggerData.lead?.id || (entityType === 'lead' ? entityId : null);
+        if (!leadId) {
+          throw new Error(`${type}: в событии нет лида (используйте триггер по лиду или входящему сообщению лида)`);
+        }
+        const { SequencesService } = await import('../sequences/sequences.service.js');
+        const sequences = this.moduleRef.get(SequencesService, { strict: false });
+        if (type === 'enroll_in_sequence') {
+          const sequenceId = String(config.sequenceId || '').trim();
+          if (!sequenceId) throw new Error('enroll_in_sequence: выберите цепочку');
+          const r = await sequences.enroll(tenantId, sequenceId, [String(leadId)], { via: 'automation' });
+          if (!r.enrolled && r.skipped[0]) return { enrolled: 0, skipped: r.skipped[0].reason };
+          return { enrolled: r.enrolled };
+        }
+        const stopped = await sequences.stopForLead(
+          tenantId,
+          String(leadId),
+          config.sequenceId ? String(config.sequenceId) : null,
+          'automation',
+        );
+        return { stopped };
       }
 
       case 'send_notification': {

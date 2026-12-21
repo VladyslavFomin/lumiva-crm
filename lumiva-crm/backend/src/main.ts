@@ -175,6 +175,11 @@ async function bootstrap() {
 
   // Отчёт аналитики на почту несёт снимки блоков (PNG base64) — стандартные 100kb не хватит.
   expressApp.use('/v1/custom-objects/:objectId/analytics-report-email', express.json({ limit: '20mb' }));
+  // Глобальные парсеры — явно. Nest (platform-express 11.2+) пропускает свои json/urlencoded, если в стеке
+  // Express уже есть слой с именем jsonParser/urlencodedParser — а выше такие висят на отдельных путях.
+  // Без этих строк тело всех остальных JSON-запросов приходило пустым. Уже разобранное тело не трогают.
+  expressApp.use(express.json());
+  expressApp.use(express.urlencoded({ extended: true }));
 
   const adapter = new ExpressAdapter(expressApp);
   const app = await NestFactory.create(AppModule, adapter);

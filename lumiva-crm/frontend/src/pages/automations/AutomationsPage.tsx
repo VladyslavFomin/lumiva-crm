@@ -620,6 +620,27 @@ export const AutomationsPage: React.FC = () => {
                     {tabLabels[tab]}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => navigate('/automations/sequences')}
+                  style={{
+                    fontFamily: FF_MONO,
+                    fontSize: 10,
+                    letterSpacing: '0.15em',
+                    textTransform: 'uppercase',
+                    padding: '14px 16px 12px',
+                    background: 'none',
+                    border: 'none',
+                    borderBottom: '2px solid transparent',
+                    color: FG3,
+                    fontWeight: 400,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    flex: 'none',
+                  }}
+                >
+                  {t('crm.sequences.tabInAutomations')} →
+                </button>
               </div>
 
               {/* Toolbar */}

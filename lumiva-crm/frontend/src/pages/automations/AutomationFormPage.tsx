@@ -21,6 +21,7 @@ import {
 import { fetchLeadById, type Lead } from '../../api/leads';
 import { fetchEmailAccounts, type EmailAccount, fetchEmailTemplates, type EmailTemplate } from '../../api/email';
 import { fetchIntegrations, type IntegrationConnectionDto } from '../../api/integrations';
+import { fetchSequences, type Sequence } from '../../api/sequences';
 import {
   fetchMarketingIntegrations,
   type MarketingIntegrationRow,
@@ -72,6 +73,10 @@ export const AutomationFormPage: React.FC = () => {
   const [officeDepts, setOfficeDepts] = useState<OfficeDepartment[]>([]);
   useEffect(() => {
     aiOfficeApi.departments().then(setOfficeDepts).catch(() => setOfficeDepts([]));
+  }, []);
+  const [sequenceList, setSequenceList] = useState<Sequence[]>([]);
+  useEffect(() => {
+    fetchSequences().then(setSequenceList).catch(() => setSequenceList([]));
   }, []);
   const [expandedActionIndex, setExpandedActionIndex] = useState<number | null>(0);
   const [selectedStep, setSelectedStep] = useState<'trigger' | number>('trigger');
@@ -630,6 +635,8 @@ export const AutomationFormPage: React.FC = () => {
         errors.push(`${label}: ${t('crm.automations.form.validation.aiOfficeDeptMissing')}`);
       if (action.type === 'ai_office_task' && !String(action.config.title || '').trim())
         errors.push(`${label}: ${t('crm.automations.form.validation.aiOfficeTitleMissing')}`);
+      if (action.type === 'enroll_in_sequence' && !action.config.sequenceId)
+        errors.push(`${label}: ${t('crm.sequences.automation.sequenceMissing')}`);
     });
     return { errors, warnings };
   };
@@ -1785,6 +1792,25 @@ export const AutomationFormPage: React.FC = () => {
                         <p className="cfg-field-help">{t('crm.automations.form.builderUi.aiOfficeHelp')}</p>
                       </div>
                     </>
+                  )}
+
+                  {/* ── enroll_in_sequence / stop_sequence ── */}
+                  {(selAction.type === 'enroll_in_sequence' || selAction.type === 'stop_sequence') && (
+                    <div className="cfg-field">
+                      <label className="cfg-field-label">{t('crm.sequences.automation.sequenceLabel')}</label>
+                      <select className="cfg-select" value={selAction.config.sequenceId || ''} onChange={e => ua('sequenceId', e.target.value)}>
+                        <option value="">
+                          {selAction.type === 'stop_sequence' ? t('crm.sequences.automation.allSequences') : t('crm.automations.form.builderUi.pickPlaceholder')}
+                        </option>
+                        {sequenceList.map(sq => (
+                          <option key={sq.id} value={sq.id}>{sq.name}{sq.isActive ? '' : ` · ${t('crm.sequences.status.off')}`}</option>
+                        ))}
+                      </select>
+                      <p className="cfg-field-help">
+                        {selAction.type === 'enroll_in_sequence' ? t('crm.sequences.automation.enrollHelp') : t('crm.sequences.automation.stopHelp')}{' '}
+                        {sequenceList.length === 0 && <Link to="/automations/sequences/new">{t('crm.sequences.actions.create')}</Link>}
+                      </p>
+                    </div>
                   )}
 
                   {/* ── send_notification ── */}

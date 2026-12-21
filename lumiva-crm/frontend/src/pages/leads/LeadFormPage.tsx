@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { AiLeadScoreCard, loadCachedLeadScore } from '../../components/ai/AiLeadScoreCard';
 import { AiEnrichPanel } from '../../components/ai/AiEnrichPanel';
 import { AiNextActionCard } from '../../components/ai/AiNextActionCard';
+import { LeadSequencesCard } from '../../components/sequences/LeadSequencesCard';
 import { AiOutreachEmailCard } from '../../components/ai/AiOutreachEmailCard';
 import { CalendarEntryModal } from '../../components/CalendarEntryModal';
 import { readMeetings } from './LeadsCalendarPage';
@@ -2427,6 +2428,8 @@ export const LeadFormPage: React.FC = () => {
                   </div>
                 </div>
                 )}
+
+                {!isNew && <LeadSequencesCard leadId={lead.id} />}
 
                 {L.meetings !== false && (
                 <div className="ld-card">

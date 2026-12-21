@@ -168,6 +168,13 @@ export function buildAutomationTriggerGroups(t: TFunction): AutomationLibGroup[]
         { id: 'ai_office.budget_exhausted', label: getTriggerLabel('ai_office.budget_exhausted', t), icon: 'sale' },
       ],
     },
+    {
+      group: t('crm.sequences.automation.group'),
+      items: [
+        { id: 'sequence.replied', label: getTriggerLabel('sequence.replied', t), icon: 'mail', desc: t('crm.sequences.automation.repliedDesc') },
+        { id: 'sequence.completed', label: getTriggerLabel('sequence.completed', t), icon: 'clock', desc: t('crm.sequences.automation.completedDesc') },
+      ],
+    },
   ];
 }
 
@@ -216,6 +223,13 @@ export function buildAutomationActionGroups(t: TFunction): AutomationLibGroup[] 
         { id: 'create_project', label: getActionLabel('create_project', t), icon: 'task' },
         { id: 'create_sale', label: getActionLabel('create_sale', t), icon: 'sale' },
         { id: 'create_media_folder', label: getActionLabel('create_media_folder', t), icon: 'export' },
+      ],
+    },
+    {
+      group: t('crm.sequences.automation.group'),
+      items: [
+        { id: 'enroll_in_sequence', label: getActionLabel('enroll_in_sequence', t), icon: 'mail', desc: t('crm.sequences.automation.enrollDesc') },
+        { id: 'stop_sequence', label: getActionLabel('stop_sequence', t), icon: 'update' },
       ],
     },
     {

@@ -238,6 +238,8 @@ const AutomationsPageNew = lazy(() => import('../pages/automations/AutomationsPa
 const IntegrationsHubPage = lazy(() => import('../pages/integrations/IntegrationsHubPage').then((m) => ({ default: m.IntegrationsHubPage })));
 const AutomationFormPage = lazy(() => import('../pages/automations/AutomationFormPage').then((m) => ({ default: m.AutomationFormPage })));
 const PendingApprovalsPage = lazy(() => import('../pages/automations/PendingApprovalsPage').then((m) => ({ default: m.PendingApprovalsPage })));
+const SequencesPage = lazy(() => import('../pages/sequences/SequencesPage').then((m) => ({ default: m.SequencesPage })));
+const SequenceEditorPage = lazy(() => import('../pages/sequences/SequenceEditorPage').then((m) => ({ default: m.SequenceEditorPage })));
 const EmailAccountsPage = lazy(() => import('../pages/email/EmailAccountsPage').then((m) => ({ default: m.EmailAccountsPage })));
 const EmailAccountFormPage = lazy(() => import('../pages/email/EmailAccountFormPage').then((m) => ({ default: m.EmailAccountFormPage })));
 const EmailInboxPage = lazy(() => import('../pages/email/EmailInboxPage').then((m) => ({ default: m.EmailInboxPage })));
@@ -1659,6 +1661,10 @@ export const AppRouter: React.FC = () => {
             </ProtectedRoute>
           }
         />
+        {/* цепочки касаний — раньше "/automations/:id", иначе "sequences" примет за id автоматизации */}
+        <Route path="/automations/sequences" element={<ProtectedRoute><SequencesPage /></ProtectedRoute>} />
+        <Route path="/automations/sequences/new" element={<ProtectedRoute><SequenceEditorPage /></ProtectedRoute>} />
+        <Route path="/automations/sequences/:id" element={<ProtectedRoute><SequenceEditorPage /></ProtectedRoute>} />
         <Route
           path="/automations/:id"
           element={

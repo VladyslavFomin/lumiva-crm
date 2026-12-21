@@ -73,7 +73,9 @@ export type TriggerEvent =
   | 'ai_office.task_rejected'
   | 'ai_office.approval_needed'
   | 'ai_office.help_needed'
-  | 'ai_office.budget_exhausted';
+  | 'ai_office.budget_exhausted'
+  | 'sequence.replied'
+  | 'sequence.completed';
 
 export type ActionType =
   | 'create_task'
@@ -110,7 +112,9 @@ export type ActionType =
   | 'create_deal'
   | 'create_project'
   | 'create_sale'
-  | 'create_media_folder';
+  | 'create_media_folder'
+  | 'enroll_in_sequence'
+  | 'stop_sequence';
 
 export interface Condition {
   field: string;
