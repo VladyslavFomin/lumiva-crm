@@ -74,10 +74,11 @@ export class HotelsGalleryService {
     );
   }
 
-  async updatePhoto(tenantId: string, id: string, dto: { categoryId?: string | null }) {
+  async updatePhoto(tenantId: string, id: string, dto: { categoryId?: string | null; caption?: string | null }) {
     const row = await this.photosRepo.findOne({ where: { id, tenantId } });
     if (!row) throw new NotFoundException('Фото не найдено');
     if (dto.categoryId !== undefined) row.categoryId = dto.categoryId;
+    if (dto.caption !== undefined) row.caption = String(dto.caption ?? '').trim().slice(0, 200) || null;
     return this.photosRepo.save(row);
   }
 

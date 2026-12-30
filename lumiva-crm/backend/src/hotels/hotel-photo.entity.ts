@@ -33,6 +33,10 @@ export class HotelPhoto {
   @Column({ type: 'varchar', length: 512 })
   url: string;
 
+  /** подпись под фото на сайте отеля */
+  @Column({ type: 'varchar', length: 200, nullable: true })
+  caption: string | null;
+
   @Column({ type: 'integer', default: 0 })
   sortOrder: number;
 

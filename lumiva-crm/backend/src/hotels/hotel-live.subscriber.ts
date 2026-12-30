@@ -5,6 +5,7 @@ import { HotelRoomUnit } from './hotel-room-unit.entity';
 import { HotelHousekeepingTask, HotelRoomOutage } from './hotel-housekeeping.entities';
 import { HotelLiveEntity, HotelLiveService } from './hotel-live.service';
 import { HotelGuestRequest } from './hotel-guest-care.entity';
+import { HotelSiteRequest } from './hotel-site.entities';
 
 const KINDS: Array<[Function, HotelLiveEntity]> = [
   [HotelReservation, 'reservation'],
@@ -12,6 +13,7 @@ const KINDS: Array<[Function, HotelLiveEntity]> = [
   [HotelHousekeepingTask, 'housekeeping'],
   [HotelRoomOutage, 'outage'],
   [HotelGuestRequest, 'request'],
+  [HotelSiteRequest, 'site_request'],
 ];
 
 /** Любое сохранение брони, номера, задачи уборки или OOO через репозиторий — событие в живой поток компании.

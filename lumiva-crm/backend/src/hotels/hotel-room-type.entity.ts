@@ -9,6 +9,22 @@ import {
 
 export type HotelRoomPricingMode = 'offset' | 'fixed_rate';
 
+export interface HotelRoomSiteInfo {
+  /** не показывать этот тип на сайте */
+  hidden?: boolean;
+  kicker?: string;
+  short?: string;
+  headline?: string;
+  description?: string;
+  maxGuests?: number;
+  chips?: string[];
+  facts?: Array<{ label: string; value: string }>;
+  beds?: Array<{ name: string; title: string; text: string; size: string; extra: string }>;
+  groups?: Array<{ title: string; items: string[] }>;
+  inclusions?: Array<{ title: string; text: string }>;
+  rules?: Array<{ label: string; value: string }>;
+}
+
 @Entity('hotel_room_types')
 @Index(['tenantId', 'hotelId'])
 export class HotelRoomType {
@@ -63,6 +79,10 @@ export class HotelRoomType {
    * т.к. список полей специфичен для отельного бизнеса и не должен быть жёстко зашит в схему. */
   @Column({ type: 'jsonb', default: {} })
   infoFields: Record<string, string | boolean>;
+
+  /** Что о номере показывает сайт отеля: описание, факты, кровати, удобства по группам, правила (см. HotelRoomSiteInfo) */
+  @Column({ type: 'jsonb', default: {} })
+  siteInfo: HotelRoomSiteInfo;
 
   /** Полная стоп-продажа этого типа номера (независимо от дат) — например, номер выведен из
    * эксплуатации или полностью распродан по другому каналу. Отдельно от точечных стоп-дат

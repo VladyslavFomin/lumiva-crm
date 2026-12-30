@@ -140,6 +140,15 @@ import { HotelToScheduler } from './hotel-to.scheduler';
 import { HotelPurchaseOrder, HotelRecipe, HotelStockBalance, HotelStockDoc, HotelStockItem, HotelStockMove, HotelStockSettings, HotelStockSupplier, HotelWarehouse } from './hotel-stock.entities';
 import { HotelStockService } from './hotel-stock.service';
 import { HotelStockController } from './hotel-stock.controller';
+import { HotelSiteItem, HotelSiteKey, HotelSiteLogin, HotelSiteRequest, HotelSiteSettings } from './hotel-site.entities';
+import { HotelSiteContentService } from './hotel-site-content.service';
+import { HotelSiteRequestsService } from './hotel-site-requests.service';
+import { HotelSiteBookingService } from './hotel-site-booking.service';
+import { HotelSiteAdminService } from './hotel-site-admin.service';
+import { HotelSiteDemoService } from './hotel-site-demo.service';
+import { HotelSiteKeyGuard } from './hotel-site-key.guard';
+import { HotelSiteController } from './hotel-site.controller';
+import { HotelSiteAdminController } from './hotel-site-admin.controller';
 
 @Module({
   imports: [
@@ -218,6 +227,11 @@ import { HotelStockController } from './hotel-stock.controller';
       HotelExtraService,
       HotelCashShift,
       HotelNightAudit,
+      HotelSiteKey,
+      HotelSiteSettings,
+      HotelSiteItem,
+      HotelSiteRequest,
+      HotelSiteLogin,
     ]),
     RbacModule,
     forwardRef(() => AutomationsModule),
@@ -257,6 +271,8 @@ import { HotelStockController } from './hotel-stock.controller';
     HotelLoyaltyPublicController,
     HotelToController,
     HotelStockController,
+    HotelSiteAdminController,
+    HotelSiteController,
     HotelGuestCareController,
     HotelGuestCarePublicController,
     HotelHousekeepingController,
@@ -274,6 +290,12 @@ import { HotelStockController } from './hotel-stock.controller';
     HotelsController,
   ],
   providers: [
+    HotelSiteContentService,
+    HotelSiteRequestsService,
+    HotelSiteBookingService,
+    HotelSiteAdminService,
+    HotelSiteDemoService,
+    HotelSiteKeyGuard,
     HotelLiveService,
     HotelLiveSubscriber,
     HotelChannelsService,

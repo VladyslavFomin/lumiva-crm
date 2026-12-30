@@ -356,7 +356,8 @@ export class HotelPrecheckinService {
         await this.res.update(tenantId, r.id, row.kind === 'early_checkin' ? { earlyCheckIn: true } : { lateCheckOut: true } as any, actor, { quiet: true });
         const line = await this.folio.postLine(tenantId, r.id, { kind: row.kind, description: row.name, quantity: 1, unitPrice: row.amount }, actor);
         row.folioLineId = line.id;
-      } else {
+      } else if (num(row.amount) > 0) {
+        // бесплатную услугу (детская кроватка) подтверждаем без строки в счёте
         const qty = num(row.quantity) || 1;
         const line = await this.folio.postLine(tenantId, r.id, { kind: 'extra', extraServiceId: row.extraServiceId, description: row.name, quantity: qty, unitPrice: String(round2(num(row.amount) / qty)) }, actor);
         row.folioLineId = line.id;

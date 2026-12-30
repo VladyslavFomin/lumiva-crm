@@ -289,7 +289,9 @@ export class HotelFolioService {
       if (v !== null && !(v >= 0 && v <= 100)) throw bad('HOTEL_EXTRA_VAT', 'Ставка KDV — от 0 до 100 %');
       row.vatPct = v === null ? null : String(v);
     }
-    if (row.sellOnline && !(num(row.price) > 0)) throw bad('HOTEL_EXTRA_ONLINE_PRICE', 'Для продажи онлайн укажите цену услуги');
+    // 0 — услуга бесплатна (детская кроватка); пустая цена — забыли указать
+    const noPrice = dto.price === undefined ? !id : String(dto.price ?? '').trim() === '';
+    if (row.sellOnline && (noPrice || num(row.price) < 0)) throw bad('HOTEL_EXTRA_ONLINE_PRICE', 'Для продажи онлайн укажите цену услуги (0 — бесплатно)');
     return this.extras.save(row);
   }
 

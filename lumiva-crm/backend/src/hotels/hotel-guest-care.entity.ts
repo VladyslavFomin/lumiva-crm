@@ -17,7 +17,7 @@ export class HotelGuestRequest {
   @Column({ type: 'uuid', nullable: true }) reservationId: string | null;
   /** короткий номер заявки в отеле — гость видит его на экране «Заявка принята» */
   @Column({ type: 'integer' }) number: number;
-  @Column({ type: 'varchar', length: 16 }) source: 'qr' | 'whatsapp' | 'staff';
+  @Column({ type: 'varchar', length: 16 }) source: 'qr' | 'whatsapp' | 'staff' | 'website';
   @Column({ type: 'varchar', length: 24 }) category: HotelGuestRequestCategory;
   @Column({ type: 'varchar', length: 24, nullable: true }) subcategory: string | null;
   @Column({ type: 'text', nullable: true }) text: string | null;

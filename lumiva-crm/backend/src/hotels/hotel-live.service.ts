@@ -3,7 +3,7 @@ import { randomBytes } from 'crypto';
 import { Observable, Subject, filter, interval, map, merge } from 'rxjs';
 
 /** Что изменилось: страница по типу решает, что перечитать (шахматка — брони, номера, OOO; уборка — задачи…) */
-export type HotelLiveEntity = 'reservation' | 'unit' | 'housekeeping' | 'outage' | 'request';
+export type HotelLiveEntity = 'reservation' | 'unit' | 'housekeeping' | 'outage' | 'request' | 'site_request';
 
 export type HotelLiveEvent =
   | { type: 'changed'; entity: HotelLiveEntity; id: string; hotelId: string | null; action: 'insert' | 'update' | 'remove' }

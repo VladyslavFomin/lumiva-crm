@@ -150,6 +150,22 @@ export class HotelGuestCareService {
     });
   }
 
+  /** Запрос проживающего с сайта отеля («Моя бронь» → запрос): номер берём из брони, а не со слов */
+  async websiteCreate(tenantId: string, hotel: Hotel, d: { category: string; text: string; reservation: HotelReservation }) {
+    const category = (HOTEL_GUEST_REQUEST_CATEGORIES as readonly string[]).includes(d.category) ? (d.category as HotelGuestRequestCategory) : 'other';
+    return this.create(tenantId, hotel, {
+      roomUnitId: d.reservation.roomUnitId ?? null,
+      reservationId: d.reservation.id,
+      source: 'website',
+      category,
+      subcategory: null,
+      text: d.text.slice(0, 1000) || null,
+      guestName: d.reservation.guestName,
+      guestPhone: d.reservation.guestPhone ? String(d.reservation.guestPhone).slice(0, 64) : null,
+      lang: null,
+    });
+  }
+
   async list(tenantId: string, q: { hotelId?: string; status?: string; days?: number }) {
     const since = new Date(Date.now() - Math.min(60, Math.max(1, Number(q.days) || 7)) * 86_400_000);
     const where: any = { tenantId, createdAt: MoreThan(since) };

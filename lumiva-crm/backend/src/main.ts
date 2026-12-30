@@ -3,7 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import express from 'express';
-import { ExpressAdapter } from '@nestjs/platform-express';
+import { ExpressAdapter, type NestExpressApplication } from '@nestjs/platform-express';
 import { existsSync, mkdirSync, statSync } from 'fs';
 import { basename, dirname, join } from 'path';
 import helmet from 'helmet';
@@ -177,7 +177,11 @@ async function bootstrap() {
   expressApp.use('/v1/custom-objects/:objectId/analytics-report-email', express.json({ limit: '20mb' }));
 
   const adapter = new ExpressAdapter(expressApp);
-  const app = await NestFactory.create(AppModule, adapter);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, adapter);
+  // Nest 11.2 видит парсеры вебхуков выше и считает, что JSON уже подключён, — без этих строк тело
+  // остальных запросов не разбирается (вход и все POST падают). Уже прочитанное тело парсер пропускает.
+  app.useBodyParser('json');
+  app.useBodyParser('urlencoded', { extended: true });
 
   app.use(
     helmet({

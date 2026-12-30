@@ -402,7 +402,7 @@ export class HotelsController {
   updateGalleryPhoto(
     @CurrentUser() user: CurrentUserPayload,
     @Param('id', new ParseUUIDPipe()) id: string,
-    @Body() dto: { categoryId?: string | null },
+    @Body() dto: { categoryId?: string | null; caption?: string | null },
   ) {
     return this.gallery.updatePhoto(user.tenantId, id, dto);
   }
