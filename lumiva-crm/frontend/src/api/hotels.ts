@@ -2432,7 +2432,7 @@ export const autoMapMarketGroups = (hotelId: string) => api.post<{ mapped: numbe
 
 /* ---------- живые обновления PMS (Server-Sent Events) и блокировки редактирования ---------- */
 
-export type HotelLiveEntity = 'reservation' | 'unit' | 'housekeeping' | 'outage' | 'request';
+export type HotelLiveEntity = 'reservation' | 'unit' | 'housekeeping' | 'outage' | 'request' | 'site_request';
 export interface HotelEditLock { reservationId: string; userId: string; userName: string; expiresAt: number }
 export type HotelLiveEvent =
   | { type: 'changed'; entity: HotelLiveEntity; id: string; hotelId: string | null; action: 'insert' | 'update' | 'remove' }
@@ -2679,3 +2679,101 @@ export const fetchLoyaltyCard = (reservationId: string) => api.get<LoyaltyCard>(
 export const applyLoyaltyDiscount = (reservationId: string) => api.post(`${LY}/card/${reservationId}/discount`, {});
 export const redeemLoyaltyPoints = (reservationId: string, points: number) => api.post(`${LY}/card/${reservationId}/redeem`, { points });
 export const cancelLoyaltyRedeem = (txId: string) => api.post(`${LY}/tx/${txId}/cancel`, {});
+
+// ─── Сайт отеля: ключ доступа, тексты, каталог, заявки ───
+
+export const HOTEL_SITE_SCOPES = ['content', 'booking', 'requests', 'guest'] as const;
+export type HotelSiteScope = (typeof HOTEL_SITE_SCOPES)[number];
+export interface HotelSiteKeyRow {
+  id: string;
+  name: string;
+  masked: string;
+  scopes: HotelSiteScope[];
+  allowedIps: string[];
+  status: 'active' | 'replacing' | 'expired' | 'revoked';
+  expiresAt: string | null;
+  revokedAt: string | null;
+  lastUsedAt: string | null;
+  lastUsedIp: string | null;
+  browserSeenAt: string | null;
+  createdAt: string;
+}
+export type HotelSiteSection = 'service_category' | 'service' | 'restaurant' | 'event' | 'kids' | 'venue' | 'faq';
+export interface HotelSiteItem {
+  id: string;
+  hotelId: string;
+  section: HotelSiteSection;
+  parentId: string | null;
+  name: string;
+  shortText: string | null;
+  description: string | null;
+  hours: string | null;
+  place: string | null;
+  duration: string | null;
+  audience: string | null;
+  price: number | null;
+  priceNote: string | null;
+  perGuest: boolean;
+  bookable: boolean;
+  weekdays: number[];
+  times: string[];
+  capacity: number | null;
+  photoUrl: string | null;
+  data: Record<string, unknown>;
+  active: boolean;
+  sortOrder: number;
+}
+export type HotelSiteRequestStatus = 'new' | 'confirmed' | 'done' | 'declined' | 'cancelled';
+export interface HotelSiteRequest {
+  id: string;
+  number: number;
+  type: 'service' | 'table' | 'event' | 'kids' | 'event_request' | 'contact' | 'guest' | 'message' | 'change_dates' | 'newsletter';
+  status: HotelSiteRequestStatus;
+  title: string;
+  guestName: string | null;
+  phone: string | null;
+  email: string | null;
+  date: string | null;
+  time: string | null;
+  guests: number;
+  amount: number;
+  comment: string | null;
+  data: Record<string, unknown>;
+  reply: string | null;
+  note: string | null;
+  folioLineId: string | null;
+  leadId: string | null;
+  createdAt: string;
+  booking: { id: string; code: string | null; checkIn: string; checkOut: string; status: string } | null;
+}
+export interface HotelSiteSettings {
+  siteUrl: string | null;
+  bookingPrefix: string;
+  content: Record<string, unknown>;
+}
+export interface HotelSiteRoom {
+  id: string;
+  name: string;
+  sizeM2: string | null;
+  siteInfo: Record<string, unknown>;
+}
+const W = '/hotels/website';
+export const fetchSiteKeys = (hotelId: string) => api.get<HotelSiteKeyRow[]>(`${W}/keys`, { params: { hotelId } });
+export const createSiteKey = (dto: { hotelId: string; name: string; scopes: HotelSiteScope[]; allowedIps: string[]; password: string }) =>
+  api.post<HotelSiteKeyRow & { key: string }>(`${W}/keys`, dto);
+export const updateSiteKey = (id: string, dto: { name?: string; allowedIps?: string[] }) => api.patch<HotelSiteKeyRow>(`${W}/keys/${id}`, dto);
+export const rotateSiteKey = (id: string, dto: { password: string; now: boolean }) => api.post<HotelSiteKeyRow & { key: string }>(`${W}/keys/${id}/rotate`, dto);
+export const revokeSiteKey = (id: string) => api.delete<HotelSiteKeyRow>(`${W}/keys/${id}`);
+export const fetchSiteSettings = (hotelId: string) => api.get<HotelSiteSettings>(`${W}/settings`, { params: { hotelId } });
+export const saveSiteSettings = (hotelId: string, dto: Partial<HotelSiteSettings>) => api.put<HotelSiteSettings>(`${W}/settings?hotelId=${hotelId}`, dto);
+export const fetchSiteItems = (hotelId: string) => api.get<HotelSiteItem[]>(`${W}/items`, { params: { hotelId } });
+export const createSiteItem = (dto: Record<string, unknown>) => api.post<HotelSiteItem>(`${W}/items`, dto);
+export const updateSiteItem = (id: string, dto: Record<string, unknown>) => api.patch<HotelSiteItem>(`${W}/items/${id}`, dto);
+export const removeSiteItem = (id: string) => api.delete<{ ok: boolean }>(`${W}/items/${id}`);
+export const fetchSiteRooms = (hotelId: string) => api.get<HotelSiteRoom[]>(`${W}/rooms`, { params: { hotelId } });
+export const saveSiteRoom = (id: string, siteInfo: Record<string, unknown>) => api.patch<HotelSiteRoom>(`${W}/rooms/${id}`, { siteInfo });
+export const fetchSiteRequests = (q: { hotelId: string; status?: string; type?: string }) =>
+  api.get<{ currency: string; newCount: number; items: HotelSiteRequest[] }>(`${W}/requests`, { params: q });
+export const updateSiteRequest = (id: string, dto: { status?: HotelSiteRequestStatus; reply?: string; note?: string; charge?: boolean }) =>
+  api.patch<HotelSiteRequest>(`${W}/requests/${id}`, dto);
+export const fillSiteDemo = (hotelId: string) => api.post<{ added: Record<string, number> }>(`${W}/demo?hotelId=${hotelId}`, {});

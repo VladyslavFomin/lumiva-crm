@@ -1443,6 +1443,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
               { label: t('crm.nav.hotelsPricing'), path: '/hotels/pricing' },
               { label: t('crm.hotels.nav.revenue'), path: '/hotels/revenue' },
               { label: t('crm.nav.hotelsChannels'), path: '/hotels/channels' },
+              { label: t('crm.hotels.nav.website'), path: '/hotels/website' },
               { label: t('crm.hotels.nav.tourOperators'), path: '/hotels/tour-operators' },
               { label: t('crm.hotels.nav.partners'), path: '/hotels/partners' },
             ],
@@ -1679,6 +1680,7 @@ export const MainLayout: React.FC<MainLayoutProps> = ({ children, fullBleed = fa
     if (p.startsWith('/hotels/reports')) return 'hotels_analytics';
     if (p.startsWith('/hotels/revenue')) return 'hotels_revenue';
     if (p.startsWith('/hotels/channels')) return 'hotels_channels';
+    if (p.startsWith('/hotels/website')) return 'hotels';
     if (p.startsWith('/hotels/pricing')) return 'hotels_pricing';
     if (p.startsWith('/hotels/calendar')) return 'hotels_calendar';
     if (p.startsWith('/hotels/analytics')) return 'hotels_analytics';

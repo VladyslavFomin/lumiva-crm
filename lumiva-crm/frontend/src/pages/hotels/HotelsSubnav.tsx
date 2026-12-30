@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useTenantComponents } from '../../hooks/useTenantComponents';
 
-type SubnavKey = 'overview' | 'hotels' | 'tourOperators' | 'stock' | 'reservations' | 'groups' | 'guests' | 'rack' | 'partners' | 'inventory' | 'guestRegister' | 'frontdesk' | 'housekeeping' | 'cashier' | 'nightAudit' | 'reports' | 'pricing' | 'calendar' | 'analytics' | 'reviews' | 'channels' | 'guestCare' | 'precheckin' | 'revenue' | 'pos' | 'loyalty';
+type SubnavKey = 'overview' | 'hotels' | 'tourOperators' | 'stock' | 'reservations' | 'groups' | 'guests' | 'rack' | 'partners' | 'inventory' | 'guestRegister' | 'frontdesk' | 'housekeeping' | 'cashier' | 'nightAudit' | 'reports' | 'pricing' | 'calendar' | 'analytics' | 'reviews' | 'channels' | 'guestCare' | 'precheckin' | 'revenue' | 'pos' | 'loyalty' | 'website';
 
 const ICONS: Record<SubnavKey, React.ReactNode> = {
   overview: (
@@ -70,6 +70,11 @@ const ICONS: Record<SubnavKey, React.ReactNode> = {
   nightAudit: (
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
       <path d="M20 14.5A8 8 0 019.5 4a8 8 0 1010.5 10.5z" /><path d="M14 9l1.5 1.5L18 8" />
+    </svg>
+  ),
+  website: (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+      <circle cx="12" cy="12" r="9" /><path d="M3 12h18" /><path d="M12 3c3 3.2 3 14.8 0 18-3-3.2-3-14.8 0-18z" />
     </svg>
   ),
   guestCare: (
@@ -168,6 +173,7 @@ export const HotelsSubnav: React.FC<{ active: SubnavKey }> = ({ active }) => {
     { key: 'pricing', label: t('crm.hotels.nav.pricing'), path: '/hotels/pricing', component: 'hotels_pricing' },
     { key: 'calendar', label: t('crm.hotels.nav.calendar'), path: '/hotels/calendar', component: 'hotels_calendar' },
     { key: 'revenue', label: t('crm.hotels.nav.revenue'), path: '/hotels/revenue', component: 'hotels_revenue' },
+    { key: 'website', label: t('crm.hotels.nav.website'), path: '/hotels/website', component: 'hotels' },
     { key: 'channels', label: t('crm.hotels.nav.channels'), path: '/hotels/channels', component: 'hotels_channels' },
     { key: 'reports', label: t('crm.hotels.nav.reports'), path: '/hotels/reports', component: 'hotels_analytics' },
     { key: 'analytics', label: t('crm.hotels.nav.analytics'), path: '/hotels/analytics', component: 'hotels_analytics' },

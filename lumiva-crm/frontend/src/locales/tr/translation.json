@@ -3125,6 +3125,35 @@
             "body": "Farklı türde sütunlar ekleyin, Excel/CSV içe aktarın, sütun kurallarını ve kimin gördüğünü ayarlayın, verileri tablo, kanban, takvim veya Gantt şeması olarak görün."
           }
         ]
+      },
+      "hotelWebsite": {
+        "title": "Otel web sitesi",
+        "tagline": "Talepler, katalog, metinler ve anahtar",
+        "sections": [
+          {
+            "heading": "Site verileri nereden alır",
+            "bullets": [
+              "Odalar, fiyatlar, tarifeler ve müsaitlik, resepsiyondaki gibi PMS’ten gelir",
+              "Hizmetler, restoranlar, etkinlikler ve çocuk kulübü “Katalog” sekmesinden gelir",
+              "Fotoğraflar otel galerisinden ve oda kartlarından gelir"
+            ]
+          },
+          {
+            "heading": "Siteden neler gelir",
+            "bullets": [
+              "Rezervasyonlar “Web sitesi” kaynağıyla Rezervasyonlar’a düşer ve onay bekler",
+              "Hizmet ve masa kayıtları ile mesajlar “Talepler” sekmesine düşer; misafir yanıtı “Rezervasyonum”da görür",
+              "Etkinlik talepleri ve sorular ayrıca potansiyel müşteri oluşturur"
+            ]
+          },
+          {
+            "heading": "Erişim anahtarı",
+            "bullets": [
+              "Yalnızca site sunucusundaki .env dosyasında saklanır",
+              "Anahtar sızmış olabilirse “Değiştir” ile eskisini hemen kapatın"
+            ]
+          }
+        ]
       }
     },
     "aiAssistant": {
@@ -21037,7 +21066,8 @@
         "pos": "Satış noktaları",
         "loyalty": "Sadakat",
         "tourOperators": "Tur operatörleri",
-        "stock": "F&B depo"
+        "stock": "F&B depo",
+        "website": "Web sitesi"
       },
       "status": {
         "active": "Aktif",
@@ -24857,7 +24887,8 @@
         "src": {
           "qr": "QR",
           "whatsapp": "WhatsApp",
-          "staff": "Resepsiyon"
+          "staff": "Resepsiyon",
+          "website": "Web sitesi"
         },
         "cat": {
           "towels": "Havlu",
@@ -27015,6 +27046,301 @@
           "amenities": "Misafir buklet",
           "other": "Diğer"
         }
+      },
+      "website": {
+        "title": "Otel web sitesi",
+        "kicker": "Site verileri buradan alır",
+        "subtitle": "Siteden gelen talepler, hizmet kataloğu, metinler ve erişim anahtarı. Odalar, fiyatlar ve müsaitlik PMS’ten gelir.",
+        "hotel": "Otel",
+        "noHotels": "Henüz otel yok",
+        "noHotelsHint": "Önce bir otel oluşturun, sonra sitesini ayarlayın.",
+        "demo": "Örnek verilerle doldur",
+        "demoOk": "Doldur",
+        "demoBody": "Örnek bir tesis eklenir: fiyatlı odalar, tarifeler, hizmetler, restoranlar, etkinlikler, çocuk kulübü ve metinler. Yalnızca otelde henüz olmayanlar eklenir; mevcut oda, fiyat ve metinler değişmez.",
+        "demoDone": "Örnek veriler eklendi",
+        "demoNothing": "Eklenecek bir şey yok: her şey dolu",
+        "tabs": {
+          "requests": "Talepler",
+          "catalog": "Katalog",
+          "content": "Metinler ve odalar",
+          "keys": "Erişim anahtarı"
+        },
+        "filter": {
+          "new": "Yeni",
+          "confirmed": "İşlemde",
+          "all": "Tümü"
+        },
+        "loadError": "Yüklenemedi",
+        "error": "Kaydedilemedi",
+        "empty": "Talep yok",
+        "emptyHint": "Siteden gelen hizmet, masa, etkinlik kayıtları ve misafir mesajları burada hemen görünür.",
+        "type": {
+          "service": "Hizmet",
+          "table": "Masa",
+          "event": "Etkinlik",
+          "kids": "Çocuk kulübü",
+          "event_request": "Özel etkinlik",
+          "contact": "Soru",
+          "guest": "Misafir talebi",
+          "message": "Mesaj",
+          "change_dates": "Tarih değişikliği",
+          "newsletter": "Bülten"
+        },
+        "status": {
+          "new": "Yeni",
+          "confirmed": "Onaylandı",
+          "done": "Tamamlandı",
+          "declined": "Reddedildi",
+          "cancelled": "Misafir iptal etti"
+        },
+        "guestsN": "Misafir: {{n}}",
+        "childAge": "Yaş: {{n}}",
+        "pickup": "Teslim alan: {{who}}",
+        "roomSaid": "Oda (misafirin beyanı): {{room}}",
+        "booking": "Rezervasyon {{code}} · {{dates}}",
+        "leadCreated": "Potansiyel müşteri oluşturuldu",
+        "charged": "Folyoya işlendi",
+        "ourReply": "Yanıt",
+        "replyLabel": "Misafir yanıtı “Rezervasyonum” sayfasında görür",
+        "send": "Gönder",
+        "cancel": "Vazgeç",
+        "confirm": "Onayla",
+        "reply": "Yanıtla",
+        "editReply": "Yanıtı düzenle",
+        "charge": "Folyoya işle",
+        "chargeBody": "{{sum}} ek hizmet olarak misafir folyosuna işlenecek.",
+        "done": "Tamamlandı",
+        "decline": "Reddet",
+        "reopen": "Yeniden aç",
+        "openBooking": "Rezervasyonu aç",
+        "section": {
+          "service": "Hizmetler",
+          "restaurant": "Restoran ve barlar",
+          "event": "Etkinlikler",
+          "kids": "Çocuk kulübü",
+          "venue": "Mekânlar",
+          "faq": "Ebeveyn soruları"
+        },
+        "newItem": {
+          "service": "Yeni hizmet",
+          "service_category": "Yeni kategori",
+          "restaurant": "Yeni restoran",
+          "event": "Yeni etkinlik",
+          "kids": "Yeni grup",
+          "venue": "Yeni mekân",
+          "faq": "Yeni soru"
+        },
+        "addItem": "Ekle",
+        "addCategory": "Kategori",
+        "editCategory": "düzenle",
+        "addHere": "hizmet ekle",
+        "emptyCategory": "Bu kategoride henüz hizmet yok.",
+        "emptySection": "Bu bölüm boş",
+        "emptySectionHint": "İlk kaydı ekleyin veya üstteki “Örnek verilerle doldur” düğmesine basın.",
+        "extrasHint": "Misafirin rezervasyona eklediği hizmetler (transfer, bebek yatağı) “online sat” işaretli ek hizmetlerden gelir.",
+        "extrasLink": "Ek hizmetleri aç",
+        "col": {
+          "name": "Ad",
+          "when": "Ne zaman",
+          "price": "Fiyat",
+          "booking": "Online kayıt"
+        },
+        "free": "Ücretsiz",
+        "perGuestShort": "misafir",
+        "everyDay": "Her gün",
+        "hidden": "gizli",
+        "seats": "Kontenjan: {{n}}",
+        "bookable": "Kayıt açık",
+        "noBooking": "Kayıtsız",
+        "wd": {
+          "1": "Pzt",
+          "2": "Sal",
+          "3": "Çar",
+          "4": "Per",
+          "5": "Cum",
+          "6": "Cmt",
+          "7": "Paz"
+        },
+        "sheetHint": "Değişiklikler bir dakika içinde sitede görünür.",
+        "f": {
+          "name": "Ad",
+          "question": "Soru",
+          "answer": "Yanıt",
+          "category": "Kategori",
+          "kicker": "Başlık üstü yazı",
+          "title": "Sayfa başlığı",
+          "short": "Kısa açıklama",
+          "description": "Açıklama",
+          "banquet": "Banket, kişi",
+          "theatre": "Tiyatro, kişi",
+          "area": "Alan",
+          "hours": "Çalışma saatleri",
+          "place": "Yer",
+          "duration": "Süre",
+          "audience": "Kimler için",
+          "price": "Fiyat, {{currency}}",
+          "priceNote": "Fiyat notu",
+          "perGuest": "Kişi başı fiyat",
+          "bookable": "Misafir siteden kayıt olabilir",
+          "weekdays": "Günler",
+          "times": "Başlangıç saatleri, virgülle",
+          "capacity": "Saat başına kontenjan",
+          "kind": "Tür",
+          "type": "Tip",
+          "cuisine": "Mutfak",
+          "tag": "Etiket",
+          "dress": "Kıyafet kuralı",
+          "menuTitle": "Menü başlığı",
+          "menu": "Menü: yemek | açıklama | fiyat, her satıra bir tane",
+          "ageFrom": "Yaş (en az)",
+          "ageTo": "Yaş (en çok)",
+          "ratio": "Görevli oranı",
+          "rows": "Örnek gün: saat | etkinlik, her satıra bir tane",
+          "photoUrl": "Fotoğraf bağlantısı",
+          "sortOrder": "Sıra",
+          "active": "Sitede göster"
+        },
+        "aud": {
+          "family": "Herkes için",
+          "adults": "Yetişkinler için",
+          "kids": "Çocuklar için"
+        },
+        "kind": {
+          "rest": "Restoran",
+          "alacarte": "À la carte",
+          "bar": "Bar",
+          "cafe": "Kafe"
+        },
+        "secPrice": "Fiyat",
+        "secBooking": "Kayıt",
+        "secRestaurant": "Restoran",
+        "secKids": "Grup",
+        "secShow": "Sitede",
+        "priceHint": "Boş: yalnızca not görünür (ör. “Talep üzerine”). 0 ücretsiz demektir.",
+        "capacityHint": "Kontenjan dolunca saat sitede kapanır. Saat yoksa misafir yalnızca tarih seçer.",
+        "unlimited": "sınırsız",
+        "remove": "Sil",
+        "removeBody": "“{{name}}” siteden kaldırılır. Alınmış talepler kalır.",
+        "save": "Kaydet",
+        "saved": "Kaydedildi",
+        "roomsTitle": "Sitedeki odalar",
+        "roomsHint": "Ad, alan, fiyat ve fotoğraflar oda kartından gelir. Burada misafire görünen açıklama düzenlenir.",
+        "roomsLink": "Oteli aç",
+        "noRooms": "Otelde henüz oda yok.",
+        "roomSheetHint": "Listeler: her satıra bir kayıt, sütunlar “|” ile ayrılır.",
+        "r": {
+          "show": "Sitede göster ve sat",
+          "kicker": "Ad üstü yazı",
+          "maxGuests": "En fazla misafir",
+          "short": "Kart için kısa metin",
+          "headline": "Açıklama başlığı",
+          "description": "Açıklama",
+          "chips": "Etiketler, her satıra bir tane",
+          "facts": "Bilgiler: ad | değer",
+          "beds": "Yataklar: seçenek | başlık | metin | ölçü | ek yatak",
+          "groups": "Odada: grup: madde; madde",
+          "inclusions": "Dahil: başlık | metin",
+          "rules": "Kurallar: ad | metin"
+        },
+        "group": {
+          "site": "Adres ve rezervasyon kodları",
+          "brand": "Ad ve iletişim",
+          "home": "Ana sayfa",
+          "pages": "Diğer sayfalar",
+          "club": "Kulüp ve galeri"
+        },
+        "c": {
+          "siteUrl": "Site adresi",
+          "bookingPrefix": "Rezervasyon kodu öneki (LMV → LMV-2DXFLNY)",
+          "brandTop": "Üst başlıktaki ad",
+          "brandSub": "Adın altındaki yazı",
+          "phone": "Telefon",
+          "email": "E-posta",
+          "transferNote": "Ulaşım",
+          "mapUrl": "Harita bağlantısı",
+          "footerText": "Alt bilgi metni",
+          "heroKicker": "Başlık üstü yazı",
+          "heroTitle": "Ana başlık",
+          "heroText": "Başlık altı metin",
+          "aboutKicker": "Otel hakkında: üst yazı",
+          "aboutTitle": "Otel hakkında: başlık",
+          "aboutText": "Otel hakkında: metin",
+          "features": "Öne çıkanlar",
+          "gastroTitle": "Gastronomi: başlık",
+          "gastroText": "Gastronomi: metin",
+          "servicesPageTitle": "“Hizmetler” başlığı",
+          "gastroPageTitle": "“Gastronomi” başlığı",
+          "eventsPageTitle": "“Etkinlikler” başlığı",
+          "kidsPageTitle": "“Çocuk kulübü” başlığı",
+          "kidsSafety": "Çocuk güvenliği",
+          "celebrationsTitle": "Kutlamalar: başlık",
+          "celebrationsText": "Kutlamalar: metin",
+          "celebrations": "Kutlamalar: türler",
+          "eventKinds": "Formdaki etkinlik türleri",
+          "clubTitle": "Kulüp: başlık",
+          "clubText": "Kulüp: metin",
+          "galleryTitle": "Galeri başlığı",
+          "hashtag": "Hashtag",
+          "tourTitle": "Video ve tur: başlık",
+          "tourText": "Video ve tur: metin",
+          "videoUrl": "Video bağlantısı",
+          "tourUrl": "3D tur bağlantısı"
+        },
+        "rowsHint": "başlık | metin, her satıra bir tane",
+        "listHint": "her satıra bir tane",
+        "keysTitle": "Site nasıl bağlanır",
+        "step1": "Bir anahtar oluşturun. Yalnızca bir kez gösterilir: CRM sadece parmak izini saklar, anahtar sonradan görüntülenemez.",
+        "step2": "Anahtarı site sunucusundaki .env dosyasına yazın; site koduna veya tarayıcıda görünen ayarlara değil.",
+        "step3": "Site sunucusunu yeniden başlatın. Son istek zamanı aşağıda görünür.",
+        "keysSafe": "Anahtar yalnızca bu otelin site verilerini açar: müşteriler, diğer rezervasyonlar veya CRM ayarları açılmaz. Tarayıcıdan gelen anahtarlı istek reddedilir ve uyarı gösterilir.",
+        "keysNote": "Her sitenin kendi anahtarı vardır: diğerlerine dokunmadan değiştirilebilir veya iptal edilebilir.",
+        "createKey": "Anahtar oluştur",
+        "noKeys": "Henüz anahtar yok",
+        "noKeysHint": "Anahtar oluşturulunca site otele bağlanır.",
+        "keyStatus": {
+          "active": "Aktif",
+          "replacing": "{{date}} tarihinde kapanır",
+          "expired": "Değişim sonrası kapalı",
+          "revoked": "İptal edildi"
+        },
+        "scope": {
+          "content": "Metinler, odalar ve fiyatlar",
+          "booking": "Rezervasyon oluşturma",
+          "requests": "Talepler",
+          "guest": "Rezervasyonum ve kulüp"
+        },
+        "lastUsed": "{{date}} tarihinde {{ip}} adresinden kullanıldı",
+        "neverUsed": "Henüz kullanılmadı",
+        "ips": "Yalnızca şu adreslerden: {{list}}",
+        "anyIp": "Her adresten",
+        "browserSeen": "{{date}} tarihinde anahtar bir tarayıcıdan geldi: site ziyaretçileri görebilir. Site kodundan kaldırıp değiştirin.",
+        "rotate": "Değiştir",
+        "edit": "Düzenle",
+        "revoke": "İptal et",
+        "revokeBody": "“{{name}}” anahtarını kullanan site hemen veri almayı ve talep kabul etmeyi bırakır.",
+        "dlg": {
+          "create": "Yeni site anahtarı",
+          "rotate": "Anahtarı değiştir",
+          "edit": "Anahtarı düzenle"
+        },
+        "dlgOk": {
+          "create": "Oluştur",
+          "rotate": "Değiştir",
+          "edit": "Kaydet"
+        },
+        "rotateHint": "Yeni anahtar oluşturulur. Site sunucusundaki .env dosyasını güncelleyebilmeniz için eskisi 24 saat daha çalışır.",
+        "rotateNow": "Eski anahtarı hemen kapat (sızmış olabilirse)",
+        "defaultKeyName": "Otel web sitesi",
+        "keyName": "Ad",
+        "keyScopes": "İzinler",
+        "keyIps": "Site sunucusunun IP adresi",
+        "keyIpsHint": "İsteğe bağlı: anahtar çalınsa bile başka adreslerden çalışmaz.",
+        "password": "CRM parolanız",
+        "freshTitle": "Anahtarı şimdi kopyalayın",
+        "freshHint": "Bu pencere kapanınca anahtar tekrar gösterilemez. Satırı site sunucusundaki .env dosyasına yapıştırın.",
+        "copy": "Kopyala",
+        "copied": "Kopyalandı",
+        "freshDone": "Anahtarı kaydettim"
       }
     },
     "telephony": {

@@ -8194,6 +8194,35 @@
             "body": "Add columns of different types, import Excel/CSV, set column rules and who sees a column, and view data as a table, kanban, calendar or Gantt chart."
           }
         ]
+      },
+      "hotelWebsite": {
+        "title": "Hotel website",
+        "tagline": "Requests, catalogue, texts and key",
+        "sections": [
+          {
+            "heading": "Where the website gets its data",
+            "bullets": [
+              "Rooms, prices, rate plans and availability come from the PMS, same as at the front desk",
+              "Services, restaurants, events and kids club come from the “Catalogue” tab",
+              "Photos come from the hotel gallery and room cards"
+            ]
+          },
+          {
+            "heading": "What comes from the website",
+            "bullets": [
+              "Bookings appear in Reservations with the source “Website” and wait for confirmation",
+              "Service and table bookings and messages appear in “Requests”; guests see your reply in “My booking”",
+              "Event requests and questions also create a lead"
+            ]
+          },
+          {
+            "heading": "Access key",
+            "bullets": [
+              "Kept only on the website server, in the .env file",
+              "If the key may have leaked, press “Replace” and turn the old one off now"
+            ]
+          }
+        ]
       }
     },
     "marketingTraffic": {
@@ -21055,7 +21084,8 @@
         "pos": "Points of sale",
         "loyalty": "Loyalty",
         "tourOperators": "Tour operators",
-        "stock": "F&B stock"
+        "stock": "F&B stock",
+        "website": "Website"
       },
       "status": {
         "active": "Active",
@@ -24885,7 +24915,8 @@
         "src": {
           "qr": "QR",
           "whatsapp": "WhatsApp",
-          "staff": "Front desk"
+          "staff": "Front desk",
+          "website": "Website"
         },
         "cat": {
           "towels": "Towels",
@@ -27043,6 +27074,301 @@
           "amenities": "Guest amenities",
           "other": "Other"
         }
+      },
+      "website": {
+        "title": "Hotel website",
+        "kicker": "The website takes its data from here",
+        "subtitle": "Guest requests from the website, the service catalogue, texts and the access key. Rooms, prices and availability come from the PMS.",
+        "hotel": "Hotel",
+        "noHotels": "No hotels yet",
+        "noHotelsHint": "Create a hotel first, then set up its website.",
+        "demo": "Fill with sample data",
+        "demoOk": "Fill",
+        "demoBody": "We will add a sample resort: rooms with prices, rate plans, services, restaurants, events, kids club and texts. Only what the hotel does not have yet is added: your rooms, prices and texts stay as they are.",
+        "demoDone": "Sample data added",
+        "demoNothing": "Nothing to add: everything is already filled in",
+        "tabs": {
+          "requests": "Requests",
+          "catalog": "Catalogue",
+          "content": "Texts and rooms",
+          "keys": "Access key"
+        },
+        "filter": {
+          "new": "New",
+          "confirmed": "In progress",
+          "all": "All"
+        },
+        "loadError": "Could not load",
+        "error": "Could not save",
+        "empty": "No requests",
+        "emptyHint": "Bookings of services, tables and events, and guest messages from the website appear here right away.",
+        "type": {
+          "service": "Service",
+          "table": "Table",
+          "event": "Event",
+          "kids": "Kids club",
+          "event_request": "Private event",
+          "contact": "Question",
+          "guest": "Guest request",
+          "message": "Message",
+          "change_dates": "Date change",
+          "newsletter": "Newsletter"
+        },
+        "status": {
+          "new": "New",
+          "confirmed": "Confirmed",
+          "done": "Done",
+          "declined": "Declined",
+          "cancelled": "Cancelled by guest"
+        },
+        "guestsN": "Guests: {{n}}",
+        "childAge": "Age: {{n}}",
+        "pickup": "Picked up by: {{who}}",
+        "roomSaid": "Room (as stated): {{room}}",
+        "booking": "Booking {{code}} · {{dates}}",
+        "leadCreated": "Lead created",
+        "charged": "Posted to folio",
+        "ourReply": "Reply",
+        "replyLabel": "The guest sees the reply on the “My booking” page",
+        "send": "Send",
+        "cancel": "Cancel",
+        "confirm": "Confirm",
+        "reply": "Reply",
+        "editReply": "Edit reply",
+        "charge": "Post to folio",
+        "chargeBody": "{{sum}} will be posted to the guest folio as an extra service.",
+        "done": "Done",
+        "decline": "Decline",
+        "reopen": "Reopen",
+        "openBooking": "Open booking",
+        "section": {
+          "service": "Services",
+          "restaurant": "Restaurants and bars",
+          "event": "Events",
+          "kids": "Kids club",
+          "venue": "Venues",
+          "faq": "Parents’ questions"
+        },
+        "newItem": {
+          "service": "New service",
+          "service_category": "New category",
+          "restaurant": "New restaurant",
+          "event": "New event",
+          "kids": "New group",
+          "venue": "New venue",
+          "faq": "New question"
+        },
+        "addItem": "Add",
+        "addCategory": "Category",
+        "editCategory": "edit",
+        "addHere": "add service",
+        "emptyCategory": "No services in this category yet.",
+        "emptySection": "This section is empty",
+        "emptySectionHint": "Add the first entry or press “Fill with sample data” at the top.",
+        "extrasHint": "Services the guest adds to the booking itself (transfer, crib) come from the hotel extras marked “sell online”.",
+        "extrasLink": "Open extras",
+        "col": {
+          "name": "Name",
+          "when": "When",
+          "price": "Price",
+          "booking": "Online booking"
+        },
+        "free": "Free",
+        "perGuestShort": "guest",
+        "everyDay": "Every day",
+        "hidden": "hidden",
+        "seats": "Seats: {{n}}",
+        "bookable": "Bookable",
+        "noBooking": "No booking",
+        "wd": {
+          "1": "Mon",
+          "2": "Tue",
+          "3": "Wed",
+          "4": "Thu",
+          "5": "Fri",
+          "6": "Sat",
+          "7": "Sun"
+        },
+        "sheetHint": "Changes appear on the website within a minute.",
+        "f": {
+          "name": "Name",
+          "question": "Question",
+          "answer": "Answer",
+          "category": "Category",
+          "kicker": "Line above the title",
+          "title": "Page heading",
+          "short": "Short description",
+          "description": "Description",
+          "banquet": "Banquet, guests",
+          "theatre": "Theatre, guests",
+          "area": "Area",
+          "hours": "Opening hours",
+          "place": "Where",
+          "duration": "Duration",
+          "audience": "For whom",
+          "price": "Price, {{currency}}",
+          "priceNote": "Price note",
+          "perGuest": "Price per guest",
+          "bookable": "Guests can book on the website",
+          "weekdays": "Weekdays",
+          "times": "Start times, comma separated",
+          "capacity": "Seats per time slot",
+          "kind": "Kind",
+          "type": "Type",
+          "cuisine": "Cuisine",
+          "tag": "Tag",
+          "dress": "Dress code",
+          "menuTitle": "Menu heading",
+          "menu": "Menu: dish | description | price, one per line",
+          "ageFrom": "Age from",
+          "ageTo": "Age to",
+          "ratio": "Staff ratio",
+          "rows": "Typical day: time | activity, one per line",
+          "photoUrl": "Photo link",
+          "sortOrder": "Order",
+          "active": "Show on the website"
+        },
+        "aud": {
+          "family": "For everyone",
+          "adults": "For adults",
+          "kids": "For kids"
+        },
+        "kind": {
+          "rest": "Restaurant",
+          "alacarte": "À la carte",
+          "bar": "Bar",
+          "cafe": "Café"
+        },
+        "secPrice": "Price",
+        "secBooking": "Booking",
+        "secRestaurant": "Restaurant",
+        "secKids": "Group",
+        "secShow": "On the website",
+        "priceHint": "Empty: only the note is shown (e.g. “On request”). 0 means free.",
+        "capacityHint": "When a slot is full, the website closes it. Without times the guest picks only a date.",
+        "unlimited": "unlimited",
+        "remove": "Delete",
+        "removeBody": "“{{name}}” will disappear from the website. Requests already received stay.",
+        "save": "Save",
+        "saved": "Saved",
+        "roomsTitle": "Rooms on the website",
+        "roomsHint": "Name, area, prices and photos come from the room card. Here you edit the guest-facing description.",
+        "roomsLink": "Open hotel",
+        "noRooms": "The hotel has no rooms yet.",
+        "roomSheetHint": "Lists: one entry per line, columns separated by “|”.",
+        "r": {
+          "show": "Show and sell on the website",
+          "kicker": "Line above the name",
+          "maxGuests": "Maximum guests",
+          "short": "Short text for the card",
+          "headline": "Description heading",
+          "description": "Description",
+          "chips": "Tags, one per line",
+          "facts": "Facts: name | value",
+          "beds": "Beds: option | heading | text | size | extra bed",
+          "groups": "In the room: group: item; item",
+          "inclusions": "Included: heading | text",
+          "rules": "Rules: name | text"
+        },
+        "group": {
+          "site": "Address and booking codes",
+          "brand": "Name and contacts",
+          "home": "Home page",
+          "pages": "Other pages",
+          "club": "Club and gallery"
+        },
+        "c": {
+          "siteUrl": "Website address",
+          "bookingPrefix": "Booking code prefix (LMV → LMV-2DXFLNY)",
+          "brandTop": "Name in the header",
+          "brandSub": "Line under the name",
+          "phone": "Phone",
+          "email": "Email",
+          "transferNote": "Getting there",
+          "mapUrl": "Map link",
+          "footerText": "Footer text",
+          "heroKicker": "Line above the heading",
+          "heroTitle": "Main heading",
+          "heroText": "Text under the heading",
+          "aboutKicker": "About: line above",
+          "aboutTitle": "About: heading",
+          "aboutText": "About: text",
+          "features": "Highlights",
+          "gastroTitle": "Dining: heading",
+          "gastroText": "Dining: text",
+          "servicesPageTitle": "“Services” heading",
+          "gastroPageTitle": "“Dining” heading",
+          "eventsPageTitle": "“Events” heading",
+          "kidsPageTitle": "“Kids club” heading",
+          "kidsSafety": "Child safety",
+          "celebrationsTitle": "Celebrations: heading",
+          "celebrationsText": "Celebrations: text",
+          "celebrations": "Celebrations: types",
+          "eventKinds": "Event types in the form",
+          "clubTitle": "Club: heading",
+          "clubText": "Club: text",
+          "galleryTitle": "Gallery heading",
+          "hashtag": "Hashtag",
+          "tourTitle": "Video and tour: heading",
+          "tourText": "Video and tour: text",
+          "videoUrl": "Video link",
+          "tourUrl": "3D tour link"
+        },
+        "rowsHint": "heading | text, one per line",
+        "listHint": "one per line",
+        "keysTitle": "How to connect the website",
+        "step1": "Create a key. It is shown once: the CRM stores only its fingerprint, so the key cannot be viewed later.",
+        "step2": "Put the key in the .env file on the website server, not in the site code or in settings visible to the browser.",
+        "step3": "Restart the website server. The time of the last request appears below.",
+        "keysSafe": "The key opens only this hotel’s website data: no clients, other bookings or CRM settings. A request with the key from a browser is refused, and you are warned.",
+        "keysNote": "Each website has its own key: replace or revoke it without touching the others.",
+        "createKey": "Create key",
+        "noKeys": "No keys yet",
+        "noKeysHint": "The website connects to the hotel once a key is created.",
+        "keyStatus": {
+          "active": "Active",
+          "replacing": "Turns off {{date}}",
+          "expired": "Off after replacement",
+          "revoked": "Revoked"
+        },
+        "scope": {
+          "content": "Texts, rooms and prices",
+          "booking": "Creating bookings",
+          "requests": "Requests",
+          "guest": "My booking and club"
+        },
+        "lastUsed": "Used {{date}} from {{ip}}",
+        "neverUsed": "Not used yet",
+        "ips": "Only from: {{list}}",
+        "anyIp": "From any address",
+        "browserSeen": "On {{date}} the key came from a browser, so website visitors can see it. Remove it from the site code and replace it.",
+        "rotate": "Replace",
+        "edit": "Edit",
+        "revoke": "Revoke",
+        "revokeBody": "The website using “{{name}}” immediately stops receiving data and accepting requests.",
+        "dlg": {
+          "create": "New website key",
+          "rotate": "Replace key",
+          "edit": "Edit key"
+        },
+        "dlgOk": {
+          "create": "Create",
+          "rotate": "Replace",
+          "edit": "Save"
+        },
+        "rotateHint": "A new key is created. The old one works for another 24 hours so you can update .env on the website server.",
+        "rotateNow": "Turn the old key off now (if it may have leaked)",
+        "defaultKeyName": "Hotel website",
+        "keyName": "Name",
+        "keyScopes": "Permissions",
+        "keyIps": "Website server IP address",
+        "keyIpsHint": "Optional: the key then fails from any other address, even if it is stolen.",
+        "password": "Your CRM password",
+        "freshTitle": "Copy the key now",
+        "freshHint": "Once this window closes, the key cannot be shown again. Paste the line into .env on the website server.",
+        "copy": "Copy",
+        "copied": "Copied",
+        "freshDone": "I saved the key"
       }
     },
     "telephony": {
