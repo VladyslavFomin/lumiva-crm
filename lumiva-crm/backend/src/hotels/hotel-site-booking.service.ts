@@ -242,7 +242,10 @@ export class HotelSiteBookingService {
         passportNumber: siteText(g?.passportNumber, 40) || old?.passportNumber || '', passportExpiry: siteText(g?.passportExpiry, 10) || old?.passportExpiry || '', tcKimlikNo: old?.tcKimlikNo || '',
       };
     });
-    await this.precheckin.publicSubmit(p.token, { consent: dto?.consent === true, guests, eta: dto?.eta, flight: dto?.flight, requests: dto?.requests, language: 'ru' });
+    await this.precheckin.publicSubmit(p.token, { consent: dto?.consent === true, guests, language: 'ru', needTransfer: p.needTransfer, preferences: p.preferences,
+      // гостей заполняют по одному: пустые поля поездки не стирают указанное раньше
+      eta: dto?.eta || p.eta, flight: dto?.flight || p.flight, requests: dto?.requests || p.requests,
+    });
   }
 
   /** Ссылка на оплату: предоплата по тарифу или весь остаток */
