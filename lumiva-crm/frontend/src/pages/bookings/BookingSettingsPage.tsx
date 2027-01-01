@@ -395,11 +395,14 @@ export const BookingSettingsPage: React.FC = () => {
                   )}
                   {!connectorLoading && connectorToken && (
                     <>
-                      <div className="bk-info-row"><span className="l">{t('crm.bookings.settings.connectorTab.tokenLabel')}</span><span className="v" style={{ fontFamily: 'var(--ff-mono)', fontSize: 11 }}>{connectorToken.token}</span></div>
+                      <div className="bk-info-row"><span className="l">{t('crm.bookings.settings.connectorTab.tokenLabel')}</span><span className="v" style={{ fontFamily: 'var(--ff-mono)', fontSize: 11 }}>{connectorToken.token ?? connectorToken.tokenPreview}</span></div>
                       <div className="bk-info-row"><span className="l">{t('crm.bookings.settings.connectorTab.createdLabel')}</span><span className="v">{new Date(connectorToken.createdAt).toLocaleString(dateLocale)}</span></div>
                       <div style={{ marginTop: 12, padding: '10px 12px', background: 'var(--bg-muted)', borderRadius: 10, fontSize: 11, fontFamily: 'var(--ff-mono)' }}>
-                        X-Api-Token: {connectorToken.token}
+                        X-Api-Token: {connectorToken.token ?? connectorToken.tokenPreview}
                       </div>
+                      <p style={{ fontSize: 12, color: 'var(--fg-3)', marginTop: 10 }}>
+                        {t(connectorToken.token ? 'crm.bookings.settings.connectorTab.copyNow' : 'crm.bookings.settings.connectorTab.hiddenHint')}
+                      </p>
                       <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
                         <button className="btn btn-sm" onClick={regenerateConnector}>{t('crm.bookings.settings.connectorTab.regenerate')}</button>
                       </div>

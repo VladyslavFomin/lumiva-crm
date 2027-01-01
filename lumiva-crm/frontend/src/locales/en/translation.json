@@ -3030,7 +3030,6 @@
           "status": "Status",
           "created": "Created"
         },
-        "revealTitle": "Show/hide",
         "statusActive": "active",
         "statusRevoked": "revoked",
         "revokeBtn": "Revoke",
@@ -20078,7 +20077,9 @@
           "regenerate": "Regenerate key",
           "createError": "Failed to create the connector token",
           "regenerateError": "Failed to regenerate the token",
-          "loadError": "Failed to load the connector"
+          "loadError": "Failed to load the connector",
+          "copyNow": "Copy the token now: you won't see it again after leaving this page.",
+          "hiddenHint": "The token is shown only when it is created. If you lost it, regenerate the key and add the new one to your site: the old key stops working immediately."
         },
         "rolesTab": {
           "title": "Roles with access to Bookings",

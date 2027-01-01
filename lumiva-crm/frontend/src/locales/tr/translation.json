@@ -5977,7 +5977,6 @@
           "status": "Durum",
           "created": "Oluşturuldu"
         },
-        "revealTitle": "Göster/gizle",
         "statusActive": "aktif",
         "statusRevoked": "iptal edildi",
         "revokeBtn": "İptal et",
@@ -20060,7 +20059,9 @@
           "regenerate": "Anahtarı yenile",
           "createError": "Konnektör token'ı oluşturulamadı",
           "regenerateError": "Token yenilenemedi",
-          "loadError": "Konnektör yüklenemedi"
+          "loadError": "Konnektör yüklenemedi",
+          "copyNow": "Tokenı şimdi kopyalayın: sayfadan ayrıldıktan sonra bir daha gösterilmez.",
+          "hiddenHint": "Token yalnızca oluşturulurken gösterilir. Kaybettiyseniz anahtarı yenileyip sitenize ekleyin: eski anahtar hemen geçersiz olur."
         },
         "rolesTab": {
           "title": "Rezervasyonlara erişimi olan roller",

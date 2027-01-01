@@ -19,13 +19,20 @@ import type { CurrentUserPayload } from '../common/decorators/current-user.decor
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { AuthService } from '../auth/auth.service';
 import { PasswordConfirmDto } from './dto/password-confirm.dto';
+import { RbacService } from '../rbac/rbac.service';
+import { assertCanEditCompanySettings } from '../common/company-settings-access';
 
-@UseGuards(JwtAuthGuard)           // <-- ДОБАВИЛИ
+/**
+ * Токен API открывает данные всей компании, поэтому управляет им владелец или сотрудник с правом
+ * «Менять настройки компании». Полное значение видно один раз — в ответе на создание.
+ */
+@UseGuards(JwtAuthGuard)
 @Controller('api-tokens')
 export class ApiTokensController {
   constructor(
     private readonly apiTokens: ApiTokensService,
     private readonly auth: AuthService,
+    private readonly rbac: RbacService,
   ) {}
 
   private resolveUserId(user: CurrentUserPayload): string {
@@ -67,6 +74,7 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
     await this.requirePassword(user, dto);
 
     const token = await this.apiTokens.getOrCreateMarketingToken(user.tenantId);
@@ -82,6 +90,7 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
     await this.requirePassword(user, dto);
 
     const token = await this.apiTokens.rotateMarketingToken(user.tenantId);
@@ -96,7 +105,9 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
-    return this.apiTokens.listForTenant(user.tenantId);
+    await assertCanEditCompanySettings(this.rbac, user);
+    const tokens = await this.apiTokens.listForTenant(user.tenantId);
+    return tokens.map((x) => this.apiTokens.withoutSecret(x));
   }
 
   @Get(':id')
@@ -107,7 +118,8 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
-    return this.apiTokens.getForTenant(user.tenantId, id);
+    await assertCanEditCompanySettings(this.rbac, user);
+    return this.apiTokens.withoutSecret(await this.apiTokens.getForTenant(user.tenantId, id));
   }
 
   @Post()
@@ -117,13 +129,13 @@ export class ApiTokensController {
     body: {
       name: string;
       description?: string | null;
-      token: string;
       expiresAt?: string | null;
     },
   ) {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
 
     const expiresAt =
       body.expiresAt != null ? new Date(body.expiresAt) : null;
@@ -132,7 +144,6 @@ export class ApiTokensController {
       tenantId: user.tenantId,
       name: body.name,
       description: body.description ?? null,
-      token: body.token,
       expiresAt,
     });
   }
@@ -152,6 +163,7 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
 
     const patch: any = {};
     if (body.name !== undefined) patch.name = body.name;
@@ -163,7 +175,7 @@ export class ApiTokensController {
         body.expiresAt != null ? new Date(body.expiresAt) : null;
     }
 
-    return this.apiTokens.updateForTenant(user.tenantId, id, patch);
+    return this.apiTokens.withoutSecret(await this.apiTokens.updateForTenant(user.tenantId, id, patch));
   }
 
   @Delete(':id')
@@ -174,6 +186,7 @@ export class ApiTokensController {
     if (!user?.tenantId) {
       throw new BadRequestException('No tenant in auth payload');
     }
+    await assertCanEditCompanySettings(this.rbac, user);
     return this.apiTokens.deleteForTenant(user.tenantId, id);
   }
 }

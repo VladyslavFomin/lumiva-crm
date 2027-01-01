@@ -65,6 +65,7 @@ curl https://crm.lumiva.agency/.well-known/oauth-authorization-server
 Инструменты берутся из `AiToolsService`, но наружу попадает только то, что перечислено в `MCP_TOOL_SPECS` (`mcp.catalog.ts`):
 
 - `permission` / `components` — какой раздел и модуль нужны;
+- `description` — что инструмент делает и возвращает. Команды модели («всегда вызывай…») каталог отклоняет;
 - `title` и `titleEn` — название для русского/украинского интерфейса и для всех остальных;
 - `write` и `audit` — для изменяющих инструментов;
 - `omitArgs` — убрать лишние аргументы (`meta`, `customFields`);

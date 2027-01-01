@@ -13,11 +13,6 @@ import { useAlertModal } from '../../contexts/AlertModalContext';
 import '../telephony/telephony-design.css';
 import { PageHelpButton } from '../../components/help/PageHelpButton';
 
-const maskToken = (token: string) => {
-  if (token.length <= 10) return token;
-  return `${token.slice(0, 6)}${'•'.repeat(10)}${token.slice(-4)}`;
-};
-
 export const ApiTokensPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const at = (key: string, opts?: Record<string, unknown>) => t(`crm.settings.apiTokens.${key}`, opts as any) as string;
@@ -29,8 +24,7 @@ export const ApiTokensPage: React.FC = () => {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [justCreated, setJustCreated] = useState<ApiTokenRecord | null>(null);
-  const [revealedIds, setRevealedIds] = useState<Set<string>>(new Set());
+  const [justCreated, setJustCreated] = useState<{ token: string } | null>(null);
 
   const load = () => {
     setLoading(true);
@@ -86,15 +80,6 @@ export const ApiTokensPage: React.FC = () => {
     } catch (e: any) {
       showAlert(e?.message || at('deleteError'), { variant: 'error' });
     }
-  };
-
-  const toggleReveal = (id: string) => {
-    setRevealedIds((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
   };
 
   return (
@@ -210,13 +195,7 @@ export const ApiTokensPage: React.FC = () => {
                         {tok.description && <div style={{ fontSize: 11, color: 'var(--fg-3)' }}>{tok.description}</div>}
                       </td>
                       <td>
-                        <span
-                          style={{ fontFamily: 'var(--ff-mono)', fontSize: 11.5, cursor: 'pointer' }}
-                          onClick={() => toggleReveal(tok.id)}
-                          title={at('revealTitle')}
-                        >
-                          {revealedIds.has(tok.id) ? tok.token : maskToken(tok.token)}
-                        </span>
+                        <span style={{ fontFamily: 'var(--ff-mono)', fontSize: 11.5 }}>{tok.tokenPreview}</span>
                       </td>
                       <td>
                         <span className={tok.isActive ? 'need low' : 'need high'}>{tok.isActive ? at('statusActive') : at('statusRevoked')}</span>

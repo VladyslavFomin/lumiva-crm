@@ -50,6 +50,10 @@ describe('MCP catalog', () => {
   it('marks read and write tools correctly', () => {
     for (const { spec, definition } of tools) {
       expect(definition.annotations.readOnlyHint).toBe(!spec.write);
+      // каталог Claude отклоняет описания, которые командуют моделью
+      expect(JSON.stringify(definition)).not.toMatch(
+        /ВСЕГДА|НИКОГДА|ОБЯЗАТЕЛЬНО|вызывай|ПЕРЕДАВАЙ|используй crm_/i,
+      );
       expect(spec.titleEn).toMatch(/^[ -~]+$/);
       if (/_(create|update|change|add)_|_(create|update)$/.test(spec.name))
         expect(spec.write).toBeDefined();

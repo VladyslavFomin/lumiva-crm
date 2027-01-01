@@ -11,7 +11,6 @@ interface CreateTokenDto {
   tenantId: string;
   name: string;
   description?: string | null;
-  token: string;
   expiresAt?: Date | null;
 }
 
@@ -31,6 +30,12 @@ export class ApiTokensService {
     @InjectRepository(Tenant)
     private readonly tenantRepo: Repository<Tenant>,
   ) {}
+
+  /** Для ответов API: вместо токена — последние 4 символа, чтобы отличать токены друг от друга. */
+  withoutSecret({ token, ...rest }: ApiToken) {
+    const t = token ?? '';
+    return { ...rest, tokenPreview: `••••••••${t.length >= 16 ? t.slice(-4) : ''}` };
+  }
 
   async listForTenant(tenantId: string) {
     return this.repo.find({
@@ -62,7 +67,7 @@ export class ApiTokensService {
       tenantId: input.tenantId,
       name: input.name,
       description: input.description ?? null,
-      token: input.token,
+      token: `tok_${randomBytes(24).toString('hex')}`,
       isActive: true,
       expiresAt: input.expiresAt ?? null,
     });

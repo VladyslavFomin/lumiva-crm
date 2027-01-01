@@ -7,6 +7,7 @@ import { ApiTokensService } from './api-tokens.service';
 import { ApiTokensController } from './api-tokens.controller';
 import { Tenant } from '../tenants/tenant.entity';
 import { TenantsModule } from '../tenants/tenants.module';
+import { RbacModule } from '../rbac/rbac.module';
 import { AuthModule } from '../auth/auth.module';
 
 @Module({
@@ -15,6 +16,7 @@ import { AuthModule } from '../auth/auth.module';
     TypeOrmModule.forFeature([ApiToken, Tenant]),
     TenantsModule,
     AuthModule,
+    RbacModule,
   ],
   controllers: [ApiTokensController],
   providers: [ApiTokensService],

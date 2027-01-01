@@ -6,7 +6,9 @@ import { api } from './client';
 export interface ApiTokenRecord {
   id: string;
   tenantId: string;
-  token: string;
+  /** Полный токен приходит только в ответе на создание. */
+  token?: string;
+  tokenPreview?: string;
   name: string;
   description: string | null;
   isActive: boolean;
@@ -18,10 +20,7 @@ export interface ApiTokenRecord {
 export const fetchApiTokens = () => api.get<ApiTokenRecord[]>('/api-tokens');
 
 export const createApiToken = (dto: { name: string; description?: string | null }) =>
-  api.post<ApiTokenRecord>('/api-tokens', {
-    ...dto,
-    token: `tok_${crypto.randomUUID().replace(/-/g, '')}`,
-  });
+  api.post<ApiTokenRecord & { token: string }>('/api-tokens', dto);
 
 export const deleteApiToken = (id: string) => api.delete<void>(`/api-tokens/${id}`);
 

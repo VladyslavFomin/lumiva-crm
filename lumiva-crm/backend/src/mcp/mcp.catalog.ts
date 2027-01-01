@@ -143,6 +143,22 @@ const taskAudit = {
   action: 'update' as const,
 };
 
+// Описания для встроенного ИИ командуют моделью («всегда вызывай…»), для каталога Claude нужны нейтральные
+const DATA_SOURCE_ARG = {
+  type: 'string',
+  description:
+    'Ключ источника: аккаунт (google_ads_<id>, meta_ads_<id>, ga4_<id>) или вся площадка (google_ads, meta_ads, yandex_direct, vk_ads).',
+};
+const MARKET_ARG = {
+  type: 'string',
+  description:
+    'Страна: код ISO2 или название. Без неё — все рынки. У Meta Ads страна берётся из кабинета, у остальных площадок — из названия кампании.',
+};
+const CURRENCY_ARG = {
+  type: 'string',
+  description: 'Валюта отчёта (EUR, USD, TRY…), пересчёт по курсу ЕЦБ.',
+};
+
 export const MCP_TOOL_SPECS: McpToolSpec[] = [
   // ---- Маркетинг ----
   {
@@ -151,8 +167,8 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
     titleEn: 'Ad spend report',
     ...marketing,
     description:
-      'Главный инструмент для цифр по рекламным расходам (Google Ads, Meta, Яндекс Директ, VK) за период: по клиентам/брендам/отелям, кабинетам или площадкам, с разбивкой по месяцам. ' +
-      'Суммы и итоги посчитаны сервером: rows/totals — данные, table — готовая таблица в Markdown, её можно показать как есть. Не пересчитывай числа сам.',
+      'Рекламные расходы (Google Ads, Meta, Яндекс Директ, VK) за период: по клиентам/брендам/отелям, кабинетам или площадкам, с разбивкой по месяцам. ' +
+      'Суммы и итоги посчитаны сервером: rows/totals — данные, table — готовая таблица в Markdown, её можно показать как есть.',
     output: (r: Obj) => ({
       ...omit(r, ['insert', 'note', '_markdown']),
       table: r._markdown,
@@ -164,26 +180,55 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
     titleEn: 'Marketing overview: traffic and channels',
     ...marketing,
     description:
-      'Сводная аналитика маркетинга: сессии, лиды, расход, выручка по каналам за период from/to (YYYY-MM-DD). Можно сузить до источника (dataSource), страны (market) или брендов (brands). ' +
-      'Расходы по клиентам/кабинетам и месяцам — в crm_marketing_report, список источников — в crm_marketing_integrations.',
+      'Сводная аналитика маркетинга: сессии, лиды, расход, выручка по каналам за период from/to (YYYY-MM-DD). Можно сузить до источника (dataSource), страны (market) или брендов (brands). ',
+    extraArgs: {
+      dataSource: DATA_SOURCE_ARG,
+      market: MARKET_ARG,
+      displayCurrency: CURRENCY_ARG,
+      brands: {
+        type: 'array',
+        items: { type: 'string' },
+        description:
+          'Бренды, отели или компании, по которым нужны итоги. Кабинеты одного бренда суммируются.',
+      },
+    },
   },
   {
     name: 'crm_marketing_markets',
     title: 'Рынки и страны в рекламе',
     titleEn: 'Ad markets and countries',
     ...marketing,
+    description:
+      'Рынки и страны в рекламных данных за период: расход, сессии, клики, число кампаний. unclassified — кампании без определённого рынка, их расход не входит ни в одну страну.',
+    extraArgs: { dataSource: DATA_SOURCE_ARG, displayCurrency: CURRENCY_ARG },
   },
   {
     name: 'crm_marketing_daily_series',
     title: 'Маркетинг по дням',
     titleEn: 'Marketing by day',
     ...marketing,
+    description:
+      'Метрики маркетинга по дням: сессии, клики, показы, расход, лиды. Подходит для вопросов о динамике.',
+    extraArgs: { dataSource: DATA_SOURCE_ARG, market: MARKET_ARG },
   },
   {
     name: 'crm_marketing_monthly_breakdown',
     title: 'Расходы по месяцам',
     titleEn: 'Spend by month',
     ...marketing,
+    description:
+      'Расходы на рекламу по месяцам: строка на источник или на рынок (groupBy). Итоги — в totalCost и grandTotal. Месяц без данных в строке отсутствует. Кампании без определённого рынка — в строке UNCLASSIFIED.',
+    extraArgs: {
+      groupBy: {
+        type: 'string',
+        enum: ['dataSource', 'market'],
+        description:
+          'Строки: dataSource — источники (по умолчанию), market — рынки.',
+      },
+      dataSource: DATA_SOURCE_ARG,
+      market: MARKET_ARG,
+      displayCurrency: CURRENCY_ARG,
+    },
   },
   {
     name: 'crm_marketing_roi',
@@ -191,12 +236,16 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
     titleEn: 'ROI by client',
     permission: 'marketing',
     components: ['marketing', 'marketing_roi'],
+    description:
+      'ROI по клиентам: расход привязанных рекламных кабинетов и выручка по месяцам — ROI, ROAS, конверсии, CPA, CPC в одной валюте. Источники выручки (sources): manual — введённая вручную, ads — данные рекламных площадок, ga4 — покупки на сайте, crm — продажи CRM. unassigned — расход кабинетов, не привязанных к клиентам.',
   },
   {
     name: 'crm_marketing_integrations',
     title: 'Подключённые рекламные кабинеты',
     titleEn: 'Connected ad accounts',
     ...marketing,
+    description:
+      'Подключённые рекламные и аналитические источники: название, активность, ключ dataSource. У Google Ads — список аккаунтов, у Meta Ads — отдельный ключ на каждый кабинет.',
   },
 
   // ---- Лиды и заявки ----
@@ -293,6 +342,8 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
     title: 'Воронки и этапы сделок',
     titleEn: 'Deal pipelines and stages',
     ...deals,
+    description:
+      'Воронки сделок и их этапы с точными названиями, числом сделок и исходом этапа: won — выигрыш, lost — проигрыш, null — в работе.',
   },
   { name: 'crm_deal_list', title: 'Сделки', titleEn: 'Deals', ...deals },
   {
@@ -563,7 +614,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
     write: 'update',
     audit: leadAudit,
     description:
-      'Изменить поля лида: контакты, статус, источник, UTM, ответственный, связи. Передавай только то, что меняется.',
+      'Изменить поля лида: контакты, статус, источник, UTM, ответственный, связи. Непереданные поля не меняются.',
     omitArgs: ['meta', 'customFields'],
     output: withoutMeta,
   },
