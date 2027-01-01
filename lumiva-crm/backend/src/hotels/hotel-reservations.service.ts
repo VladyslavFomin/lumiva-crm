@@ -80,6 +80,10 @@ export interface HotelReservationFilters {
   guestCountry?: string;
   source?: string;
   voucherNo?: string;
+  /** Период (YYYY-MM-DD, включительно) по полю dateField: заезд (по умолчанию), выезд, создание или проживание в эти даты */
+  from?: string;
+  to?: string;
+  dateField?: 'checkIn' | 'checkOut' | 'createdAt' | 'stay';
 }
 
 /** Ваучер: без пробелов по краям, пустое → null */
@@ -540,6 +544,15 @@ export class HotelReservationsService {
     if (filters.voucherNo) qb.andWhere('r.voucherNo = :voucherNo', { voucherNo: normalizeVoucher(filters.voucherNo) });
     if (filters.search) {
       qb.andWhere('(r.guestName ILIKE :search OR r.bookingCode ILIKE :search OR r.voucherNo ILIKE :search OR r.otaCode ILIKE :search OR r.guestEmail ILIKE :search OR r.guestPhone ILIKE :search)', { search: `%${filters.search}%` });
+    }
+    if (filters.dateField === 'stay') {
+      // гость ночует хотя бы одну ночь периода: в день выезда номер уже свободен
+      if (filters.from) qb.andWhere('r.checkOut > :from', { from: filters.from });
+      if (filters.to) qb.andWhere('r.checkIn <= :to', { to: filters.to });
+    } else {
+      const col = filters.dateField === 'checkOut' ? 'r.checkOut' : filters.dateField === 'createdAt' ? 'r.createdAt' : 'r.checkIn';
+      if (filters.from) qb.andWhere(`${col} >= :from`, { from: filters.from });
+      if (filters.to) qb.andWhere(filters.dateField === 'createdAt' ? `${col} < (:to)::date + 1` : `${col} <= :to`, { to: filters.to });
     }
     qb.orderBy('r.createdAt', 'DESC');
     return qb.getMany();

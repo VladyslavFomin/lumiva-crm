@@ -35,6 +35,7 @@ export const AccountCenterLayout: React.FC = () => {
     { to: `${BASE}/personal`, end: false, label: 'Профиль' },
     { to: `${BASE}/security`, end: false, label: 'Безопасность' },
     { to: `${BASE}/preferences`, end: false, label: 'Интерфейс' },
+    { to: `${BASE}/claude`, end: false, label: 'Claude' },
   ];
 
   const roleLabel =

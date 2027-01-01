@@ -82,6 +82,7 @@ const AccountOverviewTab = lazy(() => import('../pages/account/tabs/AccountOverv
 const AccountPersonalTab = lazy(() => import('../pages/account/tabs/AccountPersonalTab').then((m) => ({ default: m.AccountPersonalTab })));
 const AccountSecurityTab = lazy(() => import('../pages/account/tabs/AccountSecurityTab').then((m) => ({ default: m.AccountSecurityTab })));
 const AccountPreferencesTab = lazy(() => import('../pages/account/tabs/AccountPreferencesTab').then((m) => ({ default: m.AccountPreferencesTab })));
+const AccountClaudeTab = lazy(() => import('../pages/account/tabs/AccountClaudeTab').then((m) => ({ default: m.AccountClaudeTab })));
 
 // Лиды
 const LeadsBoardPage = lazy(() => import('../pages/leads/LeadsBoardPage').then((m) => ({ default: m.LeadsBoardPage })));
@@ -879,6 +880,7 @@ export const AppRouter: React.FC = () => {
           <Route path="personal" element={<AccountPersonalTab />} />
           <Route path="security" element={<AccountSecurityTab />} />
           <Route path="preferences" element={<AccountPreferencesTab />} />
+          <Route path="claude" element={<AccountClaudeTab />} />
         </Route>
 
         {/* -------- НАСТРОЙКИ -------- */}

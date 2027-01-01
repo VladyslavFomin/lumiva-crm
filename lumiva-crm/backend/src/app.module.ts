@@ -67,6 +67,7 @@ import { PlatformSettingsModule } from './platform-settings/platform-settings.mo
 import { TelegramModule } from './telegram/telegram.module';
 import { BillingModule } from './billing/billing.module';
 import { AiModule } from './ai/ai.module';
+import { McpModule } from './mcp/mcp.module';
 import { AiEmployeesModule } from './ai-employees/ai-employees.module';
 import { AiOfficeModule } from './ai-office/ai-office.module';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -382,6 +383,7 @@ import { StorageQuotaModule } from './storage-quota/storage-quota.module';
     TelegramModule,
     BillingModule,
     AiModule,
+    McpModule,
     AiEmployeesModule,
     AiOfficeModule,
     OnlineChatModule,

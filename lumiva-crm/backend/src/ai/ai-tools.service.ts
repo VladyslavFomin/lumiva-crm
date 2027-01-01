@@ -2210,6 +2210,10 @@ export class AiToolsService {
             status: args.status ? String(args.status) : undefined,
             market: args.market ? String(args.market) : undefined,
             search: args.search ? String(args.search) : undefined,
+            // период рекламируется только в MCP (см. mcp.catalog.ts)
+            from: args.from ? String(args.from) : undefined,
+            to: args.to ? String(args.to) : undefined,
+            dateField: args.dateField ? (String(args.dateField) as 'checkIn') : undefined,
           }));
         }
         case 'crm_hotel_reservation_get': {
@@ -6643,7 +6647,7 @@ export class AiToolsService {
     const patch = this.pickArgs(args, ['taskId']) as unknown as UpdateCompanyTaskDto;
     if (!Object.keys(patch).length) return { ok: false, error: 'no_fields_to_update' };
     const task = await this.companies.updateTask(tenantId, taskId, patch);
-    return { ok: true, task: { id: task.id, title: task.title, status: task.status } };
+    return { ok: true, task: { id: task.id, title: task.title, status: task.status, companyId: task.companyId } };
   }
 
   private async toolDeleteCompanyTask(

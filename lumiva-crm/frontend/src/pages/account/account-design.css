@@ -196,3 +196,10 @@
 .acc-backup-codes{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;font-family:var(--ff-mono);font-size:12.5px;background:var(--bg-muted);border-radius:10px;padding:12px;margin:12px 0}
 .acc-qr{display:flex;justify-content:center;padding:12px;background:var(--bg-muted);border-radius:12px;margin:12px 0}
 .acc-qr img{width:180px;height:180px}
+
+/* вкладка «Claude» — токены MCP и инструкция подключения */
+.acc-code{display:flex;align-items:center;justify-content:space-between;gap:10px;border:1px solid var(--line-2);border-radius:9px;background:var(--bg-muted);padding:9px 11px;margin-top:8px}
+.acc-code code{font-family:var(--ff-mono-ui);font-size:12px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+.acc-code .btn{flex-shrink:0}
+.acc-steps{list-style:decimal;margin:0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--fg-2)}
+.acc-steps li+li{margin-top:6px}
