@@ -77,6 +77,7 @@ const SettingsCompanyPage = lazy(() => import('../pages/settings/SettingsCompany
 const SettingsApiPage = lazy(() => import('../pages/settings/SettingsApiPage').then((m) => ({ default: m.SettingsApiPage })));
 
 // PROFILE / ACCOUNT
+const OauthAuthorizePage = lazy(() => import('../pages/OauthAuthorizePage').then((m) => ({ default: m.OauthAuthorizePage })));
 const AccountCenterLayout = lazy(() => import('../pages/account/AccountCenterLayout').then((m) => ({ default: m.AccountCenterLayout })));
 const AccountOverviewTab = lazy(() => import('../pages/account/tabs/AccountOverviewTab').then((m) => ({ default: m.AccountOverviewTab })));
 const AccountPersonalTab = lazy(() => import('../pages/account/tabs/AccountPersonalTab').then((m) => ({ default: m.AccountPersonalTab })));
@@ -440,6 +441,8 @@ export const AppRouter: React.FC = () => {
 
         {/* ПУБЛИЧНЫЕ РОУТЫ */}
         <Route path="/login" element={<LoginPage />} />
+        {/* Вне ProtectedRoute: без мастера и туров, а после входа — возврат сюда же */}
+        <Route path="/oauth/authorize" element={<OauthAuthorizePage />} />
         <Route path="/set-password" element={<SetPasswordPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/tenant-inactive" element={<TenantInactivePage />} />

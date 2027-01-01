@@ -47,6 +47,11 @@ export class McpTokensController {
     return this.tokens.list(user.tenantId, user.userId!, user.role);
   }
 
+  @Get('server')
+  server() {
+    return this.tokens.server();
+  }
+
   // принимает пароль — ограничение частоты как у входа
   @Throttle({
     short: { limit: 3, ttl: 1000 },

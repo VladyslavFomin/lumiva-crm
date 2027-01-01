@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { resourceMetadataUrl, SCOPES } from './mcp-oauth.util';
 import { McpTokensService, type McpPrincipal } from './mcp-tokens.service';
 
 export type McpRequest = Request & { mcp: McpPrincipal };
@@ -32,7 +33,10 @@ export class McpAuthGuard implements CanActivate {
         ctx
           .switchToHttp()
           .getResponse<Response>()
-          .setHeader('WWW-Authenticate', 'Bearer realm="lumiva-mcp"');
+          .setHeader(
+            'WWW-Authenticate',
+            `Bearer resource_metadata="${resourceMetadataUrl()}", scope="${SCOPES.join(' ')}"`,
+          );
       }
       throw e;
     }

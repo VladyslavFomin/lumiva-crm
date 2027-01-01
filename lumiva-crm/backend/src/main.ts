@@ -1,6 +1,6 @@
 import './instrument'; // Sentry — must be first
 import { NestFactory } from '@nestjs/core';
-import { ValidationPipe } from '@nestjs/common';
+import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { AppModule } from './app.module';
 import express from 'express';
 import { ExpressAdapter } from '@nestjs/platform-express';
@@ -215,7 +215,10 @@ async function bootstrap() {
   });
 
   // Все бэкенд-ручки будут начинаться с /v1
-  app.setGlobalPrefix('v1');
+  // кроме метаданных OAuth: по стандарту они лежат в корне домена
+  app.setGlobalPrefix('v1', {
+    exclude: [{ path: '.well-known/*path', method: RequestMethod.GET }],
+  });
 
   // Валидация DTO
   app.useGlobalPipes(

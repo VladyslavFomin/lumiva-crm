@@ -6,17 +6,19 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { createHash, randomBytes } from 'crypto';
-import { In, Repository } from 'typeorm';
+import { randomBytes } from 'crypto';
+import { In, IsNull, Repository } from 'typeorm';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { AuthService } from '../auth/auth.service';
 import { StaffUser } from '../staff/staff-user.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { getTenantAccessState } from '../tenants/tenant-status.util';
 import { User } from '../users/user.entity';
+import { mcpUrl, sha256, unsign } from './mcp-oauth.util';
 import { McpToken, type McpTokenScope } from './mcp-token.entity';
 
 export const MCP_TOKEN_PREFIX = 'lmcp_';
+export const MCP_ACCESS_PREFIX = 'lmoa_';
 export const MCP_TOKEN_TTL_DAYS = [30, 90, 365];
 const MAX_TOKENS_PER_USER = 10;
 
@@ -33,8 +35,6 @@ export interface McpPrincipal {
   enabledComponents: Record<string, unknown>;
 }
 
-const sha256 = (s: string) => createHash('sha256').update(s).digest('hex');
-
 @Injectable()
 export class McpTokensService {
   constructor(
@@ -45,6 +45,11 @@ export class McpTokensService {
     private readonly auth: AuthService,
     private readonly audit: AuditLogService,
   ) {}
+
+  /** Адрес для Claude: один для всех, даже если сотрудник работает на своём домене компании. */
+  server() {
+    return { url: mcpUrl() };
+  }
 
   /** Свои токены; владелец видит токены всей компании (может отозвать токен любого сотрудника). */
   async list(tenantId: string, userId: string, role: string) {
@@ -67,6 +72,7 @@ export class McpTokensService {
       expiresAt: r.expiresAt,
       lastUsedAt: r.lastUsedAt,
       createdAt: r.createdAt,
+      isOauth: !!r.clientHash,
       isMine: r.userId === userId,
       userName: byId.get(r.userId) ?? null,
     }));
@@ -88,7 +94,11 @@ export class McpTokensService {
     if (!name) throw new BadRequestException('name_required');
     if (
       (await this.tokens.count({
-        where: { tenantId: actor.tenantId, userId: actor.userId },
+        where: {
+          tenantId: actor.tenantId,
+          userId: actor.userId,
+          clientHash: IsNull(),
+        },
       })) >= MAX_TOKENS_PER_USER
     ) {
       throw new BadRequestException(
@@ -144,13 +154,32 @@ export class McpTokensService {
 
   /** Проверка токена запроса: те же условия, что у входа в CRM (JwtStrategy), плюс тумблер API компании. */
   async authenticate(raw: string): Promise<McpPrincipal> {
-    const row = raw.startsWith(MCP_TOKEN_PREFIX)
-      ? await this.tokens.findOne({ where: { tokenHash: sha256(raw) } })
-      : null;
+    const row = await this.findByToken(raw);
     if (!row) throw new UnauthorizedException('Invalid MCP token');
     if (row.expiresAt.getTime() <= Date.now())
       throw new UnauthorizedException('MCP token has expired');
+    const principal = await this.principalFor(row);
+    if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
+      void this.tokens
+        .update({ id: row.id }, { lastUsedAt: new Date() })
+        .catch(() => undefined);
+    }
+    return principal;
+  }
 
+  /** Личный токен ищем по хешу; у токена OAuth проверяем подпись и срок, затем берём подключение по id. */
+  private findByToken(raw: string): Promise<McpToken | null> {
+    if (raw.startsWith(MCP_TOKEN_PREFIX))
+      return this.tokens.findOne({ where: { tokenHash: sha256(raw) } });
+    const data = unsign('access', MCP_ACCESS_PREFIX, raw);
+    if (!data) return Promise.resolve(null);
+    const [id, exp] = data.split(':');
+    if (Number(exp) * 1000 <= Date.now())
+      throw new UnauthorizedException('MCP token has expired');
+    return this.tokens.findOne({ where: { id } });
+  }
+
+  async principalFor(row: McpToken): Promise<McpPrincipal> {
     const [tenant, user] = await Promise.all([
       this.tenants.findOne({ where: { id: row.tenantId } }),
       this.users.findOne({ where: { id: row.userId, tenantId: row.tenantId } }),
@@ -169,11 +198,6 @@ export class McpTokensService {
     if (!tenant.apiEnabled)
       throw new ForbiddenException('Tenant API is disabled for this company');
 
-    if (!row.lastUsedAt || Date.now() - row.lastUsedAt.getTime() > 60_000) {
-      void this.tokens
-        .update({ id: row.id }, { lastUsedAt: new Date() })
-        .catch(() => undefined);
-    }
     return {
       tokenId: row.id,
       tokenName: row.name,

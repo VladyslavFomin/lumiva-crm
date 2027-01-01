@@ -12,6 +12,7 @@ export type McpTokenScope = 'read' | 'read_write';
 /**
  * Личный токен сотрудника для MCP. В отличие от api_tokens привязан к пользователю, а не к компании:
  * инструменты проверяют его роль, личные права и видимость данных. Сам токен не хранится — только sha256.
+ * Здесь же подключения через OAuth (clientHash заполнен, tokenHash пуст): expiresAt — срок всего подключения.
  */
 @Entity('mcp_tokens')
 @Index('mcp_tokens_tenant_user_idx', ['tenantId', 'userId'])
@@ -29,8 +30,8 @@ export class McpToken {
   name: string;
 
   @Index('mcp_tokens_hash_uq', { unique: true })
-  @Column({ type: 'varchar', length: 64, select: false })
-  tokenHash: string;
+  @Column({ type: 'varchar', length: 64, select: false, nullable: true })
+  tokenHash: string | null;
 
   /** Последние символы токена — чтобы узнать его в списке. */
   @Column({ type: 'varchar', length: 8 })
@@ -38,6 +39,17 @@ export class McpToken {
 
   @Column({ type: 'varchar', length: 16, default: 'read' })
   scope: McpTokenScope;
+
+  /** sha256 от client_id; null — личный токен, созданный вручную. */
+  @Column({ type: 'varchar', length: 64, nullable: true })
+  clientHash: string | null;
+
+  /** Номер действующего refresh-токена: предъявление старого означает кражу. */
+  @Column({ type: 'int', default: 0 })
+  refreshGen: number;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  refreshedAt: Date | null;
 
   @Column({ type: 'timestamptz' })
   expiresAt: Date;

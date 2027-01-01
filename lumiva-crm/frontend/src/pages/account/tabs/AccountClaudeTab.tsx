@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { createMcpToken, fetchMcpTokens, mcpServerUrl, revokeMcpToken, type McpTokenItem, type McpTokenScope } from '../../../api/mcpTokens';
+import { createMcpToken, fetchMcpTokens, fetchMcpServer, revokeMcpToken, type McpTokenItem, type McpTokenScope } from '../../../api/mcpTokens';
 import { ApiError } from '../../../api/client';
 import { useAlertModal } from '../../../contexts/AlertModalContext';
 
@@ -47,7 +47,7 @@ export const AccountClaudeTab: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const url = mcpServerUrl();
+  const [url, setUrl] = useState('https://crm.lumiva.agency/v1/mcp');
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(i18n.language || 'ru');
 
   const load = () => {
@@ -59,6 +59,11 @@ export const AccountClaudeTab: React.FC = () => {
       .catch(() => setLoadError(true));
   };
   useEffect(load, []);
+  useEffect(() => {
+    fetchMcpServer()
+      .then((r) => setUrl(r.url))
+      .catch(() => undefined);
+  }, []);
 
   const close = () => {
     setOpen(false);
@@ -142,7 +147,7 @@ export const AccountClaudeTab: React.FC = () => {
                 <div key={tok.id} className="acc-row" style={{ gridTemplateColumns: 'minmax(0,1fr) auto auto' }}>
                   <div>
                     <div className="t">
-                      {tok.name} <span className="when">…{tok.tokenHint}</span>
+                      {tok.name} <span className="when">{tok.isOauth ? t('crm.mcp.oauth.viaLogin') : `…${tok.tokenHint}`}</span>
                     </div>
                     <div className="d">
                       {[
@@ -172,21 +177,19 @@ export const AccountClaudeTab: React.FC = () => {
           </div>
           <div className="acc-body">
             <ol className="acc-steps">
-              <li>{t('crm.mcp.step1')}</li>
               <li>
                 <Trans
-                  i18nKey="crm.mcp.step2"
+                  i18nKey="crm.mcp.step1"
                   components={{ 1: <a href="https://claude.ai/customize/connectors" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }} /> }}
                 />
                 <CopyLine text={url} />
               </li>
-              <li>
-                {t('crm.mcp.step3')}
-              </li>
-              <li>{t('crm.mcp.step4')}</li>
+              <li>{t('crm.mcp.step2')}</li>
+              <li>{t('crm.mcp.step3')}</li>
             </ol>
             <p style={{ fontSize: 12.5, color: 'var(--fg-2)', margin: '16px 0 0' }}>{t('crm.mcp.codeHint')}</p>
-            <CopyLine text={`claude mcp add --transport http lumiva ${url} --header "Authorization: Bearer ${created ?? t('crm.mcp.yourToken')}"`} />
+            <CopyLine text={`claude mcp add --transport http lumiva ${url}`} />
+            <p style={{ fontSize: 12.5, color: 'var(--fg-2)', margin: '16px 0 0' }}>{t('crm.mcp.tokenHint')}</p>
           </div>
         </div>
       </div>

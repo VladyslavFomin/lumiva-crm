@@ -13,6 +13,7 @@ const WRITE_ALLOWED = [
   '/v1/users/me',
   '/v1/profile',
   '/v1/staff-auth',
+  '/v1/oauth', // подключение Claude: в этом режиме он тоже только читает
 ];
 
 /**

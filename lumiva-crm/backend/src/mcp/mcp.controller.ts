@@ -9,9 +9,21 @@ import {
 } from '@nestjs/common';
 import { ApiExcludeController } from '@nestjs/swagger';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { McpAuthGuard, type McpRequest } from './mcp-auth.guard';
+import { sha256 } from './mcp-oauth.util';
 import { McpService } from './mcp.service';
+
+/** Запросы всех компаний приходят с нескольких адресов Claude, поэтому частоту считаем по токену, а не по IP. */
+const byToken = (req: Record<string, any>): string =>
+  sha256(
+    String(
+      (req as McpRequest).headers.authorization ??
+        (req as McpRequest).headers['x-api-key'] ??
+        (req as McpRequest).ip,
+    ),
+  );
 
 /** MCP-сервер CRM: POST /v1/mcp (Streamable HTTP, без сессий — каждый запрос самостоятельный). */
 @ApiExcludeController()
@@ -20,6 +32,11 @@ export class McpController {
   constructor(private readonly mcp: McpService) {}
 
   @Post()
+  @Throttle({
+    short: { limit: 60, ttl: 1000, getTracker: byToken },
+    medium: { limit: 300, ttl: 10000, getTracker: byToken },
+    long: { limit: 6000, ttl: 60000 }, // по IP: защита от перебора с одного адреса
+  })
   @UseGuards(McpAuthGuard)
   async handle(@Req() req: McpRequest, @Res() res: Response): Promise<void> {
     const server = this.mcp.createServer(req.mcp);

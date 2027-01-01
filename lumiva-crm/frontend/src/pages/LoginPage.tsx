@@ -12,6 +12,7 @@ import {
   persistSession,
   readSessionExpired,
 } from '../auth/session';
+import { afterLoginPath } from '../auth/oauthReturn';
 import { useTenantDomain } from '../auth/useTenantDomain';
 
 // Страница входа всегда на английском, независимо от языка интерфейса. Тексты зашиты здесь, а не
@@ -71,7 +72,7 @@ export const LoginPage: React.FC = () => {
 
   React.useEffect(() => {
     if (existingToken) {
-      navigate('/dashboard', { replace: true });
+      navigate(afterLoginPath(), { replace: true });
     }
   }, [existingToken, navigate]);
 
@@ -95,7 +96,7 @@ export const LoginPage: React.FC = () => {
   }, [domain.tenant]);
 
   if (existingToken) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={afterLoginPath()} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -119,7 +120,7 @@ export const LoginPage: React.FC = () => {
       persistSession(resp as LoginResponse);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/dashboard', { replace: true });
+        navigate(afterLoginPath(), { replace: true });
       }, 400);
     } catch (err: any) {
       setError(err.message || t('crm.auth.login.errors.failed'));
@@ -138,7 +139,7 @@ export const LoginPage: React.FC = () => {
       persistSession(resp);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/dashboard', { replace: true });
+        navigate(afterLoginPath(), { replace: true });
       }, 400);
     } catch (err: any) {
       setError(err.message || t('crm.auth.login.errors.failed'));
