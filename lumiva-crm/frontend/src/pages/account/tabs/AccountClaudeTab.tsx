@@ -47,7 +47,7 @@ export const AccountClaudeTab: React.FC = () => {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [url, setUrl] = useState('https://crm.lumiva.agency/v1/mcp');
+  const [url, setUrl] = useState(`${window.location.origin}/v1/mcp`);
   const formatDate = (iso: string) => new Date(iso).toLocaleDateString(i18n.language || 'ru');
 
   const load = () => {
@@ -190,6 +190,11 @@ export const AccountClaudeTab: React.FC = () => {
             <p style={{ fontSize: 12.5, color: 'var(--fg-2)', margin: '16px 0 0' }}>{t('crm.mcp.codeHint')}</p>
             <CopyLine text={`claude mcp add --transport http lumiva ${url}`} />
             <p style={{ fontSize: 12.5, color: 'var(--fg-2)', margin: '16px 0 0' }}>{t('crm.mcp.tokenHint')}</p>
+            <p style={{ fontSize: 12.5, margin: '12px 0 0' }}>
+              <a href="https://crm.lumiva.agency/integrations/claude" target="_blank" rel="noreferrer" style={{ textDecoration: 'underline' }}>
+                {t('crm.mcp.guide')}
+              </a>
+            </p>
           </div>
         </div>
       </div>

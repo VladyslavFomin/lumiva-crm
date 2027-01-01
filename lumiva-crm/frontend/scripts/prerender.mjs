@@ -69,6 +69,10 @@ const SEO_META = {
     title: 'Справочник API — Lumiva CRM',
     description: 'REST API Lumiva CRM: аутентификация по токену, приём лидов, товары, бронирования и пользовательские объекты.',
   },
+  '/integrations/claude': {
+    title: 'Lumiva CRM in Claude — setup guide',
+    description: 'Connect Lumiva CRM to Claude: server URL, sign-in, example questions, permissions and troubleshooting.',
+  },
   '/integrations': {
     title: 'Интеграции — Lumiva CRM',
     description: '30+ интеграций: WhatsApp, Telegram, Google Ads, Meta, amoCRM, Bitrix24, HubSpot, iyzico, PayTR, ЮKassa и другие.',

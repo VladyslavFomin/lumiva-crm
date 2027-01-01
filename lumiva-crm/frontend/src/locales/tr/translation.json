@@ -32961,7 +32961,8 @@
         "badRequest": "Bu bağlantı geçerli değil. Claude'a dönüp yeniden başlayın.",
         "apiDisabled": "Şirketiniz için API erişimi kapalı. CRM sahibine başvurun.",
         "viaLogin": "CRM girişi"
-      }
+      },
+      "guide": "Ayrıntılı kılavuz"
     }
   },
   "landing": {
@@ -33432,7 +33433,8 @@
       "changelog": "Güncellemeler",
       "openCrmHint": "CRM'inizi açın — bu çalışma alanında oturum açıldı",
       "openCrmCta": "CRM'e git",
-      "refund": "İadeler"
+      "refund": "İadeler",
+      "claude": "Claude"
     },
     "common": {
       "kicker": "Lumiva CRM",
@@ -34032,7 +34034,7 @@
         "Verilere erişim rollerle sınırlıdır ve kritik işlemler denetim kaydına işlenir.",
         "Müşteri talebi üzerine, kararlaştırılan süreler içinde veri dışa aktarımı veya silinmesi mümkündür."
       ],
-      "lastUpdatedBadge": "Son güncelleme: 23 Kasım 2026",
+      "lastUpdatedBadge": "Son güncelleme: 1 Ocak 2027",
       "gdprBadge": "GDPR uyumlu",
       "toc": "İçindekiler",
       "footerTitle": "Sorularınız mı var?",
@@ -34069,7 +34071,7 @@
         {
           "id": "sharing",
           "title": "6. Verilerin üçüncü taraflarla paylaşılması",
-          "content": "Kişisel verileri **satmayız**.\n\n**6.1 Hizmet sağlayıcılar (alt işleyenler):**\n- Hostinger (Litvanya) — sunucular ve barındırma\n- Backblaze — yedek kopyaların saklanması\n- plata by mono / monobank (JSC \"Universal Bank\", Ukrayna) — kartla ödeme alma\n- WayForPay (Ukrayna), iyzico (Türkiye), Stripe — bazı ülkelerde veya önceki ödemelerde ödeme alma\n- OpenAI ve Anthropic — yapay zekâ özellikleri; yalnızca bir yapay zekâ özelliğine gönderdiğiniz veriler iletilir ve API koşullarına göre modellerini eğitmek için kullanılmaz\n- Twilio — etkinleştirdiyseniz IP telefon\n\n**6.2 Bağladığınız entegrasyonlar:**\nÜçüncü taraf hizmetleri (Google, Meta, WhatsApp, Telegram ve diğerleri) bağlarsanız, veri alışverişi sizin talimatınızla ve onların kendi gizlilik politikalarına göre yapılır. Bir entegrasyonu istediğiniz zaman kaldırabilirsiniz.\n\n**6.3 İşletme devri:**\nHizmet başka bir sahibe devredilirse verileriniz de onunla birlikte aktarılabilir — sizi bilgilendiririz ve haklarınız korunur.\n\n**6.4 Yasal gereklilikler:**\nVerileri bir mahkemenin veya kamu makamının yasal talebi üzerine açıklayabiliriz. İzin verildiği durumlarda sizi bilgilendiririz."
+          "content": "Kişisel verileri **satmayız**.\n\n**6.1 Hizmet sağlayıcılar (alt işleyenler):**\n- Hostinger (Litvanya) — sunucular ve barındırma\n- Backblaze — yedek kopyaların saklanması\n- plata by mono / monobank (JSC \"Universal Bank\", Ukrayna) — kartla ödeme alma\n- WayForPay (Ukrayna), iyzico (Türkiye), Stripe — bazı ülkelerde veya önceki ödemelerde ödeme alma\n- OpenAI ve Anthropic — yapay zekâ özellikleri; yalnızca bir yapay zekâ özelliğine gönderdiğiniz veriler iletilir ve API koşullarına göre modellerini eğitmek için kullanılmaz\n- Twilio — etkinleştirdiyseniz IP telefon\n\n**6.2 Bağladığınız entegrasyonlar:**\nÜçüncü taraf hizmetleri (Google, Meta, WhatsApp, Telegram ve diğerleri) bağlarsanız, veri alışverişi sizin talimatınızla ve onların kendi gizlilik politikalarına göre yapılır. Bir entegrasyonu istediğiniz zaman kaldırabilirsiniz.\n\n**6.3 CRM'e bağladığınız yapay zekâ asistanları:**\nCRM'e harici bir yapay zekâ asistanı (örneğin Anthropic'in Claude'u) bağlarsanız, asistan talebiniz üzerine rolünüz ve izinleriniz kapsamında size açık olan CRM verilerini, müşterilerinizin verileri dahil, alır. Otel misafirlerinin pasaport bilgileri paylaşılmaz. Yalnızca asistanın CRM'e gönderdiği istekleri alırız, onunla yazışmanızı almayız. Bağlı uygulamanın adını, erişim düzeyini ve son kullanım tarihini saklar, değişiklikleri CRM günlüğüne kaydederiz. Verilerin asistan tarafından sonraki işlenmesi kendi gizlilik politikasına tabidir. Bağlantıyı profilinizden istediğiniz zaman kapatabilirsiniz; kullanılmayan bağlantı 90 gün sonra sona erer.\n\n**6.4 İşletme devri:**\nHizmet başka bir sahibe devredilirse verileriniz de onunla birlikte aktarılabilir — sizi bilgilendiririz ve haklarınız korunur.\n\n**6.5 Yasal gereklilikler:**\nVerileri bir mahkemenin veya kamu makamının yasal talebi üzerine açıklayabiliriz. İzin verildiği durumlarda sizi bilgilendiririz."
         },
         {
           "id": "rights",

@@ -385,6 +385,17 @@ export async function resolveTenantByDomain(
   }
 }
 
+/**
+ * Сотрудник компании со своим доменом ключа обычно не знает: вместо ключа принимаем и адрес CRM
+ * («crm.company.com», можно с https://).
+ */
+export async function resolveClientKey(input: string): Promise<string> {
+  const value = input.trim();
+  if (!value.includes('.')) return value;
+  const host = value.replace(/^https?:\/\//i, '').replace(/[/:?#].*$/, '');
+  return (await resolveTenantByDomain(host))?.clientKey ?? value;
+}
+
 export async function verifyTwoFactorLogin(payload: {
   challengeToken: string;
   code: string;

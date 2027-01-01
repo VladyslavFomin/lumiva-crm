@@ -36,6 +36,7 @@ const DocumentsSolutionsPage = lazy(() => import('../pages/public/DocumentsSolut
 const SupportSolutionsPage = lazy(() => import('../pages/public/SupportSolutionsPage'));
 const SmmSolutionsPage = lazy(() => import('../pages/public/SmmSolutionsPage'));
 const SecurityPage = lazy(() => import('../pages/public/SecurityPage'));
+const ClaudeIntegrationPage = lazy(() => import('../pages/public/ClaudeIntegrationPage'));
 const ComparePage = lazy(() => import('../pages/public/ComparePage'));
 const PrivacyPage = lazy(() => import('../pages/public/PrivacyPage'));
 const BlogPage = lazy(() => import('../pages/public/BlogPage'));
@@ -407,6 +408,7 @@ export const AppRouter: React.FC = () => {
         <Route path="/api-integration" element={<ApiPage />} />
         <Route path="/api-integration/docs" element={<ApiDocsPage />} />
         <Route path="/integrations" element={<IntegrationsPage />} />
+        <Route path="/integrations/claude" element={<ClaudeIntegrationPage />} />
         <Route path="/pay/result" element={<PaymentResultPage />} />
         <Route path="/solutions" element={<SolutionsPage />} />
         <Route path="/solutions/analytics" element={<AnalyticsPage />} />

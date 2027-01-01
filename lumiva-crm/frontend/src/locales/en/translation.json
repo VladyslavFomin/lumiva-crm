@@ -32989,7 +32989,8 @@
         "badRequest": "This connection link is not valid. Go back to Claude and start again.",
         "apiDisabled": "API access is turned off for your company. Contact the CRM owner.",
         "viaLogin": "CRM sign-in"
-      }
+      },
+      "guide": "Full guide"
     }
   },
   "landing": {
@@ -33460,7 +33461,8 @@
       "changelog": "Changelog",
       "openCrmHint": "Open your CRM — logged in as this workspace",
       "openCrmCta": "Open CRM",
-      "refund": "Refunds"
+      "refund": "Refunds",
+      "claude": "Claude"
     },
     "common": {
       "kicker": "Lumiva CRM",
@@ -34060,7 +34062,7 @@
         "Data access is role-restricted, and critical actions are logged in an audit trail.",
         "Export or deletion of data is available on request, within agreed timeframes."
       ],
-      "lastUpdatedBadge": "Last updated: November 23, 2026",
+      "lastUpdatedBadge": "Last updated: January 1, 2027",
       "gdprBadge": "GDPR compliant",
       "toc": "Table of contents",
       "footerTitle": "Still have questions?",
@@ -34097,7 +34099,7 @@
         {
           "id": "sharing",
           "title": "6. Sharing data with third parties",
-          "content": "We **do not sell** personal data.\n\n**6.1 Service providers (sub-processors):**\n- Hostinger (Lithuania) — servers and hosting\n- Backblaze — storage of backup copies\n- plata by mono / monobank (JSC \"Universal Bank\", Ukraine) — card payment processing\n- WayForPay (Ukraine), iyzico (Turkey), Stripe — payment processing for some countries or earlier payments\n- OpenAI and Anthropic — AI features; only the data you send to an AI feature is transmitted, and under their API terms it is not used to train their models\n- Twilio — IP telephony, if you enable it\n\n**6.2 Integrations you choose:**\nIf you connect third-party services (Google, Meta, WhatsApp, Telegram and others), data is exchanged with them on your instruction and under their own privacy policies. You can disconnect an integration at any time.\n\n**6.3 Business transfers:**\nIf the Service is transferred to another owner, your data may be transferred with it — you will be notified and your rights will be preserved.\n\n**6.4 Legal requirements:**\nWe may disclose data in response to a lawful request of a court or public authority. Where permitted, we will notify you."
+          "content": "We **do not sell** personal data.\n\n**6.1 Service providers (sub-processors):**\n- Hostinger (Lithuania) — servers and hosting\n- Backblaze — storage of backup copies\n- plata by mono / monobank (JSC \"Universal Bank\", Ukraine) — card payment processing\n- WayForPay (Ukraine), iyzico (Turkey), Stripe — payment processing for some countries or earlier payments\n- OpenAI and Anthropic — AI features; only the data you send to an AI feature is transmitted, and under their API terms it is not used to train their models\n- Twilio — IP telephony, if you enable it\n\n**6.2 Integrations you choose:**\nIf you connect third-party services (Google, Meta, WhatsApp, Telegram and others), data is exchanged with them on your instruction and under their own privacy policies. You can disconnect an integration at any time.\n\n**6.3 AI assistants you connect to the CRM:**\nIf you connect an external AI assistant to the CRM (for example, Claude by Anthropic), it receives, at your request, the CRM data available to you under your role and permissions, including your customers' data. Hotel guests' passport data is not shared. We receive only the assistant's requests to the CRM, not your conversation with it. We store the name of the connected application, the access level and the date of last use, and we record changes in the CRM audit log. Further processing by the assistant is governed by its own privacy policy. You can disconnect it in your profile at any time; an unused connection expires after 90 days.\n\n**6.4 Business transfers:**\nIf the Service is transferred to another owner, your data may be transferred with it — you will be notified and your rights will be preserved.\n\n**6.5 Legal requirements:**\nWe may disclose data in response to a lawful request of a court or public authority. Where permitted, we will notify you."
         },
         {
           "id": "rights",

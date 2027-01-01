@@ -72,7 +72,13 @@ export class McpService {
     const allowed = await Promise.all(
       tools.map((t) => this.isAllowed(principal, t)),
     );
-    return tools.filter((_, i) => allowed[i]).map((t) => t.definition);
+    return tools
+      .filter((_, i) => allowed[i])
+      .map(({ spec, definition: d }) => {
+        if (principal.russian) return d;
+        const title = spec.titleEn;
+        return { ...d, title, annotations: { ...d.annotations, title } };
+      });
   }
 
   async callTool(

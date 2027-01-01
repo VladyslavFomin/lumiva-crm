@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import {
   login,
+  resolveClientKey,
   verifyTwoFactorLogin,
   type LoginResponse,
   type TwoFactorRequiredResponse,
@@ -20,7 +21,7 @@ import { useTenantDomain } from '../auth/useTenantDomain';
 const EN = {
   "formTitle": "Sign in",
   "clientKey": "Client key",
-  "clientKeyPlaceholder": "Your client key",
+  "clientKeyPlaceholder": "Client key or your CRM domain",
   "email": "Email",
   "emailPlaceholder": "example@company.com",
   "password": "Password",
@@ -111,7 +112,7 @@ export const LoginPage: React.FC = () => {
 
     setLoading(true);
     try {
-      const resp = await login({ clientKey, email, password });
+      const resp = await login({ clientKey: await resolveClientKey(clientKey), email, password });
       if ((resp as TwoFactorRequiredResponse).twoFactorRequired) {
         setChallengeToken((resp as TwoFactorRequiredResponse).challengeToken);
         setLoading(false);

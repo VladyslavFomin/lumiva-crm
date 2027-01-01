@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { requestPasswordReset } from '../api/client';
+import { requestPasswordReset, resolveClientKey } from '../api/client';
 import { useTenantDomain } from '../auth/useTenantDomain';
 
 // Как и страница входа — всегда на английском (см. LoginPage.tsx).
@@ -9,7 +9,7 @@ const TEXT = {
   subtitle: 'Enter your client key and email — we will send a link to set a new password.',
   subtitleNoKey: 'Enter your email — we will send a link to set a new password.',
   clientKey: 'Client key',
-  clientKeyPlaceholder: 'Your client key',
+  clientKeyPlaceholder: 'Client key or your CRM domain',
   email: 'Email',
   emailPlaceholder: 'you@company.com',
   success: 'We sent a password reset email. Check your inbox.',
@@ -45,7 +45,7 @@ export const ForgotPasswordPage: React.FC = () => {
 
     setLoading(true);
     try {
-      await requestPasswordReset({ clientKey: clientKey.trim(), email: email.trim() });
+      await requestPasswordReset({ clientKey: await resolveClientKey(clientKey), email: email.trim() });
       setSuccess(TEXT.success);
       setTimeout(() => navigate('/login', { replace: true }), 1500);
     } catch (err: any) {

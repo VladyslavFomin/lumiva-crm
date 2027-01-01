@@ -23,6 +23,7 @@ export const PublicFooter: React.FC = () => {
     { to: '/features',    label: t('publicPages.nav.features') },
     { to: '/pricing',     label: t('publicPages.nav.pricing') },
     { to: '/integrations',label: t('publicPages.nav.integrations') },
+    { to: '/integrations/claude', label: t('publicPages.nav.claude') },
     { to: '/changelog',   label: t('publicPages.nav.changelog') },
     { to: '/development', label: t('publicPages.nav.development') },
     { to: '/scenarios',   label: t('publicPages.nav.scenarios') },

@@ -9,7 +9,7 @@ type PageKey =
   | 'development' | 'scenarios' | 'api' | 'integrations'
   | 'solutions' | 'analytics' | 'marketing' | 'sales'
   | 'blog' | 'privacy' | 'pricing' | 'features' | 'security' | 'compare'
-  | 'about' | 'contact' | 'faq' | 'terms' | 'refund' | 'changelog' | 'home';
+  | 'about' | 'contact' | 'faq' | 'terms' | 'refund' | 'changelog' | 'home' | 'claude';
 
 const PARENT_MAP: Partial<Record<PageKey, PageKey>> = {
   analytics: 'solutions',
@@ -21,6 +21,7 @@ const PARENT_MAP: Partial<Record<PageKey, PageKey>> = {
   privacy:   'about',
   security:  'about',
   changelog: 'features',
+  claude:    'integrations',
 };
 
 const PAGE_PATHS: Partial<Record<PageKey, string>> = {
@@ -28,6 +29,7 @@ const PAGE_PATHS: Partial<Record<PageKey, string>> = {
   features:     '/features',
   integrations: '/integrations',
   pricing:      '/pricing',
+  claude:       '/integrations/claude',
   solutions:    '/solutions',
   analytics:    '/solutions/analytics',
   marketing:    '/solutions/marketing',

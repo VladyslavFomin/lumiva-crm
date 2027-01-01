@@ -10,11 +10,11 @@ import { DataSource, IsNull, LessThan, Not, Repository } from 'typeorm';
 import { AuditLogService } from '../audit-log/audit-log.service';
 import { Tenant } from '../tenants/tenant.entity';
 import { getTenantAccessState } from '../tenants/tenant-status.util';
+import { type McpHost, McpHostsService } from './mcp-hosts.service';
 import { McpOauthCode } from './mcp-oauth-code.entity';
 import {
   isRedirectAllowed,
-  mcpUrl,
-  publicBase,
+  MCP_PATH,
   redirectMatches,
   SCOPE_WRITE,
   SCOPES,
@@ -60,25 +60,28 @@ export class McpOauthService {
     private readonly codes: Repository<McpOauthCode>,
     @InjectRepository(Tenant) private readonly tenants: Repository<Tenant>,
     private readonly mcpTokens: McpTokensService,
+    private readonly hosts: McpHostsService,
     private readonly audit: AuditLogService,
     private readonly ds: DataSource,
   ) {}
 
-  protectedResource() {
+  async protectedResource(host: string | undefined) {
+    const { base } = await this.hosts.byHost(host);
     return {
-      resource: mcpUrl(),
-      authorization_servers: [publicBase()],
+      resource: `${base}${MCP_PATH}`,
+      authorization_servers: [base],
       scopes_supported: SCOPES,
       bearer_methods_supported: ['header'],
       resource_name: 'Lumiva CRM',
     };
   }
 
-  authorizationServer() {
-    const api = `${publicBase()}/v1/oauth`;
+  async authorizationServer(host: string | undefined) {
+    const { base } = await this.hosts.byHost(host);
+    const api = `${base}/v1/oauth`;
     return {
-      issuer: publicBase(),
-      authorization_endpoint: `${publicBase()}/oauth/authorize`,
+      issuer: base,
+      authorization_endpoint: `${base}/oauth/authorize`,
       token_endpoint: `${api}/token`,
       registration_endpoint: `${api}/register`,
       revocation_endpoint: `${api}/revoke`,
@@ -128,8 +131,8 @@ export class McpOauthService {
   }
 
   /** Данные для страницы согласия. */
-  async describe(actor: Actor, q: Params) {
-    const r = this.parseRequest(q);
+  async describe(actor: Actor, q: Params, host: string | undefined) {
+    const r = await this.parseRequest(actor, q, host);
     const tenant = await this.assertTenant(actor.tenantId);
     return {
       clientName: r.client.name,
@@ -146,11 +149,12 @@ export class McpOauthService {
     q: Params,
     approve: boolean,
     access: McpTokenScope,
+    host: string | undefined,
   ) {
-    const r = this.parseRequest(q);
+    const r = await this.parseRequest(actor, q, host);
     const back = new URL(r.redirectUri);
     if (typeof q.state === 'string') back.searchParams.set('state', q.state);
-    back.searchParams.set('iss', publicBase());
+    back.searchParams.set('iss', r.issuer);
     if (!approve) {
       back.searchParams.set('error', 'access_denied');
       return { redirectTo: back.toString() };
@@ -176,7 +180,7 @@ export class McpOauthService {
   }
 
   async token(body: Params) {
-    this.assertResource(body.resource);
+    await this.resolveResource(body.resource);
     if (body.grant_type === 'authorization_code') return this.exchange(body);
     if (body.grant_type === 'refresh_token') return this.refresh(body);
     throw oauthError('unsupported_grant_type', 'Unsupported grant_type');
@@ -296,7 +300,11 @@ export class McpOauthService {
     };
   }
 
-  private parseRequest(q: Params) {
+  private async parseRequest(
+    actor: Actor,
+    q: Params,
+    host: string | undefined,
+  ) {
     // 400, а не 401: фронт считает 401 концом сессии и разлогинил бы сотрудника
     const client = this.client(q.client_id, 400);
     const redirectUri = q.redirect_uri;
@@ -321,13 +329,19 @@ export class McpOauthService {
       !/^[A-Za-z0-9_-]{43}$/.test(q.code_challenge)
     )
       throw oauthError('invalid_request', 'PKCE with S256 is required');
-    this.assertResource(q.resource);
+    const at =
+      (await this.resolveResource(q.resource)) ??
+      (await this.hosts.byHost(host));
+    // домен компании подключает только её сотрудников
+    if (at.tenantId && at.tenantId !== actor.tenantId)
+      throw new ForbiddenException('wrong_company');
     const scopes =
       typeof q.scope === 'string' ? q.scope.split(' ').filter(Boolean) : [];
     return {
       client,
       clientId: q.client_id as string,
       redirectUri,
+      issuer: at.base,
       codeChallenge: q.code_challenge,
       canWrite: !scopes.length || scopes.includes(SCOPE_WRITE),
     };
@@ -349,13 +363,15 @@ export class McpOauthService {
     return sha256(clientId as string);
   }
 
-  private assertResource(resource: unknown) {
-    if (resource === undefined || resource === '') return;
-    if (
-      typeof resource !== 'string' ||
-      resource.replace(/\/+$/, '') !== mcpUrl()
-    )
-      throw oauthError('invalid_target', `resource must be ${mcpUrl()}`);
+  /** null — параметр не прислали. */
+  private async resolveResource(resource: unknown): Promise<McpHost | null> {
+    if (resource === undefined || resource === '') return null;
+    const at =
+      typeof resource === 'string'
+        ? await this.hosts.byResource(resource)
+        : null;
+    if (!at) throw oauthError('invalid_target', 'Unknown resource');
+    return at;
   }
 
   private async assertTenant(tenantId: string): Promise<Tenant> {

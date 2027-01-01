@@ -8,6 +8,7 @@ import { McpService } from './mcp.service';
 
 const principal = (over: Partial<McpPrincipal> = {}): McpPrincipal => ({
   tokenId: 'tok',
+  russian: true,
   tokenName: 'Claude',
   tenantId: 'tenant-1',
   userId: 'user-1',
@@ -49,6 +50,7 @@ describe('MCP catalog', () => {
   it('marks read and write tools correctly', () => {
     for (const { spec, definition } of tools) {
       expect(definition.annotations.readOnlyHint).toBe(!spec.write);
+      expect(spec.titleEn).toMatch(/^[ -~]+$/);
       if (/_(create|update|change|add)_|_(create|update)$/.test(spec.name))
         expect(spec.write).toBeDefined();
     }

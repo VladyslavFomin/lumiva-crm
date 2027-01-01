@@ -11,6 +11,8 @@ import { omit, pick } from './mcp-output.util';
 export interface McpToolSpec {
   name: string;
   title: string;
+  /** Название для компаний с нерусским интерфейсом и для каталога Claude. */
+  titleEn: string;
   permission: PermissionKey;
   /** Разделы CRM (tenant.enabledComponents): выключен любой из них — инструмента нет. */
   components: string[];
@@ -146,6 +148,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_marketing_report',
     title: 'Отчёт по рекламным расходам',
+    titleEn: 'Ad spend report',
     ...marketing,
     description:
       'Главный инструмент для цифр по рекламным расходам (Google Ads, Meta, Яндекс Директ, VK) за период: по клиентам/брендам/отелям, кабинетам или площадкам, с разбивкой по месяцам. ' +
@@ -158,6 +161,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_marketing_overview',
     title: 'Обзор маркетинга: трафик и каналы',
+    titleEn: 'Marketing overview: traffic and channels',
     ...marketing,
     description:
       'Сводная аналитика маркетинга: сессии, лиды, расход, выручка по каналам за период from/to (YYYY-MM-DD). Можно сузить до источника (dataSource), страны (market) или брендов (brands). ' +
@@ -166,56 +170,89 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_marketing_markets',
     title: 'Рынки и страны в рекламе',
+    titleEn: 'Ad markets and countries',
     ...marketing,
   },
   {
     name: 'crm_marketing_daily_series',
     title: 'Маркетинг по дням',
+    titleEn: 'Marketing by day',
     ...marketing,
   },
   {
     name: 'crm_marketing_monthly_breakdown',
     title: 'Расходы по месяцам',
+    titleEn: 'Spend by month',
     ...marketing,
   },
   {
     name: 'crm_marketing_roi',
     title: 'ROI по клиентам',
+    titleEn: 'ROI by client',
     permission: 'marketing',
     components: ['marketing', 'marketing_roi'],
   },
   {
     name: 'crm_marketing_integrations',
     title: 'Подключённые рекламные кабинеты',
+    titleEn: 'Connected ad accounts',
     ...marketing,
   },
 
   // ---- Лиды и заявки ----
-  { name: 'crm_list_leads', title: 'Лиды и заявки', ...leads },
+  {
+    name: 'crm_list_leads',
+    title: 'Лиды и заявки',
+    titleEn: 'Leads and requests',
+    ...leads,
+  },
   {
     name: 'crm_get_lead',
     title: 'Карточка лида',
+    titleEn: 'Lead details',
     ...leads,
     output: withoutMeta,
   },
   {
     name: 'crm_list_lead_meetings',
     title: 'Встречи лида',
+    titleEn: 'Lead meetings',
     ...leads,
     description:
       'Встречи, назначенные по лиду: название, время начала и конца, ссылка, заметки.',
   },
 
   // ---- Контакты и компании ----
-  { name: 'crm_list_contacts', title: 'Контакты', ...contacts },
-  { name: 'crm_get_contact', title: 'Карточка контакта', ...contacts },
-  { name: 'crm_search_companies', title: 'Поиск компаний', ...companies },
-  { name: 'crm_get_company', title: 'Карточка компании', ...companies },
+  {
+    name: 'crm_list_contacts',
+    title: 'Контакты',
+    titleEn: 'Contacts',
+    ...contacts,
+  },
+  {
+    name: 'crm_get_contact',
+    title: 'Карточка контакта',
+    titleEn: 'Contact details',
+    ...contacts,
+  },
+  {
+    name: 'crm_search_companies',
+    title: 'Поиск компаний',
+    titleEn: 'Find companies',
+    ...companies,
+  },
+  {
+    name: 'crm_get_company',
+    title: 'Карточка компании',
+    titleEn: 'Company details',
+    ...companies,
+  },
 
   // ---- Проекты, задачи, заметки ----
   {
     name: 'crm_list_projects',
     title: 'Проекты',
+    titleEn: 'Projects',
     ...projects,
     description:
       'Проекты компании с фильтрами по статусу, лиду, компании, контакту и названию. Полная карточка с задачами — crm_get_project.',
@@ -230,18 +267,21 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_get_project',
     title: 'Карточка проекта с задачами',
+    titleEn: 'Project details with tasks',
     ...projects,
     description: 'Проект по UUID: поля, суммы и список задач проекта.',
   },
   {
     name: 'crm_list_company_tasks',
     title: 'Задачи компании',
+    titleEn: 'Company tasks',
     ...tasks,
     checkRefs: true,
   },
   {
     name: 'crm_list_notes',
     title: 'Заметки',
+    titleEn: 'Notes',
     permission: 'notes',
     components: ['notes'],
     checkRefs: true,
@@ -251,24 +291,37 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_deal_pipelines',
     title: 'Воронки и этапы сделок',
+    titleEn: 'Deal pipelines and stages',
     ...deals,
   },
-  { name: 'crm_deal_list', title: 'Сделки', ...deals },
-  { name: 'crm_deal_summary', title: 'Сводка по воронкам', ...deals },
-  { name: 'crm_deal_get', title: 'Карточка сделки', ...deals },
+  { name: 'crm_deal_list', title: 'Сделки', titleEn: 'Deals', ...deals },
+  {
+    name: 'crm_deal_summary',
+    title: 'Сводка по воронкам',
+    titleEn: 'Pipeline summary',
+    ...deals,
+  },
+  {
+    name: 'crm_deal_get',
+    title: 'Карточка сделки',
+    titleEn: 'Deal details',
+    ...deals,
+  },
   {
     name: 'crm_sales_summary',
     title: 'Сводка продаж',
+    titleEn: 'Sales summary',
     ...sales,
     description:
       'Сводка продаж за период from/to (YYYY-MM-DD, включительно): количество, сумма, чистая сумма без отмен и возвратов, разбивка по статусам и валютам, итог в основной валюте.',
   },
-  { name: 'crm_list_sales', title: 'Продажи', ...sales },
+  { name: 'crm_list_sales', title: 'Продажи', titleEn: 'Sales', ...sales },
 
   // ---- Отели: резервации ----
   {
     name: 'crm_hotel_list',
     title: 'Отели',
+    titleEn: 'Hotels',
     ...hotels,
     output: (r) => ({
       hotels: (r as unknown[]).map(
@@ -290,6 +343,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_hotel_list_room_types',
     title: 'Типы номеров',
+    titleEn: 'Room types',
     ...hotels,
     output: (r) => ({
       roomTypes: (r as unknown[]).map(
@@ -310,6 +364,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_hotel_reservation_search',
     title: 'Резервации отелей',
+    titleEn: 'Hotel reservations',
     ...hotels,
     description:
       'Брони номеров отеля с фильтрами: отель, тип номера, статус, рынок, гость/код брони/ваучер (search) и период (from/to по полю dateField). ' +
@@ -358,24 +413,28 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_hotel_reservation_get',
     title: 'Карточка резервации',
+    titleEn: 'Reservation details',
     ...hotels,
     output: hotelReservation,
   },
   {
     name: 'crm_hotel_analytics',
     title: 'Аналитика отелей: загрузка и доход',
+    titleEn: 'Hotel analytics: occupancy and revenue',
     permission: 'hotels',
     components: ['hotels', 'hotels_analytics'],
   },
   {
     name: 'crm_reviews_overview',
     title: 'Репутация отелей',
+    titleEn: 'Hotel reputation',
     permission: 'hotels',
     components: ['hotels', 'hotels_reviews'],
   },
   {
     name: 'crm_reviews_list',
     title: 'Отзывы гостей',
+    titleEn: 'Guest reviews',
     permission: 'hotels',
     components: ['hotels', 'hotels_reviews'],
   },
@@ -384,6 +443,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_booking_search',
     title: 'Бронирования услуг',
+    titleEn: 'Service bookings',
     ...bookings,
     description:
       'Записи на услуги (не номера отеля) по клиенту, периоду from/to, статусу, мастеру, локации или услуге. ' +
@@ -399,23 +459,27 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_booking_get',
     title: 'Карточка бронирования',
+    titleEn: 'Booking details',
     ...bookings,
     output: booking,
   },
   {
     name: 'crm_booking_analytics',
     title: 'Аналитика бронирований',
+    titleEn: 'Booking analytics',
     ...bookings,
   },
   {
     name: 'crm_booking_check_availability',
     title: 'Свободно ли время',
+    titleEn: 'Check time availability',
     ...bookings,
     description: 'Свободен ли мастер или ресурс в указанный интервал времени.',
   },
   {
     name: 'crm_booking_list_services',
     title: 'Услуги',
+    titleEn: 'Services',
     ...bookings,
     output: (r) => ({
       services: (r as unknown[]).map(
@@ -436,6 +500,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_booking_list_staff',
     title: 'Мастера',
+    titleEn: 'Service staff',
     ...bookings,
     output: (r) => ({
       staff: (r as any[]).map((s) => ({
@@ -453,6 +518,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_booking_list_locations',
     title: 'Локации',
+    titleEn: 'Locations',
     ...bookings,
     output: (r) => ({
       locations: (r as unknown[]).map(
@@ -474,6 +540,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_list_staff_members',
     title: 'Сотрудники',
+    titleEn: 'Staff members',
     permission: 'staff',
     components: [],
   },
@@ -482,6 +549,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_create_lead',
     title: 'Создать лид',
+    titleEn: 'Create a lead',
     ...leads,
     write: 'create',
     audit: leadAudit,
@@ -490,6 +558,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_update_lead',
     title: 'Изменить лид',
+    titleEn: 'Update a lead',
     ...leads,
     write: 'update',
     audit: leadAudit,
@@ -501,6 +570,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_add_lead_meeting',
     title: 'Назначить встречу лиду',
+    titleEn: 'Schedule a lead meeting',
     ...leads,
     write: 'create',
     audit: { ...leadAudit, action: 'update' },
@@ -510,6 +580,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_create_contact',
     title: 'Создать контакт',
+    titleEn: 'Create a contact',
     ...contacts,
     write: 'create',
     audit: { entity: () => 'contact', id: (_a, r) => r.contact?.id },
@@ -517,6 +588,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_create_project',
     title: 'Создать проект',
+    titleEn: 'Create a project',
     ...projects,
     write: 'create',
     audit: projectAudit,
@@ -527,6 +599,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_update_project',
     title: 'Изменить проект',
+    titleEn: 'Update a project',
     ...projects,
     write: 'update',
     audit: projectAudit,
@@ -546,6 +619,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_change_project_status',
     title: 'Сменить статус проекта',
+    titleEn: 'Change project status',
     ...projects,
     write: 'update',
     audit: projectAudit,
@@ -553,6 +627,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_create_company_task',
     title: 'Создать задачу компании',
+    titleEn: 'Create a company task',
     ...tasks,
     write: 'create',
     audit: taskAudit,
@@ -560,6 +635,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_update_company_task',
     title: 'Изменить задачу компании',
+    titleEn: 'Update a company task',
     ...tasks,
     write: 'update',
     audit: taskAudit,
@@ -570,6 +646,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_deal_create',
     title: 'Создать сделку',
+    titleEn: 'Create a deal',
     ...deals,
     write: 'create',
     audit: projectAudit,
@@ -577,6 +654,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_deal_update',
     title: 'Изменить сделку',
+    titleEn: 'Update a deal',
     ...deals,
     write: 'update',
     audit: projectAudit,
@@ -584,6 +662,7 @@ export const MCP_TOOL_SPECS: McpToolSpec[] = [
   {
     name: 'crm_create_note',
     title: 'Добавить заметку',
+    titleEn: 'Add a note',
     permission: 'notes',
     components: ['notes'],
     write: 'create',

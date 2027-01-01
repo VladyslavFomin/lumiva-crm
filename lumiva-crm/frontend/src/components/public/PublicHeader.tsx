@@ -24,7 +24,7 @@ type PageKey =
   | 'solutions' | 'analytics' | 'marketing' | 'sales' | 'warehouse' | 'client-accounts' | 'products'
   | 'booking' | 'hotels' | 'pms' | 'reviews' | 'media' | 'documents' | 'support' | 'smm'
   | 'blog' | 'privacy' | 'security' | 'compare' | 'pricing' | 'features'
-  | 'about' | 'contact' | 'faq' | 'terms' | 'refund' | 'changelog' | 'home';
+  | 'about' | 'contact' | 'faq' | 'terms' | 'refund' | 'changelog' | 'claude' | 'home';
 
 interface PublicHeaderProps {
   activeKey?: PageKey;

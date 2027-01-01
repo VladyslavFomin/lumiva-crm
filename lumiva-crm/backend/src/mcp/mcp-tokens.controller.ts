@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  Headers,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +16,8 @@ import {
   type CurrentUserPayload,
 } from '../common/decorators/current-user.decorator';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
+import { McpHostsService } from './mcp-hosts.service';
+import { MCP_PATH } from './mcp-oauth.util';
 import type { McpTokenScope } from './mcp-token.entity';
 import { MCP_TOKEN_TTL_DAYS, McpTokensService } from './mcp-tokens.service';
 
@@ -40,7 +43,10 @@ export class CreateMcpTokenDto {
 @Controller('mcp-tokens')
 @UseGuards(JwtAuthGuard)
 export class McpTokensController {
-  constructor(private readonly tokens: McpTokensService) {}
+  constructor(
+    private readonly tokens: McpTokensService,
+    private readonly hosts: McpHostsService,
+  ) {}
 
   @Get()
   list(@CurrentUser() user: CurrentUserPayload) {
@@ -48,8 +54,8 @@ export class McpTokensController {
   }
 
   @Get('server')
-  server() {
-    return this.tokens.server();
+  async server(@Headers('host') host: string) {
+    return { url: `${(await this.hosts.byHost(host)).base}${MCP_PATH}` };
   }
 
   // принимает пароль — ограничение частоты как у входа

@@ -1,16 +1,16 @@
 import { createHash, createHmac, timingSafeEqual } from 'crypto';
 import type { McpTokenScope } from './mcp-token.entity';
 
-/** Публичный адрес CRM: он же issuer OAuth. Должен совпадать с адресом, который вводят в Claude. */
+/** Общий адрес CRM: он же issuer OAuth. Свои домены компаний — в McpHostsService. */
 export const publicBase = () =>
   (
     process.env.MCP_PUBLIC_URL ||
     process.env.FRONTEND_URL ||
     'https://crm.lumiva.agency'
   ).replace(/\/+$/, '');
-export const mcpUrl = () => `${publicBase()}/v1/mcp`;
-export const resourceMetadataUrl = () =>
-  `${publicBase()}/.well-known/oauth-protected-resource/v1/mcp`;
+export const MCP_PATH = '/v1/mcp';
+export const resourceMetadataUrl = (base: string) =>
+  `${base}/.well-known/oauth-protected-resource${MCP_PATH}`;
 
 export const SCOPE_READ = 'crm:read';
 export const SCOPE_WRITE = 'crm:write';

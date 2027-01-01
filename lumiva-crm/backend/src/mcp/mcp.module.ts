@@ -8,6 +8,7 @@ import { StaffUser } from '../staff/staff-user.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { User } from '../users/user.entity';
 import { McpAuthGuard } from './mcp-auth.guard';
+import { McpHostsService } from './mcp-hosts.service';
 import { McpOauthCode } from './mcp-oauth-code.entity';
 import {
   McpOauthController,
@@ -34,6 +35,12 @@ import { McpService } from './mcp.service';
     McpOauthController,
     McpOauthMetadataController,
   ],
-  providers: [McpService, McpOauthService, McpTokensService, McpAuthGuard],
+  providers: [
+    McpService,
+    McpHostsService,
+    McpOauthService,
+    McpTokensService,
+    McpAuthGuard,
+  ],
 })
 export class McpModule {}

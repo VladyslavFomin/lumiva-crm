@@ -3,6 +3,7 @@ import {
   Controller,
   Get,
   Header,
+  Headers,
   HttpCode,
   Post,
   UseGuards,
@@ -38,13 +39,13 @@ export class McpOauthMetadataController {
   constructor(private readonly oauth: McpOauthService) {}
 
   @Get(['oauth-protected-resource', 'oauth-protected-resource/v1/mcp'])
-  resource() {
-    return this.oauth.protectedResource();
+  resource(@Headers('host') host: string) {
+    return this.oauth.protectedResource(host);
   }
 
   @Get('oauth-authorization-server')
-  server() {
-    return this.oauth.authorizationServer();
+  server(@Headers('host') host: string) {
+    return this.oauth.authorizationServer(host);
   }
 }
 
@@ -76,8 +77,12 @@ export class McpOauthController {
   @Post('authorize/info')
   @HttpCode(200)
   @UseGuards(JwtAuthGuard)
-  info(@CurrentUser() user: CurrentUserPayload, @Body() dto: OauthRequestDto) {
-    return this.oauth.describe(this.actor(user), dto.request);
+  info(
+    @CurrentUser() user: CurrentUserPayload,
+    @Body() dto: OauthRequestDto,
+    @Headers('host') host: string,
+  ) {
+    return this.oauth.describe(this.actor(user), dto.request, host);
   }
 
   @Post('authorize')
@@ -86,12 +91,14 @@ export class McpOauthController {
   decide(
     @CurrentUser() user: CurrentUserPayload,
     @Body() dto: OauthDecisionDto,
+    @Headers('host') host: string,
   ) {
     return this.oauth.decide(
       this.actor(user),
       dto.request,
       dto.approve,
       dto.access,
+      host,
     );
   }
 

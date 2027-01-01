@@ -46,6 +46,10 @@ export const SEO_META: Record<string, PageMeta> = {
     title: 'Список изменений — Lumiva CRM',
     description: 'История обновлений и новых функций платформы.',
   },
+  '/integrations/claude': {
+    title: 'Lumiva CRM в Claude — подключение',
+    description: 'Как подключить Lumiva CRM к Claude: адрес сервера, вход, примеры вопросов и права доступа.',
+  },
   '/integrations': {
     title: 'Интеграции — Lumiva CRM',
     description: 'Подключите Lumiva CRM к вашим любимым сервисам: Telegram, WhatsApp, Google Sheets и другим.',
@@ -67,5 +71,6 @@ export const SEO_META_UK: Record<string, PageMeta> = {
   '/security': { title: 'Безпека — Lumiva CRM', description: 'Як влаштований захист даних у Lumiva CRM.' },
   '/compare': { title: 'Чому Lumiva — Lumiva CRM', description: 'Що відрізняє Lumiva від типової CRM для малого й середнього бізнесу.' },
   '/changelog': { title: 'Список змін — Lumiva CRM', description: 'Історія оновлень і нових функцій платформи.' },
+  '/integrations/claude': { title: 'Lumiva CRM у Claude — підключення', description: 'Як підключити Lumiva CRM до Claude: адреса сервера, вхід, приклади запитань і права доступу.' },
   '/integrations': { title: 'Інтеграції — Lumiva CRM', description: 'Підключіть Lumiva CRM до ваших сервісів: Telegram, WhatsApp, Google Sheets та інших.' },
 };

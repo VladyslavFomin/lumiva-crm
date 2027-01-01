@@ -14,7 +14,7 @@ import { StaffUser } from '../staff/staff-user.entity';
 import { Tenant } from '../tenants/tenant.entity';
 import { getTenantAccessState } from '../tenants/tenant-status.util';
 import { User } from '../users/user.entity';
-import { mcpUrl, sha256, unsign } from './mcp-oauth.util';
+import { sha256, unsign } from './mcp-oauth.util';
 import { McpToken, type McpTokenScope } from './mcp-token.entity';
 
 export const MCP_TOKEN_PREFIX = 'lmcp_';
@@ -33,6 +33,8 @@ export interface McpPrincipal {
   staffUserId: string | null;
   canWrite: boolean;
   enabledComponents: Record<string, unknown>;
+  /** Язык названий инструментов: русский — для ru и uk, иначе английский. */
+  russian: boolean;
 }
 
 @Injectable()
@@ -45,11 +47,6 @@ export class McpTokensService {
     private readonly auth: AuthService,
     private readonly audit: AuditLogService,
   ) {}
-
-  /** Адрес для Claude: один для всех, даже если сотрудник работает на своём домене компании. */
-  server() {
-    return { url: mcpUrl() };
-  }
 
   /** Свои токены; владелец видит токены всей компании (может отозвать токен любого сотрудника). */
   async list(tenantId: string, userId: string, role: string) {
@@ -210,6 +207,7 @@ export class McpTokensService {
       canWrite: row.scope === 'read_write' && access !== 'read_only',
       enabledComponents:
         (tenant.enabledComponents as Record<string, unknown> | null) ?? {},
+      russian: /^(ru|uk)/.test(tenant.uiLanguage ?? 'ru'),
     };
   }
 

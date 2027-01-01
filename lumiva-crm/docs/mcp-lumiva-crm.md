@@ -20,8 +20,8 @@ OAuth 2.1, публичные клиенты, PKCE S256. Код — `mcp-oauth.*
 | Страница согласия | `/oauth/authorize` (фронт, `OauthAuthorizePage`) |
 | Регистрация, токены, отзыв | `/v1/oauth/register`, `/v1/oauth/token`, `/v1/oauth/revoke` |
 
-- **nginx:** нужны блоки `/.well-known/oauth-` и `/oauth/` из `infra/crm.lumiva.agency.conf.example`, иначе вместо метаданных отдаётся `index.html`.
-- **Адрес:** `MCP_PUBLIC_URL`, иначе `FRONTEND_URL`. Должен быть ровно `https://crm.lumiva.agency`: Claude сверяет его с введённым адресом.
+- **nginx:** `scripts/install-mcp-nginx.sh` (root, на сервере) подключает `infra/snippets/lumiva-mcp-oauth.conf` к общему адресу, доменам клиентов и шаблону новых доменов. Без этого вместо метаданных отдаётся `index.html`.
+- **Общий адрес:** `MCP_PUBLIC_URL`, иначе `FRONTEND_URL`. Должен быть ровно `https://crm.lumiva.agency`: Claude сверяет его с введённым адресом.
 - **Куда возвращается код:** только callback Claude и локальный компьютер. Другой клиент добавляется точным адресом в `MCP_OAUTH_REDIRECT_URIS` (через запятую).
 - **Токены:** access — 1 час, refresh меняется при каждом обновлении. Повтор старого refresh позже минуты закрывает подключение. Без использования подключение истекает через 90 дней; хранится до 10 на сотрудника.
 - `client_id` и токены подписаны ключом из `JWT_SECRET`, в базе их нет. После смены `JWT_SECRET` все подключаются заново.
@@ -34,6 +34,14 @@ curl https://crm.lumiva.agency/.well-known/oauth-authorization-server
 ```
 
 Оба ответа — JSON с адресами `https://crm.lumiva.agency/…`.
+
+## Домены клиентов
+
+- CRM на своём домене отдаёт OAuth-адреса этого домена: `https://crm.company.com/v1/mcp`. Код — `mcp-hosts.service.ts`.
+- Учитываются только домены со статусом `active`, результат кешируется на минуту. Остальные хосты получают общий адрес.
+- Через домен компании подключаются только её сотрудники.
+- В каталоге адрес один на всех, поэтому на общем входе вместо ключа клиента можно вписать домен своей CRM.
+- Вкладка «Claude» показывает адрес того домена, на котором открыта CRM.
 
 ## Как устроен доступ
 
@@ -57,6 +65,7 @@ curl https://crm.lumiva.agency/.well-known/oauth-authorization-server
 Инструменты берутся из `AiToolsService`, но наружу попадает только то, что перечислено в `MCP_TOOL_SPECS` (`mcp.catalog.ts`):
 
 - `permission` / `components` — какой раздел и модуль нужны;
+- `title` и `titleEn` — название для русского/украинского интерфейса и для всех остальных;
 - `write` и `audit` — для изменяющих инструментов;
 - `omitArgs` — убрать лишние аргументы (`meta`, `customFields`);
 - `output` — белый список полей, если в ответе есть персональные данные или секреты.
@@ -67,12 +76,4 @@ curl https://crm.lumiva.agency/.well-known/oauth-authorization-server
 
 Заявка: https://claude.ai/directory/manage → Submit new → MCP connector (нужен платный план Claude).
 
-Готово: OAuth, `title` и `readOnlyHint`/`destructiveHint` у всех инструментов.
-
-Нужно до подачи:
-
-- выложить изменения и самому проверить каждый инструмент через свой коннектор;
-- дополнить политику конфиденциальности разделом о передаче данных в Claude по запросу пользователя;
-- публичная страница с инструкцией (Documentation URL) и контакт поддержки;
-- название, строка до 200 знаков, описание до 2000, иконка, 1–5 категорий;
-- тестовая компания с вымышленными данными и отдельный вход для проверяющих (в форму заявки пароли не вписывать).
+Тексты карточки, иконка и порядок подачи — `docs/claude-directory/listing.md`. Инструкция для пользователей — https://crm.lumiva.agency/integrations/claude (`ClaudeIntegrationPage`).
